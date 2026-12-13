@@ -11,3 +11,5 @@
 - Never show location finer than city and distance band.
 - Push to `main` runs `.github/workflows/staging-preview.yml`, which publishes to Expo (branch `staging`)
   and writes the log to the `ci-status` branch.
+- Skills for this repo live in `.claude/skills` (Expo and Callstack, MIT; see THIRD_PARTY.md). Use expo-design-system,
+  expo-animation, expo-native-ui and react-native-best-practices for UI work.
