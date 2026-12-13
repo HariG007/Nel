@@ -13,5 +13,5 @@ They are placeholders for growers' own daily snaps and are replaced before launc
 | balcony-1.jpg | https://unsplash.com/photos/a-balcony-with-potted-plants-on-the-railing-snTGGW_y-4k |
 | balcony-2.jpg | https://unsplash.com/photos/a-balcony-with-potted-plants-KzHmqZgKXzI |
 
-The CI workflow downloads any missing file (scripts/fetch-photos.sh) and saves them to the ci-status branch,
+The CI workflow downloads any missing file from images.unsplash.com (scripts/fetch-photos.sh) and saves them to the ci-status branch,
 from where they are committed into this folder.
