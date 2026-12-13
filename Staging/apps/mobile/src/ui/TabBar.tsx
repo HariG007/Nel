@@ -78,7 +78,7 @@ export function TabBar({ state, onSnap }: TabBarProps) {
               style={({ pressed }) => [styles.item, { width: itemW || undefined, flex: itemW ? undefined : 1, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed && !lite ? 0.96 : 1 }] }]}
             >
               <Icon name={on ? tab.iconOn : tab.icon} size={22} tone={on || isSnap ? 'accentText' : 'textMuted'} />
-              <Txt variant="caption" tone={on ? 'accentText' : 'textMuted'} numberOfLines={1}>{label}</Txt>
+              <Txt variant="caption" fixed tone={on ? 'accentText' : 'textMuted'} numberOfLines={1} allowFontScaling={false}>{label}</Txt>
             </Pressable>
           );
         })}

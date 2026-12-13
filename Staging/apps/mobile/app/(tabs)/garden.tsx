@@ -93,7 +93,7 @@ export default function GardenScreen() {
               <PhotoTile
                 key={g.id}
                 source={plantPhoto(g.plantId)}
-                title={name(g)}
+                title={name(g).replace(/ microgreens$/i, '').replace(/ \(.*\)$/, '')}
                 value={`${g.day}/${g.totalDays}`}
                 sub={`Day ${g.day} · ${CATEGORY[g.plantId] ?? 'Plant'}`}
                 onPress={soon('The plant hub')}

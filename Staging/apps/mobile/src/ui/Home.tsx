@@ -11,7 +11,7 @@ const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left:
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={name}>
-      <Txt variant="bodyStrong" tone="textOnPrimary">{name.slice(0, 1).toUpperCase()}</Txt>
+      {name.trim() ? <Txt variant="bodyStrong" tone="textOnPrimary">{name.trim().slice(0, 1).toUpperCase()}</Txt> : <Icon name="person" size={size / 2.4} tone="textOnPrimary" />}
     </View>
   );
 }

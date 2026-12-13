@@ -6,14 +6,16 @@ export interface TxtProps extends TextProps {
   variant?: TextVariant;
   tone?: SemanticColor;
   align?: TextStyle['textAlign'];
+  /** Keep this size even when Large text is on (tab bar labels). */
+  fixed?: boolean;
 }
 
 /** The only text component. Picks the right font for the language, grows with Large text, never clips Tamil or Kannada. */
-export function Txt({ variant = 'body', tone = 'text', align, style, ...rest }: TxtProps) {
+export function Txt({ variant = 'body', tone = 'text', align, fixed, style, ...rest }: TxtProps) {
   const locale = usePrefs((s) => s.locale);
   const large = usePrefs((s) => s.largeText);
   const v = scale[variant];
-  const k = large ? 1.2 : 1;
+  const k = large && !fixed ? 1.2 : 1;
   const family =
     v.family === 'display'
       ? displayFontFor(locale)
