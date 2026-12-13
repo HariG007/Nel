@@ -37,3 +37,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Preview without a computer: GitHub Actions publishes an EAS Update (branch `staging`, project `nelorg/nel`)
   that opens in Expo Go. Expo SDK version = latest at build time, aligned with `expo install --fix`.
 - Android package id `com.nelorg.nel` is a placeholder until the final name and domain are decided.
+
+## Changes after the first phone review (14 Dec 2026)
+
+- Tab bar: minimal white floating pill with icon over label for all five tabs (Watch, Garden, Snap, Play, Profile).
+  A soft green highlight glides to the selected tab with a gentle spring; Lite mode moves it instantly.
+  Snap is a normal item with a green camera icon (no raised button). Replaces the dark pill.
+- Sample profile name is Suresh.
+- Tab navigation uses expo-router's `router`, not the navigator's `navigation` prop (undefined in SDK 58; it crashed every tab tap).

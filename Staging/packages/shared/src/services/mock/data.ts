@@ -4,7 +4,7 @@ import type { BoardRow, FeedItem, Grow, Me } from '../types.ts';
 
 export const sampleMe: Me = {
   id: 'u_me',
-  nickname: 'Anitha',
+  nickname: 'Suresh',
   role: 'grower',
   city: 'Bengaluru',
   locale: 'en',
@@ -38,5 +38,5 @@ export const sampleBoard: BoardRow[] = [
   { rank: 2, userId: 'u_meena', nickname: 'Meena', score: 61, isMe: false },
   { rank: 3, userId: 'u_divya', nickname: 'Divya', score: 58, isMe: false },
   { rank: 4, userId: 'u_arjun', nickname: 'Arjun', score: 54, isMe: false },
-  { rank: 27, userId: 'u_me', nickname: 'Anitha', score: 24, isMe: true },
+  { rank: 27, userId: 'u_me', nickname: 'Suresh', score: 24, isMe: true },
 ];

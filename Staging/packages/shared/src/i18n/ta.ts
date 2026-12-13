@@ -5,6 +5,7 @@ export const ta: Messages = {
   'app.name': 'நெல்',
   'tab.watch': 'பார்க்க',
   'tab.garden': 'என் தோட்டம்',
+  'tab.gardenShort': 'தோட்டம்',
   'tab.snap': 'படம்',
   'tab.play': 'விளையாடு',
   'tab.profile': 'சுயவிவரம்',

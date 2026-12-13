@@ -23,7 +23,7 @@ export function Segmented<K extends string>({ options, value, onChange }: Segmen
             onPress={() => onChange(o.key)}
             style={[styles.seg, on ? styles.on : null]}
           >
-            <Txt variant={on ? 'bodyStrong' : 'small'} tone={on ? 'text' : 'textMuted'} numberOfLines={1}>{o.label}</Txt>
+            <Txt variant={on ? 'bodyStrong' : 'small'} tone={on ? 'text' : 'textMuted'} numberOfLines={2} align="center">{o.label}</Txt>
           </Pressable>
         );
       })}

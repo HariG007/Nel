@@ -3,6 +3,7 @@ export const en = {
   'app.name': 'Nel',
   'tab.watch': 'Watch',
   'tab.garden': 'My Garden',
+  'tab.gardenShort': 'Garden',
   'tab.snap': 'Snap',
   'tab.play': 'Play',
   'tab.profile': 'Profile',

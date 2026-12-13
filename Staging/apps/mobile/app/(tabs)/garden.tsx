@@ -65,13 +65,16 @@ export default function GardenScreen() {
       hero={(top) => (
         <PhotoHero source={photos.hero} topInset={top}>
           <View style={styles.heroTop}>
-            <GlassPill icon="location-outline" label={me.data ? `${me.data.city}, India` : 'Your city'} />
-            <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={t('tab.profile')}>
-              <Avatar name={me.data?.nickname ?? 'N'} />
-            </Pressable>
+            {me.data ? <GlassPill icon="location-outline" label={`${me.data.city}, India`} /> : <View />}
+            {me.data ? (
+              <Pressable onPress={() => router.navigate('/profile')} accessibilityRole="button" accessibilityLabel={t('tab.profile')}>
+                <Avatar name={me.data.nickname} />
+              </Pressable>
+            ) : null}
           </View>
           <View style={styles.heroMid}>
             <Txt variant="body" tone="textOnPrimary">Hi, {greeting(now).toLowerCase()}{me.data ? `, ${me.data.nickname}` : ''}</Txt>
+            {me.data ? (
             <View style={styles.heroNumberRow}>
               <View style={styles.heroNumber}>
                 <Txt variant="hero" tone="textOnPrimary" style={styles.heroValue}>{me.data ? String(me.data.streak.current) : '–'}</Txt>
@@ -82,11 +85,16 @@ export default function GardenScreen() {
                 <Txt variant="small" tone="textOnPrimary">{dateLabel(now)}</Txt>
               </View>
             </View>
+            ) : (
+              <Txt variant="small" tone="textOnPrimary">{dateLabel(now)}</Txt>
+            )}
           </View>
-          <Row gap={8} wrap>
-            <GlassPill icon="snow-outline" label={`${me.data?.streak.freezes ?? 0} Freeze`} />
-            <GlassPill icon="sparkles-outline" label={`${me.data?.xp ?? 0} XP`} />
-          </Row>
+          {me.data ? (
+            <Row gap={8} wrap>
+              <GlassPill icon="snow-outline" label={`${me.data.streak.freezes} Freeze${me.data.streak.freezes === 1 ? '' : 's'}`} />
+              <GlassPill icon="sparkles-outline" label={`${me.data.xp} XP`} />
+            </Row>
+          ) : <View />}
         </PhotoHero>
       )}
     >

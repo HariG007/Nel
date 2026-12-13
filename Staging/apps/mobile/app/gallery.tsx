@@ -97,7 +97,7 @@ export default function Gallery() {
       <Section title="Home pieces">
         <View style={styles.heroBox}>
           <PhotoHero source={photos.hero} height={220} topInset={0}>
-            <Row><GlassPill icon="location-outline" label="Bengaluru, India" /><View style={{ flex: 1 }} /><Avatar name="Anitha" /></Row>
+            <Row><GlassPill icon="location-outline" label="Bengaluru, India" /><View style={{ flex: 1 }} /><Avatar name="Suresh" /></Row>
             <Txt variant="hero" tone="textOnPrimary">12</Txt>
             <GlassPill icon="snow-outline" label="1 Freeze" />
           </PhotoHero>

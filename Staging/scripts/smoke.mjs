@@ -77,7 +77,7 @@ try {
   await tap('Close');
   for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
     await scenario(s);
-    await tap('My Garden', 'tab');
+    await tap('Garden', 'tab');
     await shot(`garden-${s.toLowerCase().replace(' ', '-')}`);
   }
   await scenario('Normal');
@@ -86,7 +86,7 @@ try {
   await tap('தமிழ்');
   await tap('Large text');
   await page.goBack();
-  await tap('என் தோட்டம்', 'tab');
+  await tap('தோட்டம்', 'tab');
   await shot('garden-tamil-large');
   await tap('பார்க்க', 'tab');
   await shot('watch-tamil-large');

@@ -5,6 +5,7 @@ export const kn: Messages = {
   'app.name': 'ನೆಲ್',
   'tab.watch': 'ನೋಡಿ',
   'tab.garden': 'ನನ್ನ ತೋಟ',
+  'tab.gardenShort': 'ತೋಟ',
   'tab.snap': 'ಫೋಟೋ',
   'tab.play': 'ಆಟ',
   'tab.profile': 'ಪ್ರೊಫೈಲ್',
