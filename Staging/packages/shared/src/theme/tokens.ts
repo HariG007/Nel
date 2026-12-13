@@ -55,6 +55,8 @@ export const color = {
   dangerSoft: palette.red100,
   overlay: 'rgba(17,17,17,0.40)',
   frost: 'rgba(255,255,255,0.72)', // frosted card over a plant photo
+  scrim: 'rgba(17,17,17,0.34)', // round buttons and locks sitting on a photo
+  header: palette.beige50, // fixed header band above paged content
 } as const;
 
 export type SemanticColor = keyof typeof color;
@@ -74,7 +76,7 @@ export const space = {
 
 export const radius = {
   sm: 12,
-  md: 16, // inputs
+  md: 16, // inputs, media cards and action cards
   lg: 28, // cards
   xl: 28, // bottom sheets
   pill: 999,
@@ -114,6 +116,7 @@ export const text = {
   body: { size: 15, lineHeight: 22, family: 'body', tracking: 0 },
   bodyStrong: { size: 15, lineHeight: 22, family: 'bodySemibold', tracking: -0.1 },
   small: { size: 13, lineHeight: 18, family: 'body', tracking: 0 },
+  smallStrong: { size: 13, lineHeight: 18, family: 'bodySemibold', tracking: -0.1 },
   caption: { size: 11, lineHeight: 14, family: 'bodyMedium', tracking: 0 },
   unit: { size: 14, lineHeight: 18, family: 'bodyMedium', tracking: 0 }, // the small "%" or "days" beside a big number
 } as const;
@@ -125,11 +128,15 @@ export function scriptLineHeight(lineHeight: number, locale: Locale): number {
   return locale === 'en' ? lineHeight : Math.round(lineHeight * 1.25);
 }
 
-/** Soft, low-contrast elevation (React Native shadow props plus Android elevation). */
+/**
+ * Soft, low-contrast elevation as CSS box-shadow strings (React Native 0.76+ and the web read the same value;
+ * the legacy shadow and elevation props are not used).
+ */
 export const shadow = {
-  none: { shadowColor: '#000000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
-  card: { shadowColor: '#2B2617', shadowOpacity: 0.07, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
-  float: { shadowColor: '#111111', shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+  none: { boxShadow: '0 0 0 0 rgba(0,0,0,0)' },
+  card: { boxShadow: '0 6px 20px rgba(43,38,23,0.06)' },
+  raised: { boxShadow: '0 2px 10px rgba(43,38,23,0.08)' }, // search pill, small floating controls
+  float: { boxShadow: '0 12px 32px rgba(17,17,17,0.18)' },
 } as const;
 
 export const motion = {

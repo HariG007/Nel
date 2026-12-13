@@ -26,6 +26,14 @@ const BY_PLANT: Partial<Record<PlantId, ImageSourcePropType>> = {
   keerai: photos.coriander,
   pudina: photos.herb,
   onion: photos.herb,
+  tulsi: photos.herb,
+  curry: photos.herb,
+  wheatgrass: photos.micro2,
+  chilli: photos.balcony2,
+  brinjal: photos.balcony2,
+  ctomato: photos.balcony1,
+  okra: photos.hero,
+  lemongrass: photos.hero,
 };
 
 export function plantPhoto(id: PlantId): ImageSourcePropType {

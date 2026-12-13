@@ -123,7 +123,7 @@ export function AddTile({ label, sub, onPress }: { label: string; sub: string; o
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.card },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.raised },
   card: { backgroundColor: colors.surface, borderRadius: 32, padding: 20, gap: 14, ...shadow.card },
   summaryTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -139,11 +139,11 @@ const styles = StyleSheet.create({
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   thumb: { width: 84, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   doneDot: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  tile: { flexBasis: '46%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 28, padding: 8, gap: 10, ...shadow.card },
+  tile: { flexBasis: '46%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 28, borderCurve: 'continuous', padding: 8, gap: 10, ...shadow.card },
   tilePhoto: { height: 150, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.accentSoft },
   tileText: { paddingHorizontal: 8, paddingBottom: 8, gap: 2 },
   tileTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   arrow: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  addTile: { alignItems: 'center', justifyContent: 'center', minHeight: 226, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+  addTile: { alignItems: 'center', justifyContent: 'center', minHeight: 226, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, backgroundColor: 'transparent', ...shadow.none },
   addIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
 });

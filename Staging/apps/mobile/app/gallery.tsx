@@ -5,6 +5,7 @@ import { useToast } from '../src/state/prefs';
 import { photos } from '../src/lib/photos';
 import { ServiceFailure } from '../src/services';
 import {
+  MediaCard, InfoPill, ActionCard, ComingSoonCard, SectionHeader, AddCard,
   Button, Card, Chip, DayScrubber, EmptyState, ErrorState, LoadingState, OfflineBanner, PartnerCard, PermissionState,
   Pill, PlantPhoto, ProgressBar, Row, Screen, Section, Segmented, Sheet, StatTile, StreakBars, Txt,
   Avatar, GlassPill, MetaChip, Panel, PhotoHero, PlantRow, TaskCard,
@@ -109,6 +110,16 @@ export default function Gallery() {
         <Panel>
           <PlantRow source={photos.coriander} title="Coriander" subtitle="Day 3 of 25" badge={<Pill label="Done today" tone="accent" />} meta={<><MetaChip icon="calendar-outline" label="22 days to harvest" /><MetaChip icon="sparkles-outline" label="9 cheers" /></>} onPress={() => toast('Row')} />
         </Panel>
+      </Section>
+
+      <Section title="Explore pieces">
+        <SectionHeader title="Growing now" onOpen={() => toast('Section opened')} />
+        <MediaCard width={280} source={photos.micro1} title="Mustard microgreens" lines={['Day 4 of 8 · Microgreens', 'Mist twice']} badge={{ label: 'Snap today', tone: 'accent' }} corner={{ icon: 'camera', label: 'Snap now', onPress: () => toast('Camera') }} onPress={() => toast('Card')} />
+        <MediaCard width={280} source={photos.herb} title="Tulsi (holy basil)" lines={['About 30 days · Herb', 'Unlocks at 500 XP or 1 harvest']} locked onPress={() => toast('Locked')} />
+        <AddCard width={280} label="Start a plant" sub="1 free slot" onPress={() => toast('Start')} />
+        <InfoPill icon="flame" text="Snap before 11:59 pm to keep your 4-day streak" onPress={() => toast('Snap')} />
+        <ActionCard icon="snow" title="Streak freezes" body="A freeze covers one missed day for you" accent="1 freeze ready" action="Learn more" onPress={() => toast('Freezes')} />
+        <ComingSoonCard icon="bulb-outline" title="More plants are on the way" body="Harvest your first plants to unlock tulsi." />
       </Section>
 
       <Section title="Cards">

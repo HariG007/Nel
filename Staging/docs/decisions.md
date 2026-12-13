@@ -50,3 +50,17 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   two-column grid of plant photo tiles. Photos are the only strong colour; green marks only selection and success.
 - Type: Plus Jakarta Sans (geometric sans) replaces Fraunces and Inter for Latin text, with tighter tracking on
   headings and numbers. Page background lightened to #F1EFEA.
+
+## Home as an explore pager (14 Dec 2026, from the founder's screen recording)
+
+- Home now follows the founder's screen recording: a fixed header (search pill, three category tabs with
+  icon over label, a "New" badge and a 2 px black underline) over pages that swipe sideways.
+  Pages: My garden (growing now, streak nudge, growers nearby), Grow next (plants to start, plants that unlock),
+  Care (feeding, freezes, pause, privacy, Sprout+), each ending in a "coming soon" card where it fits.
+- Only the layout and motion come from the recording. Icons, colours, words and photos are Nel's own;
+  no third-party brand assets.
+- The underline is driven by the pager's scroll position on the native thread, so it follows the finger.
+  Labels switch bold only when the page changes. Lite mode jumps between pages without animation.
+- Cards in this pattern use 16 px corners with continuous curves. Shadows are now CSS box-shadow tokens.
+- The previous summary card and photo-tile grid stay in `src/ui/Dashboard.tsx` for the Profile and plant hub screens.
+- Skills from Expo and Callstack (MIT) are copied into `.claude/skills` and guide UI, animation and performance work.

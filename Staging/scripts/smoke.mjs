@@ -25,11 +25,28 @@ async function shot(name) {
   if (broke) errors.push(`error screen shown at ${name}: ${(await page.locator('body').innerText()).slice(0, 600)}`);
 }
 
+/** Move the home pager sideways to a fraction of a page (0, 0.5, 1, 2) to check the underline follows. */
+async function swipeTo(pages) {
+  await page.evaluate((p) => {
+    const el = [...document.querySelectorAll('div')].find((d) => d.scrollWidth > d.clientWidth * 2.5 && getComputedStyle(d).overflowX !== 'visible' && d.clientWidth > 300);
+    if (el) el.scrollTo({ left: el.clientWidth * p, behavior: 'instant' });
+  }, pages);
+}
+
+async function expectSelected(label) {
+  const sel = await page.getByRole('tab', { name: label, exact: true }).first().getAttribute('aria-selected').catch(() => null);
+  if (sel !== 'true') errors.push(`category "${label}" should be selected, aria-selected=${sel}`);
+}
+
 /** Scroll the main scroll view by one screen and take another shot. */
 async function scrollShot(name, times = 1) {
   for (let i = 1; i <= times; i++) {
     await page.evaluate(() => {
-      const els = [...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible');
+      // Only scroll views that are on screen (the home pager keeps its other pages off to the side).
+      const els = [...document.querySelectorAll('div')].filter((d) => {
+        const r = d.getBoundingClientRect();
+        return d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible' && r.left > -5 && r.left < 60 && r.width > 300;
+      });
       const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
       if (el) el.scrollBy(0, 640);
     });
@@ -58,7 +75,20 @@ async function scenario(label) {
 try {
   await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
   await shot('garden');
-  await scrollShot('garden', 3);
+  await scrollShot('garden', 1);
+  await tap('Grow next', 'tab');
+  await expectSelected('Grow next');
+  await shot('home-grow-next');
+  await scrollShot('home-grow-next', 2);
+  await tap('Care', 'tab');
+  await expectSelected('Care');
+  await shot('home-care');
+  await scrollShot('home-care', 2);
+  await swipeTo(0.5);
+  await shot('home-mid-swipe');
+  await swipeTo(0);
+  await shot('home-swiped-back');
+  await expectSelected('My garden');
   await tap('Watch', 'tab');
   await shot('watch');
   await scrollShot('watch', 2);

@@ -1,0 +1,455 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions,
+  type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { color as colors, radius, shadow, space } from '@nel/shared';
+import { usePrefs } from '../state/prefs';
+import { tapFeedback } from '../lib/haptics';
+import { Txt } from './Text';
+import { Icon, type IconName } from './Icon';
+import { OfflineBanner } from './States';
+
+/*
+ * Explore pattern: a fixed header (search and category tabs with a sliding underline) above pages that
+ * swipe sideways. Each page stacks section headers, photo carousels, info pills and action cards.
+ * Layout and motion follow the founder's screen recording; icons, colours and words are Nel's own.
+ */
+
+const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0 };
+const CAROUSEL_GAP = 14;
+const UNDERLINE_BASE = 100; // the underline is drawn 100 wide and scaled, so its motion stays on the native thread
+
+export interface Category { key: string; label: string; icon: IconName; iconOn: IconName; badge?: string }
+
+/** Card width for carousels: about 72 % of the screen so the next card peeks in. */
+export function useCardWidth(): number {
+  const { width } = useWindowDimensions();
+  return Math.min(Math.round(width * 0.72), 320);
+}
+
+/**
+ * Category tabs: icon over label, a small badge, and a 2 px underline that follows the pager while it is
+ * being swiped (it is driven by the pager's scroll position, not by state).
+ */
+export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
+  items: Category[];
+  active: number;
+  onSelect: (i: number) => void;
+  scrollX: Animated.Value;
+  pageWidth: number;
+}) {
+  const [rowW, setRowW] = useState(0);
+  const [labelW, setLabelW] = useState<number[]>(() => items.map(() => 0));
+  const n = items.length;
+  const colW = n > 0 ? rowW / n : 0;
+  const ready = n > 1 && rowW > 0 && pageWidth > 0 && labelW.length === n && labelW.every((w) => w > 0);
+  const input = items.map((_, i) => i * pageWidth);
+  const translateX = ready
+    ? scrollX.interpolate({ inputRange: input, outputRange: items.map((_, i) => colW * i + colW / 2 - UNDERLINE_BASE / 2), extrapolate: 'clamp' })
+    : 0;
+  const scaleX = ready
+    ? scrollX.interpolate({ inputRange: input, outputRange: labelW.map((w) => w / UNDERLINE_BASE), extrapolate: 'clamp' })
+    : 1;
+
+  return (
+    <View accessibilityRole="tablist" style={styles.cats} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
+      {items.map((c, i) => {
+        const on = i === active;
+        return (
+          <Pressable
+            key={c.key}
+            onPress={() => onSelect(i)}
+            accessibilityRole="tab"
+            accessibilityLabel={c.label}
+            accessibilityState={{ selected: on }}
+            style={({ pressed }) => [styles.cat, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <View style={styles.catIcon}>
+              <Icon name={on ? c.iconOn : c.icon} size={26} tone={on ? 'text' : 'textMuted'} />
+              {c.badge ? (
+                <View style={styles.catBadge}>
+                  <Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{c.badge}</Txt>
+                </View>
+              ) : null}
+            </View>
+            <Txt
+              variant={on ? 'bodyStrong' : 'body'}
+              tone={on ? 'text' : 'textMuted'}
+              align="center"
+              numberOfLines={2}
+              onLayout={(e) => {
+                const w = Math.round(e.nativeEvent.layout.width);
+                setLabelW((prev) => (prev[i] === w ? prev : items.map((_, j) => (j === i ? w : prev[j] ?? 0))));
+              }}
+            >
+              {c.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.underline, { opacity: ready ? 1 : 0, transform: [{ translateX }, { scaleX }] }]}
+      />
+    </View>
+  );
+}
+
+/**
+ * Fixed header plus pages that swipe sideways. Tapping a category scrolls to its page; swiping moves the
+ * underline with the finger. Lite mode jumps between pages without animation. Every page scrolls on its
+ * own, pulls to refresh and shows the offline banner.
+ */
+export function CategoryPager({ top, items, pages, onRefresh, refreshing = false }: {
+  top?: ReactNode;
+  items: Category[];
+  pages: ReactNode[];
+  onRefresh?: () => void;
+  refreshing?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  const lite = usePrefs((s) => s.lite);
+  const offline = usePrefs((s) => s.scenario === 'offline');
+  const { width: winW } = useWindowDimensions();
+  const [w, setW] = useState(winW);
+  const wRef = useRef(w);
+  wRef.current = w;
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const pager = useRef<ScrollView>(null);
+  const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  const target = useRef<number | null>(null);
+  const n = pages.length;
+
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+        useNativeDriver: true,
+        // Only updates state when the page actually changes, never per frame.
+        listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          const x = e.nativeEvent.contentOffset.x;
+          const i = Math.max(0, Math.min(n - 1, Math.round(x / Math.max(1, wRef.current))));
+          if (target.current !== null) {
+            if (i === target.current) target.current = null;
+            return;
+          }
+          if (i !== activeRef.current) {
+            activeRef.current = i;
+            setActive(i);
+          }
+        },
+      }),
+    [scrollX, n],
+  );
+
+  // Keep the same page in view when the width changes (rotation, split screen, web resize).
+  useEffect(() => {
+    pager.current?.scrollTo({ x: activeRef.current * w, animated: false });
+  }, [w]);
+
+  const select = (i: number) => {
+    if (i === activeRef.current) return;
+    tapFeedback('light', lite);
+    activeRef.current = i;
+    target.current = i;
+    setActive(i);
+    pager.current?.scrollTo({ x: i * w, animated: !lite });
+    if (lite) target.current = null;
+  };
+
+  return (
+    <View style={styles.page}>
+      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
+        {top ? <View style={styles.headerTop}>{top}</View> : null}
+        <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
+      </View>
+      <Animated.ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        bounces={false}
+        directionalLockEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+        onScrollBeginDrag={() => { target.current = null; }}
+        onLayout={(e) => {
+          const lw = Math.round(e.nativeEvent.layout.width);
+          if (lw > 0 && lw !== w) setW(lw);
+        }}
+        style={styles.flex}
+      >
+        {pages.map((p, i) => (
+          <ScrollView
+            key={items[i]?.key ?? i}
+            style={{ width: w }}
+            contentContainerStyle={[styles.pageContent, { paddingLeft: insets.left, paddingRight: insets.right }]}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            accessibilityElementsHidden={i !== active}
+            importantForAccessibility={i === active ? 'auto' : 'no-hide-descendants'}
+            refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} /> : undefined}
+          >
+            {offline ? <Inset><OfflineBanner /></Inset> : null}
+            {p}
+          </ScrollView>
+        ))}
+      </Animated.ScrollView>
+    </View>
+  );
+}
+
+/** Applies the screen's side padding to blocks that are not edge-to-edge carousels. */
+export function Inset({ children, gap = space.sm }: { children: ReactNode; gap?: number }) {
+  return <View style={{ paddingHorizontal: space.gutter, gap }}>{children}</View>;
+}
+
+/** Big page title with a one-line subtitle. */
+export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <View style={styles.pageTitle}>
+      <Txt variant="h1" accessibilityRole="header">{title}</Txt>
+      {subtitle ? <Txt tone="textMuted">{subtitle}</Txt> : null}
+    </View>
+  );
+}
+
+/** Section title with a chevron that opens the full list. */
+export function SectionHeader({ title, onOpen }: { title: string; onOpen?: () => void }) {
+  return (
+    <Pressable
+      onPress={onOpen}
+      disabled={!onOpen}
+      accessibilityRole={onOpen ? 'button' : 'header'}
+      accessibilityLabel={title}
+      hitSlop={6}
+      style={({ pressed }) => [styles.sectionHead, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Txt variant="h2" numberOfLines={2} style={styles.flex}>{title}</Txt>
+      {onOpen ? <Icon name="chevron-forward" size={20} tone="text" /> : null}
+    </Pressable>
+  );
+}
+
+/** Horizontal row of cards that snaps card by card and lets the next card peek in. */
+export function Carousel({ children, itemWidth, label }: { children: ReactNode; itemWidth: number; label: string }) {
+  return (
+    <ScrollView
+      horizontal
+      nestedScrollEnabled
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={itemWidth + CAROUSEL_GAP}
+      snapToAlignment="start"
+      decelerationRate="fast"
+      accessibilityLabel={label}
+      contentContainerStyle={styles.carousel}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export type BadgeTone = 'light' | 'accent' | 'dark';
+
+export interface MediaCardProps {
+  source: ImageSourcePropType;
+  width: number;
+  title: string;
+  /** Up to two muted lines under the title. The second shares its row with `meta`. */
+  lines: string[];
+  meta?: { icon: IconName; value: string; label: string };
+  badge?: { label: string; tone?: BadgeTone };
+  corner?: { icon: IconName; label: string; onPress: () => void };
+  locked?: boolean;
+  onPress: () => void;
+}
+
+/** Photo card for carousels: badge top left, round action top right, then title, details and a small stat. */
+export function MediaCard({ source, width, title, lines, meta, badge, corner, locked, onPress }: MediaCardProps) {
+  const lite = usePrefs((s) => s.lite);
+  const photoH = Math.round(width * 0.66);
+  const label = [title, ...lines, meta ? meta.label : '', badge?.label ?? '', locked ? 'Locked' : ''].filter(Boolean).join('. ');
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.media, { width, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <View style={[styles.mediaPhoto, { height: photoH }]}>
+        {lite ? (
+          <View style={[FILL, styles.center]}><Icon name="leaf" size={30} tone="accentText" /></View>
+        ) : (
+          <Image source={source} style={FILL} resizeMode="cover" />
+        )}
+        {locked ? (
+          <View style={[FILL, styles.center, styles.lockScrim]}>
+            <View style={styles.lockDot}><Icon name="lock-closed" size={18} tone="textOnPrimary" /></View>
+          </View>
+        ) : null}
+        {badge ? (
+          <View style={[styles.badge, BADGE[badge.tone ?? 'light']]}>
+            <Txt variant="smallStrong" tone={badge.tone === 'dark' ? 'textOnPrimary' : 'text'} numberOfLines={1}>{badge.label}</Txt>
+          </View>
+        ) : null}
+        {corner ? (
+          <Pressable
+            onPress={corner.onPress}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={corner.label}
+            style={({ pressed }) => [styles.corner, { opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Icon name={corner.icon} size={18} tone="textOnPrimary" />
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={styles.mediaBody}>
+        <Txt variant="h3" numberOfLines={1}>{title}</Txt>
+        {lines[0] ? <Txt tone="textMuted" numberOfLines={1}>{lines[0]}</Txt> : null}
+        {lines[1] || meta ? (
+          <View style={styles.mediaFoot}>
+            <Txt tone="textMuted" numberOfLines={1} style={styles.flex}>{lines[1] ?? ''}</Txt>
+            {meta ? (
+              <View style={styles.meta}>
+                <Icon name={meta.icon} size={14} tone="text" />
+                <Txt variant="bodyStrong">{meta.value}</Txt>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Dashed card at the end of a carousel that invites adding one more. */
+export function AddCard({ width, label, sub, onPress }: { width: number; label: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${sub}`}
+      style={({ pressed }) => [styles.addCard, { width, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <View style={styles.addDot}><Icon name="add" size={24} tone="text" /></View>
+      <Txt variant="h3" align="center">{label}</Txt>
+      <Txt tone="textMuted" align="center">{sub}</Txt>
+    </Pressable>
+  );
+}
+
+/** Placeholder card while a carousel loads. */
+export function MediaSkeleton({ width }: { width: number }) {
+  return (
+    <View style={[styles.media, styles.skel, { width }]} accessibilityElementsHidden importantForAccessibility="no">
+      <View style={[styles.skelBlock, { height: Math.round(width * 0.66), borderRadius: 0 }]} />
+      <View style={styles.mediaBody}>
+        <View style={[styles.skelBlock, { width: '70%', height: 16 }]} />
+        <View style={[styles.skelBlock, { width: '45%', height: 12, marginTop: 8 }]} />
+      </View>
+    </View>
+  );
+}
+
+/** One-line white pill with a green dot icon: a short fact or nudge between sections. */
+export function InfoPill({ icon, text, onPress }: { icon: IconName; text: string; onPress?: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={text}
+      style={({ pressed }) => [styles.info, { opacity: pressed ? 0.8 : 1 }]}
+    >
+      <View style={styles.infoDot}><Icon name={icon} size={16} tone="textOnAccent" /></View>
+      <Txt variant="bodyStrong" numberOfLines={2} style={styles.flex}>{text}</Txt>
+      {onPress ? <Icon name="chevron-forward" size={18} tone="textMuted" /> : null}
+    </Pressable>
+  );
+}
+
+/** Service-style card: green icon, title and body, a green highlight line and a small action pill. */
+export function ActionCard({ icon, title, body, accent, action, onPress }: {
+  icon: IconName; title: string; body: string; accent?: string; action: string; onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[title, body, accent ?? '', action].filter(Boolean).join('. ')}
+      style={({ pressed }) => [styles.action, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+    >
+      <View style={styles.actionTop}>
+        <View style={styles.actionDot}><Icon name={icon} size={20} tone="textOnAccent" /></View>
+        <View style={styles.flex}>
+          <Txt variant="h3" numberOfLines={1}>{title}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={2}>{body}</Txt>
+        </View>
+      </View>
+      <View style={styles.actionFoot}>
+        <Txt variant="bodyStrong" tone="accentText" numberOfLines={1} style={styles.flex}>{accent ?? ''}</Txt>
+        <View style={styles.actionPill}><Txt variant="smallStrong" numberOfLines={1}>{action}</Txt></View>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Centered footer card for things that are on the way. */
+export function ComingSoonCard({ icon, title, body }: { icon: IconName; title: string; body: string }) {
+  return (
+    <View style={styles.soon} accessible accessibilityLabel={`${title}. ${body}`}>
+      <Icon name={icon} size={32} tone="accentText" />
+      <Txt variant="h3" align="center">{title}</Txt>
+      <Txt variant="small" tone="textMuted" align="center">{body}</Txt>
+    </View>
+  );
+}
+
+const BADGE = StyleSheet.create({
+  light: { backgroundColor: colors.surface },
+  accent: { backgroundColor: colors.accent },
+  dark: { backgroundColor: colors.primary },
+});
+
+const card = { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' as const };
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  page: { flex: 1, backgroundColor: colors.bg },
+  header: { backgroundColor: colors.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
+  cats: { flexDirection: 'row', paddingTop: space.sm, paddingBottom: space.sm },
+  cat: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 4, minHeight: 64 },
+  catIcon: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
+  catBadge: { position: 'absolute', top: -4, left: 30, paddingHorizontal: 7, height: 18, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  underline: { position: 'absolute', left: 0, bottom: 0, width: UNDERLINE_BASE, height: 2, borderRadius: 1, backgroundColor: colors.text },
+  pageContent: { paddingTop: space.lg + 4, paddingBottom: 128, gap: space.lg + 4 },
+  pageTitle: { gap: 4 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 },
+  carousel: { paddingHorizontal: space.gutter, gap: CAROUSEL_GAP, paddingBottom: 4 },
+  media: { ...card, overflow: 'hidden', ...shadow.card },
+  mediaPhoto: { backgroundColor: colors.accentSoft, overflow: 'hidden' },
+  lockScrim: { backgroundColor: colors.overlay },
+  lockDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 12, left: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, justifyContent: 'center', maxWidth: '70%' },
+  corner: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
+  mediaBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 2 },
+  mediaFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  addCard: { borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', gap: 6, padding: space.md, minHeight: 200 },
+  addDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 4, ...shadow.raised },
+  skel: { ...shadow.none },
+  skelBlock: { backgroundColor: colors.surfaceMuted, borderRadius: 6 },
+  info: { ...card, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, minHeight: 58, ...shadow.card },
+  infoDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  action: { ...card, padding: space.md, gap: 14, ...shadow.card },
+  actionTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  actionDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  actionFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  actionPill: { height: 32, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  soon: { ...card, alignItems: 'center', gap: 6, paddingVertical: space.lg, paddingHorizontal: space.lg, ...shadow.card },
+});

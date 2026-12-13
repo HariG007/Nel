@@ -12,3 +12,7 @@ export { TabBar, type TabBarProps } from './TabBar';
 export { PlantPhoto, PartnerCard } from './Plant';
 export { Avatar, GlassPill, PhotoHero, TaskCard, MetaChip, PlantRow, Panel } from './Home';
 export { SearchBar, SummaryCard, ListCard, ListRow, PhotoTile, AddTile, type Metric } from './Dashboard';
+export {
+  CategoryTabs, CategoryPager, Inset, PageTitle, SectionHeader, Carousel, MediaCard, AddCard, MediaSkeleton,
+  InfoPill, ActionCard, ComingSoonCard, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
+} from './Explore';
