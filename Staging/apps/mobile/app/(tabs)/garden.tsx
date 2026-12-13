@@ -135,15 +135,15 @@ export default function GardenScreen() {
             <Card>
               <Row>
                 <Txt variant="h1">{range === 'w' ? '6' : '24'}</Txt>
-                <Txt variant="unit" tone="textMuted">{range === 'w' ? 'of 7 days' : 'of 30 days'}</Txt>
+                <Txt variant="unit" tone="textMuted">{range === 'w' ? 'of 7 days this week' : 'of 30 days'}</Txt>
               </Row>
-              <StreakBars label="Check-in history, sample data" values={range === 'w' ? [3, 4, 0, 5, 6, 7, 8] : [1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5, 6, 7]} />
-              <Row><Txt variant="caption" tone="textMuted" style={styles.flex}>{range === 'w' ? '7 days ago' : '30 days ago'}</Txt><Txt variant="caption" tone="textMuted">Today</Txt></Row>
+              <StreakBars label="Check-in history, sample data" values={range === 'w' ? [2, 3, 4, 5, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5, 6, 7]} />
+              <Row><Txt variant="caption" tone="textMuted" style={styles.flex}>{range === 'w' ? '4 weeks ago' : '30 days ago'}</Txt><Txt variant="caption" tone="textMuted">Today</Txt></Row>
             </Card>
           </Section>
 
           <Row gap={12}>
-            <StatTile label="Freezes" sub="Saves a missed day" value={String(me.data?.streak.freezes ?? 0)} unit="left" delta={{ up: true }} />
+            <StatTile label="Freezes" sub="Saves a missed day" value={String(me.data?.streak.freezes ?? 0)} unit="left" />
             <StatTile label="Credits" sub="No cash value" value={String(me.data?.credits ?? 0)} unit="cr" tone="tinted" />
           </Row>
         </>

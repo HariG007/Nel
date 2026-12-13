@@ -5,7 +5,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <TabBar {...(props as unknown as Omit<TabBarProps, 'onSnap'>)} onSnap={() => router.push('/camera')} />}
+      tabBar={(props) => <TabBar state={(props as unknown as Pick<TabBarProps, 'state'>).state} onSnap={() => router.push('/camera')} />}
     >
       <Tabs.Screen name="watch" />
       <Tabs.Screen name="garden" />

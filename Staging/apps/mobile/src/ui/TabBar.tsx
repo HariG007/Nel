@@ -1,15 +1,19 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { tapFeedback } from '../lib/haptics';
 import { color as colors, radius, shadow, space, zIndex, type MessageKey } from '@nel/shared';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 
-/** Minimal shape of the props React Navigation passes to a custom tab bar. */
+/**
+ * Only `state` is read from the navigator's tab bar props. Navigation goes through expo-router's
+ * `router`, because the navigator's own `navigation` object is not passed to custom tab bars in
+ * every Expo Router version (it was undefined in SDK 58 and crashed every tab tap).
+ */
 export interface TabBarProps {
   state: { index: number; routes: Array<{ key: string; name: string }> };
-  navigation: { navigate: (name: string) => void; emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
   onSnap: () => void;
 }
 
@@ -21,7 +25,7 @@ const TABS: Record<string, { icon: IconName; iconOn: IconName; label: MessageKey
 };
 
 /** Dark floating pill (from the field-app reference): active tab is a white pill with its label, Snap is a raised green button. */
-export function TabBar({ state, navigation, onSnap }: TabBarProps) {
+export function TabBar({ state, onSnap }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
   return (
@@ -54,8 +58,7 @@ export function TabBar({ state, navigation, onSnap }: TabBarProps) {
               accessibilityState={{ selected: on }}
               accessibilityLabel={t(tab.label)}
               onPress={() => {
-                const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!on && !e.defaultPrevented) navigation.navigate(route.name);
+                if (!on) router.navigate(`/${route.name}`);
               }}
               style={[styles.tab, on ? styles.tabOn : styles.tabOff]}
             >
