@@ -1,0 +1,100 @@
+// Smoke test of the web build in a phone-sized headless browser.
+// Taps through every tab and staging tool, flips preview states, takes screenshots and fails on any crash.
+// Run from a folder where `playwright` is installed: BASE=http://localhost:8081 SHOTS=/tmp/shots node smoke.mjs
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const BASE = process.env.BASE ?? 'http://localhost:8081';
+const OUT = process.env.SHOTS ?? 'shots';
+mkdirSync(OUT, { recursive: true });
+
+const errors = [];
+const notes = [];
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error') notes.push(`console.error: ${m.text().slice(0, 300)}`); });
+
+let n = 0;
+async function shot(name) {
+  await page.waitForTimeout(900);
+  n += 1;
+  await page.screenshot({ path: `${OUT}/${String(n).padStart(2, '0')}-${name}.png` });
+  const broke = await page.getByText('Something broke on this screen').count();
+  if (broke) errors.push(`error screen shown at ${name}: ${(await page.locator('body').innerText()).slice(0, 600)}`);
+}
+
+/** Scroll the main scroll view by one screen and take another shot. */
+async function scrollShot(name, times = 1) {
+  for (let i = 1; i <= times; i++) {
+    await page.evaluate(() => {
+      const els = [...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible');
+      const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+      if (el) el.scrollBy(0, 640);
+    });
+    await shot(`${name}-scroll${i}`);
+  }
+}
+
+async function tap(label, role) {
+  try {
+    const loc = role ? page.getByRole(role, { name: label, exact: true }) : page.getByLabel(label, { exact: true });
+    await loc.first().click({ timeout: 8000 });
+    await page.waitForTimeout(400);
+  } catch (e) {
+    errors.push(`could not tap "${label}": ${String(e.message).split('\n')[0]}`);
+  }
+}
+
+async function scenario(label) {
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap(label);
+  await page.goBack();
+  await page.waitForTimeout(300);
+}
+
+try {
+  await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
+  await shot('garden');
+  await scrollShot('garden', 3);
+  await tap('Watch', 'tab');
+  await shot('watch');
+  await scrollShot('watch', 2);
+  await tap('Play', 'tab');
+  await shot('play');
+  await tap('Profile', 'tab');
+  await shot('profile');
+  await tap('Component gallery');
+  await shot('gallery');
+  await scrollShot('gallery', 8);
+  await page.goBack();
+  await tap('Snap', 'button');
+  await shot('camera');
+  await tap('Camera denied');
+  await shot('camera-denied');
+  await tap('Close');
+  for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
+    await scenario(s);
+    await tap('My Garden', 'tab');
+    await shot(`garden-${s.toLowerCase().replace(' ', '-')}`);
+  }
+  await scenario('Normal');
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('தமிழ்');
+  await tap('Large text');
+  await page.goBack();
+  await tap('என் தோட்டம்', 'tab');
+  await shot('garden-tamil-large');
+  await tap('பார்க்க', 'tab');
+  await shot('watch-tamil-large');
+} catch (e) {
+  errors.push(`smoke run stopped: ${e.message}`);
+}
+
+await browser.close();
+writeFileSync(`${OUT}/RESULT.txt`, [`errors: ${errors.length}`, ...errors, '', `console errors (not failing): ${notes.length}`, ...notes.slice(0, 40)].join('\n'));
+console.log(errors.length ? `SMOKE FAILED\n${errors.join('\n')}` : 'SMOKE OK');
+process.exit(errors.length ? 1 : 0);

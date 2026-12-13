@@ -6,13 +6,15 @@
   "scripts": {
     "start": "expo start",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "export": "expo export --platform android --output-dir dist"
+    "export": "expo export --platform android --output-dir dist",
+    "export:web": "expo export --platform web --output-dir dist-web"
   },
   "dependencies": {
     "@expo-google-fonts/fraunces": "*",
     "@expo-google-fonts/inter": "*",
     "@expo-google-fonts/noto-sans-kannada": "*",
     "@expo-google-fonts/noto-sans-tamil": "*",
+    "@expo/metro-runtime": "*",
     "@expo/vector-icons": "*",
     "@nel/shared": "*",
     "@tanstack/react-query": "^5.0.0",
@@ -26,9 +28,11 @@
     "expo-status-bar": "*",
     "expo-updates": "*",
     "react": "*",
+    "react-dom": "*",
     "react-native": "*",
     "react-native-safe-area-context": "*",
     "react-native-screens": "*",
+    "react-native-web": "*",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

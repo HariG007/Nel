@@ -75,7 +75,7 @@ export const space = {
 export const radius = {
   sm: 12,
   md: 16, // inputs
-  lg: 24, // cards
+  lg: 28, // cards
   xl: 28, // bottom sheets
   pill: 999,
 } as const;
@@ -128,8 +128,8 @@ export function scriptLineHeight(lineHeight: number, locale: Locale): number {
 /** Soft, low-contrast elevation (React Native shadow props plus Android elevation). */
 export const shadow = {
   none: { shadowColor: '#000000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
-  card: { shadowColor: '#3A3324', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-  float: { shadowColor: '#3A3324', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  card: { shadowColor: '#2B2617', shadowOpacity: 0.07, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
+  float: { shadowColor: '#111111', shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
 } as const;
 
 export const motion = {

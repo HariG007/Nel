@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -13,9 +13,24 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400Regular';
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
 import { color as colors, font } from '@nel/shared';
-import { ToastHost } from '../src/ui';
+import { Button, ToastHost, Txt } from '../src/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Any crash shows this screen with the error text instead of a blank page, so it can be reported and fixed. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 24, paddingTop: 72, gap: 16 }}>
+      <Txt variant="h2">Something broke on this screen</Txt>
+      <Txt tone="textMuted">Please send a screenshot of this to the team.</Txt>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 16 }}>
+        <Txt variant="small" selectable>{String(error?.message ?? error)}</Txt>
+        <Txt variant="caption" tone="textMuted" selectable numberOfLines={12}>{String(error?.stack ?? '')}</Txt>
+      </View>
+      <Button label="Try again" onPress={() => { retry().catch(() => undefined); }} />
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }));

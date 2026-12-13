@@ -30,6 +30,10 @@
     "updates": {
       "url": "https://u.expo.dev/2ee8b55f-f746-44b8-9410-2fc7f0ebef80"
     },
-    "ios": {}
+    "ios": {},
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    }
   }
 }

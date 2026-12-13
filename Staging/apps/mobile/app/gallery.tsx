@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { color as colors, palette, radius, space, text as typeScale, type TextVariant } from '@nel/shared';
 import { useToast } from '../src/state/prefs';
+import { photos } from '../src/lib/photos';
 import { ServiceFailure } from '../src/services';
 import {
   Button, Card, Chip, DayScrubber, EmptyState, ErrorState, LoadingState, OfflineBanner, PartnerCard, PermissionState,
   Pill, PlantPhoto, ProgressBar, Row, Screen, Section, Segmented, Sheet, StatTile, StreakBars, Txt,
+  Avatar, GlassPill, MetaChip, Panel, PhotoHero, PlantRow, TaskCard,
 } from '../src/ui';
 
 const SWATCHES: Array<[string, string]> = [
@@ -92,12 +94,29 @@ export default function Gallery() {
         </Card>
       </Section>
 
+      <Section title="Home pieces">
+        <View style={styles.heroBox}>
+          <PhotoHero source={photos.hero} height={220} topInset={0}>
+            <Row><GlassPill icon="location-outline" label="Bengaluru, India" /><View style={{ flex: 1 }} /><Avatar name="Anitha" /></Row>
+            <Txt variant="hero" tone="textOnPrimary">12</Txt>
+            <GlassPill icon="snow-outline" label="1 Freeze" />
+          </PhotoHero>
+        </View>
+        <Row gap={12}>
+          <TaskCard time="By 11:59 PM" title="Snap your Mustard" status="progress" active onPress={() => toast('Task')} />
+          <TaskCard time="6:00 PM" title="Mist the tray" status="todo" onPress={() => toast('Task')} />
+        </Row>
+        <Panel>
+          <PlantRow source={photos.coriander} title="Coriander" subtitle="Day 3 of 25" badge={<Pill label="Done today" tone="accent" />} meta={<><MetaChip icon="calendar-outline" label="22 days to harvest" /><MetaChip icon="sparkles-outline" label="9 cheers" /></>} onPress={() => toast('Row')} />
+        </Panel>
+      </Section>
+
       <Section title="Cards">
         <Card><Txt variant="bodyStrong">Plain card</Txt><Txt tone="textMuted">White, soft shadow, 24 px corners.</Txt></Card>
         <Card tone="tinted"><Txt variant="bodyStrong">Tinted card</Txt><Txt tone="textMuted">Good news, streak milestones.</Txt></Card>
         <Card tone="today"><Txt variant="bodyStrong">Today card</Txt><Txt>Lime is used only for today.</Txt></Card>
         <Card padded={false}>
-          <PlantPhoto label="Sample plant photo">
+          <PlantPhoto source={photos.micro1} label="Sample plant photo">
             <Txt variant="bodyStrong">Frosted card over a photo</Txt>
             <Txt variant="small" tone="textMuted">Used for grower names on Today's Sprouts.</Txt>
           </PlantPhoto>
@@ -135,6 +154,7 @@ export default function Gallery() {
 }
 
 const styles = StyleSheet.create({
+  heroBox: { borderRadius: 28, overflow: 'hidden' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatch: { width: '22%', minWidth: 72, gap: 2 },
   chipColor: { height: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },

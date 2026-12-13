@@ -1,8 +1,9 @@
 name: Staging preview
 
-# On every push to main: install, align Expo versions, run the rule tests, type-check,
-# bundle the Android app, then publish it as an EAS Update on the "staging" branch so it
-# opens in Expo Go. The full log and the result are pushed to the ci-status branch.
+# On every push to main: install, align Expo versions, fetch sample photos, run the rule tests,
+# type-check, bundle Android, smoke-test the web build in a phone-sized browser (screenshots),
+# then publish an EAS Update on the "staging" branch for Expo Go. Any failure stops the publish.
+# The log, screenshots and results are pushed to the ci-status branch.
 
 on:
   push:
@@ -19,7 +20,7 @@ concurrency:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
       LOG: ${{ github.workspace }}/ci.log
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -48,6 +49,11 @@ jobs:
           echo "== versions" | tee -a "$LOG"
           node -e "const p=require('./package.json');console.log(JSON.stringify({deps:p.dependencies,dev:p.devDependencies},null,1))" | tee -a "$LOG"
 
+      - name: Sample photos
+        run: |
+          echo "== photos" | tee -a "$LOG"
+          bash scripts/fetch-photos.sh 2>&1 | tee -a "$LOG"
+
       - name: Rule tests
         run: |
           echo "== tests" | tee -a "$LOG"
@@ -63,31 +69,42 @@ jobs:
       - name: Bundle Android
         working-directory: Staging/apps/mobile
         run: |
-          echo "== expo export" | tee -a "$LOG"
-          npx expo export --platform android --output-dir dist 2>&1 | tee -a "$LOG"
+          echo "== expo export android" | tee -a "$LOG"
+          npx expo export --platform android --output-dir dist 2>&1 | (grep -v 'node_modules\|assets/' || true) | tee -a "$LOG"
+
+      - name: Smoke test (web build, phone-sized browser)
+        working-directory: Staging/apps/mobile
+        run: |
+          echo "== expo export web" | tee -a "$LOG"
+          npx expo export --platform web --output-dir dist-web 2>&1 | (grep -v 'node_modules\|assets/' || true) | tee -a "$LOG"
+          (cd dist-web && python3 -m http.server 8081 >/dev/null 2>&1 &)
+          mkdir -p /tmp/smoke && cp ../../scripts/smoke.mjs /tmp/smoke/
+          cd /tmp/smoke
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@latest >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+          echo "== smoke" | tee -a "$LOG"
+          BASE=http://localhost:8081 SHOTS=/tmp/shots node smoke.mjs 2>&1 | tee -a "$LOG"
 
       - name: Publish to Expo (staging branch)
         if: env.EXPO_TOKEN != ''
         working-directory: Staging/apps/mobile
         run: |
-          echo "== eas init" | tee -a "$LOG"
-          npx --yes eas-cli@latest init --non-interactive --force 2>&1 | tee -a "$LOG"
-          echo "== eas update:configure" | tee -a "$LOG"
-          npx --yes eas-cli@latest update:configure --platform android --non-interactive 2>&1 | tee -a "$LOG"
           echo "== eas update" | tee -a "$LOG"
           npx --yes eas-cli@latest update --branch staging --platform android --non-interactive \
-            --message "${COMMIT_MSG:-staging preview}" --json > update.json 2> >(tee -a "$LOG" >&2)
+            --message "${COMMIT_MSG:-staging preview}" --json > update.json 2> >( (grep -v 'node_modules\|assets/' || true) | tee -a "$LOG" >&2)
           cat update.json | tee -a "$LOG"
-          cp app.json "$GITHUB_WORKSPACE/app.json.after"
           cp update.json "$GITHUB_WORKSPACE/update.json"
 
       - name: Save CI status
         if: always()
         working-directory: .
         run: |
-          mkdir -p /tmp/status
-          cp ci.log app.json.after update.json Staging/apps/mobile/package.json /tmp/status/ 2>/dev/null || true
+          mkdir -p /tmp/status/photos
+          cp ci.log update.json Staging/apps/mobile/package.json /tmp/status/ 2>/dev/null || true
           cp Staging/package-lock.json /tmp/status/ 2>/dev/null || true
+          cp Staging/apps/mobile/assets/sample/*.jpg /tmp/status/photos/ 2>/dev/null || true
+          cp -r /tmp/shots /tmp/status/shots 2>/dev/null || true
           {
             echo "run: ${{ github.run_id }}"
             echo "commit: ${{ github.sha }}"

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { tapFeedback } from '../lib/haptics';
 import { color as colors, radius, shadow, space, zIndex, type MessageKey } from '@nel/shared';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
@@ -20,7 +20,7 @@ const TABS: Record<string, { icon: IconName; iconOn: IconName; label: MessageKey
   profile: { icon: 'person-outline', iconOn: 'person', label: 'tab.profile' },
 };
 
-/** Floating pill tab bar with a raised green Snap button in the middle. */
+/** Dark floating pill (from the field-app reference): active tab is a white pill with its label, Snap is a raised green button. */
 export function TabBar({ state, navigation, onSnap }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
@@ -35,12 +35,12 @@ export function TabBar({ state, navigation, onSnap }: TabBarProps) {
                 accessibilityRole="button"
                 accessibilityLabel={t('tab.snap')}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+                  tapFeedback('medium');
                   onSnap();
                 }}
                 style={({ pressed }) => [styles.snap, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}
               >
-                <Icon name="camera" size={26} tone="textOnAccent" />
+                <Icon name="camera" size={24} tone="textOnAccent" />
               </Pressable>
             );
           }
@@ -57,10 +57,10 @@ export function TabBar({ state, navigation, onSnap }: TabBarProps) {
                 const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!on && !e.defaultPrevented) navigation.navigate(route.name);
               }}
-              style={[styles.tab, on ? styles.tabOn : null]}
+              style={[styles.tab, on ? styles.tabOn : styles.tabOff]}
             >
-              <Icon name={on ? tab.iconOn : tab.icon} size={20} tone={on ? 'textOnPrimary' : 'textMuted'} />
-              {on ? <Txt variant="caption" tone="textOnPrimary" numberOfLines={1}>{t(tab.label)}</Txt> : null}
+              <Icon name={on ? tab.iconOn : tab.icon} size={20} tone={on ? 'text' : 'textOnPrimary'} />
+              {on ? <Txt variant="caption" tone="text" numberOfLines={1}>{t(tab.label)}</Txt> : null}
             </Pressable>
           );
         })}
@@ -71,8 +71,9 @@ export function TabBar({ state, navigation, onSnap }: TabBarProps) {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: space.md, right: space.md, zIndex: zIndex.tabBar, alignItems: 'center' },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 6, gap: 4, alignSelf: 'stretch', ...shadow.float },
-  tab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, minWidth: 48, paddingHorizontal: 12, borderRadius: radius.pill, flexShrink: 1 },
-  tabOn: { backgroundColor: colors.primary, paddingHorizontal: 14 },
-  snap: { width: 60, height: 60, marginVertical: -10, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.surface, ...shadow.float },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primary, borderRadius: radius.pill, padding: 6, gap: 4, alignSelf: 'stretch', ...shadow.float },
+  tab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, minWidth: 48, borderRadius: radius.pill, flexShrink: 1 },
+  tabOn: { backgroundColor: colors.surface, paddingHorizontal: 16 },
+  tabOff: { backgroundColor: 'rgba(255,255,255,0.10)', width: 48 },
+  snap: { width: 58, height: 58, marginVertical: -8, borderRadius: 29, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.primary },
 });

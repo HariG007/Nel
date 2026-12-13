@@ -4,21 +4,24 @@ import { Txt } from './Text';
 import { Card } from './Card';
 import { Icon } from './Icon';
 
-/** Big serif number with a small unit and an optional change chip (the "30% ↗" tile from the references). */
-export function StatTile({ label, value, unit, delta, tone = 'plain' }: { label: string; value: string; unit?: string; delta?: { text: string; up: boolean }; tone?: 'plain' | 'tinted' }) {
+/** Big number with a small raised unit and a round change chip (the "92% ↗" tiles from the references). */
+export function StatTile({ label, sub, value, unit, delta, tone = 'plain' }: { label: string; sub?: string; value: string; unit?: string; delta?: { text?: string; up: boolean }; tone?: 'plain' | 'tinted' | 'today' }) {
   return (
     <Card tone={tone} style={styles.tile} accessibilityLabel={`${label} ${value} ${unit ?? ''}`}>
-      <Txt variant="small" tone="textMuted" numberOfLines={1}>{label}</Txt>
+      <Txt variant="bodyStrong" numberOfLines={1}>{label}</Txt>
+      {sub ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{sub}</Txt> : null}
       <View style={styles.valueRow}>
-        <Txt variant="h1">{value}</Txt>
-        {unit ? <Txt variant="unit" tone="textMuted" style={styles.unit}>{unit}</Txt> : null}
-      </View>
-      {delta ? (
-        <View style={[styles.delta, { backgroundColor: delta.up ? colors.accentSoft : colors.warningSoft }]}>
-          <Icon name={delta.up ? 'arrow-up' : 'arrow-down'} size={12} tone={delta.up ? 'accentText' : 'warningText'} />
-          <Txt variant="caption" tone={delta.up ? 'accentText' : 'warningText'}>{delta.text}</Txt>
+        <View style={styles.valueLeft}>
+          <Txt variant="h1">{value}</Txt>
+          {unit ? <Txt variant="unit" tone="textMuted" style={styles.unit}>{unit}</Txt> : null}
         </View>
-      ) : null}
+        {delta ? (
+          <View style={[styles.deltaDot, { backgroundColor: delta.up ? colors.accentSoft : colors.warningSoft }]}>
+            <Icon name={delta.up ? 'arrow-up-outline' : 'arrow-down-outline'} size={14} tone={delta.up ? 'accentText' : 'warningText'} />
+          </View>
+        ) : null}
+      </View>
+      {delta?.text ? <Txt variant="caption" tone={delta.up ? 'accentText' : 'warningText'}>{delta.text}</Txt> : null}
     </Card>
   );
 }
@@ -75,9 +78,10 @@ export function DayScrubber({ total, selected, today, onSelect }: { total: numbe
 
 const styles = StyleSheet.create({
   tile: { flex: 1, minWidth: 140, gap: 4 },
-  valueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  unit: { marginBottom: 6 },
-  delta: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  valueRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: space.xs },
+  valueLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: 2 },
+  unit: { marginTop: 4 },
+  deltaDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
   bars: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 72 },

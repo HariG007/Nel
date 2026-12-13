@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { tapFeedback } from '../lib/haptics';
 import { color as colors, radius, space, touchTarget, type SemanticColor } from '@nel/shared';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -38,7 +38,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        tapFeedback('light');
         onPress();
       }}
       style={({ pressed }) => [

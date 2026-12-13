@@ -9,3 +9,4 @@ web-build/
 android/
 ios/
 coverage/
+dist-web/

@@ -10,3 +10,4 @@ export { LoadingState, EmptyState, ErrorState, OfflineBanner, PermissionState } 
 export { Screen, Section, Row } from './Screen';
 export { TabBar, type TabBarProps } from './TabBar';
 export { PlantPhoto, PartnerCard } from './Plant';
+export { Avatar, GlassPill, PhotoHero, TaskCard, MetaChip, PlantRow, Panel } from './Home';
