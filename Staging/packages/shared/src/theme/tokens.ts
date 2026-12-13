@@ -1,0 +1,152 @@
+/**
+ * Nel design tokens: "a calm field journal".
+ * Pale beige page, white cards, black for primary actions and text,
+ * Magic Green as the single accent for life, progress and the active state.
+ * Contrast pairs are checked in tests/theme.test.ts (WCAG AA, 4.5:1 for text).
+ */
+
+export const palette = {
+  beige50: '#FAF7F1',
+  beige100: '#F4EFE6', // page background
+  beige200: '#E6DFD2', // dividers, input borders
+  beige300: '#D5CCBC',
+  white: '#FFFFFF',
+  black: '#111111',
+  grey700: '#3D3C39',
+  grey600: '#5C5B57', // secondary text
+  grey400: '#9A988F',
+  green50: '#E7F6EC',
+  green100: '#C9EDD5',
+  green500: '#2DBE6C', // Magic Green: fills, always with black text
+  green700: '#147540', // green text and icons on beige or white (5.0:1 on beige)
+  green900: '#0E3D26',
+  lime300: '#D6F36B', // "today" highlight, used sparingly
+  amber500: '#E8A33D',
+  amber100: '#FBEBCF',
+  amber800: '#7A4A06',
+  red600: '#C2413B',
+  red100: '#F8DEDC',
+} as const;
+
+export type ColorName = keyof typeof palette;
+
+/** Semantic colours: screens use these, never raw palette values. */
+export const color = {
+  bg: palette.beige100,
+  bgRaised: palette.beige50,
+  surface: palette.white,
+  surfaceMuted: palette.beige50,
+  border: palette.beige200,
+  borderStrong: palette.beige300,
+  text: palette.black,
+  textMuted: palette.grey600,
+  textFaint: palette.grey400,
+  textOnPrimary: palette.white,
+  textOnAccent: palette.black,
+  primary: palette.black, // main buttons
+  accent: palette.green500, // streaks, success, active tab, Snap button
+  accentText: palette.green700,
+  accentSoft: palette.green50,
+  today: palette.lime300,
+  warning: palette.amber500,
+  warningSoft: palette.amber100,
+  warningText: palette.amber800,
+  danger: palette.red600,
+  dangerSoft: palette.red100,
+  overlay: 'rgba(17,17,17,0.40)',
+  frost: 'rgba(255,255,255,0.72)', // frosted card over a plant photo
+} as const;
+
+export type SemanticColor = keyof typeof color;
+
+/** 8 px grid (4 px half-steps allowed). */
+export const space = {
+  none: 0,
+  xxs: 4,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+  gutter: 16, // screen side padding
+} as const;
+
+export const radius = {
+  sm: 12,
+  md: 16, // inputs
+  lg: 24, // cards
+  xl: 28, // bottom sheets
+  pill: 999,
+} as const;
+
+/** Minimum touch target in dp. */
+export const touchTarget = 44;
+
+export const font = {
+  display: 'Fraunces', // serif: plant names and big numbers (Latin script only)
+  body: 'Inter',
+  bodyMedium: 'Inter-Medium',
+  bodySemibold: 'Inter-SemiBold',
+  tamil: 'NotoSansTamil',
+  kannada: 'NotoSansKannada',
+} as const;
+
+export type Locale = 'en' | 'ta' | 'kn';
+
+/** Font for running text by language. The serif is never used for Tamil or Kannada. */
+export function bodyFontFor(locale: Locale): string {
+  if (locale === 'ta') return font.tamil;
+  if (locale === 'kn') return font.kannada;
+  return font.body;
+}
+
+export function displayFontFor(locale: Locale): string {
+  return locale === 'en' ? font.display : bodyFontFor(locale);
+}
+
+/** Type scale. lineHeight grows for Tamil and Kannada via scriptLineHeight. */
+export const text = {
+  hero: { size: 56, lineHeight: 60, family: 'display' }, // big stat numerals
+  h1: { size: 32, lineHeight: 38, family: 'display' },
+  h2: { size: 24, lineHeight: 30, family: 'display' },
+  h3: { size: 18, lineHeight: 24, family: 'bodySemibold' },
+  body: { size: 15, lineHeight: 22, family: 'body' },
+  bodyStrong: { size: 15, lineHeight: 22, family: 'bodySemibold' },
+  small: { size: 13, lineHeight: 18, family: 'body' },
+  caption: { size: 11, lineHeight: 14, family: 'bodyMedium' },
+  unit: { size: 14, lineHeight: 18, family: 'bodyMedium' }, // the small "%" or "days" beside a hero number
+} as const;
+
+export type TextVariant = keyof typeof text;
+
+/** Indic scripts need more vertical room so marks don't clip. */
+export function scriptLineHeight(lineHeight: number, locale: Locale): number {
+  return locale === 'en' ? lineHeight : Math.round(lineHeight * 1.25);
+}
+
+/** Soft, low-contrast elevation (React Native shadow props plus Android elevation). */
+export const shadow = {
+  none: { shadowColor: '#000000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
+  card: { shadowColor: '#3A3324', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  float: { shadowColor: '#3A3324', shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+} as const;
+
+export const motion = {
+  fast: 150,
+  base: 240,
+  slow: 400,
+  spring: { damping: 18, stiffness: 180, mass: 1 },
+  /** Lite mode and the system reduce-motion setting turn every animation into this. */
+  reduced: 0,
+} as const;
+
+export const zIndex = {
+  base: 0,
+  tabBar: 10,
+  sheet: 20,
+  toast: 30,
+} as const;
+
+export const theme = { palette, color, space, radius, touchTarget, font, text, shadow, motion, zIndex } as const;
+export type Theme = typeof theme;

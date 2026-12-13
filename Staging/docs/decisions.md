@@ -1,0 +1,39 @@
+# Decisions
+
+## Design direction: "a calm field journal" (agreed 13 Dec 2026)
+
+Inspired by the founder's three references (photo-led field app, AquaCrop, monochrome field dashboard), extended for Nel.
+
+- Colours (packages/shared/src/theme/tokens.ts, contrast-tested):
+  pale beige page `#F4EFE6`, white cards, black `#111111` for main buttons and text,
+  Magic Green `#2DBE6C` for streaks, success and the active state (always with black text),
+  deep green `#147540` for green text (changed from `#17814A`, which failed AA on beige at 4.29:1),
+  lime `#D6F36B` only for "today".
+- Type: Fraunces (serif) for plant names and big numbers in English; Inter for text;
+  Noto Sans Tamil and Noto Sans Kannada for those languages, with 25 percent taller lines.
+- Shape: 24 px cards, pill buttons, soft low shadows, 8 px grid, 44 dp touch targets.
+- Signature components: floating pill tab bar with a raised green Snap button, stat tile
+  (big serif number, small unit, change chip), day scrubber, waveform bar chart, frosted card
+  over a plant photo, black full-width main button, status pills.
+- Motion: gentle springs; Lite mode and reduce motion switch every animation off.
+
+## Product rules decided
+
+- Leaderboard plant-type bonus counts only the 10 launch plants (paid unlocks add no points).
+- No interruptive ads; labelled, dismissible partner suggestions only, after retention is proven.
+- Sprout+ confirmed in principle; ₹49 a month or ₹399 a year and a 7-day trial are placeholders.
+- Fertiliser: none for microgreens and sprouts; natural or artificial for Coriander, Palak, Keerai, Pudina;
+  spring onion only after potting; locked plants set by the expert. All text is draft until expert sign-off.
+- Streak bonus XP amounts on Days 5, 7 and 10 are DRAFT (PRD names the days, not the amounts).
+
+## Tech
+
+- Stack per the tech-stack doc: React Native + Expo + TypeScript, Supabase Free (Mumbai), Cloudflare, R2.
+- Rules live in packages/shared as pure functions on server time (IST), tested with Node's test runner.
+- UI kit: Phase 0 components are built on React Native StyleSheet driven by the shared tokens (src/ui),
+  because nothing can be installed or run in the cloud workspace and every extra build plugin is a risk to the
+  first green build. NativeWind with React Native Reusables (confirmed stack) can be layered on later without
+  changing screens, since screens only use src/ui components. Decide once the preview pipeline is stable.
+- Preview without a computer: GitHub Actions publishes an EAS Update (branch `staging`, project `nelorg/nel`)
+  that opens in Expo Go. Expo SDK version = latest at build time, aligned with `expo install --fix`.
+- Android package id `com.nelorg.nel` is a placeholder until the final name and domain are decided.

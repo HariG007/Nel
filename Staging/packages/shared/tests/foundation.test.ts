@@ -1,0 +1,96 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { color, palette, scriptLineHeight, bodyFontFor, displayFontFor } from '../src/theme/tokens.ts';
+import { contrastRatio } from '../src/theme/contrast.ts';
+import { messages, t, placeholders, LOCALES } from '../src/i18n/index.ts';
+import { en } from '../src/i18n/en.ts';
+import { PLANTS, LAUNCH_PLANT_IDS, getPlant, isSlowCrop, fertiliserOptions, typicalDays, isPlantId } from '../src/domain/plants.ts';
+
+const AA = 4.5;
+
+test('text colour pairs meet WCAG AA', () => {
+  const pairs: Array<[string, string, string]> = [
+    ['text on page', color.text, color.bg],
+    ['text on card', color.text, color.surface],
+    ['muted text on page', color.textMuted, color.bg],
+    ['muted text on card', color.textMuted, color.surface],
+    ['white on black button', color.textOnPrimary, color.primary],
+    ['black on Magic Green', color.textOnAccent, color.accent],
+    ['green text on page', color.accentText, color.bg],
+    ['green text on card', color.accentText, color.surface],
+    ['green text on green tint', color.accentText, color.accentSoft],
+    ['black on lime', palette.black, color.today],
+    ['amber text on amber tint', color.warningText, color.warningSoft],
+    ['danger on card', color.danger, color.surface],
+  ];
+  for (const [name, fg, bg] of pairs) {
+    const r = contrastRatio(fg, bg);
+    assert.ok(r >= AA, `${name}: ${r.toFixed(2)} is below ${AA}`);
+  }
+});
+
+test('white text is never placed on Magic Green (it fails AA)', () => {
+  assert.ok(contrastRatio(palette.white, palette.green500) < AA);
+  assert.equal(color.textOnAccent, palette.black);
+});
+
+test('fonts: serif only for English, Indic scripts get taller lines', () => {
+  assert.equal(displayFontFor('en'), 'Fraunces');
+  assert.equal(displayFontFor('ta'), 'NotoSansTamil');
+  assert.equal(bodyFontFor('kn'), 'NotoSansKannada');
+  assert.equal(scriptLineHeight(20, 'en'), 20);
+  assert.equal(scriptLineHeight(20, 'ta'), 25);
+});
+
+test('every language has exactly the English keys, with the same placeholders, and no empty strings', () => {
+  const keys = Object.keys(en).sort();
+  for (const loc of LOCALES) {
+    const m = messages[loc];
+    assert.deepEqual(Object.keys(m).sort(), keys, `${loc} keys differ`);
+    for (const k of keys) {
+      const v = m[k as keyof typeof en];
+      assert.ok(v.trim().length > 0, `${loc}.${k} is empty`);
+      assert.deepEqual(placeholders(v), placeholders(en[k as keyof typeof en]), `${loc}.${k} placeholders differ`);
+    }
+  }
+});
+
+test('t() fills placeholders and keeps unknown ones visible', () => {
+  assert.equal(t('en', 'common.dayOf', { n: 4, total: 8 }), 'Day 4 of 8');
+  assert.equal(t('ta', 'common.day', { n: 3 }), 'நாள் 3');
+  assert.equal(t('en', 'common.dayOf', { n: 4 }), 'Day 4 of {total}');
+});
+
+test('catalogue: 10 launch plants, 8 locked, unique ids, sane cycles', () => {
+  assert.equal(LAUNCH_PLANT_IDS.length, 10);
+  assert.equal(PLANTS.length, 18);
+  assert.equal(new Set(PLANTS.map((p) => p.id)).size, 18);
+  for (const p of PLANTS) {
+    assert.ok(p.cycle.min > 0 && p.cycle.max >= p.cycle.min, p.id);
+    assert.ok(p.name.ta && p.name.kn, `${p.id} missing local names`);
+    if (p.tier === 0) assert.ok(p.guide, `${p.id} launch plant needs a guide`);
+    else assert.equal(p.feeding, 'expert');
+  }
+  assert.ok(isPlantId('mustard'));
+  assert.ok(!isPlantId('banana'));
+  assert.throws(() => getPlant('banana' as never));
+});
+
+test('fertiliser rules follow PRD 4.4 exactly', () => {
+  for (const id of ['mustard', 'sunflower', 'methi', 'radish', 'moong'] as const) {
+    assert.deepEqual(fertiliserOptions(getPlant(id)), [], `${id} should need no fertiliser`);
+  }
+  assert.deepEqual(fertiliserOptions(getPlant('onion')), []);
+  assert.deepEqual(fertiliserOptions(getPlant('onion'), true), ['natural', 'artificial', 'later']);
+  for (const id of ['coriander', 'palak', 'keerai', 'pudina'] as const) {
+    assert.deepEqual(fertiliserOptions(getPlant(id)), ['natural', 'artificial', 'later']);
+  }
+  assert.deepEqual(fertiliserOptions(getPlant('tulsi')), []);
+});
+
+test('slow crops are those over 21 days', () => {
+  assert.equal(isSlowCrop(getPlant('mustard')), false);
+  assert.equal(isSlowCrop(getPlant('keerai')), false); // exactly 21
+  assert.equal(isSlowCrop(getPlant('coriander')), true);
+  assert.equal(typicalDays(getPlant('palak')), 32);
+});

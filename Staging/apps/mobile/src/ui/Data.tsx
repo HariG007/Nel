@@ -1,0 +1,88 @@
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { color as colors, radius, space } from '@nel/shared';
+import { Txt } from './Text';
+import { Card } from './Card';
+import { Icon } from './Icon';
+
+/** Big serif number with a small unit and an optional change chip (the "30% ↗" tile from the references). */
+export function StatTile({ label, value, unit, delta, tone = 'plain' }: { label: string; value: string; unit?: string; delta?: { text: string; up: boolean }; tone?: 'plain' | 'tinted' }) {
+  return (
+    <Card tone={tone} style={styles.tile} accessibilityLabel={`${label} ${value} ${unit ?? ''}`}>
+      <Txt variant="small" tone="textMuted" numberOfLines={1}>{label}</Txt>
+      <View style={styles.valueRow}>
+        <Txt variant="h1">{value}</Txt>
+        {unit ? <Txt variant="unit" tone="textMuted" style={styles.unit}>{unit}</Txt> : null}
+      </View>
+      {delta ? (
+        <View style={[styles.delta, { backgroundColor: delta.up ? colors.accentSoft : colors.warningSoft }]}>
+          <Icon name={delta.up ? 'arrow-up' : 'arrow-down'} size={12} tone={delta.up ? 'accentText' : 'warningText'} />
+          <Txt variant="caption" tone={delta.up ? 'accentText' : 'warningText'}>{delta.text}</Txt>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+export function ProgressBar({ value, label, tone = 'accent' }: { value: number; label?: string; tone?: 'accent' | 'dark' }) {
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }} style={styles.track}>
+      <View style={[styles.fill, { width: `${v * 100}%`, backgroundColor: tone === 'accent' ? colors.accent : colors.primary }]} />
+    </View>
+  );
+}
+
+/** Waveform bar chart for streak history and insights. Empty days are short grey bars; the last bar is today. */
+export function StreakBars({ values, max, label }: { values: readonly number[]; max?: number; label: string }) {
+  const top = Math.max(1, max ?? Math.max(1, ...values));
+  return (
+    <View accessibilityLabel={label} accessible style={styles.bars}>
+      {values.map((v, i) => {
+        const h = v <= 0 ? 6 : 10 + (v / top) * 58;
+        const today = i === values.length - 1;
+        return <View key={i} style={[styles.bar, { height: h, backgroundColor: v <= 0 ? colors.border : today ? colors.accent : colors.primary }]} />;
+      })}
+    </View>
+  );
+}
+
+/** Day timeline from the AquaCrop reference: tap a tick to choose a day. */
+export function DayScrubber({ total, selected, today, onSelect }: { total: number; selected: number; today?: number; onSelect: (day: number) => void }) {
+  const days = Array.from({ length: Math.max(1, total) }, (_, i) => i + 1);
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrub}>
+      {days.map((d) => {
+        const on = d === selected;
+        const future = today !== undefined && d > today;
+        return (
+          <Pressable
+            key={d}
+            disabled={future}
+            accessibilityRole="button"
+            accessibilityLabel={`Day ${d}`}
+            accessibilityState={{ selected: on, disabled: future }}
+            onPress={() => onSelect(d)}
+            style={styles.tickHit}
+          >
+            <View style={[styles.tick, { height: on ? 28 : d % 5 === 0 ? 18 : 12, backgroundColor: on ? colors.primary : future ? colors.border : colors.textFaint }]} />
+            <Txt variant="caption" tone={on ? 'text' : 'textFaint'}>{on || d === 1 || d % 5 === 0 ? String(d) : ' '}</Txt>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  tile: { flex: 1, minWidth: 140, gap: 4 },
+  valueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  unit: { marginBottom: 6 },
+  delta: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.pill },
+  bars: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 72 },
+  bar: { flex: 1, borderRadius: 3, minWidth: 4 },
+  scrub: { gap: 2, paddingVertical: space.xs, alignItems: 'flex-end' },
+  tickHit: { width: 24, minHeight: 48, alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
+  tick: { width: 2, borderRadius: 1 },
+});

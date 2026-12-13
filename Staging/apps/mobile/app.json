@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Nel",
+    "slug": "nel",
+    "owner": "nelorg",
+    "scheme": "nel",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4EFE6",
+    "runtimeVersion": { "policy": "sdkVersion" },
+    "android": {
+      "package": "com.nelorg.nel"
+    },
+    "plugins": ["expo-router"]
+  }
+}

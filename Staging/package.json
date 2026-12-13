@@ -1,0 +1,14 @@
+{
+  "name": "nel",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Nel: hobby-first farming streaks with watchers. Staging workspace.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace @nel/shared",
+    "typecheck": "npm run typecheck --workspace @nel/shared && npm run typecheck --workspace @nel/mobile"
+  }
+}

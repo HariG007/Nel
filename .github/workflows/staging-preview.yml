@@ -1,0 +1,102 @@
+name: Staging preview
+
+# On every push to main: install, align Expo versions, run the rule tests, type-check,
+# bundle the Android app, then publish it as an EAS Update on the "staging" branch so it
+# opens in Expo Go. The full log and the result are pushed to the ci-status branch.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: staging-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LOG: ${{ github.workspace }}/ci.log
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      COMMIT_MSG: ${{ github.event.head_commit.message }}
+    defaults:
+      run:
+        working-directory: Staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: |
+          echo "== npm install" | tee -a "$LOG"
+          npm install --no-audit --no-fund 2>&1 | tee -a "$LOG"
+
+      - name: Align Expo versions
+        working-directory: Staging/apps/mobile
+        run: |
+          echo "== expo install --fix" | tee -a "$LOG"
+          npx expo install --fix 2>&1 | tee -a "$LOG"
+          echo "== versions" | tee -a "$LOG"
+          node -e "const p=require('./package.json');console.log(JSON.stringify({deps:p.dependencies,dev:p.devDependencies},null,1))" | tee -a "$LOG"
+
+      - name: Rule tests
+        run: |
+          echo "== tests" | tee -a "$LOG"
+          npm test 2>&1 | tee -a "$LOG"
+
+      - name: Type-check
+        run: |
+          echo "== typecheck shared" | tee -a "$LOG"
+          npm run typecheck --workspace @nel/shared 2>&1 | tee -a "$LOG"
+          echo "== typecheck mobile" | tee -a "$LOG"
+          npm run typecheck --workspace @nel/mobile 2>&1 | tee -a "$LOG"
+
+      - name: Bundle Android
+        working-directory: Staging/apps/mobile
+        run: |
+          echo "== expo export" | tee -a "$LOG"
+          npx expo export --platform android --output-dir dist 2>&1 | tee -a "$LOG"
+
+      - name: Publish to Expo (staging branch)
+        if: env.EXPO_TOKEN != ''
+        working-directory: Staging/apps/mobile
+        run: |
+          echo "== eas init" | tee -a "$LOG"
+          npx --yes eas-cli@latest init --non-interactive --force 2>&1 | tee -a "$LOG"
+          echo "== eas update:configure" | tee -a "$LOG"
+          npx --yes eas-cli@latest update:configure --platform android --non-interactive 2>&1 | tee -a "$LOG"
+          echo "== eas update" | tee -a "$LOG"
+          npx --yes eas-cli@latest update --branch staging --platform android --non-interactive \
+            --message "${COMMIT_MSG:-staging preview}" --json > update.json 2> >(tee -a "$LOG" >&2)
+          cat update.json | tee -a "$LOG"
+          cp app.json "$GITHUB_WORKSPACE/app.json.after"
+          cp update.json "$GITHUB_WORKSPACE/update.json"
+
+      - name: Save CI status
+        if: always()
+        working-directory: .
+        run: |
+          mkdir -p /tmp/status
+          cp ci.log app.json.after update.json Staging/apps/mobile/package.json /tmp/status/ 2>/dev/null || true
+          cp Staging/package-lock.json /tmp/status/ 2>/dev/null || true
+          {
+            echo "run: ${{ github.run_id }}"
+            echo "commit: ${{ github.sha }}"
+            echo "result: ${{ job.status }}"
+            echo "expo_token_set: ${{ env.EXPO_TOKEN != '' }}"
+            echo "time: $(date -u +%FT%TZ)"
+          } > /tmp/status/STATUS.txt
+          cd /tmp/status
+          git init -q
+          git checkout -q -b ci-status
+          git add -A
+          git -c user.name="nel-ci" -c user.email="nel-ci@users.noreply.github.com" commit -qm "CI ${{ github.sha }} ${{ job.status }}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-status
