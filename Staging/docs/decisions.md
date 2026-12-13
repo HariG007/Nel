@@ -45,3 +45,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   Snap is a normal item with a green camera icon (no raised button). Replaces the dark pill.
 - Sample profile name is Suresh.
 - Tab navigation uses expo-router's `router`, not the navigator's `navigation` prop (undefined in SDK 58; it crashed every tab tap).
+- Home follows the founder's monochrome dashboard reference: search pill and avatar, a summary card with one
+  big number and a metrics row, a "Today" list card with photo rows and one black main button, and a
+  two-column grid of plant photo tiles. Photos are the only strong colour; green marks only selection and success.
+- Type: Plus Jakarta Sans (geometric sans) replaces Fraunces and Inter for Latin text, with tighter tracking on
+  headings and numbers. Page background lightened to #F1EFEA.

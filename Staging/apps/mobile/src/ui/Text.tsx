@@ -31,6 +31,7 @@ export function Txt({ variant = 'body', tone = 'text', align, style, ...rest }: 
           fontWeight: weight,
           fontSize: Math.round(v.size * k),
           lineHeight: scriptLineHeight(Math.round(v.lineHeight * k), locale),
+          letterSpacing: locale === 'en' ? v.tracking * k : 0,
           color: colors[tone],
           textAlign: align,
         },

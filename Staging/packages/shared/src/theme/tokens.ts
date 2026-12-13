@@ -6,8 +6,8 @@
  */
 
 export const palette = {
-  beige50: '#FAF7F1',
-  beige100: '#F4EFE6', // page background
+  beige50: '#F8F7F4',
+  beige100: '#F1EFEA', // page background: pale warm grey-beige, close to the reference's light grey
   beige200: '#E6DFD2', // dividers, input borders
   beige300: '#D5CCBC',
   white: '#FFFFFF',
@@ -84,10 +84,10 @@ export const radius = {
 export const touchTarget = 44;
 
 export const font = {
-  display: 'Fraunces', // serif: plant names and big numbers (Latin script only)
-  body: 'Inter',
-  bodyMedium: 'Inter-Medium',
-  bodySemibold: 'Inter-SemiBold',
+  display: 'Jakarta-Bold', // geometric sans for titles and big numbers (Latin script only)
+  body: 'Jakarta',
+  bodyMedium: 'Jakarta-Medium',
+  bodySemibold: 'Jakarta-SemiBold',
   tamil: 'NotoSansTamil',
   kannada: 'NotoSansKannada',
 } as const;
@@ -107,15 +107,15 @@ export function displayFontFor(locale: Locale): string {
 
 /** Type scale. lineHeight grows for Tamil and Kannada via scriptLineHeight. */
 export const text = {
-  hero: { size: 56, lineHeight: 60, family: 'display' }, // big stat numerals
-  h1: { size: 32, lineHeight: 38, family: 'display' },
-  h2: { size: 24, lineHeight: 30, family: 'display' },
-  h3: { size: 18, lineHeight: 24, family: 'bodySemibold' },
-  body: { size: 15, lineHeight: 22, family: 'body' },
-  bodyStrong: { size: 15, lineHeight: 22, family: 'bodySemibold' },
-  small: { size: 13, lineHeight: 18, family: 'body' },
-  caption: { size: 11, lineHeight: 14, family: 'bodyMedium' },
-  unit: { size: 14, lineHeight: 18, family: 'bodyMedium' }, // the small "%" or "days" beside a hero number
+  hero: { size: 56, lineHeight: 60, family: 'display', tracking: -1.6 }, // big stat numerals
+  h1: { size: 30, lineHeight: 36, family: 'display', tracking: -0.6 },
+  h2: { size: 22, lineHeight: 28, family: 'display', tracking: -0.3 },
+  h3: { size: 17, lineHeight: 22, family: 'bodySemibold', tracking: -0.2 },
+  body: { size: 15, lineHeight: 22, family: 'body', tracking: 0 },
+  bodyStrong: { size: 15, lineHeight: 22, family: 'bodySemibold', tracking: -0.1 },
+  small: { size: 13, lineHeight: 18, family: 'body', tracking: 0 },
+  caption: { size: 11, lineHeight: 14, family: 'bodyMedium', tracking: 0 },
+  unit: { size: 14, lineHeight: 18, family: 'bodyMedium', tracking: 0 }, // the small "%" or "days" beside a big number
 } as const;
 
 export type TextVariant = keyof typeof text;

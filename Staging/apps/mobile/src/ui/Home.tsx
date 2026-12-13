@@ -11,7 +11,7 @@ const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left:
 export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={name}>
-      <Txt variant="bodyStrong" tone="textOnAccent">{name.slice(0, 1).toUpperCase()}</Txt>
+      <Txt variant="bodyStrong" tone="textOnPrimary">{name.slice(0, 1).toUpperCase()}</Txt>
     </View>
   );
 }
@@ -94,7 +94,7 @@ export function Panel({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  avatar: { backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
+  avatar: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
   glass: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.35)', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
   hero: { overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, backgroundColor: colors.accentText },
   veil: { backgroundColor: 'rgba(10,20,12,0.42)' },

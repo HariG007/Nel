@@ -35,7 +35,7 @@ test('white text is never placed on Magic Green (it fails AA)', () => {
 });
 
 test('fonts: serif only for English, Indic scripts get taller lines', () => {
-  assert.equal(displayFontFor('en'), 'Fraunces');
+  assert.equal(displayFontFor('en'), 'Jakarta-Bold');
   assert.equal(displayFontFor('ta'), 'NotoSansTamil');
   assert.equal(bodyFontFor('kn'), 'NotoSansKannada');
   assert.equal(scriptLineHeight(20, 'en'), 20);

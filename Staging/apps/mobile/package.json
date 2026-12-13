@@ -10,10 +10,9 @@
     "export:web": "expo export --platform web --output-dir dist-web"
   },
   "dependencies": {
-    "@expo-google-fonts/fraunces": "*",
-    "@expo-google-fonts/inter": "*",
     "@expo-google-fonts/noto-sans-kannada": "*",
     "@expo-google-fonts/noto-sans-tamil": "*",
+    "@expo-google-fonts/plus-jakarta-sans": "*",
     "@expo/metro-runtime": "*",
     "@expo/vector-icons": "*",
     "@nel/shared": "*",
