@@ -44,7 +44,7 @@ export function PartnerCard({ partner, text, onBuy, onNotInterested, onHide }: {
 
 const styles = StyleSheet.create({
   photo: { borderRadius: radius.lg, backgroundColor: colors.accentSoft, overflow: 'hidden', justifyContent: 'flex-end' },
-  photoInner: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  photoInner: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   overlay: { margin: space.sm, backgroundColor: colors.frost, borderRadius: radius.md, padding: space.sm, gap: 4 },
   partnerHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   partnerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

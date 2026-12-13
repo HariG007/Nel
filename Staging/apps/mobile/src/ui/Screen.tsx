@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
@@ -20,8 +20,9 @@ export interface ScreenProps {
 /** Every screen uses this: beige page, safe areas, page title, offline banner, pull to refresh. */
 export function Screen({ title, subtitle, right, children, withTabBar = true, onRefresh, refreshing = false }: ScreenProps) {
   const offline = usePrefs((s) => s.scenario === 'offline');
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={[styles.safe, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: withTabBar ? 120 : space.xl }]}
         keyboardShouldPersistTaps="handled"
@@ -39,7 +40,7 @@ export function Screen({ title, subtitle, right, children, withTabBar = true, on
         {offline ? <OfflineBanner /> : null}
         {children}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

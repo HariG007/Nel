@@ -26,6 +26,7 @@ jobs:
       COMMIT_MSG: ${{ github.event.head_commit.message }}
     defaults:
       run:
+        shell: bash
         working-directory: Staging
     steps:
       - uses: actions/checkout@v4

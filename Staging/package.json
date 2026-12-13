@@ -10,5 +10,8 @@
   "scripts": {
     "test": "npm run test --workspace @nel/shared",
     "typecheck": "npm run typecheck --workspace @nel/shared && npm run typecheck --workspace @nel/mobile"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
   }
 }
