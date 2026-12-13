@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions,
   type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
@@ -117,7 +117,7 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
   const wRef = useRef(w);
   wRef.current = w;
   const scrollX = useRef(new Animated.Value(0)).current;
-  const pager = useRef<ScrollView>(null);
+  const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const target = useRef<number | null>(null);
