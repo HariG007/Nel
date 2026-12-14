@@ -17,6 +17,7 @@ import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progressi
 import { planPause } from '../../domain/streak.ts';
 import { addDays, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
+import { gardenOrder, growState } from '../../domain/garden.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
@@ -87,12 +88,18 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
+  let pausedDays: string[];
 
   function reset() {
     me = clone(sampleMe);
     settings = clone(sampleSettings);
     consents = clone(sampleConsents);
-    grows = new Map(sampleGarden.map((g) => [g.id, detailOf(clone(g), today())]));
+    // Sample plants keep their Day N relative to today, and were last snapped yesterday.
+    grows = new Map(sampleGarden.map((g) => {
+      const startedOn = addDays(today(), -(g.day - 1));
+      const re: Grow = { ...clone(g), startedOn, joinedOn: startedOn, lastSnapOn: addDays(today(), -1) };
+      return [g.id, detailOf(re, today())];
+    }));
     feed = clone(sampleFeed);
     growers = new Map(clone(sampleGrowers).map((g) => [g.id, g]));
     predictions = clone(samplePredictions);
@@ -111,6 +118,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     anchored = new Set(sampleGarden.map((g) => g.id)); // sample plants already have their Day-1 anchor
     sprouted = new Set(sampleGarden.filter((g) => g.day > sproutDay(g.plantId)).map((g) => g.id));
     leaves = new Set();
+    pausedDays = [];
   }
   reset();
 
@@ -148,8 +156,29 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     if (b && !b.earnedAt) { b.earnedAt = options.now().toISOString(); b.progress = 1; }
     if (!me.badges.includes(badgeId)) me.badges.push(badgeId);
   };
-  const active = () => [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed');
-  const asGrow = (g: GrowDetail): Grow => ({ id: g.id, plantId: g.plantId, startedOn: g.startedOn, day: g.day, totalDays: g.totalDays, status: g.status, fertiliser: g.fertiliser, nextTask: g.nextTask, photoUrl: g.photoUrl });
+  /** Re-derives Day N and the snap state from server time (PRD 5.2, 16.4); harvested and failed plants are left as they are. */
+  const refresh = (g: GrowDetail): GrowDetail => {
+    if (g.status === 'harvested' || g.status === 'failed') return g;
+    const st = growState({
+      plantId: g.plantId, startedOn: g.startedOn, joinedOn: g.joinedOn, lastSnapOn: g.lastSnapOn, pausedDays, now: options.now(),
+      streakSafeToday: lastCheckInDay === today(), streak: me.streak.current,
+    });
+    g.day = st.day;
+    g.totalDays = Math.max(g.totalDays, st.day);
+    g.status = st.status;
+    g.harvestReady = st.harvestReady;
+    g.optionalToday = st.optionalToday;
+    g.missedDays = st.missedDays;
+    g.needsHelp = st.needsHelp;
+    g.pausedUntil = st.pausedUntil;
+    return g;
+  };
+  const active = () => [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed').map(refresh);
+  const asGrow = (g: GrowDetail): Grow => ({
+    id: g.id, plantId: g.plantId, startedOn: g.startedOn, day: g.day, totalDays: g.totalDays, status: g.status, fertiliser: g.fertiliser,
+    nextTask: g.nextTask, photoUrl: g.photoUrl, joinedOn: g.joinedOn, lastSnapOn: g.lastSnapOn, harvestReady: g.harvestReady,
+    optionalToday: g.optionalToday, missedDays: g.missedDays, needsHelp: g.needsHelp, pausedUntil: g.pausedUntil,
+  });
   const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks, sub: me.sub });
 
   return {
@@ -268,10 +297,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         return { plant, state: growing.has(plant.id) ? ('growing' as const) : ('open' as const) };
       });
     }),
-    getGarden: () => run<Grow[]>(() => active().map(asGrow), []),
+    getGarden: () => run<Grow[]>(() => gardenOrder(active()).map(asGrow), []),
     getGrow: (growId) => run<GrowDetail>(() => {
       const g = grows.get(growId);
-      return g ? { ok: true, data: g } : fail('not_found', 'This plant was not found.');
+      return g ? { ok: true, data: refresh(g) } : fail('not_found', 'This plant was not found.');
     }),
 
     startPlant: (input, key) => run<Grow>(() => once(`start:${key}`, () => {
@@ -286,6 +315,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const g: Grow = {
         id: id('g'), plantId: plant.id, startedOn: addDays(today(), -(day - 1)), day, totalDays: Math.max(total, day),
         status: 'snap_today', fertiliser: input.fertiliser ?? null, nextTask: 'Take your first snap today', photoUrl: null,
+        joinedOn: today(), lastSnapOn: null, harvestReady: false, optionalToday: false, missedDays: 0, needsHelp: false, pausedUntil: null,
       };
       grows.set(g.id, detailOf(g, today()));
       if (day > sproutDay(plant.id)) sprouted.add(g.id); // joined mid-cycle: already up
@@ -347,6 +377,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const plan = planPause({ alreadyUsed: me.pauseUsed, days, startDay: addDays(today(), 1), today: today() });
       if (!plan.ok) return fail('validation', plan.reason === 'used' ? 'You have used the pause for this crop.' : 'Pause for 1 to 3 days.', `pause_${plan.reason}`);
       me.pauseUsed = true;
+      pausedDays = [...pausedDays, ...plan.days];
       return { ok: true, data: { days: plan.days } };
     }),
 
@@ -355,9 +386,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const now = options.now();
       const session = id('cs');
       sessions.set(session, { issued: now.getTime(), expires: now.getTime() + SESSION_MINUTES * 60_000 });
-      const mine = [...grows.values()];
-      const targets: CaptureTarget[] = mine
-        .filter((g) => g.status === 'snap_today' || g.status === 'at_risk' || g.status === 'ready_to_harvest')
+      const mine = active();
+      const targets: CaptureTarget[] = gardenOrder(mine)
+        .filter((g) => g.status === 'snap_today' || g.status === 'at_risk')
         .map((g) => ({ growId: g.id, plantId: g.plantId, day: g.day, totalDays: g.totalDays, firstSnap: !anchored.has(g.id), ghostUrl: g.photoUrl, status: g.status }));
       return {
         session, expiresAt: new Date(now.getTime() + SESSION_MINUTES * 60_000).toISOString(), serverTime: now.toISOString(),
@@ -385,7 +416,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       }
       const takenAt = new Date(takenMs);
       const day = istDayKey(takenAt);
-      if (g.status === 'done_today' && day === today()) {
+      if (g.lastSnapOn === day) {
         return { ok: true, data: { kind: 'rejected', reason: 'already_today', hint: 'You already snapped this plant today. See you tomorrow.' } };
       }
       if (!capture.lightOk) return { ok: true, data: { kind: 'rejected', reason: 'too_dark', hint: 'Too dark. Move near a window or turn on a light.' } };
@@ -394,13 +425,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: 'We could not find your tray. Line it up with the outline.' } };
       }
 
-      if (day === today()) g.status = 'done_today';
+      if (!g.lastSnapOn || day > g.lastSnapOn) g.lastSnapOn = day;
       if (capture.photoUri) g.photoUrl = capture.photoUri;
       anchored.add(g.id);
       const entry = g.days.find((d) => d.day === g.day);
       if (capture.stage) g.stage = capture.stage;
       const trust = trustScore(capture);
       if (trust.verdict === 'review') {
+        refresh(g);
         if (entry) entry.outcome = 'review';
         return { ok: true, data: { kind: 'review', streak: me.streak.current, message: 'We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.' } };
       }
@@ -411,6 +443,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         me.streak.longest = Math.max(me.streak.longest, me.streak.current);
         if (!lastCheckInDay || day > lastCheckInDay) lastCheckInDay = day;
       }
+      refresh(g);
       const morning = first && isMorningWindow(takenAt);
       const xp = first ? checkInXp(takenAt) : 0;
       const bonusXp = first ? streakBonusXp(me.streak.current) : 0;
@@ -431,8 +464,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     })),
 
     setStage: (growId, stage) => run<{ stage: Stage; milestone: MilestoneKey | null }>(() => {
-      const g = grows.get(growId);
-      if (!g) return fail('not_found', 'This plant was not found.');
+      const found = grows.get(growId);
+      if (!found) return fail('not_found', 'This plant was not found.');
+      const g = refresh(found);
       if (g.status !== 'done_today') return fail('validation', 'Take today\'s snap first.', 'no_snap');
       if (!STAGE_TAPS.includes(stage)) return fail('validation', 'Pick one of the stages shown.', 'bad_stage');
       g.stage = stage;

@@ -51,8 +51,16 @@ export const sampleConsents: Consents = {
 };
 
 export const sampleGarden: Grow[] = [
-  { id: 'g_1', plantId: 'mustard', startedOn: '2026-12-10', day: 4, totalDays: 8, status: 'snap_today', fertiliser: null, nextTask: 'Mist the tray at 6 PM', photoUrl: null },
-  { id: 'g_2', plantId: 'coriander', startedOn: '2026-12-11', day: 3, totalDays: 25, status: 'done_today', fertiliser: 'natural', nextTask: 'Water tomorrow morning', photoUrl: null },
+  // Dates are re-anchored to "today" when the sample service starts, so the garden never drifts with the calendar.
+  // Both were last snapped yesterday: mustard is due today; coriander is a slow crop, so today is optional.
+  {
+    id: 'g_1', plantId: 'mustard', startedOn: '2026-12-10', day: 4, totalDays: 8, status: 'snap_today', fertiliser: null, nextTask: 'Mist the tray at 6 PM', photoUrl: null,
+    joinedOn: '2026-12-10', lastSnapOn: '2026-12-12', harvestReady: false, optionalToday: false, missedDays: 0, needsHelp: false, pausedUntil: null,
+  },
+  {
+    id: 'g_2', plantId: 'coriander', startedOn: '2026-12-11', day: 3, totalDays: 25, status: 'snap_today', fertiliser: 'natural', nextTask: 'Water tomorrow morning', photoUrl: null,
+    joinedOn: '2026-12-11', lastSnapOn: '2026-12-12', harvestReady: false, optionalToday: true, missedDays: 0, needsHelp: false, pausedUntil: null,
+  },
 ];
 
 const VOICE = [

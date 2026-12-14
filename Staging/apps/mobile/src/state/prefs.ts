@@ -12,6 +12,9 @@ interface PrefsState {
   largeText: boolean;
   lite: boolean;
   scenario: Scenario;
+  /** Preview only: pretend it is 7:30 am or 9:30 pm IST today, to see the Morning Window and streak-at-risk states. Not saved. */
+  clock: 'now' | 'morning' | 'evening';
+  setClock: (c: PrefsState['clock']) => void;
   /** Notification permission ask after the first counted snap (PRD 9.3). `later` remembers the IST day. */
   notif: { state: 'unasked' | 'granted' | 'denied' | 'later'; day: string | null };
   setNotif: (n: PrefsState['notif']) => void;
@@ -29,6 +32,8 @@ export const usePrefs = create<PrefsState>()(
       lite: false,
       scenario: 'normal',
       notif: { state: 'unasked', day: null },
+      clock: 'now',
+      setClock: (clock) => set({ clock }),
       setNotif: (notif) => set({ notif }),
       setLocale: (locale) => set({ locale }),
       setLargeText: (largeText) => set({ largeText }),

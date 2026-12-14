@@ -110,7 +110,7 @@ export interface StartPlantInput {
   inspiredBy?: string; // Grow this too: the original grower's id (PRD 6.6)
 }
 
-export type GrowStatus = 'snap_today' | 'done_today' | 'at_risk' | 'ready_to_harvest' | 'paused' | 'harvested' | 'failed';
+export type GrowStatus = 'snap_today' | 'done_today' | 'at_risk' | 'paused' | 'harvested' | 'failed';
 
 export interface Grow {
   id: string;
@@ -122,6 +122,13 @@ export interface Grow {
   fertiliser: FertiliserChoice | null;
   nextTask: string;
   photoUrl: string | null;
+  joinedOn: string; // IST day the plant was added to Nel (a mid-cycle join may start later than startedOn)
+  lastSnapOn: string | null; // IST day of the last counted snap
+  harvestReady: boolean; // from the earliest harvest day (PRD 16.5)
+  optionalToday: boolean; // slow crop snapped yesterday: today's snap is optional (PRD 5.2)
+  missedDays: number; // unpaused days in a row without a snap, not counting today
+  needsHelp: boolean; // 3 days unchecked (PRD 16.4)
+  pausedUntil: string | null; // last paused day, when today is paused
 }
 
 export type Stage = 'sown' | 'sprouted' | 'first_leaves' | 'ready';

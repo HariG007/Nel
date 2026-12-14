@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Linking, StyleSheet, View } from 'react-native';
+import { Animated, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useT } from '../lib/i18n';
@@ -80,6 +80,34 @@ export function OfflineBanner() {
   );
 }
 
+/**
+ * A tappable notice at the top of a page: amber for something about to be lost (streak at risk), green for good
+ * news. One per page at most.
+ */
+export function Banner({ tone = 'warning', icon, title, body, onPress, actionLabel }: {
+  tone?: 'warning' | 'accent'; icon: IconName; title: string; body: string; onPress?: () => void; actionLabel?: string;
+}) {
+  const warn = tone === 'warning';
+  const content = (
+    <>
+      <View style={[styles.bannerIcon, { backgroundColor: warn ? colors.warning : colors.accent }]}><Icon name={icon} size={18} tone="textOnAccent" /></View>
+      <View style={styles.flex}>
+        <Txt variant="bodyStrong" tone={warn ? 'warningText' : 'accentText'}>{title}</Txt>
+        <Txt variant="small" tone={warn ? 'warningText' : 'text'}>{body}</Txt>
+      </View>
+      {onPress ? <Icon name="chevron-forward" size={20} tone={warn ? 'warningText' : 'accentText'} /> : null}
+    </>
+  );
+  const box = [styles.bannerBox, { backgroundColor: warn ? colors.warningSoft : colors.accentSoft }];
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} accessibilityHint={actionLabel} style={({ pressed }) => [...box, pressed && styles.pressed]}>
+      {content}
+    </Pressable>
+  ) : (
+    <View style={box} accessible accessibilityRole="alert" accessibilityLabel={`${title}. ${body}`}>{content}</View>
+  );
+}
+
 export function PermissionState({ kind }: { kind: 'camera' }) {
   const t = useT();
   return (
@@ -98,4 +126,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { alignSelf: 'stretch', alignItems: 'center', gap: space.xs, paddingTop: space.xs },
   centered: { alignSelf: 'center' },
+  bannerBox: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.md, padding: space.sm },
+  bannerIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.85 },
 });

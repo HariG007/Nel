@@ -166,8 +166,8 @@ test('camera session: lists plants due today, expires, and a failed clip still c
   const ctx = await s.getCaptureContext();
   assert.ok(ctx.ok);
   if (!ctx.ok) return;
-  assert.deepEqual(ctx.data.targets.map((t) => t.growId), ['g_1']); // g_2 is already done today
-  assert.equal(ctx.data.doneToday, 1);
+  assert.deepEqual(ctx.data.targets.map((t) => t.growId), ['g_1', 'g_2']); // coriander is a slow crop: optional today, still offered
+  assert.equal(ctx.data.doneToday, 0);
   assert.equal(ctx.data.morning, true);
   assert.equal(ctx.data.targets[0]?.firstSnap, false);
   const fake = await s.checkIn('g_1', { ...base, session: 'made_up' }, 'x');
@@ -179,7 +179,7 @@ test('camera session: lists plants due today, expires, and a failed clip still c
   const clip = await s.checkIn('g_1', { ...fresh, clipOk: false, photoUri: 'file:///snap.jpg' }, 'z');
   assert.ok(clip.ok && clip.data.kind === 'soft_pass' && /photo/.test(clip.data.hint));
   const after = await s.getCaptureContext();
-  assert.ok(after.ok && after.data.targets.length === 0 && after.data.doneToday === 2);
+  assert.ok(after.ok && after.data.targets.map((t) => t.growId).join() === 'g_2' && after.data.doneToday === 1);
   const g = await s.getGrow('g_1');
   assert.ok(g.ok && g.data.photoUrl === 'file:///snap.jpg'); // tomorrow's ghost outline
 });

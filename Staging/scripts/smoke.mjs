@@ -374,6 +374,37 @@ try {
   await page.getByText('All snapped for today').first().waitFor({ timeout: 10000 }).catch(() => errors.push('camera should say all snapped for today'));
   await shot('camera-all-done');
   await tap('Done', 'button');
+
+  // S19 live states: the sample garden (4-day streak, both plants last snapped yesterday) at 9:30 pm IST.
+  await tap('Garden', 'tab');
+  await expectText('Plant slots: 2 of 2 used.', 'slots line under the garden');
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Reset');
+  await tap('9:30 pm');
+  await page.goBack();
+  await tap('Garden', 'tab');
+  await page.getByText('Your 4-day streak is at risk').first().waitFor({ timeout: 10000 }).catch(() => errors.push('evening garden should warn that the streak is at risk'));
+  await expectText('At risk', 'mustard badge at 9:30 pm');
+  await expectText('Optional today', 'coriander is a slow crop snapped yesterday');
+  await expectText('Snap before 11:59 pm IST.', 'banner says when the day ends');
+  await shot('garden-at-risk');
+  await page.getByRole('button', { name: /^Your 4-day streak is at risk/ }).first().click({ timeout: 5000 }).catch(() => errors.push('could not tap the at-risk banner'));
+  await page.getByRole('button', { name: /^Plant to snap: Mustard/ }).first().waitFor({ timeout: 10000 }).catch(() => errors.push('the at-risk banner should open the camera on mustard'));
+  await shot('camera-from-banner');
+  await tap('Close', 'button');
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Now');
+  await page.goBack();
+  await tap('Garden', 'tab');
+  await page.waitForTimeout(800);
+  if (await page.getByText('Your 4-day streak is at risk').count()) {
+    // Before 9 pm the banner must go; after 9 pm IST in real time it rightly stays.
+    const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()));
+    if (h < 21) errors.push('at-risk banner should go when the preview clock is back to now');
+  }
+  await shot('garden-now');
   for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
     await scenario(s);
     await tap('Garden', 'tab');

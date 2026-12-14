@@ -28,6 +28,14 @@ export default function DevPanel() {
           {SCENARIOS.map((s) => <Chip key={s.key} label={s.label} selected={p.scenario === s.key} onPress={() => p.setScenario(s.key)} />)}
         </Row>
       </Section>
+      <Section title="Preview time (IST)">
+        <Row wrap gap={8}>
+          <Chip label="Now" selected={p.clock === 'now'} onPress={() => p.setClock('now')} />
+          <Chip label="7:30 am" icon="sunny" selected={p.clock === 'morning'} onPress={() => p.setClock('morning')} />
+          <Chip label="9:30 pm" icon="flame-outline" selected={p.clock === 'evening'} onPress={() => p.setClock('evening')} />
+        </Row>
+        <Txt variant="small" tone="textMuted">Pretends it is that time today, to see the Morning Window double XP and the streak-at-risk states.</Txt>
+      </Section>
       <Section title="Language">
         <Row wrap gap={8}>
           {LOCALES.map((l) => <Chip key={l} label={LOCALE_LABEL[l]} selected={p.locale === l} onPress={() => p.setLocale(l)} />)}
@@ -50,6 +58,7 @@ export default function DevPanel() {
             service.reset();
             useQueue.getState().reset();
             p.setScenario('normal');
+            p.setClock('now');
             qc.invalidateQueries().catch(() => undefined);
             useToast.getState().show('Sample data reset');
           }}
@@ -64,6 +73,7 @@ export default function DevPanel() {
           onPress={() => {
             service.reset();
             p.setScenario('normal');
+            p.setClock('now');
             qc.clear();
             useQueue.getState().reset();
             p.setNotif({ state: 'unasked', day: null });

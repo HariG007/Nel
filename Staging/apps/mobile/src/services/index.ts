@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 
@@ -25,14 +25,28 @@ async function unwrap<T>(p: Promise<Result<T>>): Promise<T> {
   throw new ServiceFailure(r.error.kind, r.error.message, r.error.retryable, r.error.code);
 }
 
-/** The preview scenario is part of every query key, so switching it in the dev panel refetches. */
+/**
+ * The preview scenario (and the preview clock) are part of every query key, so switching them in the dev panel
+ * refetches. The clock is folded into the key string; the scenario itself is still read from prefs.
+ */
 function useScenario() {
-  return usePrefs((s) => s.scenario);
+  const scenario = usePrefs((s) => s.scenario);
+  const clock = usePrefs((s) => s.clock);
+  return (clock === 'now' ? scenario : `${scenario}@${clock}`) as Scenario;
 }
 
-/** Point the sample-data service at the chosen scenario right before each call. */
-function call<T>(scenario: ReturnType<typeof useScenario>, run: () => Promise<Result<T>>): Promise<T> {
-  service.options.scenario = scenario;
+/** Today at an IST clock time, as an instant. */
+function istToday(hh: number, mm: number): Date {
+  const now = new Date();
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), hh, mm) - 330 * 60_000);
+}
+
+/** Point the sample-data service at the chosen scenario and clock right before each call. */
+function call<T>(_key: ReturnType<typeof useScenario>, run: () => Promise<Result<T>>): Promise<T> {
+  const p = usePrefs.getState();
+  service.options.scenario = p.scenario;
+  service.options.now = p.clock === 'morning' ? () => istToday(7, 30) : p.clock === 'evening' ? () => istToday(21, 30) : () => new Date();
   return unwrap(run());
 }
 
@@ -43,7 +57,8 @@ export function useMe() {
 
 export function useGarden() {
   const scenario = useScenario();
-  return useQuery({ queryKey: ['garden', scenario], queryFn: () => call(scenario, () => service.getGarden()) });
+  // Plant states change with the clock (9 pm at-risk, midnight), so the garden refreshes every few minutes.
+  return useQuery({ queryKey: ['garden', scenario], queryFn: () => call(scenario, () => service.getGarden()), refetchInterval: 5 * 60_000 });
 }
 
 export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
@@ -151,8 +166,13 @@ export type SendResult =
   | { kind: 'failed'; message: string };
 
 export async function sendQueued(item: QueuedSnap): Promise<SendResult> {
-  service.options.scenario = usePrefs.getState().scenario;
-  const r = await service.checkIn(item.growId, item.capture, item.key);
+  let r: Result<CheckInOutcome>;
+  try {
+    r = { ok: true, data: await call('normal', () => service.checkIn(item.growId, item.capture, item.key)) };
+  } catch (e) {
+    const f = e instanceof ServiceFailure ? e : new ServiceFailure('server', 'Something went wrong.', true);
+    r = { ok: false, error: { kind: f.kind, message: f.message, retryable: f.retryable, code: f.code } };
+  }
   if (r.ok) return { kind: 'sent', outcome: r.data };
   if (r.error.kind === 'offline') return { kind: 'offline' };
   if (r.error.code === 'queue_expired' || r.error.code === 'time_invalid' || r.error.code === 'session_expired') return { kind: 'expired', message: r.error.message };

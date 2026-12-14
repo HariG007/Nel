@@ -270,3 +270,28 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   stored check-in photo (no new media), contact details masked, 30-day deletion. About 90 MB a month at
   10,000 active growers.
 - Build parts added: 12a (plant insights) and 27a (grower chat).
+
+## Part 10: garden live states (14 Dec 2026)
+
+- Each plant's state is derived on the server from IST server time by `growState` in `@nel/shared` (tested):
+  Day N from the start day; done today; paused (with the last paused day); at risk; or due.
+- At risk = from 9 pm IST (3 hours before midnight, the same moment the rescue uses, PRD 7.3), the grower has a
+  streak to lose and no counted snap on any plant today. A snap on another plant keeps the streak, so the
+  others go back to "Snap today". The garden shows one amber banner with the time left; tapping it opens the
+  camera on that plant.
+- Slow crops (over 21 days, PRD 5.2): snapped yesterday means today is optional ("Optional today"), never at
+  risk, and not counted as due.
+- Unchecked plants (PRD 16.4): missed days skip paused days and start from the day the plant joined Nel, so a
+  mid-cycle join is never "behind". From 3 days unchecked the card says "Needs help" and that it moves to
+  history after 7 days (ARCHIVE_DAYS, a draft). Archiving itself comes with the plant hub and history parts.
+- Harvest window: "Harvest window is open" from the plant's earliest harvest day (PRD 16.5); the harvest flow
+  is Part 13.
+- Order on the garden: at risk, needs help, due, harvest-ready, done, paused. The camera offers plants in the
+  same order. "ready_to_harvest" is no longer a snap state; it is the harvestReady flag.
+- Under the cards: "Plant slots: 2 of 2 used. Slot 3 opens at 1,000 XP or your first harvest." (PRD 2.4).
+  Watchers with no plants get "You are watching only" with Start a plant.
+- Growers outside India see "Your day ends at midnight IST (6:30 pm here)" (PRD 16.4).
+- The garden refreshes every 5 minutes so 9 pm and midnight changes show without a pull.
+- Sample data: the sample garden is re-anchored to today when the service starts (both plants last snapped
+  yesterday), so it never drifts with the calendar.
+- Preview controls has a Preview time (Now, 7:30 am, 9:30 pm IST) to see the Morning Window and at-risk states.

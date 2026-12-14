@@ -7,7 +7,7 @@ export { Pill, Chip, type PillTone } from './Pill';
 export { Segmented } from './Segmented';
 export { StatTile, ProgressBar, StreakBars, DayScrubber } from './Data';
 export { Sheet, ToastHost } from './Overlay';
-export { LoadingState, EmptyState, ErrorState, OfflineBanner, PermissionState } from './States';
+export { LoadingState, EmptyState, ErrorState, OfflineBanner, PermissionState, Banner } from './States';
 export { Screen, Section, Row } from './Screen';
 export { TabBar, type TabBarProps } from './TabBar';
 export { PlantPhoto, PartnerCard, PlantPickTile } from './Plant';

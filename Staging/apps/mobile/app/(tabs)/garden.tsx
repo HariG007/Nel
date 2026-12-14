@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { MAX_PAUSE_DAYS, getPlant, plantSlots, space, type Grow, type Me } from '@nel/shared';
+import { MAX_PAUSE_DAYS, getPlant, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
 import { useFeed, useGarden, useMe, failureOf } from '../../src/services';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
@@ -9,14 +9,15 @@ import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
 import { DISTANCE_BAND as BAND } from '../../src/lib/place';
+import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  ActionCard, AddCard, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset,
+  ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset,
   MediaCard, MediaSkeleton, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
 } from '../../src/ui';
 
 const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
-const snap = () => router.push('/camera');
+const snap = (growId?: string) => router.push(growId ? { pathname: '/camera', params: { growId } } : '/camera');
 const growNext = () => router.push('/grow-next');
 
 type View_ = 'garden' | 'care';
@@ -67,12 +68,50 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
   const locale = usePrefs((s) => s.locale);
   const cardW = useCardWidth();
   const grows = garden.data ?? [];
-  const toSnap = grows.filter(needsSnap);
-  const slotsLeft = me ? Math.max(0, plantSlots(me.xp, me.harvests) - grows.length) : 0;
+  const sum = gardenSummary(grows);
+  const total = me ? plantSlots(me.xp, me.harvests) : 2;
+  const slotsLeft = Math.max(0, total - grows.length);
+  const next = me ? nextSlot(me.xp, me.harvests) : null;
   const nearby = feed.data ?? [];
+  const left = minutesLeftToday(new Date());
+  const leftText = left >= 60 ? t('garden.left.hm', { h: Math.floor(left / 60), m: left % 60 }) : t('garden.left.m', { m: left });
+  const offset = new Date().getTimezoneOffset();
+  const midnight = istMidnightLocal(offset);
+  const firstAtRisk = grows.find((g) => g.status === 'at_risk');
+
+  /** One card's badge, second line and what a tap does, from the plant's live state. */
+  const view = (g: Grow) => {
+    const due = needsSnap(g);
+    const badge =
+      g.status === 'at_risk' ? { label: t('garden.badge.atRisk'), tone: 'dark' as const, icon: 'flame' as const }
+      : g.needsHelp && due ? { label: t('garden.badge.help'), tone: 'dark' as const, icon: 'medkit-outline' as const }
+      : g.status === 'paused' ? { label: t('garden.badge.paused', { date: shortDay(g.pausedUntil ?? '', locale) }), tone: 'light' as const, icon: 'airplane' as const }
+      : g.status === 'done_today' ? { label: t('home.doneToday'), tone: 'light' as const, icon: 'checkmark' as const }
+      : g.optionalToday ? { label: t('garden.badge.optional'), tone: 'light' as const }
+      : { label: t('home.snapToday'), tone: 'accent' as const };
+    const line =
+      g.needsHelp && due ? t('garden.line.help', { n: g.missedDays, days: ARCHIVE_DAYS })
+      : g.status === 'paused' ? t('garden.line.paused')
+      : g.optionalToday ? t('garden.line.optional')
+      : g.harvestReady ? t('garden.line.ready')
+      : g.nextTask;
+    return { due, badge, line };
+  };
 
   return (
     <>
+      {firstAtRisk && me ? (
+        <Inset>
+          <Banner
+            icon="flame"
+            title={t('garden.atRisk.title', { n: me.streak.current })}
+            body={t('garden.atRisk.body', { left: leftText })}
+            onPress={() => snap(firstAtRisk.id)}
+            actionLabel={t('garden.snapNow')}
+          />
+        </Inset>
+      ) : null}
+
       <View style={styles.block}>
         <Inset><SectionHeader title={t('home.growing')} onOpen={growNext} /></Inset>
         {garden.isPending ? (
@@ -86,8 +125,9 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
           <Inset>
             <Card>
               <EmptyState
+                icon="seedling-outline"
                 title={t('state.empty.garden.title')}
-                body={t('state.empty.garden.body')}
+                body={me?.role === 'watcher' ? t('garden.watcher.body') : t('state.empty.garden.body')}
                 action={{ label: t('home.startPlant'), onPress: growNext }}
               />
             </Card>
@@ -95,17 +135,17 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
         ) : (
           <Carousel itemWidth={cardW} label={t('home.growing')}>
             {grows.map((g) => {
-              const due = needsSnap(g);
+              const v = view(g);
               return (
                 <MediaCard
                   key={g.id}
                   width={cardW}
-                  source={plantPhoto(g.plantId)}
+                  source={g.photoUrl ? { uri: g.photoUrl } : plantPhoto(g.plantId)}
                   title={getPlant(g.plantId).name[locale]}
-                  lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, g.nextTask]}
-                  badge={due ? { label: t('home.snapToday'), tone: 'accent' } : { label: t('home.doneToday'), tone: 'light' }}
-                  corner={due ? { icon: 'camera', label: t('garden.snapNow'), onPress: snap } : undefined}
-                  onPress={due ? snap : soon('The plant hub')}
+                  lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, v.line]}
+                  badge={v.badge}
+                  corner={v.due ? { icon: 'camera', label: `${t('garden.snapNow')}: ${getPlant(g.plantId).name[locale]}`, onPress: () => snap(g.id) } : undefined}
+                  onPress={v.due ? () => snap(g.id) : soon('The plant hub')}
                 />
               );
             })}
@@ -117,16 +157,32 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
             />
           </Carousel>
         )}
+        {me && grows.length > 0 ? (
+          <Inset>
+            <Txt variant="small" tone="textMuted">
+              {t('garden.slots', { used: grows.length, total })}
+              {next ? ` ${next.orFirstHarvest ? t('garden.slots.nextOr', { n: next.slot, xp: next.xp.toLocaleString('en-IN') }) : t('garden.slots.next', { n: next.slot, xp: next.xp.toLocaleString('en-IN') })}` : ''}
+            </Txt>
+          </Inset>
+        ) : null}
       </View>
 
-      {me && grows.length > 0 ? (
+      {me && grows.length > 0 && !firstAtRisk ? (
         <Inset>
           <InfoPill
-            icon={toSnap.length > 0 ? 'flame' : 'shield-checkmark'}
-            text={toSnap.length > 0 ? (me.streak.current > 0 ? t('home.streakNudge', { count: me.streak.current }) : t('home.streakStart')) : t('home.streakSafe', { count: me.streak.current })}
-            onPress={toSnap.length > 0 ? snap : undefined}
+            icon={sum.due > 0 ? 'flame' : 'shield-checkmark'}
+            text={
+              sum.due > 0
+                ? (me.streak.current > 0 && sum.done === 0 ? t('home.streakNudge', { count: me.streak.current }) : sum.done > 0 ? t('garden.summary', { due: sum.due, done: sum.done }) : t('home.streakStart'))
+                : sum.done > 0 ? t('home.streakSafe', { count: me.streak.current }) : t('garden.summary.optional')
+            }
+            onPress={sum.due > 0 ? () => snap() : undefined}
           />
         </Inset>
+      ) : null}
+
+      {offset !== -330 && me && grows.length > 0 ? (
+        <Inset><InfoPill icon="time-outline" text={t('garden.ist', { time: clockText(midnight.hour, midnight.minute) })} /></Inset>
       ) : null}
 
       <View style={styles.block}>
