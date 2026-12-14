@@ -43,7 +43,7 @@ export function insightLines(d: PlantInsights, t: T, plantName: string, _locale:
   }
   const today = d.weather?.days[0];
   if (today) {
-    out.push({ topic: 'weather', line: today.tip ? t('ins.weather.line', { temp: today.max, tip: today.tip }) : t('ins.weather.calm', { temp: today.max }) });
+    out.push({ topic: 'weather', line: today.tip ? t('ins.weather.line', { temp: today.max, tip: inSentence(today.tip) }) : t('ins.weather.calm', { temp: today.max }) });
   }
   if (d.pests) {
     const p = d.pests;

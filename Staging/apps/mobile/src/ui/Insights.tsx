@@ -26,8 +26,8 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel }: { icon: I
     >
       <View style={styles.head}>
         <View style={styles.iconWrap}><Icon name={icon} size={18} tone="accentText" /></View>
-        <Txt variant="smallStrong" tone="textMuted" numberOfLines={1} style={styles.flex}>{title}</Txt>
-        <Icon name="chevron-forward" size={16} tone="textMuted" />
+        <Txt variant="smallStrong" tone="textMuted" numberOfLines={2} style={[styles.flex, styles.title]}>{title}</Txt>
+        <View style={styles.chev}><Icon name="chevron-forward" size={16} tone="textMuted" /></View>
       </View>
       <Txt variant="bodyStrong" numberOfLines={3}>{line}</Txt>
     </Pressable>
@@ -130,7 +130,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  title: { paddingTop: 5 },
+  chev: { paddingTop: 6 },
   iconWrap: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   skeleton: { justifyContent: 'center' },
   skelLine: { height: 12, width: '55%', borderRadius: 6, backgroundColor: colors.surfaceMuted },
