@@ -14,6 +14,7 @@ import type { SubState } from '../domain/entitlement.ts';
 import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
+import type { MilestoneKey } from '../domain/checkin.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -158,6 +159,11 @@ export interface CaptureMeta {
   glare: boolean;
   anchorScore: number; // 0..1 match with the Day-1 ghost outline (PRD 13)
   locationPass: 'pass' | 'weak' | 'off';
+  /**
+   * Offline snaps only: milliseconds between receiving the capture session and taking the snap, from the phone's
+   * monotonic clock. The server dates the snap as session time + elapsed, never by the device clock (PRD 13.2).
+   */
+  elapsedMs?: number;
   /** Staging only: the local photo, so the next day's ghost outline can use it. Production uploads media separately. */
   photoUri?: string;
 }
@@ -183,10 +189,24 @@ export interface CaptureContext {
   doneToday: number; // plants already snapped today
 }
 
-/** Result states (S31): pass, soft pass, held for review, rejected (retake), queued offline. */
+/** What a counted snap earned (PRD 5.2, 5.3, 10.1). */
+export interface CountedSnap {
+  plantDay: number; // the plant's Day N that counted
+  streak: number; // grower streak after this snap
+  xp: number; // check-in XP (doubled in the Morning Window); 0 if another plant already counted today
+  morning: boolean;
+  bonusXp: number; // streak-day bonus (Day 5, 7, 10)
+  milestone: MilestoneKey | null;
+  milestoneXp: number;
+  credits: number;
+  caption: string; // the plant's daily voice, in the person's language (PRD 6.8)
+  late: boolean; // sent later from the offline queue, counted for the day it was taken
+}
+
+/** Result states (S31): pass, soft pass, held for review, retake, queued offline (kept on the phone). */
 export type CheckInOutcome =
-  | { kind: 'pass'; xp: number; streak: number; bonusXp: number; morning: boolean; milestone: string | null }
-  | { kind: 'soft_pass'; xp: number; streak: number; hint: string }
+  | ({ kind: 'pass' } & CountedSnap)
+  | ({ kind: 'soft_pass'; hint: string } & CountedSnap)
   | { kind: 'review'; streak: number; message: string }
   | { kind: 'rejected'; reason: 'blurry' | 'too_dark' | 'no_plant' | 'already_today'; hint: string }
   | { kind: 'queued'; expiresInHours: number };
@@ -323,7 +343,7 @@ export interface NelService {
   getCaptureContext(): Promise<Result<CaptureContext>>;
   checkIn(growId: string, capture: CaptureMeta, key: string): Promise<Result<CheckInOutcome>>;
   /** The optional Stage tap after today's snap; can be changed again the same day (PRD 5.1, 16.5). */
-  setStage(growId: string, stage: Stage): Promise<Result<{ stage: Stage }>>;
+  setStage(growId: string, stage: Stage): Promise<Result<{ stage: Stage; milestone: MilestoneKey | null }>>;
 
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;

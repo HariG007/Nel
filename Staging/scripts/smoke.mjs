@@ -19,7 +19,7 @@ const browser = await chromium.launch({
 });
 if (!existsSync(FEED)) notes.push('camera fixture missing: using the browser test pattern');
 // A Koramangala fix, so the area step can be checked end to end (it must come out as just "Bengaluru").
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, geolocation: { latitude: 12.9352, longitude: 77.6245 }, permissions: ['geolocation', 'camera'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, geolocation: { latitude: 12.9352, longitude: 77.6245 }, permissions: ['geolocation', 'camera', 'notifications'] });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error') notes.push(`console.error: ${m.text().slice(0, 300)}`); });
@@ -319,23 +319,56 @@ try {
   });
   await expectText('Day 6 counted', 'result shows the day that counted');
   await expectText('What stage is it?', 'optional stage tap after a snap');
+  await expectText('XP for this snap', 'result explains the XP');
   await shot('check-in');
+  // PRD 9.3: the notification ask comes after the first counted snap, once.
+  await page.getByText('Get your daily reminder').first().waitFor({ timeout: 5000 }).catch(() => errors.push('notification ask should follow the first counted snap'));
+  await tap('Turn on reminders', 'button');
+  await page.getByText(/Reminders are on for/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('allowing reminders should confirm the time'));
   await tap('First leaves', 'button');
   await page.getByText('Stage saved').first().waitFor({ timeout: 5000 }).catch(() => errors.push('stage tap was not saved'));
-  await shot('check-in-stage');
-  await tapRx('button', /^Snap .* next$/);
-  await page.getByText('Hold for 3 seconds').first().waitFor({ timeout: 12000 }).catch(() => errors.push('camera did not open for the next plant'));
-  await expectText('Day 1 of', 'next plant is coriander on Day 1');
+  await page.getByText('First true leaves').first().waitFor({ timeout: 5000 }).catch(() => errors.push('first leaves milestone should show after the stage tap'));
+  await scrollShot('check-in-stage', 1);
+  await expectText('Snap Coriander next', 'offers the next plant due');
+  await tap('Done', 'button');
+  await page.waitForTimeout(800);
+
+  // Offline: the camera still opens (same-day session), the snap waits in the queue (S55) and sends when online.
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Offline');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('Snap', 'button');
+  await page.getByText(/You are offline\. Your snap stays on this phone/).first().waitFor({ timeout: 12000 }).catch(() => errors.push('offline camera should open with the offline note'));
+  await expectText('Day 1 of', 'only coriander is left to snap');
   await page.waitForFunction(() => {
     const b = [...document.querySelectorAll('[aria-label="Hold to take your snap"]')][0];
     return b && b.getAttribute('aria-disabled') !== 'true';
-  }, null, { timeout: 15000 }).catch(() => errors.push('shutter not ready for the second plant'));
+  }, null, { timeout: 15000 }).catch(() => errors.push('shutter not ready offline'));
+  await shot('camera-offline');
   await hold(3300);
-  await page.getByText(/Live capture verified|Snap counted/).first().waitFor({ timeout: 15000 }).catch(() => errors.push('second check-in did not show a result'));
-  await expectText('Day 1 counted', 'coriander Day 1 counted');
-  await shot('check-in-2');
-  await tap('Done', 'button');
+  await page.getByText('Saved on this phone').first().waitFor({ timeout: 12000 }).catch(() => errors.push('offline snap should be saved on the phone'));
+  await shot('check-in-queued');
+  await tap('See the queue', 'button');
+  await page.getByText('1 snap waiting').first().waitFor({ timeout: 8000 }).catch(() => errors.push('queue should list the waiting snap'));
+  await expectText('Waiting for network', 'queued row status');
+  await shot('queue');
+  await tap('Send now', 'button');
+  await page.getByText('You are still offline.', { exact: false }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('send now while offline should say still offline'));
+  await page.goBack();
+  await page.waitForTimeout(600);
+  await tap('Garden', 'tab');
+  await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
+  await shot('garden-queued');
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Normal');
+  await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
+  await page.goBack();
+  await tap('Garden', 'tab');
   await page.waitForTimeout(800);
+  if (await page.getByText('1 snap waiting to send').count()) errors.push('garden banner should go once the queue is sent');
   await tap('Snap', 'button');
   await page.getByText('All snapped for today').first().waitFor({ timeout: 10000 }).catch(() => errors.push('camera should say all snapped for today'));
   await shot('camera-all-done');

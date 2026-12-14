@@ -3,6 +3,7 @@ import { LOCALES, LOCALE_LABEL, type Scenario } from '@nel/shared';
 import { router } from 'expo-router';
 import { service } from '../src/services';
 import { useSession } from '../src/state/session';
+import { useQueue } from '../src/state/queue';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
 
@@ -47,6 +48,7 @@ export default function DevPanel() {
           variant="secondary"
           onPress={() => {
             service.reset();
+            useQueue.getState().reset();
             p.setScenario('normal');
             qc.invalidateQueries().catch(() => undefined);
             useToast.getState().show('Sample data reset');
@@ -63,6 +65,8 @@ export default function DevPanel() {
             service.reset();
             p.setScenario('normal');
             qc.clear();
+            useQueue.getState().reset();
+            p.setNotif({ state: 'unasked', day: null });
             useSession.getState().reset();
             router.replace('/onboarding');
           }}

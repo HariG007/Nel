@@ -12,6 +12,9 @@ interface PrefsState {
   largeText: boolean;
   lite: boolean;
   scenario: Scenario;
+  /** Notification permission ask after the first counted snap (PRD 9.3). `later` remembers the IST day. */
+  notif: { state: 'unasked' | 'granted' | 'denied' | 'later'; day: string | null };
+  setNotif: (n: PrefsState['notif']) => void;
   setLocale: (l: Locale) => void;
   setLargeText: (v: boolean) => void;
   setLite: (v: boolean) => void;
@@ -25,6 +28,8 @@ export const usePrefs = create<PrefsState>()(
       largeText: false,
       lite: false,
       scenario: 'normal',
+      notif: { state: 'unasked', day: null },
+      setNotif: (notif) => set({ notif }),
       setLocale: (locale) => set({ locale }),
       setLargeText: (largeText) => set({ largeText }),
       setLite: (lite) => set({ lite }),
@@ -33,7 +38,7 @@ export const usePrefs = create<PrefsState>()(
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, notif: s.notif }),
     },
   ),
 );

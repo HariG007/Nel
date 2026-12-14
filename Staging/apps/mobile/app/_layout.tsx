@@ -14,6 +14,7 @@ import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
 import { color as colors, font } from '@nel/shared';
 import { Button, ToastHost, Txt } from '../src/ui';
+import { QueueSync } from '../src/features/checkin/queueSync';
 import { useHydrated } from '../src/state/session';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -78,8 +79,10 @@ export default function RootLayout() {
             <Stack.Screen name="dev" options={{ title: 'Preview controls' }} />
             <Stack.Screen name="camera" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="check-in" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+            <Stack.Screen name="queue" options={{ title: 'Waiting to send', headerBackTitle: 'Back' }} />
           </Stack>
           <ToastHost />
+          <QueueSync />
         </View>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -26,6 +26,7 @@
     "expo-image-manipulator": "*",
     "expo-linking": "*",
     "expo-location": "*",
+    "expo-notifications": "*",
     "expo-router": "*",
     "expo-splash-screen": "*",
     "expo-status-bar": "*",

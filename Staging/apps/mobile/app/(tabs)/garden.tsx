@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { MAX_PAUSE_DAYS, getPlant, plantSlots, space, type Grow, type Me } from '@nel/shared';
 import { useFeed, useGarden, useMe, failureOf } from '../../src/services';
+import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -31,6 +32,7 @@ export default function GardenScreen() {
   const garden = useGarden();
   const feed = useFeed('nearby');
   const [view, setView] = useState<View_>('garden');
+  const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
   const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); };
 
   return (
@@ -44,6 +46,9 @@ export default function GardenScreen() {
           onChange={setView}
           options={[{ key: 'garden', label: t('home.cat.garden') }, { key: 'care', label: t('home.cat.care') }]}
         />
+        {queued > 0 ? (
+          <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
+        ) : null}
       </Inset>
       {view === 'garden' ? (
         <MyGardenPage me={me.data} garden={garden} feed={feed} onRetry={refresh} />

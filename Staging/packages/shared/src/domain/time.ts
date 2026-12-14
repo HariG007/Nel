@@ -97,3 +97,14 @@ export function hoursBetween(a: Date, b: Date): number {
   assertDate(b);
   return (b.getTime() - a.getTime()) / 3_600_000;
 }
+
+/**
+ * A daily IST clock time ("07:30") as the phone's local hour and minute, for reminders scheduled on the phone.
+ * `tzOffsetMin` is Date#getTimezoneOffset() (minutes behind UTC; -330 in India). Travellers keep IST days (PRD 16.4).
+ */
+export function istToLocalClock(hhmm: string, tzOffsetMin: number): { hour: number; minute: number } {
+  const [h = 0, m = 0] = hhmm.split(':').map((x) => Number.parseInt(x, 10));
+  const utc = h * 60 + m - 330;
+  const local = (((utc - tzOffsetMin) % 1440) + 1440) % 1440;
+  return { hour: Math.floor(local / 60), minute: local % 60 };
+}

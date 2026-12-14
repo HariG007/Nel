@@ -204,7 +204,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   counts twice and a retake is never answered with the old result.
 - Location at check-in: only checked if location was allowed earlier; the camera never asks. The fix is dropped
   on the phone. With the real service it goes over TLS to be compared with the plant's coarse anchor cell
-  (PRD 13.2). Denied location still counts, as a soft pass.
+  (PRD 13.2). Location turned off still counts as a pass, with fewer perks (changed in Part 9).
 - Offline (preview scenario): the camera opens with the same day's last session and the snap is accepted as
   queued for 12 hours. The real queue screen and syncing come in Part 9.
 - States: loading, nothing to snap (start a plant), all snapped today, camera permission (ask, or denied with
@@ -222,3 +222,36 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   Motion on, only the countdown text changes.
 - The web smoke test feeds Chrome a looping clip of real microgreens (scripts/fixtures/tray.mjpeg, from the
   Unsplash sample photo) as its camera, then snaps two plants end to end.
+
+## Part 9: results, milestones, offline queue, notification ask (14 Dec 2026)
+
+- Pass, soft pass and review come from a layered trust score in `@nel/shared` (PRD 13.3, tested): 70+ pass,
+  40 to 69 soft pass, under 40 review. Weak layers cost points: weak outline match, no clip, a still clip, glare,
+  weak location, checks skipped, sent from the queue. One weak layer still counts; several together go to
+  review ("your streak is on hold, not lost"). Location turned off is fewer perks, not a flag, so people who
+  keep location off are not told "soft pass" every day. Users never see the number.
+- Result screen (S31): the plant's daily voice (a small rule-based caption library in three languages; Part 20
+  grows it to 8 variants a stage), the streak and a plain list of what the XP was for (snap, Morning Window
+  double, streak bonus, milestone XP, credits). Review, queued and retake each have their own badge and actions.
+- Milestones (PRD 5.3): First sprout (once per plant, +25 XP and a badge), Day 5 streak, Week Warrior (badge and
+  10 credits), First true leaves (from the stage tap, the first time), Harvest window. Each shows a badge, a
+  tip and "your watchers get a nudge to cheer". The badge settles in once with a spring; Lite mode and Reduce
+  Motion skip it. Only one milestone per snap, the biggest.
+- Notification ask (PRD 9.3): after the first counted snap, never at install and never for a snap sent late
+  from the queue; only if notifications were allowed in the consent step. "Turn on reminders" asks the phone
+  and schedules the one daily reminder on the phone (works offline), converted from IST to the phone's time
+  zone. "Not now" asks again on a later day. Denied: reminders wait in the inbox, with a note on how to turn
+  them on. Uses expo-notifications (local notifications and permissions work in Expo Go; push arrives with
+  the real service). The web preview uses the browser prompt and cannot schedule.
+- Offline queue (S55): a snap taken offline is kept on the phone and never sent while offline. The camera opens
+  offline with the same IST day's last session (kept on the phone). Each queued snap records how long after
+  that session it was taken, on the monotonic clock; the server dates it as session time plus that, never by
+  the device clock (PRD 13.2), counts it for that day if it arrives within 12 hours, and refuses times in the
+  future. Snaps send by themselves when the app is online again or comes to the front, oldest first, one at a
+  time, each with its own idempotency key; "Send now" tries straight away. Late snaps are marked too late (the
+  plant still grows) and can be removed. Cap of 10 with a warning from 8. Plants already queued are not offered
+  again by the camera. Garden shows "N snaps waiting to send".
+- Storage: the queue lives in the app's private storage (sandboxed per app; Android encrypts app storage at rest
+  on current phones). The PRD's "encrypted queue" with our own key needs expo-secure-store and a development
+  build; noted for Phase 8 hardening. On web only the queue's text is saved, not the photo.
+- The preview's Offline scenario stands in for the network; NetInfo replaces it with the real service.

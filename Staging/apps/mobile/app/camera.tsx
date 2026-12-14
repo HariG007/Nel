@@ -4,12 +4,13 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  color as colors, getPlant, HOLD_MS, SAMPLE_WIDTH, space,
+  color as colors, getPlant, HOLD_MS, QUEUE_HOURS, queueRoom, SAMPLE_WIDTH, space,
   type CaptureAssessment, type CaptureIssue, type CaptureTarget, type MessageKey, type Pixels,
 } from '@nel/shared';
 import { failureOf, ServiceFailure, useCaptureContext, useCheckInMutation, type CameraContext } from '../src/services';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useCheckIn } from '../src/state/checkin';
+import { useQueue } from '../src/state/queue';
 import { useT } from '../src/lib/i18n';
 import { readPixels } from '../src/lib/frames';
 import { checkSnap, takeHoldFrames } from '../src/features/checkin/capture';
@@ -40,9 +41,12 @@ export default function CameraRoute() {
   if (ctx.isPending || !perm) return <Frame><LoadingState rows={2} /></Frame>;
   if (ctx.isError) return <Frame><ErrorState failure={failureOf(ctx.error)} onRetry={() => ctx.refetch()} /></Frame>;
   if (ctx.data.targets.length === 0) {
+    const queued = useQueue.getState().items.some((i) => i.state === 'waiting' || i.state === 'failed');
     return (
       <Frame>
-        {ctx.data.doneToday > 0
+        {ctx.data.offline && queued
+          ? <EmptyState icon="cloud-offline-outline" title={t('queue.camTitle')} body={t('queue.camBody')} action={{ label: t('queue.see'), onPress: () => router.replace('/queue') }} />
+          : ctx.data.doneToday > 0
           ? <EmptyState icon="checkmark-circle" title={t('cam.none.title')} body={t('cam.none.body')} action={{ label: t('common.done'), onPress: close }} />
           : <EmptyState icon="seedling-outline" title={t('cam.empty.title')} body={t('cam.empty.body')} action={{ label: t('cam.empty.action'), onPress: () => router.replace('/grow-next') }} />}
       </Frame>
@@ -98,6 +102,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
   const toast = useToast((s) => s.show);
   const params = useLocalSearchParams<{ growId?: string }>();
   const checkIn = useCheckInMutation();
+  const queueCount = useQueue((s) => s.items.length);
 
   const targets = useMemo(() => order(ctx.targets), [ctx.targets]);
   const [growId, setGrowId] = useState(() => targets.find((g) => g.growId === params.growId)?.growId ?? targets[0]?.growId ?? '');
@@ -147,24 +152,37 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
 
   const send = async (a: CaptureAssessment, photo: string, clipOk: boolean) => {
     setIssue(null);
-    setPhase('sending');
     attempt.current += 1;
     const others = targets.filter((g) => g.growId !== target.growId);
+    const next = others[0] ? { growId: others[0].growId, plantId: others[0].plantId } : null;
+    const capture = {
+      session: ctx.session, capturedAt: new Date().toISOString(), offline: ctx.offline,
+      lightOk: a.light !== 'low', sharpOk: a.sharp, plantFound: a.plantFound, motionOk: a.motion, clipOk, glare: a.glare,
+      anchorScore: a.anchorScore, locationPass: where, photoUri: photo,
+    };
+    const advice = a.issues.filter((i) => i !== 'checks_skipped');
+    const base = { growId: target.growId, plantId: target.plantId, day: target.day, photoUri: photo, advice, next };
+
+    // Offline: keep it on the phone; it sends by itself when the app is back online (PRD 13.2, 16.3).
+    if (ctx.offline) {
+      const queue = useQueue.getState();
+      if (queueRoom(queue.items.length) === 'full') { setPhase('idle'); toast(t('queue.full')); return; }
+      const id = `q_${ctx.session}_${target.growId}_${attempt.current}`;
+      queue.add({
+        id, key: `${ctx.session}:${target.growId}:offline:${attempt.current}`, growId: target.growId, plantId: target.plantId, day: target.day,
+        takenAt: Date.now(), capture: { ...capture, elapsedMs: queue.elapsedSinceSession() },
+      });
+      useCheckIn.getState().setLast({ ...base, outcome: { kind: 'queued', expiresInHours: QUEUE_HOURS }, queueId: id });
+      tapFeedback('medium', lite);
+      router.replace('/check-in');
+      return;
+    }
+
+    setPhase('sending');
     try {
-      const outcome = await checkIn.mutateAsync({
-        growId: target.growId,
-        key: `${ctx.session}:${target.growId}:${attempt.current}`,
-        capture: {
-          session: ctx.session, capturedAt: new Date().toISOString(), offline: ctx.offline,
-          lightOk: a.light !== 'low', sharpOk: a.sharp, plantFound: a.plantFound, motionOk: a.motion, clipOk, glare: a.glare,
-          anchorScore: a.anchorScore, locationPass: where, photoUri: photo,
-        },
-      });
-      useCheckIn.getState().setLast({
-        growId: target.growId, plantId: target.plantId, day: target.day, photoUri: photo, outcome,
-        advice: a.issues.filter((i) => i !== 'checks_skipped'),
-        next: others[0] ? { growId: others[0].growId, plantId: others[0].plantId } : null,
-      });
+      const outcome = await checkIn.mutateAsync({ growId: target.growId, key: `${ctx.session}:${target.growId}:${attempt.current}`, capture });
+      if (outcome.kind !== 'rejected') useQueue.getState().markDone(target.growId);
+      useCheckIn.getState().setLast({ ...base, outcome, queueId: null });
       tapFeedback('medium', lite);
       router.replace('/check-in');
     } catch (e) {
@@ -250,7 +268,9 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
           {target.firstSnap ? <CameraPill icon="location-outline" label={t('cam.firstSnap')} /> : null}
           {ctx.morning ? <CameraPill tone="today" icon="sunny" label={t('cam.morning')} /> : null}
         </View>
-        {ctx.offline ? <CameraNote icon="cloud-offline-outline">{t('cam.offline')}</CameraNote> : null}
+        {ctx.offline ? (
+          <CameraNote icon="cloud-offline-outline" sub={queueRoom(queueCount) === 'nearly_full' ? t('queue.nearlyFull') : undefined}>{t('cam.offline')}</CameraNote>
+        ) : null}
 
         {!broken ? <GuideFrame dashed={!hasGhost} /> : (
           <View style={[styles.flex, styles.center]}>

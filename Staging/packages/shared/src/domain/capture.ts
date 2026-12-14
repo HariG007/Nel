@@ -257,11 +257,11 @@ export function expectedStage(plantId: PlantId, day: number): Stage {
 }
 
 /**
- * The tap shows once the server has the snap; it can be changed later the same day (PRD 16.5).
- * A queued (offline) snap carries its stage with the queue instead.
+ * The tap is offered for every snap that was kept; it can be changed later the same day (PRD 16.5).
+ * A queued (offline) snap keeps its stage in the queue and sends it with the snap.
  */
 export function canTapStage(outcome: 'pass' | 'soft_pass' | 'review' | 'rejected' | 'queued'): boolean {
-  return outcome === 'pass' || outcome === 'soft_pass' || outcome === 'review';
+  return outcome !== 'rejected';
 }
 
 // ── Bytes ───────────────────────────────────────────────────────────────────

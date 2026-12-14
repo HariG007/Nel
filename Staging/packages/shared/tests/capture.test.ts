@@ -108,7 +108,7 @@ test('stage suggestion and when the stage tap is allowed', () => {
   assert.equal(expectedStage('coriander', 12), 'first_leaves');
   assert.equal(canTapStage('pass'), true);
   assert.equal(canTapStage('rejected'), false);
-  assert.equal(canTapStage('queued'), false);
+  assert.equal(canTapStage('queued'), true);
 });
 
 test('base64 to bytes, with and without a data URL', () => {

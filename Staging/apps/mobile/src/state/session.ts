@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { ConsentKey, FertiliserChoice, MidCycleStage, PlantId, QuietHours } from '@nel/shared';
 import { appStorage } from './storage';
 import { usePrefs } from './prefs';
+import { useQueue } from './queue';
 
 /**
  * Where this person is in first launch (PRD 3.1). Saved on the phone so a closed app resumes where it left
@@ -78,7 +79,7 @@ export const useSession = create<SessionState>()(
 
 /** True once saved preferences and the session are read back from the phone. */
 export function useHydrated(): boolean {
-  const done = () => useSession.persist.hasHydrated() && usePrefs.persist.hasHydrated();
+  const done = () => useSession.persist.hasHydrated() && usePrefs.persist.hasHydrated() && useQueue.persist.hasHydrated();
   const [ok, setOk] = useState(done);
   useEffect(() => {
     if (done()) {
@@ -87,7 +88,8 @@ export function useHydrated(): boolean {
     }
     const a = useSession.persist.onFinishHydration(() => setOk(done()));
     const b = usePrefs.persist.onFinishHydration(() => setOk(done()));
-    return () => { a(); b(); };
+    const c = useQueue.persist.onFinishHydration(() => setOk(done()));
+    return () => { a(); b(); c(); };
   }, []);
   return ok;
 }

@@ -90,17 +90,74 @@ test('check-in: one per plant per day, morning XP, retries never double-count', 
   assert.ok(after.ok && after.data.xp === before.data.xp + 150);
 });
 
-test('check-in results: offline queues, weak match soft-passes, no tray is a retake', async () => {
+test('check-in results: weak match soft-passes, several weak layers go to review, no tray is a retake', async () => {
   const s = svc();
   const capture = await opened(s);
-  const q = await s.checkIn('g_1', { ...capture, offline: true }, 'q');
-  assert.ok(q.ok && q.data.kind === 'queued' && q.data.expiresInHours === 12);
   const none = await s.checkIn('g_1', { ...capture, anchorScore: 0.1 }, 'n');
   assert.ok(none.ok && none.data.kind === 'rejected' && none.data.reason === 'no_plant');
   const blurry = await s.checkIn('g_1', { ...capture, sharpOk: false }, 'b');
   assert.ok(blurry.ok && blurry.data.kind === 'rejected' && blurry.data.reason === 'blurry');
-  const soft = await s.checkIn('g_1', { ...capture, anchorScore: 0.5 }, 's');
-  assert.ok(soft.ok && soft.data.kind === 'soft_pass');
+  const review = await s.checkIn('g_1', { ...capture, anchorScore: 0.5, motionOk: false }, 'r');
+  assert.ok(review.ok && review.data.kind === 'review' && /not lost/.test(review.data.message));
+  const s2 = svc();
+  const c2 = await opened(s2);
+  const soft = await s2.checkIn('g_1', { ...c2, anchorScore: 0.5 }, 's');
+  assert.ok(soft.ok && soft.data.kind === 'soft_pass' && soft.data.caption.length > 0 && soft.data.plantDay === 4);
+  const s3 = svc();
+  const c3 = await opened(s3);
+  const noLocation = await s3.checkIn('g_1', { ...c3, locationPass: 'off' }, 'l');
+  assert.ok(noLocation.ok && noLocation.data.kind === 'pass'); // location off is fewer perks, not a flag
+});
+
+test('offline queue: dated by session time plus elapsed, counts within 12 hours, refused after', async () => {
+  let now = NOW;
+  const s = createMockService({ latencyMs: 0, now: () => now });
+  const ctx = await s.getCaptureContext();
+  assert.ok(ctx.ok);
+  if (!ctx.ok) return;
+  // taken 20 minutes after the session (offline), sent 3 hours later: counts, marked late
+  now = new Date(NOW.getTime() + 3 * 3_600_000);
+  const late = await s.checkIn('g_1', { ...base, session: ctx.data.session, offline: true, elapsedMs: 20 * 60_000 }, 'q1');
+  assert.ok(late.ok && late.data.kind === 'pass' && late.data.late && late.data.morning); // 7:50 IST: Morning Window
+  const again = await s.checkIn('g_1', { ...base, session: ctx.data.session, offline: true, elapsedMs: 20 * 60_000 }, 'q1');
+  assert.deepEqual(again, late); // a resend never counts twice
+  const s2 = createMockService({ latencyMs: 0, now: () => now });
+  now = NOW;
+  const ctx2 = await s2.getCaptureContext();
+  assert.ok(ctx2.ok);
+  if (!ctx2.ok) return;
+  now = new Date(NOW.getTime() + 13 * 3_600_000);
+  const tooLate = await s2.checkIn('g_1', { ...base, session: ctx2.data.session, offline: true, elapsedMs: 0 }, 'q2');
+  assert.ok(!tooLate.ok && tooLate.error.code === 'queue_expired');
+  const future = await s2.checkIn('g_1', { ...base, session: ctx2.data.session, offline: true, elapsedMs: 20 * 3_600_000 }, 'q3');
+  assert.ok(!future.ok && future.error.code === 'time_invalid');
+  const unknown = await s2.checkIn('g_1', { ...base, session: 'nope', offline: true, elapsedMs: 0 }, 'q4');
+  assert.ok(!unknown.ok && unknown.error.code === 'session_expired');
+});
+
+test('milestones: first sprout once with its badge and XP; first leaves from the stage tap', async () => {
+  const s = svc();
+  const done = await s.completeOnboarding({
+    locale: 'en', nickname: 'Asha', dob: '1990-01-01', reminderTime: '07:30', role: 'grower',
+    consents: { camera: true, location: true, notifications: true, storage: true },
+  });
+  assert.ok(done.ok);
+  const g = await s.startPlant({ plantId: 'mustard', mode: 'already', since: { daysAgo: 1 } }, 'm'); // Day 2: sprout day
+  assert.ok(g.ok);
+  if (!g.ok) return;
+  const c = await opened(s);
+  const r = await s.checkIn(g.data.id, c, 'k');
+  assert.ok(r.ok && r.data.kind === 'pass');
+  if (!r.ok || r.data.kind !== 'pass') return;
+  assert.equal(r.data.milestone, 'first_sprout');
+  assert.equal(r.data.milestoneXp, 25);
+  assert.equal(r.data.streak, 1);
+  const me = await s.getMe();
+  assert.ok(me.ok && me.data.badges.includes('first_sprout') && me.data.xp === r.data.xp + 25);
+  const leaves = await s.setStage(g.data.id, 'first_leaves');
+  assert.ok(leaves.ok && leaves.data.milestone === 'first_leaves');
+  const again = await s.setStage(g.data.id, 'first_leaves');
+  assert.ok(again.ok && again.data.milestone === null);
 });
 
 test('camera session: lists plants due today, expires, and a failed clip still counts with a soft flag', async () => {

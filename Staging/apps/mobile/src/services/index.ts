@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type AreaInput, type CaptureContext, type CaptureMeta, type Stage, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
-import { useCheckIn } from '../state/checkin';
+import { useQueue, type QueuedSnap } from '../state/queue';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
 export const service = createMockService({ latencyMs: 450 });
@@ -112,12 +112,14 @@ export function useCaptureContext() {
     queryFn: async (): Promise<CameraContext> => {
       try {
         const ctx = await call(scenario, () => service.getCaptureContext());
-        if (ctx.serverTime) useCheckIn.getState().keepContext(ctx);
+        if (ctx.serverTime) useQueue.getState().keepContext(ctx);
         return { ...ctx, offline: false };
       } catch (e) {
-        const kept = useCheckIn.getState().context;
-        if (e instanceof ServiceFailure && e.kind === 'offline' && kept && istDayKey(new Date(kept.serverTime)) === istDayKey(new Date())) {
-          return { ...kept, offline: true };
+        const kept = useQueue.getState().todayContext();
+        if (e instanceof ServiceFailure && e.kind === 'offline' && kept) {
+          // Plants already waiting in the queue are not offered again.
+          const waiting = new Set(useQueue.getState().items.map((i) => i.growId));
+          return { ...kept, targets: kept.targets.filter((g) => !waiting.has(g.growId)), offline: true };
         }
         throw e;
       }
@@ -136,6 +138,35 @@ export function useCheckInMutation() {
       qc.invalidateQueries({ queryKey: ['me'] });
     },
   });
+}
+
+/**
+ * Sends one queued snap (S55). Returns what happened so the queue can update: counted (with the outcome),
+ * still offline, too late, or failed for another reason.
+ */
+export type SendResult =
+  | { kind: 'sent'; outcome: CheckInOutcome }
+  | { kind: 'offline' }
+  | { kind: 'expired'; message: string }
+  | { kind: 'failed'; message: string };
+
+export async function sendQueued(item: QueuedSnap): Promise<SendResult> {
+  service.options.scenario = usePrefs.getState().scenario;
+  const r = await service.checkIn(item.growId, item.capture, item.key);
+  if (r.ok) return { kind: 'sent', outcome: r.data };
+  if (r.error.kind === 'offline') return { kind: 'offline' };
+  if (r.error.code === 'queue_expired' || r.error.code === 'time_invalid' || r.error.code === 'session_expired') return { kind: 'expired', message: r.error.message };
+  return { kind: 'failed', message: r.error.message };
+}
+
+export function useConsents() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['consents', scenario], queryFn: () => call(scenario, () => service.getConsents()) });
+}
+
+export function useSettings() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['settings', scenario], queryFn: () => call(scenario, () => service.getSettings()) });
 }
 
 /** The optional Stage tap after a snap (PRD 5.1). */

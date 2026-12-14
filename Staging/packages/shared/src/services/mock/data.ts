@@ -139,6 +139,7 @@ export const sampleLedger: LedgerEntry[] = [
 export const sampleBadges: Badge[] = [
   { id: 'sprout_scout', name: 'Sprout Scout', description: 'A 3-day watcher streak.', earnedAt: '2026-12-04T03:00:00.000Z', progress: 1 },
   { id: 'garden_guardian', name: 'Garden Guardian', description: 'A 7-day watcher streak.', earnedAt: null, progress: 2 / 7 },
+  { id: 'first_sprout', name: 'First Sprout', description: 'Your first plant came up.', earnedAt: null, progress: 0 },
   { id: 'week_warrior', name: 'Week Warrior', description: 'Check in 7 days in a row.', earnedAt: null, progress: 4 / 7 },
   { id: 'first_harvest', name: 'First Harvest', description: 'Harvest your first plant.', earnedAt: null, progress: 0 },
   { id: 'mist_captain', name: 'Mist Captain', description: '30 cheers in a week.', earnedAt: null, progress: 11 / 30 },
