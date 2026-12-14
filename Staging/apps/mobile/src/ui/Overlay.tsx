@@ -1,24 +1,76 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { color as colors, radius, shadow, space, zIndex } from '@nel/shared';
 import { usePrefs, useToast } from '../state/prefs';
+import { useSystemFlag } from '../lib/a11y';
 import { Txt } from './Text';
 
-/** Bottom sheet. Tapping outside or the Android back button closes it. */
+/** The iOS sheet curve for the panel; a strong ease-out for the scrim. Both run on the native driver. */
+const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
+const SCRIM_EASE = Easing.bezier(0.23, 1, 0.32, 1);
+const OPEN_MS = 300;
+const SCRIM_MS = 200;
+const CLOSE_MS = 220;
+
+/**
+ * Bottom sheet. The scrim fades in place at one fixed intensity (`overlay`) while only the panel rises; closing
+ * plays the same in reverse and can be interrupted. Tapping the scrim or the Android back button closes it.
+ * Reduce Motion fades the panel instead of sliding it; Lite mode shows and hides it at once.
+ */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const [mounted, setMounted] = useState(visible);
+  const [panelH, setPanelH] = useState(0);
+  const scrim = useRef(new Animated.Value(0)).current;
+  const lift = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) setMounted(true);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const to = visible ? 1 : 0;
+    if (lite) {
+      scrim.setValue(to);
+      lift.setValue(to);
+      if (!visible) setMounted(false);
+      return;
+    }
+    const anim = Animated.parallel([
+      Animated.timing(scrim, { toValue: to, duration: visible ? SCRIM_MS : CLOSE_MS, easing: SCRIM_EASE, useNativeDriver: true }),
+      Animated.timing(lift, { toValue: to, duration: visible ? (reduceMotion ? SCRIM_MS : OPEN_MS) : CLOSE_MS, easing: SHEET_EASE, useNativeDriver: true }),
+    ]);
+    anim.start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
+    return () => anim.stop();
+  }, [visible, mounted, lite, reduceMotion, scrim, lift]);
+
+  // Until the panel is measured it waits a full screen below, so it never flashes in place.
+  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [panelH || winH, 0] });
+  const panelMotion = reduceMotion ? { opacity: lift } : { transform: [{ translateY }] };
+
   return (
-    <Modal visible={visible} transparent animationType={lite ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdropWrap}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <View style={[styles.sheet, { paddingBottom: space.lg + insets.bottom }]} accessibilityViewIsModal>
+        <Animated.View style={[styles.backdrop, { opacity: scrim }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+        </Animated.View>
+        <Animated.View
+          onLayout={(e) => setPanelH(Math.ceil(e.nativeEvent.layout.height))}
+          style={[styles.sheet, { paddingBottom: space.lg + insets.bottom }, panelMotion]}
+          accessibilityViewIsModal
+        >
           <View style={styles.handle} />
           <Txt variant="h2">{title}</Txt>
           {children}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

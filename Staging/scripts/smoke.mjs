@@ -430,7 +430,17 @@ try {
   if (misted !== 'true') errors.push(`ticking a care step should stay ticked, aria-checked=${misted}`);
   await scrollShot('hub-mustard', 1);
   // The rare actions sit in the header's ⋯ menu.
-  await tap('More options', 'button');
+  await page.getByRole('button', { name: 'More options', exact: true }).first().click({ timeout: 8000 }).catch(() => errors.push('no ⋯ menu on the plant page'));
+  {
+    // Mid-open: the scrim already covers the whole screen from the top (it fades, it does not slide with the panel).
+    await page.waitForTimeout(60);
+    const scrimTop = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('div')].find((d) => getComputedStyle(d).backgroundColor === 'rgba(17, 17, 17, 0.4)' && d.getBoundingClientRect().height > 600);
+      return el ? Math.round(el.getBoundingClientRect().top) : null;
+    });
+    if (scrimTop !== 0) errors.push(`the sheet scrim should sit still at the top while the panel opens (top=${scrimTop})`);
+    await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-sheet-opening.png` });
+  }
   await page.getByText('Move my plant').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the ⋯ menu should list Move my plant'));
   await expectText('My crop failed', 'crop failed in the ⋯ menu');
   await shot('hub-menu');

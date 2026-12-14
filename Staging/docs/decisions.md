@@ -407,3 +407,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Insight sheets keep the title and close button fixed; a hairline appears once content scrolls under them.
 - Spacing: `DetailRows bare` for rows inside a card (no double panel and padding); cards inside sheets use 16 px
   padding like notes; the partner card's secondary actions are flush text actions, not indented ghost buttons.
+
+## Bottom sheets: the scrim fades in place, only the panel slides
+
+- `Sheet` no longer uses the Modal's own slide (which moved the dark scrim up with the panel and felt like
+  dragging). The Modal opens without animation; the scrim fades to one fixed intensity (`overlay`, 40%) in 200 ms with
+  a strong ease-out, and the panel rises in 300 ms on the iOS sheet curve; closing reverses both in 220 ms and can
+  be interrupted. Native driver only. Reduce Motion fades the panel instead of sliding it; Lite mode is instant.
+- The plant insight sheets are native form sheets: the system dims behind them the same way.
