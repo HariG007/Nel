@@ -5,6 +5,7 @@ import { useToast } from '../src/state/prefs';
 import { photos } from '../src/lib/photos';
 import { ServiceFailure } from '../src/services';
 import {
+  Icon, ICON_GLYPHS, type IconName,
   MediaCard, InfoPill, ActionCard, ComingSoonCard, SectionHeader, AddCard,
   Button, Card, Chip, DayScrubber, EmptyState, ErrorState, LoadingState, OfflineBanner, PartnerCard, PermissionState,
   Pill, PlantPhoto, ProgressBar, Row, Screen, Section, Segmented, Sheet, StatTile, StreakBars, Txt,
@@ -110,6 +111,17 @@ export default function Gallery() {
         <Panel>
           <PlantRow source={photos.coriander} title="Coriander" subtitle="Day 3 of 25" badge={<Pill label="Done today" tone="accent" />} meta={<><MetaChip icon="calendar-outline" label="22 days to harvest" /><MetaChip icon="sparkles-outline" label="9 cheers" /></>} onPress={() => toast('Row')} />
         </Panel>
+      </Section>
+
+      <Section title="Icons">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+          {(Object.keys(ICON_GLYPHS) as IconName[]).map((n) => (
+            <View key={n} style={{ width: 72, alignItems: 'center', gap: 4 }}>
+              <Icon name={n} size={26} />
+              <Txt variant="caption" tone="textMuted" align="center" numberOfLines={2}>{n}</Txt>
+            </View>
+          ))}
+        </View>
       </Section>
 
       <Section title="Explore pieces">

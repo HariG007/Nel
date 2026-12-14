@@ -92,6 +92,8 @@ export const font = {
   bodySemibold: 'Jakarta-SemiBold',
   tamil: 'NotoSansTamil',
   kannada: 'NotoSansKannada',
+  icon: 'NelSymbols', // Material Symbols Rounded, outline (built by scripts/build-icons.py)
+  iconFill: 'NelSymbolsFill', // the same glyphs, filled
 } as const;
 
 export type Locale = 'en' | 'ta' | 'kn';

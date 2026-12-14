@@ -41,6 +41,8 @@ export default function RootLayout() {
     [font.bodyMedium]: PlusJakartaSans_500Medium,
     [font.bodySemibold]: PlusJakartaSans_600SemiBold,
     [font.tamil]: NotoSansTamil_400Regular,
+    [font.icon]: require('../assets/icons/NelSymbols.ttf'),
+    [font.iconFill]: require('../assets/icons/NelSymbolsFill.ttf'),
     [font.kannada]: NotoSansKannada_400Regular,
   });
   const ready = loaded || !!error;

@@ -64,3 +64,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Cards in this pattern use 16 px corners with continuous curves. Shadows are now CSS box-shadow tokens.
 - The previous summary card and photo-tile grid stay in `src/ui/Dashboard.tsx` for the Profile and plant hub screens.
 - Skills from Expo and Callstack (MIT) are copied into `.claude/skills` and guide UI, animation and performance work.
+
+## Icons and reference libraries (14 Dec 2026)
+
+- Icons switch from Ionicons to Google's Material Symbols Rounded (Apache 2.0) at a light weight (300),
+  outline for inactive and filled for active. Only the icons in `assets/icons/icon-map.json` ship, as two
+  small fonts (about 16 KB each) built by `scripts/build-icons.py`. Icon names in code stay the same.
+- gluestack-ui, React Native Reusables and Untitled UI React (all MIT) are copied into `reference/` as
+  read-only source. We rebuild their patterns in `src/ui` on Nel tokens instead of installing them, because
+  they need NativeWind and their own theme. Appetite UI is paid and Untitled UI PRO is commercial: not used.

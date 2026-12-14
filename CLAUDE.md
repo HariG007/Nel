@@ -13,3 +13,7 @@
   and writes the log to the `ci-status` branch.
 - Skills for this repo live in `.claude/skills` (Expo and Callstack, MIT; see THIRD_PARTY.md). Use expo-design-system,
   expo-animation, expo-native-ui and react-native-best-practices for UI work.
+- Before building a new component, check `reference/` (gluestack-ui, React Native Reusables, Untitled UI React; MIT)
+  and rebuild the pattern in `src/ui` on our tokens. Never import from `reference/`.
+- Icons: only `<Icon>` with names from `assets/icons/icon-map.json` (Material Symbols Rounded). New icon: edit the map,
+  run `python3 Staging/scripts/build-icons.py`, commit the fonts and `iconGlyphs.ts`.

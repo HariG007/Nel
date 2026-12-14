@@ -1,5 +1,6 @@
 export { Txt } from './Text';
 export { Icon, type IconName } from './Icon';
+export { ICON_GLYPHS } from './iconGlyphs';
 export { Button, type ButtonVariant } from './Button';
 export { Card, type CardTone } from './Card';
 export { Pill, Chip, type PillTone } from './Pill';
