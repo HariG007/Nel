@@ -390,3 +390,20 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   date they were saved. Lite mode drops the 4-week line and keeps the numbers.
 - New icon `storefront-outline` for Market price. `build-icons.py` now escapes the brackets in the font's name, which
   sparse checkout read as a pattern.
+
+## Plant page: Feeding plan moves into the Feeding sheet; rare actions behind ⋯
+
+- The Feeding plan (choose natural, artificial or later; the plan; Mark as fed; Switch; moved to soil) lives in the
+  Feeding sheet (`features/feeding/FeedingPlan.tsx`), above the one sponsored card and the recipes. One place for
+  feeding, and the partner slot sits next to the plan where intent is highest (PRD 4.5.6), instead of a ⋯ menu where
+  it would rarely be seen.
+- The Feeding card on the plant page is the nudge: a short line ("Natural · not fed yet", "Pick a plan") and a quiet
+  green dot when there is something to do; Pests gets the dot when there is a monthly note or struggles nearby.
+  Screen readers hear the full line and "Needs a look".
+- Insight cards are lighter: title in small semibold, one short line in small muted text (the full line stays for
+  screen readers and in the sheet).
+- Rare actions (Move my plant, Pause, My crop failed) sit in the header's ⋯ menu (a bottom sheet). Plant Doctor and
+  Harvest stay on the page; when the plant is ready, a Harvest banner shows near the top.
+- Insight sheets keep the title and close button fixed; a hairline appears once content scrolls under them.
+- Spacing: `DetailRows bare` for rows inside a card (no double panel and padding); cards inside sheets use 16 px
+  padding like notes; the partner card's secondary actions are flush text actions, not indented ghost buttons.

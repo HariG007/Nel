@@ -425,6 +425,12 @@ try {
   const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);
   if (misted !== 'true') errors.push(`ticking a care step should stay ticked, aria-checked=${misted}`);
   await scrollShot('hub-mustard', 1);
+  // The rare actions sit in the header's ⋯ menu.
+  await tap('More options', 'button');
+  await page.getByText('Move my plant').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the ⋯ menu should list Move my plant'));
+  await expectText('My crop failed', 'crop failed in the ⋯ menu');
+  await shot('hub-menu');
+  await tap('Close', 'button');
   // S58 plant insights: mustard has a price (mature leaf), weather, pests and "no fertiliser" cards.
   for (const rx of [/^Market price: ₹\d+\/kg in Bengaluru/, /^Weather care: \d+°C today/, /^Pests and problems: /, /^Feeding: No fertiliser needed/]) {
     if (!(await page.getByRole('button', { name: rx }).count())) errors.push(`plant hub should show the insight card ${rx}`);
@@ -466,8 +472,8 @@ try {
   await page.goBack();
   await page.waitForTimeout(500);
   await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the coriander plant hub'));
-  await page.getByText('Feeding plan: Natural').first().waitFor({ timeout: 10000 }).catch(() => errors.push('coriander should show its natural feeding plan'));
-  // S58 for coriander: city price with a 4-week line, the monthly aphid note, and the recipes.
+  // S58 for coriander: city price with a 4-week line, the monthly aphid note, and the Feeding sheet holding the plan.
+  await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('coriander hub should open'));
   await tapRx('button', /^Market price:/);
   await page.getByText('Last 4 weeks').first().waitFor({ timeout: 8000 }).catch(() => errors.push('price sheet should show the 4-week trend'));
   await expectText('Wholesale mandi price for Coriander(Leaves)', 'honest wholesale label');
@@ -478,16 +484,21 @@ try {
   await expectText('KVK', 'no chemical doses, ask the KVK');
   await shot('insight-pests');
   await tap('Close', 'button');
-  await tap('Home-made inputs and recipes', 'button');
-  await page.getByText('Panchagavya (balcony batch)').first().waitFor({ timeout: 8000 }).catch(() => errors.push('feeding sheet should list the Panchagavya recipe'));
+  if (!(await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count())) errors.push('an unfed plan should nudge on the Feeding card');
+  await tapRx('button', /^Feeding:/);
+  await page.getByText('Feeding plan: Natural').first().waitFor({ timeout: 10000 }).catch(() => errors.push('the Feeding sheet should hold the natural plan'));
+  await expectText('Panchagavya (balcony batch)', 'recipes under the plan');
   if (await page.getByText('Sponsored', { exact: true }).count()) errors.push('no sponsored card while the partner flag is off');
   await shot('insight-feeding');
-  await tap('Close', 'button');
   await tap('Mark as fed', 'button');
   await page.getByText('Marked as fed today').first().waitFor({ timeout: 5000 }).catch(() => errors.push('mark as fed should confirm'));
   await tap('Switch option', 'button');
   await tapRx('radio', /^Artificial/);
   await page.getByText('Feeding plan: Artificial').first().waitFor({ timeout: 8000 }).catch(() => errors.push('switching should show the artificial plan'));
+  await tap('Close', 'button');
+  await page.waitForTimeout(800);
+  if (await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count()) errors.push('a fed plan should not nudge');
+  if (await page.getByText('Feeding plan: Artificial').count()) errors.push('the plan should live in the sheet, not on the plant page');
   await scrollShot('hub-coriander', 1);
   await page.goBack();
   await page.waitForTimeout(500);
@@ -499,14 +510,14 @@ try {
   await page.waitForTimeout(300);
   await tap('Garden', 'tab');
   await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not reopen the coriander hub'));
-  await tap('Home-made inputs and recipes', 'button');
+  await tapRx('button', /^Feeding:/);
   await page.getByText('Sponsored', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the sponsored card should show with the flag on'));
   await expectText('Water-soluble NPK 19:19:19, 500 g', 'artificial choice shows a matching product');
   await shot('insight-partner');
   await tap('Not interested', 'button');
   await page.getByText('You will not see this card for Coriander again.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('not interested should confirm'));
   await tap('Close', 'button');
-  await tap('Home-made inputs and recipes', 'button');
+  await tapRx('button', /^Feeding:/);
   await page.waitForTimeout(800);
   if (await page.getByText('Sponsored', { exact: true }).count()) errors.push('not interested should keep the card away');
   await tap('Close', 'button');

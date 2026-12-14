@@ -78,9 +78,10 @@ export function Note({ icon = 'shield-checkmark', children }: { icon?: IconName;
 }
 
 /** Label-and-text rows with an icon, in one flat white block (guides, care steps, plant facts). */
-export function DetailRows({ items }: { items: Array<{ icon: IconName; label: string; text: string }> }) {
+/** Icon, label and text rows. `bare` drops the white panel for rows that already sit inside a card. */
+export function DetailRows({ items, bare }: { items: Array<{ icon: IconName; label: string; text: string }>; bare?: boolean }) {
   return (
-    <View style={styles.rows}>
+    <View style={bare ? null : styles.rows}>
       {items.map((it, i) => (
         <View key={it.label} style={[styles.detail, i > 0 && styles.detailLine]} accessible accessibilityLabel={`${it.label}. ${it.text}`}>
           <View style={styles.detailIcon}><Icon name={it.icon} size={20} /></View>

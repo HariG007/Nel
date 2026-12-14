@@ -1,10 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   STRUGGLE_NAME, canShowPartner, color as colors, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
-  type InsightForecastDay, type InsightTopic, type MessageKey, type PlantInsights, type Recipe, type Source,
+  type InsightForecastDay, type InsightTopic, type PlantInsights, type Recipe, type Source,
 } from '@nel/shared';
 import {
   Button, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, PartnerCard, Pill, Row,
@@ -16,6 +16,7 @@ import { clockText, shortDay } from '../../src/lib/dates';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { usePartners } from '../../src/state/partners';
 import { INSIGHT_ICON, INSIGHT_TITLE, rupees, trendText } from '../../src/features/insights/lines';
+import { FeedingPlan } from '../../src/features/feeding/FeedingPlan';
 
 /**
  * S58: one plant insight in a sheet (PRD 4.5). It opens at half height and drags to full (a native form sheet),
@@ -30,16 +31,28 @@ export default function InsightSheet() {
   const ins = usePlantInsights(id);
   const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/plant/[id]', params: { id } }));
 
+  // The title and close button stay put; a hairline appears once the content scrolls under them.
+  const [scrolled, setScrolled] = useState(false);
   return (
     <View style={styles.sheet}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: space.xl + insets.bottom }]} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-        <View style={styles.titleRow}>
-          <View style={styles.iconWrap}><Icon name={INSIGHT_ICON[topic]} size={20} tone="accentText" /></View>
-          <Txt variant="h2" accessibilityRole="header" style={styles.flex}>{t(INSIGHT_TITLE[topic])}</Txt>
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}>
-            <Icon name="close" size={22} />
-          </Pressable>
-        </View>
+      <View style={[styles.titleBar, scrolled && styles.titleBarLine]}>
+        <View style={styles.iconWrap}><Icon name={INSIGHT_ICON[topic]} size={20} tone="accentText" /></View>
+        <Txt variant="h2" accessibilityRole="header" numberOfLines={1} style={styles.flex}>{t(INSIGHT_TITLE[topic])}</Txt>
+        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}>
+          <Icon name="close" size={22} />
+        </Pressable>
+      </View>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.body, { paddingBottom: space.xl + insets.bottom }]}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          const v = e.nativeEvent.contentOffset.y > 2;
+          if (v !== scrolled) setScrolled(v);
+        }}
+      >
         {ins.isPending ? (
           <LoadingState rows={4} />
         ) : ins.isError || !ins.data ? (
@@ -183,6 +196,7 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
             {e.harmless ? <Pill label={t('ins.pests.harmless')} tone="accent" icon="checkmark" /> : null}
           </Row>
           <DetailRows
+            bare
             items={[
               { icon: 'eye-outline', label: t('ins.pests.looks'), text: e.looks },
               { icon: 'leaf-outline', label: t('ins.pests.fix'), text: e.fix },
@@ -222,18 +236,11 @@ function FeedingBody({ d, saved, plantName }: { d: PlantInsights; saved: string 
     if (showPartner && memory.sessionCard !== cardKey) usePartners.getState().markShown(cardKey);
   }, [showPartner, cardKey, memory.sessionCard]);
 
-  const body: MessageKey =
-    f.state === 'not_needed' ? 'ins.feed.noneBody'
-    : f.state === 'in_water' ? 'ins.feed.waterBody'
-    : f.state === 'expert' ? 'ins.feed.expertBody'
-    : f.state === 'choose' ? 'ins.feed.chooseBody'
-    : f.choice === 'artificial' ? 'ins.feed.artificialBody'
-    : 'ins.feed.natural';
   const sources = f.recipes.flatMap((r) => r.sources).filter((s, i, all) => all.findIndex((x) => x.name === s.name) === i);
 
   return (
     <View style={styles.gap}>
-      <Txt>{body === 'ins.feed.natural' ? t(body, { n: f.recipes.length }) : t(body)}</Txt>
+      {grow.data ? <FeedingPlan g={grow.data} /> : <LoadingState rows={2} />}
       {showPartner && card ? (
         <PartnerCard
           label={t('ins.partner.sponsored')}
@@ -289,6 +296,7 @@ function RecipeCard({ r }: { r: Recipe }) {
         ))}
       </View>
       <DetailRows
+        bare
         items={[
           { icon: 'time-outline', label: t('ins.feed.ready'), text: r.readyIn },
           { icon: 'water-outline', label: t('ins.feed.use'), text: r.howToUse },
@@ -308,20 +316,25 @@ function EnglishNote() {
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.bg },
-  body: { padding: space.gutter, paddingTop: space.lg, gap: space.md },
+  titleBar: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    paddingLeft: space.gutter, paddingRight: space.gutter - 10, paddingTop: space.lg, paddingBottom: space.sm,
+    backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent',
+  },
+  titleBarLine: { borderBottomColor: colors.border },
+  body: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.md },
   flex: { flex: 1 },
   flexGap: { flex: 1, gap: 2 },
   gap: { gap: space.md },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   iconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   bigRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   weeks: { flexDirection: 'row', gap: space.xs },
   week: { flex: 1, gap: 2, paddingVertical: space.xs, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center' },
   list: { gap: space.xs },
-  dayCard: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
-  callout: { gap: 2, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
-  entry: { gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
+  dayCard: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md },
+  callout: { gap: 2, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.md },
+  entry: { gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md },
   bullets: { gap: 6 },
   bulletRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: colors.accentText },

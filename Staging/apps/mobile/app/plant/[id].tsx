@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  color as colors, feedingCard, getPlant, istDayKey, radius, space,
-  type CareTask, type DayEntry, type FertiliserChoice, type GrowDetail, type InsightTopic, type MessageKey,
+  color as colors, getPlant, istDayKey, radius, space,
+  type CareTask, type DayEntry, type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useMarkCare, useMarkFed, useMarkPotted, usePlantInsights, useSetFertiliser } from '../../src/services';
-import { INSIGHT_ICON, INSIGHT_TITLE, insightLines } from '../../src/features/insights/lines';
+import { failureOf, useGrow, useMarkCare, usePlantInsights } from '../../src/services';
+import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { shortDay } from '../../src/lib/dates';
 import {
-  Banner, Button, ChoiceRow, DayStrip, DetailRows, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
-  LoadingState, NavRows, Note, Pill, Row, Screen, Txt,
+  Banner, Button, ChoiceRow, DayStrip, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
+  LoadingState, NavRows, Note, Pill, Row, Screen, Sheet, Txt,
   type DayDot, type IconName,
 } from '../../src/ui';
 
@@ -30,8 +30,9 @@ const CARE_ICON: Record<CareTask, IconName> = {
 };
 
 /**
- * S21: one plant (PRD 4.4, 11). Today's snap and care, the day-by-day timeline, the Feeding card and the
- * plant's actions. Care ticks and feeding never touch the streak.
+ * S21: one plant (PRD 4.4, 11). Today's snap and care, the insight cards (price, weather, pests, feeding; the
+ * Feeding plan itself lives in its sheet), the day-by-day timeline, Plant Doctor and Harvest. The rare actions
+ * (move, pause, crop failed) sit in the header's ⋯ menu. Care ticks and feeding never touch the streak.
  */
 export default function PlantHub() {
   const t = useT();
@@ -39,10 +40,35 @@ export default function PlantHub() {
   const grow = useGrow(id ?? '');
   const locale = usePrefs((s) => s.locale);
   const name = grow.data ? getPlant(grow.data.plantId).name[locale] : '';
+  const [menu, setMenu] = useState(false);
+  const g = grow.data;
+  const ended = g ? g.status === 'harvested' || g.status === 'failed' : true;
 
   return (
     <>
-      <Stack.Screen options={{ title: name }} />
+      <Stack.Screen
+        options={{
+          title: name,
+          headerRight: g && !ended
+            ? () => (
+                <Pressable onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel={t('hub.menu')} hitSlop={8} style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.6 : 1 }]}>
+                  <Icon name="more" size={26} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
+      {g ? (
+        <Sheet visible={menu} onClose={() => setMenu(false)} title={name}>
+          <NavRows
+            items={[
+              { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); soon('Move my plant')(); } },
+              { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); soon('Pause and freezes')(); } },
+              { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: () => { setMenu(false); soon('Crop failed')(); }, tone: 'danger' },
+            ]}
+          />
+        </Sheet>
+      ) : null}
       <Screen withTabBar={false} underHeader>
         {grow.isPending ? (
           <LoadingState rows={4} />
@@ -104,7 +130,6 @@ function Hub({ g }: { g: GrowDetail }) {
 
       <Row wrap gap={space.xs}>
         <Pill label={statusPill.label} tone={statusPill.tone} icon={statusPill.icon} />
-        {g.harvestReady && !ended ? <Pill label={t('garden.line.ready')} tone="today" icon="scissors-outline" /> : null}
         {g.watchers > 0 ? <Pill label={t('hub.watchers', { n: g.watchers })} icon="eye-outline" /> : null}
       </Row>
 
@@ -118,6 +143,9 @@ function Hub({ g }: { g: GrowDetail }) {
         />
       ) : null}
       {g.status === 'paused' ? <Note icon="airplane">{t('garden.line.paused')}</Note> : null}
+      {g.harvestReady && !ended ? (
+        <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={soon('Harvest')} actionLabel={t('hub.harvest')} />
+      ) : null}
       {due ? (
         <Button label={t('garden.snapNow')} icon="camera" size="lg" full onPress={() => router.push({ pathname: '/camera', params: { growId: g.id } })} />
       ) : null}
@@ -153,8 +181,6 @@ function Hub({ g }: { g: GrowDetail }) {
         {day ? <DayDetail d={day} name={name} /> : null}
       </FlowSection>
 
-      {!ended ? <Feeding g={g} /> : null}
-
       <FlowSection title={t('hub.more')}>
         <NavRows
           items={[
@@ -164,9 +190,6 @@ function Hub({ g }: { g: GrowDetail }) {
               sub: g.harvestReady ? t('hub.harvest.open') : t('hub.harvest.opens', { n: plant.cycle.min }),
               onPress: soon('Harvest'), disabled: !g.harvestReady || ended,
             },
-            { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: soon('Move my plant'), disabled: ended },
-            { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: soon('Pause and freezes'), disabled: ended },
-            { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: soon('Crop failed'), disabled: ended, tone: 'danger' },
           ]}
         />
       </FlowSection>
@@ -190,14 +213,15 @@ function InsightStrip({ g, name }: { g: GrowDetail; name: string }) {
         <InsightSkeleton />
       ) : (
         <InsightGrid>
-          {insightLines(ins.data, t, name, locale).map(({ topic, line }) => (
+          {insightCards(ins.data, g, t, name, locale).map((c) => (
             <InsightCard
-              key={topic}
-              icon={INSIGHT_ICON[topic]}
-              title={t(INSIGHT_TITLE[topic])}
-              line={line}
-              onPress={() => open(topic)}
-              a11yLabel={t('ins.open', { title: t(INSIGHT_TITLE[topic]), line })}
+              key={c.topic}
+              icon={INSIGHT_ICON[c.topic]}
+              title={t(INSIGHT_TITLE[c.topic])}
+              line={c.short}
+              nudge={c.nudge}
+              onPress={() => open(c.topic)}
+              a11yLabel={t('ins.open', { title: t(INSIGHT_TITLE[c.topic]), line: c.nudge ? `${c.line}. ${t('ins.nudge')}` : c.line })}
             />
           ))}
         </InsightGrid>
@@ -224,77 +248,6 @@ function DayDetail({ d, name }: { d: DayEntry; name: string }) {
   );
 }
 
-/** Feeding (PRD 4.4): not needed, in water, set by the expert, choose, or the plan for the choice. */
-function Feeding({ g }: { g: GrowDetail }) {
-  const t = useT();
-  const locale = usePrefs((s) => s.locale);
-  const toast = useToast((s) => s.show);
-  const plant = getPlant(g.plantId);
-  const state = feedingCard(g.plantId, g.feeding.choice, g.feeding.potted);
-  const [switching, setSwitching] = useState(false);
-  const setFert = useSetFertiliser();
-  const fed = useMarkFed();
-  const potted = useMarkPotted();
-  const onErr = (e: unknown) => toast(failureOf(e).message);
-
-  const choose = (c: FertiliserChoice) => setFert.mutate({ growId: g.id, choice: c }, {
-    onSuccess: () => { setSwitching(false); toast(t('hub.feed.saved')); },
-    onError: onErr,
-  });
-
-  if (state === 'not_needed') {
-    return (
-      <FlowSection title={t('hub.feed.title')}>
-        <Note icon="leaf-outline">{`${t('fert.none')}. ${t(plant.id === 'moong' ? 'fert.why.sprouts' : 'fert.why.microgreens')}`}</Note>
-      </FlowSection>
-    );
-  }
-  if (state === 'expert') {
-    return <FlowSection title={t('hub.feed.title')}><Note icon="shield-checkmark">{t('fert.why.expert')}</Note></FlowSection>;
-  }
-  if (state === 'in_water') {
-    return (
-      <FlowSection title={t('hub.feed.title')}>
-        <Note icon="water-outline">{t('fert.why.regrow')}</Note>
-        <Button label={t('hub.feed.potted')} variant="secondary" icon="plant-outline" loading={potted.isPending} onPress={() => potted.mutate({ growId: g.id }, { onError: onErr })} />
-      </FlowSection>
-    );
-  }
-  if (state === 'choose' || switching) {
-    return (
-      <FlowSection title={t('fert.title')}>
-        <View style={styles.care}>
-          {(['natural', 'artificial', 'later'] as const).map((c) => (
-            <ChoiceRow key={c} label={t(`fert.${c}` as MessageKey)} sub={t(`fert.${c}Body` as MessageKey)} selected={g.feeding.choice === c} onPress={() => choose(c)} />
-          ))}
-        </View>
-        <Txt variant="small" tone="textMuted">{t('hub.feed.neverStreak')}</Txt>
-        {switching ? <Button label={t('common.cancel')} variant="ghost" onPress={() => setSwitching(false)} /> : null}
-      </FlowSection>
-    );
-  }
-  const natural = g.feeding.choice === 'natural';
-  return (
-    <FlowSection title={t('hub.feed.plan', { option: t(natural ? 'fert.natural' : 'fert.artificial') })} action={<Pill label={t('hub.feed.draft')} tone="warning" />}>
-      <DetailRows
-        items={[
-          { icon: 'compost', label: t('hub.feed.what'), text: t(natural ? 'hub.feed.what.natural' : 'hub.feed.what.artificial') },
-          { icon: 'calendar-outline', label: t('hub.feed.when'), text: t('hub.feed.when.body', { plant: plant.name[locale] }) },
-          { icon: 'alert-circle-outline', label: t('hub.feed.signs'), text: t('hub.feed.signs.body') },
-          { icon: 'shield-checkmark', label: t('hub.feed.safety'), text: t(natural ? 'hub.feed.safety.natural' : 'hub.feed.safety.artificial') },
-          { icon: 'checkmark-circle', label: t('hub.feed.last'), text: g.feeding.lastFedOn ? shortDay(g.feeding.lastFedOn, locale) : t('hub.feed.never') },
-        ]}
-      />
-      <Row gap={space.xs}>
-        <Button label={t('hub.feed.markFed')} icon="checkmark" loading={fed.isPending} onPress={() => fed.mutate({ growId: g.id }, { onSuccess: () => toast(t('hub.feed.fedToast')), onError: onErr })} />
-        <Button label={t('hub.feed.switch')} variant="secondary" onPress={() => setSwitching(true)} />
-      </Row>
-      <Button label={t('ins.feed.link')} icon="compost" variant="ghost" onPress={() => router.push({ pathname: '/insight/[id]', params: { id: g.id, topic: 'feeding' } })} />
-      <Txt variant="small" tone="textMuted">{t('hub.feed.neverStreak')}</Txt>
-    </FlowSection>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { gap: space.lg },
   flex: { flex: 1, gap: 2 },
@@ -302,6 +255,7 @@ const styles = StyleSheet.create({
   photo: { aspectRatio: 16 / 10, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.accentSoft },
   photoFoot: { position: 'absolute', left: space.sm, bottom: space.sm, backgroundColor: colors.cameraScrim, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
   care: { gap: space.xs },
+  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dayCard: { flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
   dayPhoto: { width: 64, height: 64, borderRadius: radius.sm },
 });

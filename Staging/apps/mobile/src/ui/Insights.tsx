@@ -15,7 +15,9 @@ export function InsightGrid({ children }: { children: ReactNode }) {
   return <View style={styles.grid}>{children}</View>;
 }
 
-export function InsightCard({ icon, title, line, onPress, a11yLabel }: { icon: IconName; title: string; line: string; onPress: () => void; a11yLabel: string }) {
+export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
+  icon: IconName; title: string; line: string; onPress: () => void; a11yLabel: string; nudge?: boolean;
+}) {
   const lite = usePrefs((s) => s.lite);
   return (
     <Pressable
@@ -25,11 +27,11 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel }: { icon: I
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed && !lite ? 0.98 : 1 }] }]}
     >
       <View style={styles.head}>
-        <View style={styles.iconWrap}><Icon name={icon} size={18} tone="accentText" /></View>
-        <Txt variant="smallStrong" tone="textMuted" numberOfLines={2} style={[styles.flex, styles.title]}>{title}</Txt>
-        <View style={styles.chev}><Icon name="chevron-forward" size={16} tone="textMuted" /></View>
+        <Icon name={icon} size={18} tone="accentText" />
+        <Txt variant="smallStrong" numberOfLines={2} style={styles.flex}>{title}</Txt>
+        {nudge ? <View style={styles.nudge} /> : null}
       </View>
-      <Txt variant="bodyStrong" numberOfLines={3}>{line}</Txt>
+      <Txt variant="small" tone="textMuted" numberOfLines={2}>{line}</Txt>
     </Pressable>
   );
 }
@@ -122,19 +124,17 @@ const styles = StyleSheet.create({
   card: {
     flexBasis: '48%',
     flexGrow: 1,
-    minHeight: 112,
-    gap: space.xs,
-    padding: space.sm,
+    gap: 6,
+    paddingHorizontal: space.md,
+    paddingVertical: 14,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  title: { paddingTop: 5 },
-  chev: { paddingTop: 6 },
-  iconWrap: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  skeleton: { justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nudge: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  skeleton: { justifyContent: 'center', minHeight: 72 },
   skelLine: { height: 12, width: '55%', borderRadius: 6, backgroundColor: colors.surfaceMuted },
   skelLong: { width: '85%', height: 16 },
   base: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },

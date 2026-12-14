@@ -1,4 +1,5 @@
-import { STRUGGLE_NAME, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend } from '@nel/shared';
+import { STRUGGLE_NAME, type GrowDetail, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend, type WeatherCondition } from '@nel/shared';
+import { shortDay } from '../../lib/dates';
 import type { IconName } from '../../ui';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -63,4 +64,52 @@ export function insightLines(d: PlantInsights, t: T, plantName: string, _locale:
     : t('ins.feed.artificial');
   out.push({ topic: 'feeding', line: feedLine });
   return out;
+}
+
+function trendShort(t: T, trend: PriceTrend, pct: number): string {
+  return trend === 'steady' ? t('ins.short.steady') : t(trend === 'up' ? 'ins.short.up' : 'ins.short.down', { pct: Math.abs(pct) });
+}
+
+const WEATHER_SHORT: Record<WeatherCondition, MessageKey> = { hot: 'ins.short.hot', humid: 'ins.short.humid', cold: 'ins.short.cold' };
+
+export interface InsightCardData {
+  topic: InsightTopic;
+  /** The full line: for screen readers, and what the sheet expands on. */
+  line: string;
+  /** What the card shows: a few words. */
+  short: string;
+  /** Something to act on: a plan to pick, a feed not logged yet, or pests reported near you. */
+  nudge: boolean;
+}
+
+/** The cards on the plant page: a short line each, and a quiet dot where there is something to do. */
+export function insightCards(d: PlantInsights, g: GrowDetail, t: T, plantName: string, locale: Locale): InsightCardData[] {
+  return insightLines(d, t, plantName, locale).map(({ topic, line }) => {
+    if (topic === 'price' && d.price) {
+      const s = d.price.summary;
+      return { topic, line, short: t('ins.short.price', { price: rupees(s.perKg), trend: trendShort(t, s.trend, s.changePct) }), nudge: false };
+    }
+    if (topic === 'weather' && d.weather?.days[0]) {
+      const f = d.weather.days[0];
+      return { topic, line, short: t('ins.short.weather', { temp: f.max, note: t(f.condition ? WEATHER_SHORT[f.condition] : 'ins.short.calm') }), nudge: false };
+    }
+    if (topic === 'pests' && d.pests) {
+      const p = d.pests;
+      const firstReal = p.entries.find((e) => !e.harmless) ?? p.entries[0];
+      const short = p.struggles && d.city
+        ? t('ins.short.struggles', { n: p.struggles.reporters, problem: STRUGGLE_NAME[p.struggles.problem] })
+        : t('ins.short.watch', { problem: inSentence(firstReal?.problem ?? '') });
+      return { topic, line, short, nudge: !!(p.monthNote || p.struggles) };
+    }
+    const f = d.feeding;
+    const fed = g.feeding.lastFedOn;
+    const plan = f.choice === 'natural' ? t('ins.short.natural') : t('ins.short.artificial');
+    const short =
+      f.state === 'not_needed' ? t('ins.short.none')
+      : f.state === 'in_water' ? t('ins.short.water')
+      : f.state === 'expert' ? t('ins.short.expert')
+      : f.state === 'choose' ? t('ins.short.choose')
+      : `${plan} · ${fed ? t('ins.short.fed', { date: shortDay(fed, locale) }) : t('ins.short.notFed')}`;
+    return { topic, line, short, nudge: f.state === 'choose' || (f.state === 'plan' && !fed) };
+  });
 }

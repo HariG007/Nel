@@ -41,13 +41,23 @@ export function PartnerCard({ partner, text, onBuy, onNotInterested, onHide, lab
         <Txt variant="small" tone="textMuted" style={styles.flex}>{t('partner.suggested', { partner })}</Txt>
       </View>
       <Txt variant="bodyStrong">{text}</Txt>
+      <Button label={t('partner.where')} variant="secondary" icon="arrow-outward" onPress={onBuy} disabled={!online} />
       <View style={styles.partnerRow}>
-        <Button label={t('partner.where')} variant="secondary" onPress={onBuy} disabled={!online} />
-        <Button label={t('partner.notInterested')} variant="ghost" onPress={onNotInterested} />
+        <TextAction label={t('partner.notInterested')} onPress={onNotInterested} />
+        <View style={styles.partnerDot} />
+        <TextAction label={t('partner.hide')} onPress={onHide} />
       </View>
-      <Button label={t('partner.hide')} variant="ghost" onPress={onHide} />
       <Txt variant="caption" tone="textMuted">{t('partner.privacy')}</Txt>
     </Card>
+  );
+}
+
+/** A quiet text action with a full-height touch target, flush with the text around it (no button padding). */
+function TextAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.textAction, { opacity: pressed ? 0.6 : 1 }]}>
+      <Txt variant="smallStrong" tone="textMuted">{label}</Txt>
+    </Pressable>
   );
 }
 
@@ -102,6 +112,8 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   overlay: { margin: space.sm, backgroundColor: colors.frost, borderRadius: radius.md, padding: space.sm, gap: 4 },
   partnerHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  partnerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  partnerRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  partnerDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.textFaint },
+  textAction: { minHeight: 44, justifyContent: 'center' },
   flex: { flex: 1 },
 });
