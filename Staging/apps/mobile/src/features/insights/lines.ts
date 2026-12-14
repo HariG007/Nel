@@ -1,4 +1,4 @@
-import { adviceFor, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend } from '@nel/shared';
+import { STRUGGLE_NAME, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend } from '@nel/shared';
 import type { IconName } from '../../ui';
 
 type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -49,7 +49,7 @@ export function insightLines(d: PlantInsights, t: T, plantName: string, _locale:
     const p = d.pests;
     const firstReal = p.entries.find((e) => !e.harmless) ?? p.entries[0];
     const line = p.monthNote
-      ?? (p.struggles && d.city ? t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: inSentence(adviceFor(p.struggles.problem).title) }) : null)
+      ?? (p.struggles && d.city ? t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: STRUGGLE_NAME[p.struggles.problem] }) : null)
       ?? (firstReal ? t('ins.pests.watch', { problem: inSentence(firstReal.problem) }) : null);
     if (line) out.push({ topic: 'pests', line });
   }

@@ -3,7 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  adviceFor, canShowPartner, color as colors, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
+  STRUGGLE_NAME, canShowPartner, color as colors, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
   type InsightForecastDay, type InsightTopic, type MessageKey, type PlantInsights, type Recipe, type Source,
 } from '@nel/shared';
 import {
@@ -15,7 +15,7 @@ import { useT } from '../../src/lib/i18n';
 import { clockText, shortDay } from '../../src/lib/dates';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { usePartners } from '../../src/state/partners';
-import { INSIGHT_ICON, INSIGHT_TITLE, inSentence, rupees, trendText } from '../../src/features/insights/lines';
+import { INSIGHT_ICON, INSIGHT_TITLE, rupees, trendText } from '../../src/features/insights/lines';
 
 /**
  * S58: one plant insight in a sheet (PRD 4.5). It opens at half height and drags to full (a native form sheet),
@@ -174,7 +174,7 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
         </View>
       ) : null}
       {p.struggles && d.city ? (
-        <Note icon="people-outline">{t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: inSentence(adviceFor(p.struggles.problem).title) })}</Note>
+        <Note icon="people-outline">{t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: STRUGGLE_NAME[p.struggles.problem] })}</Note>
       ) : null}
       {p.entries.map((e) => (
         <View key={e.problem} style={styles.entry}>

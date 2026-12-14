@@ -123,6 +123,8 @@ export function useSetFertiliser() {
     onSuccess: (g) => {
       qc.invalidateQueries({ queryKey: ['grow', g.id] });
       qc.invalidateQueries({ queryKey: ['garden'] });
+      // The Feeding insight follows the choice: its line, recipes and which partner product may match.
+      qc.invalidateQueries({ queryKey: ['plantInsights', g.id] });
     },
   });
 }

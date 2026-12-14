@@ -359,3 +359,34 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Reduce Transparency and Lite mode keep every bar solid; Reduce Motion swaps without the fade. The glass view is
   never faded itself (Liquid Glass stops rendering below opacity 1); the solid layer above it is.
 - `useSystemFlag` never throws where a setting does not exist (the web has no Reduce Transparency).
+
+## Part 12a: Plant insights (S58)
+
+- Four cards under today's care on the plant page, in a 2 by 2 grid so all four lines are visible without a sideways
+  scroll (the PRD's "row of four" read as one block). Each shows one line to act on today; a topic without data has no
+  card. A tap opens a native form sheet at half height that drags to full (`app/insight/[id].tsx`), and the same
+  sheets open from Plant Doctor ("Pests and problems for this plant") and the Feeding plan ("Home-made inputs").
+- Rules are pure and tested in `domain/insights.ts`: Agmarknet commodity per plant (sunflower and moong hidden,
+  microgreens labelled as the mature leaf or root); ₹/kg = modal per quintal / 100; this week's average against last
+  week's, ±5% reads steady; no city report for 7 days falls back to the state average, then hides. Weather by plant
+  group from the 4.5.3 table: above 35°C, humidity above 80% or a rain chance of 60% or more, and a night low below
+  18°C (the PRD says "below 18°C"; the low is what slows sprouting, draft for the expert). Spring onion uses the
+  leafy-pot row until the expert writes its own.
+- Pests per plant from the 4.5.4 table, with sources; pudina waits for the expert, so its card is hidden. No chemical
+  doses anywhere (a test fails on insecticide names); the sheet says to ask the KVK. "Struggles near you" counts Plant
+  Doctor reports this week in the city, only with at least 5 growers of that plant there.
+- Recipes only for plants that take feeding: Panchagavya at one tenth of TNAU's 10-litre batch, sprayed at 3%
+  (Vikaspedia), and NSKE 5% at 50 g per litre (Vikaspedia's 5 kg per 100 litres), sprayed fresh after 3:30 pm. The
+  home-scale numbers are ours and say so.
+- The sponsored card (4.5.6, 22.7) sits in the Feeding sheet under the chosen option, only when the remote flag (a
+  dev-panel switch in the preview) and the grower's "Show partner suggestions" are on, the product type matches the
+  choice (organic for natural, NPK for artificial), FCO paperwork is on file, the partner is not hidden and the plant
+  not marked "Not interested", at most one card a session and three days a week. Partners are sample ones, labelled.
+- The preview serves sample data (`services/mock/insights.ts`): December-like wholesale ranges and city weather
+  normals for the five pilot cities, with the gaps a real feed has. Every sheet says "Sample data for the preview".
+  The live server fills the same shapes from Agmarknet nightly, the IMD city forecast every 3 hours and the admin's
+  monthly TNAU notes; the phone never calls those sources.
+- Offline, the last insights that loaded (kept per plant in private storage, 20 plants at most) stand in, with the
+  date they were saved. Lite mode drops the 4-week line and keeps the numbers.
+- New icon `storefront-outline` for Market price. `build-icons.py` now escapes the brackets in the font's name, which
+  sparse checkout read as a pattern.

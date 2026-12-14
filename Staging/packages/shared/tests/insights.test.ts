@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mandiFor, priceSummary, pickPrice, perKg, weatherGroup, weatherConditions, weatherTip, pestsFor, recipesFor,
-  canShowPartner, showStruggles, CHEMICAL_NOTE, PANCHAGAVYA, NSKE, PESTS, WEATHER_TIPS, type PricePoint, type PartnerCard, type PartnerMemory,
+  canShowPartner, showStruggles, STRUGGLE_NAME, CHEMICAL_NOTE, PANCHAGAVYA, NSKE, PESTS, WEATHER_TIPS, type PricePoint, type PartnerCard, type PartnerMemory,
 } from '../src/domain/insights.ts';
 import { addDays } from '../src/domain/time.ts';
 import { LAUNCH_PLANT_IDS } from '../src/domain/plants.ts';
@@ -100,6 +100,8 @@ test('struggles near you: city level, only with at least 5 growers of that plant
   assert.equal(showStruggles(4, 3), false);
   assert.equal(showStruggles(5, 0), false);
   assert.equal(showStruggles(5, 1), true);
+  assert.equal(STRUGGLE_NAME.aphids, 'aphids');
+  for (const name of Object.values(STRUGGLE_NAME)) assert.equal(name, name.toLowerCase(), 'reads mid-sentence');
 });
 
 test('sponsored card: flag, setting, matching product, paperwork, hide, not interested, one a session, three days a week', () => {

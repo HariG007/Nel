@@ -7,7 +7,6 @@
  */
 import type { PlantId, FertiliserChoice } from '../../domain/plants.ts';
 import type { Problem } from '../../domain/doctor.ts';
-import { adviceFor } from '../../domain/doctor.ts';
 import { HUBS } from '../../domain/place.ts';
 import { addDays, daysBetween, istDayKey, type DayKey } from '../../domain/time.ts';
 import { feedingCard } from '../../domain/hub.ts';
@@ -186,9 +185,4 @@ export function sampleInsights(input: {
   };
 
   return { growId, plantId, city, asOf: now.toISOString(), sample: true, price, weather, pests, feeding };
-}
-
-/** Display name of a struggle, for the line under the pests card. */
-export function struggleName(problem: Problem): string {
-  return adviceFor(problem).title;
 }

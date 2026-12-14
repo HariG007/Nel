@@ -7,7 +7,7 @@ import type { PlantId, FertiliserChoice } from './plants.ts';
 import { getPlant } from './plants.ts';
 import type { DayKey } from './time.ts';
 import { daysBetween } from './time.ts';
-import type { Source, Symptom } from './doctor.ts';
+import type { Problem, Source, Symptom } from './doctor.ts';
 import { feedingCard } from './hub.ts';
 
 export type InsightTopic = 'price' | 'weather' | 'pests' | 'feeding';
@@ -228,6 +228,16 @@ export function pestsFor(plantId: PlantId): readonly PestEntry[] {
 
 /** Nel never shows chemical doses for edible greens grown at home (4.4, 4.5.4). */
 export const CHEMICAL_NOTE = 'For a chemical spray, ask your local agriculture office or KVK, and follow the label.';
+
+/** How a Plant Doctor result reads inside "4 growers ... reported {name} this week". */
+export const STRUGGLE_NAME: Readonly<Record<Problem, string>> = {
+  root_hairs: 'root hairs', mold: 'mold', mold_watch: 'possible mold', yellow_covered: 'pale covered leaves',
+  yellow_wet: 'overwatering', yellow_light: 'pale leaves', leggy: 'leggy seedlings', wilting_dry: 'wilting',
+  wilting_rot: 'root rot', too_early: 'slow sprouting', dried_out: 'dried-out seeds', no_sprout: 'seeds not sprouting',
+  sour: 'spoiled sprouts', slimy_roots: 'slimy roots', aphids: 'aphids', caterpillar: 'leaf caterpillars',
+  leaf_miner: 'leaf miners', weevil: 'stem weevils', burnt_tips: 'burnt leaf tips', heat_stress: 'heat stress',
+  bolting: 'early flowering', hulls: 'stuck seed hulls',
+};
 
 /** Shown only when at least this many growers in the city grow the plant (4.5.4), city level only. */
 export const STRUGGLES_MIN_GROWERS = 5;
