@@ -45,7 +45,7 @@ function Message({ icon, title, body, children }: { icon: IconName; title: strin
 export function EmptyState({ title, body, action, icon = 'leaf-outline' }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: IconName }) {
   return (
     <Message icon={icon} title={title} body={body}>
-      {action ? <Button label={action.label} onPress={action.onPress} /> : null}
+      {action ? <Button style={styles.centered} label={action.label} onPress={action.onPress} /> : null}
     </Message>
   );
 }
@@ -59,13 +59,13 @@ export function ErrorState({ failure, onRetry }: { failure: ServiceFailure; onRe
   if (failure.kind === 'offline') {
     return (
       <Message icon="cloud-offline-outline" title="You are offline" body="We will load this when you are back online. Snaps you take are saved on this phone.">
-        <Button label={t('common.retry')} variant="secondary" onPress={onRetry} />
+        <Button style={styles.centered} label={t('common.retry')} variant="secondary" onPress={onRetry} />
       </Message>
     );
   }
   return (
     <Message icon="alert-circle-outline" title={t('state.error.title')} body={t('state.error.body')}>
-      {failure.retryable ? <Button label={t('common.retry')} onPress={onRetry} /> : null}
+      {failure.retryable ? <Button style={styles.centered} label={t('common.retry')} onPress={onRetry} /> : null}
     </Message>
   );
 }
@@ -84,7 +84,7 @@ export function PermissionState({ kind }: { kind: 'camera' }) {
   const t = useT();
   return (
     <Message icon={kind === 'camera' ? 'camera-outline' : 'lock-closed-outline'} title={t('state.permission.camera.title')} body={t('state.permission.camera.body')}>
-      <Button label={t('state.permission.openSettings')} onPress={() => { Linking.openSettings().catch(() => undefined); }} />
+      <Button style={styles.centered} label={t('state.permission.openSettings')} onPress={() => { Linking.openSettings().catch(() => undefined); }} />
     </Message>
   );
 }
@@ -97,4 +97,5 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
   flex: { flex: 1 },
   actions: { alignSelf: 'stretch', alignItems: 'center', gap: space.xs, paddingTop: space.xs },
+  centered: { alignSelf: 'center' },
 });
