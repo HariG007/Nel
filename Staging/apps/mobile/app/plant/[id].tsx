@@ -3,15 +3,17 @@ import { Image, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   color as colors, feedingCard, getPlant, istDayKey, radius, space,
-  type CareTask, type DayEntry, type FertiliserChoice, type GrowDetail, type MessageKey,
+  type CareTask, type DayEntry, type FertiliserChoice, type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useMarkCare, useMarkFed, useMarkPotted, useSetFertiliser } from '../../src/services';
+import { failureOf, useGrow, useMarkCare, useMarkFed, useMarkPotted, usePlantInsights, useSetFertiliser } from '../../src/services';
+import { INSIGHT_ICON, INSIGHT_TITLE, insightLines } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { shortDay } from '../../src/lib/dates';
 import {
-  Banner, Button, ChoiceRow, DayStrip, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Row, Screen, Txt,
+  Banner, Button, ChoiceRow, DayStrip, DetailRows, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
+  LoadingState, NavRows, Note, Pill, Row, Screen, Txt,
   type DayDot, type IconName,
 } from '../../src/ui';
 
@@ -139,6 +141,8 @@ function Hub({ g }: { g: GrowDetail }) {
         </FlowSection>
       ) : null}
 
+      <InsightStrip g={g} name={name} />
+
       <FlowSection title={t('hub.days.title')}>
         <DayStrip
           days={stripDays}
@@ -167,6 +171,39 @@ function Hub({ g }: { g: GrowDetail }) {
         />
       </FlowSection>
     </View>
+  );
+}
+
+/**
+ * Plant insights (PRD 4.5, S58): up to four cards under today's care. A topic without data has no card;
+ * offline, the last saved values stand in and their sheet says when they were saved.
+ */
+function InsightStrip({ g, name }: { g: GrowDetail; name: string }) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const ins = usePlantInsights(g.id);
+  const open = (topic: InsightTopic) => router.push({ pathname: '/insight/[id]', params: { id: g.id, topic } });
+  if (ins.isError) return null;
+  return (
+    <FlowSection title={t('ins.title')}>
+      {ins.isPending || !ins.data ? (
+        <InsightSkeleton />
+      ) : (
+        <InsightGrid>
+          {insightLines(ins.data, t, name, locale).map(({ topic, line }) => (
+            <InsightCard
+              key={topic}
+              icon={INSIGHT_ICON[topic]}
+              title={t(INSIGHT_TITLE[topic])}
+              line={line}
+              onPress={() => open(topic)}
+              a11yLabel={t('ins.open', { title: t(INSIGHT_TITLE[topic]), line })}
+            />
+          ))}
+        </InsightGrid>
+      )}
+      {ins.savedAt ? <Txt variant="small" tone="warningText">{t('ins.saved', { date: shortDay(istDayKey(new Date(ins.savedAt)), locale) })}</Txt> : null}
+    </FlowSection>
   );
 }
 
@@ -252,6 +289,7 @@ function Feeding({ g }: { g: GrowDetail }) {
         <Button label={t('hub.feed.markFed')} icon="checkmark" loading={fed.isPending} onPress={() => fed.mutate({ growId: g.id }, { onSuccess: () => toast(t('hub.feed.fedToast')), onError: onErr })} />
         <Button label={t('hub.feed.switch')} variant="secondary" onPress={() => setSwitching(true)} />
       </Row>
+      <Button label={t('ins.feed.link')} icon="compost" variant="ghost" onPress={() => router.push({ pathname: '/insight/[id]', params: { id: g.id, topic: 'feeding' } })} />
       <Txt variant="small" tone="textMuted">{t('hub.feed.neverStreak')}</Txt>
     </FlowSection>
   );

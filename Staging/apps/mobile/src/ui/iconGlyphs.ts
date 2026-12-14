@@ -91,6 +91,7 @@ export const ICON_GLYPHS = {
   'sparkles-outline': { cp: 0xe65f, fill: false }, // auto_awesome
   'star': { cp: 0xf09a, fill: true }, // star
   'star-outline': { cp: 0xf09a, fill: false }, // star
+  'storefront-outline': { cp: 0xea12, fill: false }, // storefront
   'sunny': { cp: 0xe81a, fill: true }, // sunny
   'sunny-outline': { cp: 0xe81a, fill: false }, // sunny
   'text-outline': { cp: 0xe262, fill: false }, // text_fields

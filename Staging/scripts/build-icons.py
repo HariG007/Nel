@@ -28,7 +28,9 @@ def fetch():
     d = tempfile.mkdtemp(prefix='msym-')
     run = lambda *a: subprocess.run(['git', *a], cwd=d, check=True)
     run('clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', 'https://github.com/google/material-design-icons.git', '.')
-    run('sparse-checkout', 'set', '--no-cone', f'variablefont/{NAME}.ttf', f'variablefont/{NAME}.codepoints')
+    # Sparse patterns are globs: escape the brackets in the font's name, or nothing matches.
+    pat = NAME.replace('[', '\\[').replace(']', '\\]')
+    run('sparse-checkout', 'set', '--no-cone', f'variablefont/{pat}.ttf', f'variablefont/{pat}.codepoints')
     run('checkout', '-q')
     return os.path.join(d, 'variablefont', NAME + '.ttf')
 

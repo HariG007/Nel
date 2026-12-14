@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createMockService, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
+import { useSavedInsights } from '../state/insights';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
 export const service = createMockService({ latencyMs: 450 });
@@ -67,6 +68,35 @@ export function useGrow(id: string) {
   return useQuery({ queryKey: ['grow', id, scenario], queryFn: () => call(scenario, () => service.getGrow(id)), enabled: !!id });
 }
 
+/**
+ * Plant insights (PRD 4.5, S58), cached for a day. When a fetch fails (offline), the last saved values stand in,
+ * with `savedAt` so the sheet can say how old they are.
+ */
+export function usePlantInsights(growId: string) {
+  const scenario = useScenario();
+  const saved = useSavedInsights((s) => s.byGrow[growId]);
+  const q = useQuery({
+    queryKey: ['plantInsights', growId, scenario],
+    queryFn: async () => {
+      const data = await call(scenario, () => service.getPlantInsights(growId));
+      useSavedInsights.getState().save(data);
+      return data;
+    },
+    enabled: !!growId,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+  const fallback = !q.data && q.isError && saved ? saved : null;
+  return {
+    data: q.data ?? fallback?.data,
+    savedAt: fallback ? fallback.savedAt : null,
+    isPending: q.isPending && !q.isError,
+    isError: q.isError && !fallback,
+    error: q.error,
+    refetch: q.refetch,
+    isRefetching: q.isRefetching,
+  };
+}
+
 /** Plant-hub writes: they update the plant in place and refresh the garden. */
 function useGrowWrite<V>(write: (v: V) => Promise<Result<GrowDetail>>) {
   const scenario = useScenario();
@@ -76,6 +106,8 @@ function useGrowWrite<V>(write: (v: V) => Promise<Result<GrowDetail>>) {
     onSuccess: (g) => {
       qc.setQueryData(['grow', g.id, scenario], g);
       qc.invalidateQueries({ queryKey: ['garden'] });
+      // The feeding choice and potting change the Feeding insight and its partner card.
+      qc.invalidateQueries({ queryKey: ['plantInsights', g.id] });
     },
   });
 }

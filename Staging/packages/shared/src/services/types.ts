@@ -16,7 +16,9 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
-import type { Problem, Symptom } from '../domain/doctor.ts';
+import type { Problem, Source, Symptom } from '../domain/doctor.ts';
+import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Recipe, WeatherCondition } from '../domain/insights.ts';
+import type { FeedingCardState } from '../domain/hub.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -343,6 +345,8 @@ export interface NelService {
   getCatalog(): Promise<Result<CatalogEntry[]>>;
   getGarden(): Promise<Result<Grow[]>>;
   getGrow(id: string): Promise<Result<GrowDetail>>;
+  /** Plant insights for one grow (PRD 4.5, S58), city level only. Cached 24 hours on the phone. */
+  getPlantInsights(growId: string): Promise<Result<PlantInsights>>;
   startPlant(input: StartPlantInput, key: string): Promise<Result<Grow>>;
   setFertiliser(growId: string, choice: FertiliserChoice): Promise<Result<Grow>>;
   markFed(growId: string): Promise<Result<GrowDetail>>;
@@ -386,4 +390,60 @@ export interface NelService {
   getInbox(): Promise<Result<InboxItem[]>>;
   markRead(id: string): Promise<Result<InboxItem>>;
   getInsights(): Promise<Result<Insights>>;
+}
+
+/** Plant insights (PRD 4.5, S58). A section is null when there is no data: its card is hidden, never empty. */
+export interface PlantInsights {
+  growId: string;
+  plantId: PlantId;
+  /** The grower's city; null when they share no area (browse only), which hides price and weather. */
+  city: string | null;
+  /** When this bundle was built (ISO). */
+  asOf: string;
+  /** Preview data, not from the live sources yet: every sheet says so. */
+  sample: boolean;
+  price: InsightPrice | null;
+  weather: InsightWeather | null;
+  pests: InsightPests | null;
+  feeding: InsightFeeding;
+}
+
+export interface InsightPrice {
+  commodity: string;
+  label: MandiLabel;
+  /** City reports, or the state average when the city has none for a week. */
+  scope: 'city' | 'state';
+  place: string;
+  summary: PriceSummary;
+  source: Source;
+}
+
+export interface InsightForecastDay extends DayForecast {
+  tip: string | null;
+  condition: WeatherCondition | null;
+}
+
+export interface InsightWeather {
+  city: string;
+  /** Today and the next 3 days. */
+  days: InsightForecastDay[];
+  /** When the forecast was fetched (ISO); refreshed every 3 hours. */
+  updatedAt: string;
+  source: Source;
+}
+
+export interface InsightPests {
+  entries: PestEntry[];
+  /** The admin's "This month" line from TNAU's monthly district forecast. */
+  monthNote: string | null;
+  /** Plant Doctor reports this week in the city; only when at least 5 growers there grow the plant. */
+  struggles: { problem: Problem; reporters: number } | null;
+}
+
+export interface InsightFeeding {
+  state: FeedingCardState;
+  choice: FertiliserChoice | null;
+  recipes: Recipe[];
+  /** A sponsored card that matches the choice, if a partner has one; the app decides whether to show it. */
+  partner: PartnerCard | null;
 }

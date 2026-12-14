@@ -4,6 +4,9 @@ import { router } from 'expo-router';
 import { service } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
+import { useSavedInsights } from '../src/state/insights';
+import { usePartners } from '../src/state/partners';
+import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
 
@@ -20,6 +23,8 @@ const SCENARIOS: Array<{ key: Scenario; label: string }> = [
 export default function DevPanel() {
   const qc = useQueryClient();
   const p = usePrefs();
+  const t = useT();
+  const partners = usePartners();
   return (
     <Screen underHeader withTabBar={false}>
       <Txt tone="textMuted">Changes apply to every screen right away. Go back and look at My Garden, Watch and Profile.</Txt>
@@ -48,6 +53,12 @@ export default function DevPanel() {
           <Chip label="Lite mode" icon="flash-off-outline" selected={p.lite} onPress={() => p.setLite(!p.lite)} />
         </Row>
       </Section>
+      <Section title="Feature flags">
+        <Row wrap>
+          <Chip label={t('dev.partnerFlag')} icon="gift-outline" selected={partners.flag} onPress={() => partners.setFlag(!partners.flag)} />
+        </Row>
+        <Txt variant="small" tone="textMuted">Sponsored cards also need Show partner suggestions on in Settings. Off by default until the retention goals are met (PRD 22.7).</Txt>
+      </Section>
       <Card tone="outline">
         <Txt variant="bodyStrong">Reset sample data</Txt>
         <Txt variant="small" tone="textMuted">Puts the sample garden, profile and feed back to the start.</Txt>
@@ -57,6 +68,8 @@ export default function DevPanel() {
           onPress={() => {
             service.reset();
             useQueue.getState().reset();
+            useSavedInsights.getState().reset();
+            usePartners.getState().reset();
             p.setScenario('normal');
             p.setClock('now');
             qc.invalidateQueries().catch(() => undefined);
@@ -76,6 +89,8 @@ export default function DevPanel() {
             p.setClock('now');
             qc.clear();
             useQueue.getState().reset();
+            useSavedInsights.getState().reset();
+            usePartners.getState().reset();
             p.setNotif({ state: 'unasked', day: null });
             useSession.getState().reset();
             router.replace('/onboarding');

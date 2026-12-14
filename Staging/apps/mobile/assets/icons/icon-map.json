@@ -357,6 +357,10 @@
       "star",
       false
     ],
+    "storefront-outline": [
+      "storefront",
+      false
+    ],
     "sunny": [
       "sunny",
       true

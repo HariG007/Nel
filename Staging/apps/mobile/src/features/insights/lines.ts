@@ -1,0 +1,66 @@
+import { adviceFor, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend } from '@nel/shared';
+import type { IconName } from '../../ui';
+
+type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
+
+export const INSIGHT_ICON: Record<InsightTopic, IconName> = {
+  price: 'storefront-outline',
+  weather: 'sunny-outline',
+  pests: 'bug-outline',
+  feeding: 'compost',
+};
+
+export const INSIGHT_TITLE: Record<InsightTopic, MessageKey> = {
+  price: 'ins.price.title',
+  weather: 'ins.weather.title',
+  pests: 'ins.pests.title',
+  feeding: 'ins.feed.title',
+};
+
+export function trendText(t: T, trend: PriceTrend, pct: number): string {
+  return trend === 'steady' ? t('ins.trend.steady') : t(trend === 'up' ? 'ins.trend.up' : 'ins.trend.down', { pct: Math.abs(pct) });
+}
+
+/** ₹ per kg as people say it: whole rupees, or one decimal under ₹10. */
+export function rupees(perKg: number): string {
+  return perKg >= 10 ? String(Math.round(perKg)) : perKg.toFixed(1);
+}
+
+/** Lower-case the first letter of a title when it sits inside a sentence ("reported aphids"). */
+export function inSentence(title: string): string {
+  return title ? title.charAt(0).toLowerCase() + title.slice(1) : title;
+}
+
+/**
+ * The one line each card shows (PRD 4.5.1), or null when the topic has no data and its card is hidden.
+ * Card order: price, weather, pests, feeding.
+ */
+export function insightLines(d: PlantInsights, t: T, plantName: string, _locale: Locale): Array<{ topic: InsightTopic; line: string }> {
+  const out: Array<{ topic: InsightTopic; line: string }> = [];
+  if (d.price) {
+    const s = d.price.summary;
+    out.push({ topic: 'price', line: t('ins.price.line', { price: rupees(s.perKg), place: d.price.place, trend: trendText(t, s.trend, s.changePct) }) });
+  }
+  const today = d.weather?.days[0];
+  if (today) {
+    out.push({ topic: 'weather', line: today.tip ? t('ins.weather.line', { temp: today.max, tip: today.tip }) : t('ins.weather.calm', { temp: today.max }) });
+  }
+  if (d.pests) {
+    const p = d.pests;
+    const firstReal = p.entries.find((e) => !e.harmless) ?? p.entries[0];
+    const line = p.monthNote
+      ?? (p.struggles && d.city ? t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: inSentence(adviceFor(p.struggles.problem).title) }) : null)
+      ?? (firstReal ? t('ins.pests.watch', { problem: inSentence(firstReal.problem) }) : null);
+    if (line) out.push({ topic: 'pests', line });
+  }
+  const f = d.feeding;
+  const feedLine =
+    f.state === 'not_needed' ? t('ins.feed.none')
+    : f.state === 'in_water' ? t('ins.feed.water')
+    : f.state === 'expert' ? t('ins.feed.expert')
+    : f.state === 'choose' ? t('ins.feed.choose')
+    : f.choice === 'natural' ? t('ins.feed.natural', { n: f.recipes.length })
+    : t('ins.feed.artificial');
+  out.push({ topic: 'feeding', line: feedLine });
+  return out;
+}

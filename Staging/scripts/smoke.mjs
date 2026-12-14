@@ -425,6 +425,20 @@ try {
   const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);
   if (misted !== 'true') errors.push(`ticking a care step should stay ticked, aria-checked=${misted}`);
   await scrollShot('hub-mustard', 1);
+  // S58 plant insights: mustard has a price (mature leaf), weather, pests and "no fertiliser" cards.
+  for (const rx of [/^Market price: ₹\d+\/kg in Bengaluru/, /^Weather care: \d+°C today/, /^Pests and problems: /, /^Feeding: No fertiliser needed/]) {
+    if (!(await page.getByRole('button', { name: rx }).count())) errors.push(`plant hub should show the insight card ${rx}`);
+  }
+  await tapRx('button', /^Weather care:/);
+  await page.getByText('Forecast for Bengaluru').first().waitFor({ timeout: 8000 }).catch(() => errors.push('weather sheet should show the Bengaluru forecast'));
+  await expectText('Tomorrow', 'four forecast days');
+  await expectText('Sample data for the preview', 'sample data is labelled');
+  await shot('insight-weather');
+  await tap('Close', 'button');
+  await page.getByText("Today's care").first().waitFor({ timeout: 8000 }).catch(() => errors.push('closing the sheet should return to the hub'));
+  await tapRx('button', /^Market price:/);
+  await page.getByText('Microgreens are not sold at mandis', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('mustard price should say it is the mature leaf'));
+  await tap('Close', 'button');
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.
   await tapRx('button', /^Plant Doctor\./);
   await page.getByText('What do you see?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Plant Doctor should open on What do you see?'));
@@ -437,6 +451,7 @@ try {
   await shot('doctor-root-hairs');
   await tap('Still a problem', 'button');
   await expectText('Ask a grower', 'more help after Still a problem');
+  await expectText('Pests and problems for this plant', 'Plant Doctor links to the pests sheet');
   await tap('Start again', 'button');
   await tap('Yellow leaves', 'button');
   await tap('No', 'button');
@@ -452,12 +467,49 @@ try {
   await page.waitForTimeout(500);
   await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the coriander plant hub'));
   await page.getByText('Feeding plan: Natural').first().waitFor({ timeout: 10000 }).catch(() => errors.push('coriander should show its natural feeding plan'));
+  // S58 for coriander: city price with a 4-week line, the monthly aphid note, and the recipes.
+  await tapRx('button', /^Market price:/);
+  await page.getByText('Last 4 weeks').first().waitFor({ timeout: 8000 }).catch(() => errors.push('price sheet should show the 4-week trend'));
+  await expectText('Wholesale mandi price for Coriander(Leaves)', 'honest wholesale label');
+  await shot('insight-price');
+  await tap('Close', 'button');
+  await tapRx('button', /^Pests and problems:/);
+  await page.getByText('This month near you').first().waitFor({ timeout: 8000 }).catch(() => errors.push('pests sheet should show the monthly note'));
+  await expectText('KVK', 'no chemical doses, ask the KVK');
+  await shot('insight-pests');
+  await tap('Close', 'button');
+  await tap('Home-made inputs and recipes', 'button');
+  await page.getByText('Panchagavya (balcony batch)').first().waitFor({ timeout: 8000 }).catch(() => errors.push('feeding sheet should list the Panchagavya recipe'));
+  if (await page.getByText('Sponsored', { exact: true }).count()) errors.push('no sponsored card while the partner flag is off');
+  await shot('insight-feeding');
+  await tap('Close', 'button');
   await tap('Mark as fed', 'button');
   await page.getByText('Marked as fed today').first().waitFor({ timeout: 5000 }).catch(() => errors.push('mark as fed should confirm'));
   await tap('Switch option', 'button');
   await tapRx('radio', /^Artificial/);
   await page.getByText('Feeding plan: Artificial').first().waitFor({ timeout: 8000 }).catch(() => errors.push('switching should show the artificial plan'));
   await scrollShot('hub-coriander', 1);
+  await page.goBack();
+  await page.waitForTimeout(500);
+  // Sponsored card (PRD 4.5.6, 22.7): behind the feature flag, matches the artificial choice, and "Not interested" sticks.
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Partner cards (feature flag)');
+  await page.goBack();
+  await page.waitForTimeout(300);
+  await tap('Garden', 'tab');
+  await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not reopen the coriander hub'));
+  await tap('Home-made inputs and recipes', 'button');
+  await page.getByText('Sponsored', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the sponsored card should show with the flag on'));
+  await expectText('Water-soluble NPK 19:19:19, 500 g', 'artificial choice shows a matching product');
+  await shot('insight-partner');
+  await tap('Not interested', 'button');
+  await page.getByText('You will not see this card for Coriander again.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('not interested should confirm'));
+  await tap('Close', 'button');
+  await tap('Home-made inputs and recipes', 'button');
+  await page.waitForTimeout(800);
+  if (await page.getByText('Sponsored', { exact: true }).count()) errors.push('not interested should keep the card away');
+  await tap('Close', 'button');
   await page.goBack();
   await page.waitForTimeout(500);
 

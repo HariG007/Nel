@@ -1,0 +1,329 @@
+import { useEffect, useMemo } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  adviceFor, canShowPartner, color as colors, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
+  type InsightForecastDay, type InsightTopic, type MessageKey, type PlantInsights, type Recipe, type Source,
+} from '@nel/shared';
+import {
+  Button, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, PartnerCard, Pill, Row,
+  SourceFooter, TrendLine, Txt, type IconName,
+} from '../../src/ui';
+import { failureOf, useGrow, usePlantInsights, useSettings } from '../../src/services';
+import { useT } from '../../src/lib/i18n';
+import { clockText, shortDay } from '../../src/lib/dates';
+import { usePrefs, useToast } from '../../src/state/prefs';
+import { usePartners } from '../../src/state/partners';
+import { INSIGHT_ICON, INSIGHT_TITLE, inSentence, rupees, trendText } from '../../src/features/insights/lines';
+
+/**
+ * S58: one plant insight in a sheet (PRD 4.5). It opens at half height and drags to full (a native form sheet),
+ * shows one topic, and ends with the as-of date, the source and the Draft or sample notes.
+ */
+export default function InsightSheet() {
+  const t = useT();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ id: string; topic: string }>();
+  const id = params.id ?? '';
+  const topic: InsightTopic = (INSIGHT_TOPICS as readonly string[]).includes(params.topic ?? '') ? (params.topic as InsightTopic) : 'price';
+  const ins = usePlantInsights(id);
+  const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/plant/[id]', params: { id } }));
+
+  return (
+    <View style={styles.sheet}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: space.xl + insets.bottom }]} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+        <View style={styles.titleRow}>
+          <View style={styles.iconWrap}><Icon name={INSIGHT_ICON[topic]} size={20} tone="accentText" /></View>
+          <Txt variant="h2" accessibilityRole="header" style={styles.flex}>{t(INSIGHT_TITLE[topic])}</Txt>
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}>
+            <Icon name="close" size={22} />
+          </Pressable>
+        </View>
+        {ins.isPending ? (
+          <LoadingState rows={4} />
+        ) : ins.isError || !ins.data ? (
+          <ErrorState failure={failureOf(ins.error)} onRetry={() => { ins.refetch(); }} />
+        ) : (
+          <Topic topic={topic} d={ins.data} savedAt={ins.savedAt} />
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Topic({ topic, d, savedAt }: { topic: InsightTopic; d: PlantInsights; savedAt: string | null }) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const saved = savedAt ? t('ins.saved', { date: `${shortDay(istDayKey(new Date(savedAt)), locale)}, ${localClock(savedAt)}` }) : null;
+  const plantName = getPlant(d.plantId).name[locale];
+  if (topic === 'price' && d.price) return <PriceBody d={d} saved={saved} />;
+  if (topic === 'weather' && d.weather) return <WeatherBody d={d} saved={saved} />;
+  if (topic === 'pests' && d.pests) return <PestsBody d={d} saved={saved} plantName={plantName} />;
+  if (topic === 'feeding') return <FeedingBody d={d} saved={saved} plantName={plantName} />;
+  return <EmptyState icon={INSIGHT_ICON[topic]} title={t(INSIGHT_TITLE[topic])} body={t('ins.failed')} />;
+}
+
+function localClock(iso: string): string {
+  const at = new Date(iso);
+  return clockText(at.getHours(), at.getMinutes());
+}
+
+function useSample(d: PlantInsights, source: string): string | undefined {
+  const t = useT();
+  return d.sample ? t('ins.sample', { source }) : undefined;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+function PriceBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const lite = usePrefs((s) => s.lite);
+  const p = d.price;
+  const sample = useSample(d, 'Agmarknet');
+  if (!p) return null;
+  const s = p.summary;
+  const trendIcon: IconName = s.trend === 'up' ? 'arrow-up-outline' : s.trend === 'down' ? 'arrow-down-outline' : 'remove';
+  const weekLabel = (i: number) => (i === 3 ? t('ins.price.thisWeek') : i === 2 ? t('ins.price.lastWeek') : t('ins.price.weeksAgo', { n: 3 - i }));
+  const weekText = (v: number | null) => (v === null ? t('ins.price.noReport') : t('ins.price.perKg', { price: rupees(v) }));
+  return (
+    <View style={styles.gap}>
+      <View style={styles.bigRow} accessible accessibilityLabel={`${t('ins.price.perKg', { price: rupees(s.perKg) })}, ${trendText(t, s.trend, s.changePct)}`}>
+        <Txt variant="h1">{t('ins.price.perKg', { price: rupees(s.perKg) })}</Txt>
+        <Pill label={trendText(t, s.trend, s.changePct)} icon={trendIcon} tone={s.trend === 'steady' ? 'neutral' : 'accent'} />
+      </View>
+      <Txt tone="textMuted">{t('ins.price.honest', { commodity: p.commodity })}</Txt>
+      {p.label !== 'same' ? <Note icon="info-outline">{t(p.label === 'mature_leaf' ? 'ins.price.matureLeaf' : 'ins.price.matureRoot')}</Note> : null}
+      {p.scope === 'state' && d.city ? <Note icon="location-outline">{t('ins.price.state', { city: d.city, state: p.place })}</Note> : null}
+      <FlowSection title={t('ins.price.weeks')}>
+        {!lite ? (
+          <TrendLine values={s.weeks} label={s.weeks.map((v, i) => `${weekLabel(i)}: ${weekText(v)}`).join('. ')} />
+        ) : null}
+        <View style={styles.weeks}>
+          {s.weeks.map((v, i) => (
+            <View key={i} style={styles.week} accessible accessibilityLabel={`${weekLabel(i)}: ${weekText(v)}`}>
+              <Txt variant="caption" tone="textMuted" numberOfLines={2} align="center">{weekLabel(i)}</Txt>
+              <Txt variant={i === 3 ? 'bodyStrong' : 'body'} align="center">{weekText(v)}</Txt>
+            </View>
+          ))}
+        </View>
+      </FlowSection>
+      <SourceFooter sources={[p.source]} asOf={t('ins.asOf', { date: shortDay(s.asOf, locale) })} sample={sample} saved={saved} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+function WeatherBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const w = d.weather;
+  const sample = useSample(d, 'IMD');
+  if (!w) return null;
+  const today = istDayKey(new Date());
+  const dayName = (f: InsightForecastDay, i: number) => (f.day === today || i === 0 ? t('ins.weather.today') : i === 1 ? t('ins.weather.tomorrow') : shortDay(f.day, locale));
+  const icon = (f: InsightForecastDay): IconName => (f.condition === 'hot' ? 'thermometer-outline' : f.condition === 'humid' ? 'rainy-outline' : f.condition === 'cold' ? 'snow-outline' : 'sunny-outline');
+  return (
+    <View style={styles.gap}>
+      <Txt tone="textMuted">{t('ins.weather.city', { city: w.city })}</Txt>
+      <View style={styles.list}>
+        {w.days.map((f, i) => {
+          const row = t('ins.weather.row', { max: f.max, min: f.min, hum: f.humidity, rain: f.rainChance });
+          const tip = f.tip ?? t('ins.weather.noTip');
+          return (
+            <View key={f.day} style={styles.dayCard} accessible accessibilityLabel={`${dayName(f, i)}. ${row}. ${tip}`}>
+              <View style={styles.iconWrap}><Icon name={icon(f)} size={20} tone="accentText" /></View>
+              <View style={styles.flexGap}>
+                <Txt variant="bodyStrong">{dayName(f, i)}</Txt>
+                <Txt variant="small" tone="textMuted">{row}</Txt>
+                <Txt variant="small">{tip}</Txt>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+      <Note icon="bell-outline">{t('ins.weather.calmNote')}</Note>
+      <EnglishNote />
+      <SourceFooter sources={[w.source]} asOf={t('ins.updated', { time: `${shortDay(istDayKey(new Date(w.updatedAt)), locale)}, ${localClock(w.updatedAt)}` })} draft sample={sample} saved={saved} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | null; plantName: string }) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const p = d.pests;
+  const sample = useSample(d, 'TNAU');
+  const sources = useMemo(() => {
+    const seen = new Map<string, Source>();
+    for (const e of p?.entries ?? []) seen.set(e.source.name, e.source);
+    return [...seen.values()];
+  }, [p]);
+  if (!p) return null;
+  const toDoctor = () => router.replace({ pathname: '/doctor/[id]', params: { id: d.growId } });
+  return (
+    <View style={styles.gap}>
+      {p.monthNote ? (
+        <View style={styles.callout}>
+          <Txt variant="smallStrong">{t('ins.pests.month')}</Txt>
+          <Txt variant="small">{p.monthNote}</Txt>
+        </View>
+      ) : null}
+      {p.struggles && d.city ? (
+        <Note icon="people-outline">{t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: inSentence(adviceFor(p.struggles.problem).title) })}</Note>
+      ) : null}
+      {p.entries.map((e) => (
+        <View key={e.problem} style={styles.entry}>
+          <Row gap={space.xs} wrap>
+            <Txt variant="h3">{e.problem}</Txt>
+            {e.harmless ? <Pill label={t('ins.pests.harmless')} tone="accent" icon="checkmark" /> : null}
+          </Row>
+          <DetailRows
+            items={[
+              { icon: 'eye-outline', label: t('ins.pests.looks'), text: e.looks },
+              { icon: 'leaf-outline', label: t('ins.pests.fix'), text: e.fix },
+              ...(e.discard ? [{ icon: 'delete-outline' as const, label: t('ins.pests.discard'), text: e.discard }] : []),
+            ]}
+          />
+          <Button label={t('ins.pests.doctor')} icon="medkit-outline" variant="secondary" onPress={toDoctor} />
+        </View>
+      ))}
+      <Note icon="shield-checkmark">{t('ins.pests.chemical')}</Note>
+      <EnglishNote />
+      <SourceFooter sources={sources} asOf={t('ins.asOf', { date: shortDay(istDayKey(new Date(d.asOf)), locale) })} draft sample={sample} saved={saved} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+function FeedingBody({ d, saved, plantName }: { d: PlantInsights; saved: string | null; plantName: string }) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const toast = useToast((s) => s.show);
+  const f = d.feeding;
+  const grow = useGrow(d.growId);
+  const settings = useSettings();
+  const memory = usePartners();
+  const sample = useSample(d, 'TNAU, Vikaspedia');
+  const today = istDayKey(new Date());
+  const potted = grow.data?.feeding.potted ?? false;
+  const card = f.partner;
+  const showPartner = !!card && canShowPartner({
+    plantId: d.plantId, choice: f.choice, potted, card, today,
+    memory: { flag: memory.flag, setting: settings.data?.partnerSuggestions ?? false, hidden: memory.hidden, notInterested: memory.notInterested, sessionCard: memory.sessionCard, shownDays: memory.shownDays },
+  });
+  const cardKey = card ? `${card.partnerId}:${d.plantId}` : '';
+  useEffect(() => {
+    if (showPartner && memory.sessionCard !== cardKey) usePartners.getState().markShown(cardKey);
+  }, [showPartner, cardKey, memory.sessionCard]);
+
+  const body: MessageKey =
+    f.state === 'not_needed' ? 'ins.feed.noneBody'
+    : f.state === 'in_water' ? 'ins.feed.waterBody'
+    : f.state === 'expert' ? 'ins.feed.expertBody'
+    : f.state === 'choose' ? 'ins.feed.chooseBody'
+    : f.choice === 'artificial' ? 'ins.feed.artificialBody'
+    : 'ins.feed.natural';
+  const sources = f.recipes.flatMap((r) => r.sources).filter((s, i, all) => all.findIndex((x) => x.name === s.name) === i);
+
+  return (
+    <View style={styles.gap}>
+      <Txt>{body === 'ins.feed.natural' ? t(body, { n: f.recipes.length }) : t(body)}</Txt>
+      {showPartner && card ? (
+        <PartnerCard
+          label={t('ins.partner.sponsored')}
+          partner={card.name}
+          text={card.product}
+          onBuy={() => (card.url ? Linking.openURL(card.url).catch(() => undefined) : toast(t('ins.partner.sample')))}
+          onNotInterested={() => { usePartners.getState().notNow(d.plantId); toast(t('ins.partner.notShown', { plant: plantName })); }}
+          onHide={() => { usePartners.getState().hide(card.partnerId); toast(t('ins.partner.hidden')); }}
+        />
+      ) : null}
+      {f.recipes.length ? (
+        <FlowSection title={t('ins.feed.recipes')}>
+          {f.recipes.map((r) => <RecipeCard key={r.id} r={r} />)}
+          <Note icon="info-outline">{t('ins.feed.scaled')}</Note>
+        </FlowSection>
+      ) : null}
+      {f.recipes.length ? <EnglishNote /> : null}
+      <SourceFooter
+        sources={sources}
+        asOf={t('ins.asOf', { date: shortDay(istDayKey(new Date(d.asOf)), locale) })}
+        draft={f.recipes.length > 0}
+        sample={f.recipes.length ? sample : undefined}
+        saved={saved}
+      />
+    </View>
+  );
+}
+
+function RecipeCard({ r }: { r: Recipe }) {
+  const t = useT();
+  return (
+    <View style={styles.entry}>
+      <Row gap={space.xs} wrap>
+        <Txt variant="h3">{r.name}</Txt>
+        <Pill label={r.use} tone="neutral" />
+      </Row>
+      <Txt variant="smallStrong" tone="textMuted">{t('ins.feed.ingredients')}</Txt>
+      <View style={styles.bullets}>
+        {r.ingredients.map((x) => (
+          <View key={x} style={styles.bulletRow}>
+            <View style={styles.bullet} />
+            <Txt style={styles.flex}>{x}</Txt>
+          </View>
+        ))}
+      </View>
+      <Txt variant="smallStrong" tone="textMuted">{t('ins.feed.steps')}</Txt>
+      <View style={styles.bullets}>
+        {r.steps.map((s, i) => (
+          <View key={s} style={styles.bulletRow}>
+            <View style={styles.num}><Txt variant="smallStrong" fixed>{i + 1}</Txt></View>
+            <Txt style={styles.flex}>{s}</Txt>
+          </View>
+        ))}
+      </View>
+      <DetailRows
+        items={[
+          { icon: 'time-outline', label: t('ins.feed.ready'), text: r.readyIn },
+          { icon: 'water-outline', label: t('ins.feed.use'), text: r.howToUse },
+          { icon: 'shield-checkmark', label: t('ins.feed.safety'), text: r.safety },
+        ]}
+      />
+    </View>
+  );
+}
+
+/** Agronomy text stays English until the expert has reviewed the Tamil and Kannada versions. */
+function EnglishNote() {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  return locale === 'en' ? null : <Note icon="info-outline">{t('doctor.englishNote')}</Note>;
+}
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: colors.bg },
+  body: { padding: space.gutter, paddingTop: space.lg, gap: space.md },
+  flex: { flex: 1 },
+  flexGap: { flex: 1, gap: 2 },
+  gap: { gap: space.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  iconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bigRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
+  weeks: { flexDirection: 'row', gap: space.xs },
+  week: { flex: 1, gap: 2, paddingVertical: space.xs, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center' },
+  list: { gap: space.xs },
+  dayCard: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
+  callout: { gap: 2, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
+  entry: { gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
+  bullets: { gap: 6 },
+  bulletRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: colors.accentText },
+  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+});

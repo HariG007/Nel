@@ -31,22 +31,22 @@ export function PlantPhoto({ source, height = 200, label, rounded = true, childr
 }
 
 /** Labelled, dismissible partner suggestion (PRD 22.7). Never shown on the camera or check-in screens. */
-export function PartnerCard({ partner, text, onBuy, onNotInterested, onHide }: { partner: string; text: string; onBuy: () => void; onNotInterested: () => void; onHide: () => void }) {
+export function PartnerCard({ partner, text, onBuy, onNotInterested, onHide, label }: { partner: string; text: string; onBuy: () => void; onNotInterested: () => void; onHide: () => void; label?: string }) {
   const t = useT();
   const online = usePrefs((s) => s.scenario) !== 'offline';
   return (
     <Card tone="dashed">
       <View style={styles.partnerHead}>
-        <Pill label={t('partner.label')} tone="dark" />
-        <Txt variant="small" tone="textMuted" style={styles.flex}>Suggested by {partner}</Txt>
+        <Pill label={label ?? t('partner.label')} tone="dark" />
+        <Txt variant="small" tone="textMuted" style={styles.flex}>{t('partner.suggested', { partner })}</Txt>
       </View>
       <Txt variant="bodyStrong">{text}</Txt>
       <View style={styles.partnerRow}>
-        <Button label="Where to buy" variant="secondary" onPress={onBuy} disabled={!online} />
+        <Button label={t('partner.where')} variant="secondary" onPress={onBuy} disabled={!online} />
         <Button label={t('partner.notInterested')} variant="ghost" onPress={onNotInterested} />
       </View>
       <Button label={t('partner.hide')} variant="ghost" onPress={onHide} />
-      <Txt variant="caption" tone="textMuted">Opens the partner's page. We share nothing about you.</Txt>
+      <Txt variant="caption" tone="textMuted">{t('partner.privacy')}</Txt>
     </Card>
   );
 }

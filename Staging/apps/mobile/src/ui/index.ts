@@ -25,3 +25,4 @@ export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterBu
 export { MilestoneCard, AskPanel, QueueRow } from './Result';
 export { GlassHeader, HEADER_BAR, type GlassHeaderProps } from './GlassHeader';
 export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
+export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } from './Insights';

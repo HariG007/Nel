@@ -81,6 +81,19 @@ export default function RootLayout() {
             <Stack.Screen name="queue" options={{ title: 'Waiting to send', headerBackTitle: 'Back' }} />
             <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
             <Stack.Screen name="doctor/[id]" options={{ headerShown: false }} />
+            {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
+            <Stack.Screen
+              name="insight/[id]"
+              options={{
+                headerShown: false,
+                presentation: 'formSheet',
+                sheetAllowedDetents: [0.5, 1],
+                sheetGrabberVisible: true,
+                sheetCornerRadius: 28,
+                sheetExpandsWhenScrolledToEdge: true,
+                contentStyle: { backgroundColor: colors.bg },
+              }}
+            />
           </Stack>
           <ToastHost />
           <QueueSync />

@@ -16,6 +16,7 @@ import { fertiliserOptions, getPlant, PLANTS, typicalDays, type FertiliserChoice
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { planPause } from '../../domain/streak.ts';
 import { addDays, isMorningWindow, istDayKey } from '../../domain/time.ts';
+import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
 import { careToday, timeline, type CareTask, type SnapRecord } from '../../domain/hub.ts';
@@ -25,7 +26,7 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, Badge, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Badge, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage,
 } from '../types.ts';
@@ -375,6 +376,17 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: refresh(g) };
     }),
     // Idempotent by key: the same report sent again (or with "helped" added later) updates one record.
+    getPlantInsights: (growId) => run<PlantInsights>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      return {
+        ok: true,
+        data: sampleInsights({
+          growId, plantId: g.plantId, choice: g.feeding.choice, potted: g.feeding.potted,
+          city: me.browseOnly ? null : me.city ?? null, now: options.now(), reports,
+        }),
+      };
+    }),
     reportProblem: (growId, report, key) => run<{ id: string }>(() => {
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');
