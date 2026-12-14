@@ -1,19 +1,37 @@
 /**
- * Sample-data service with switchable scenarios, so every screen state can be
- * reached on the phone: normal, slow (loading), empty, error, offline, suspended.
- * The in-app dev panel flips `scenario`; release builds never include it.
+ * Sample-data service with switchable scenarios, so every screen state can be reached on the phone:
+ * normal, slow (loading), empty, error, offline, suspended. It implements the whole NelService contract
+ * with the same rules the server will enforce (shared domain functions), so screens built on it keep
+ * working when Supabase replaces it in Phase 6. The in-app dev panel flips `scenario`; release builds never include it.
  */
 
-import type { FertiliserChoice } from '../../domain/plants.ts';
-import { getPlant, fertiliserOptions } from '../../domain/plants.ts';
-import type { BoardRow, FeedItem, Grow, Me, NelService, Result, ServiceErrorKind } from '../types.ts';
-import { sampleBoard, sampleFeed, sampleGarden, sampleMe } from './data.ts';
+import { CREDIT_EARN, type LedgerEntry } from '../../domain/credits.ts';
+import { canStartPlant, hasSproutPlus } from '../../domain/entitlement.ts';
+import { checkCheer, LIMITS, type Cheer } from '../../domain/limits.ts';
+import {
+  checkAge, checkNickname, checkReminderTime, cityForPincode, CONSENT_VERSION, isOtpCode, maskPhone, midCycleDay,
+  normalizeIndianMobile, OTP,
+} from '../../domain/onboarding.ts';
+import { fertiliserOptions, getPlant, PLANTS, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
+import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
+import { planPause } from '../../domain/streak.ts';
+import { addDays, istDayKey } from '../../domain/time.ts';
+import type { CheerReaction } from '../../domain/watch.ts';
+import type {
+  AreaResult, Badge, BoardRow, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  ServiceErrorKind, Session, Settings,
+} from '../types.ts';
+import {
+  sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
+  sampleMe, samplePolls, samplePredictions, sampleSettings,
+} from './data.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended';
 
-export interface MockOptions { scenario: Scenario; latencyMs: number }
+export interface MockOptions { scenario: Scenario; latencyMs: number; now: () => Date }
 
-const ERR: Record<'error' | 'offline' | 'suspended', { kind: ServiceErrorKind; message: string; retryable: boolean }> = {
+const ERR: Record<'error' | 'offline' | 'suspended', ServiceError> = {
   error: { kind: 'server', message: 'We could not load this. Your streak is safe.', retryable: true },
   offline: { kind: 'offline', message: 'You are offline.', retryable: true },
   suspended: { kind: 'suspended', message: 'Your account is paused while we review a report.', retryable: false },
@@ -22,42 +40,415 @@ const ERR: Record<'error' | 'offline' | 'suspended', { kind: ServiceErrorKind; m
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 declare function setTimeout(cb: () => void, ms: number): unknown; // provided by React Native and Node
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const fail = <T>(kind: ServiceErrorKind, message: string, code?: string): Result<T> => ({ ok: false, error: { kind, message, retryable: kind === 'network' || kind === 'server', code } });
+const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, sunshine: 0, sprout: 0 });
+
+const NEXT_TASK: Record<string, string> = {
+  none: 'Mist morning and evening',
+  later: 'Change the water today',
+  regular: 'Keep the soil evenly moist',
+  expert: 'Follow the guide for today',
+};
+
+function detailOf(g: Grow, today: string): GrowDetail {
+  const plant = getPlant(g.plantId);
+  return {
+    ...g,
+    days: sampleDays(g.startedOn, g.day, g.totalDays, { todayDone: g.status === 'done_today' }),
+    stage: g.day <= 2 ? 'sown' : g.day <= 5 ? 'sprouted' : g.day < g.totalDays - 1 ? 'first_leaves' : 'ready',
+    visibility: 'public',
+    movesUsed: 0,
+    feeding: { choice: g.fertiliser, lastFedOn: g.fertiliser ? addDays(today, -3) : null, nextOn: g.fertiliser ? addDays(today, 4) : null, options: fertiliserOptions(plant, true) },
+    cheers: { mist: 5, crisp: 3, sunshine: 4, sprout: 2 },
+    watchers: 7,
+  };
+}
 
 export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void } {
-  const options: MockOptions = { scenario: 'normal', latencyMs: 250, ...initial };
-  let me = clone(sampleMe);
-  let garden = clone(sampleGarden);
+  const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
+  const today = () => istDayKey(options.now());
 
-  async function run<T>(make: () => T, empty: T): Promise<Result<T>> {
+  let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
+  let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badges: Badge[];
+  let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
+  let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number;
+
+  function reset() {
+    me = clone(sampleMe);
+    settings = clone(sampleSettings);
+    consents = clone(sampleConsents);
+    grows = new Map(sampleGarden.map((g) => [g.id, detailOf(clone(g), today())]));
+    feed = clone(sampleFeed);
+    growers = new Map(clone(sampleGrowers).map((g) => [g.id, g]));
+    predictions = clone(samplePredictions);
+    polls = clone(samplePolls);
+    inbox = clone(sampleInbox);
+    ledger = clone(sampleLedger);
+    badges = clone(sampleBadges);
+    cheers = [];
+    keys = new Map();
+    otps = new Map();
+    lastCheckInDay = null;
+    deletion = null;
+    seq = 100;
+  }
+  reset();
+
+  const id = (p: string) => `${p}_${++seq}`;
+
+  /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
+  async function run<T>(make: () => Result<T> | T, empty?: T): Promise<Result<T>> {
     await sleep(options.scenario === 'slow' ? Math.max(options.latencyMs, 2500) : options.latencyMs);
     const s = options.scenario;
     if (s === 'error' || s === 'offline' || s === 'suspended') return { ok: false, error: ERR[s] };
-    return { ok: true, data: s === 'empty' ? empty : clone(make()) };
+    if (s === 'empty' && empty !== undefined) return { ok: true, data: clone(empty) };
+    const out = make();
+    if (out && typeof out === 'object' && 'ok' in out && typeof (out as { ok: unknown }).ok === 'boolean') {
+      const r = out as Result<T>;
+      return r.ok ? { ok: true, data: clone(r.data) } : r;
+    }
+    return { ok: true, data: clone(out as T) };
   }
+
+  /** Same key, same answer: a retried write never counts twice (PRD 17.8). */
+  function once<T>(key: string, make: () => Result<T>): Result<T> {
+    if (keys.has(key)) return keys.get(key) as Result<T>;
+    const r = make();
+    if (r.ok) keys.set(key, r);
+    return r;
+  }
+
+  const grant = (amount: number, reason: LedgerEntry['reason'], ref: string) => {
+    if (ledger.some((l) => l.ref === ref)) return;
+    ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason, ref });
+    me.credits += amount;
+  };
+  const earn = (badgeId: string) => {
+    const b = badges.find((x) => x.id === badgeId);
+    if (b && !b.earnedAt) { b.earnedAt = options.now().toISOString(); b.progress = 1; }
+    if (!me.badges.includes(badgeId)) me.badges.push(badgeId);
+  };
+  const active = () => [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed');
+  const asGrow = (g: GrowDetail): Grow => ({ id: g.id, plantId: g.plantId, startedOn: g.startedOn, day: g.day, totalDays: g.totalDays, status: g.status, fertiliser: g.fertiliser, nextTask: g.nextTask, photoUrl: g.photoUrl });
+  const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks, sub: me.sub });
 
   return {
     options,
-    reset() { me = clone(sampleMe); garden = clone(sampleGarden); },
-    getMe: () => run<Me>(() => me, me),
-    getGarden: () => run<Grow[]>(() => garden, []),
-    getFeed: (tab) => run<FeedItem[]>(() => (tab === 'nearby' ? sampleFeed.filter((f) => f.city === me.city) : sampleFeed), []),
-    getBoard: (_scope, who) => run<BoardRow[]>(() => (who === 'watcher' ? sampleBoard.map((r) => ({ ...r, score: Math.round(r.score / 3) })) : sampleBoard), []),
-    async setFertiliser(growId: string, choice: FertiliserChoice) {
-      const res = await run(() => null, null);
-      if (!res.ok) return res;
-      const grow = garden.find((x) => x.id === growId);
-      if (!grow) return { ok: false, error: { kind: 'not_found', message: 'This plant was not found.', retryable: false } };
-      if (!fertiliserOptions(getPlant(grow.plantId), true).includes(choice)) {
-        return { ok: false, error: { kind: 'validation', message: 'This plant needs no fertiliser.', retryable: false } };
+    reset,
+
+    // ── Sign-in and onboarding ─────────────────────────────────────────────
+    requestOtp: (phone) => run<OtpRequest>(() => {
+      const e164 = normalizeIndianMobile(phone);
+      if (!e164) return fail('validation', 'Enter a 10-digit Indian mobile number.', 'phone_invalid');
+      const prev = [...otps.values()].filter((o) => o.phone === e164).pop();
+      const wait = prev ? OTP.resendSec - Math.floor((options.now().getTime() - prev.at) / 1000) : 0;
+      if (wait > 0) return fail('rate_limited', `You can ask for a new code in ${wait} s.`, 'resend_wait');
+      const requestId = id('otp');
+      otps.set(requestId, { phone: e164, at: options.now().getTime(), tries: 0 });
+      return { ok: true, data: { requestId, maskedPhone: maskPhone(e164), resendInSec: OTP.resendSec, expiresInSec: OTP.expirySec } };
+    }),
+
+    /** Sample codes: 123456 signs in, 000000 is expired; anything else is wrong. */
+    verifyOtp: (requestId, code) => run<Session>(() => {
+      const req = otps.get(requestId);
+      if (!req) return fail('not_found', 'This code has expired. Ask for a new one.', 'otp_expired');
+      if (!isOtpCode(code)) return fail('validation', 'Enter the 6-digit code.', 'otp_format');
+      if (req.tries >= OTP.maxAttempts) return fail('rate_limited', 'Too many tries. Ask for a new code.', 'otp_locked');
+      if (code === '000000' || options.now().getTime() - req.at > OTP.expirySec * 1000) return fail('validation', 'This code has expired. Ask for a new one.', 'otp_expired');
+      if (code !== '123456') {
+        req.tries += 1;
+        const left = OTP.maxAttempts - req.tries;
+        return fail('validation', left > 0 ? `That code is not right. ${left} tries left.` : 'Too many tries. Ask for a new code.', left > 0 ? 'otp_wrong' : 'otp_locked');
       }
-      grow.fertiliser = choice;
-      return { ok: true, data: clone(grow) };
-    },
-    async setPartnerSuggestions(on: boolean) {
-      const res = await run(() => null, null);
-      if (!res.ok) return res;
-      me.partnerSuggestions = on;
-      return { ok: true, data: clone(me) };
-    },
+      otps.delete(requestId);
+      return { ok: true, data: { userId: me.id, isNew: true } };
+    }),
+
+    setArea: (input) => run<AreaResult>(() => {
+      if (input.kind === 'skip') { me.browseOnly = true; return { ok: true, data: { city: null, browseOnly: true } }; }
+      if (input.kind === 'gps') { me.browseOnly = false; me.city = 'Bengaluru'; return { ok: true, data: { city: me.city, browseOnly: false } }; }
+      const hub = cityForPincode(input.pincode);
+      if (!hub) return fail('validation', 'Enter a 6-digit pincode.', 'pincode_invalid');
+      me.browseOnly = false;
+      me.city = hub.city;
+      return { ok: true, data: { city: hub.city, browseOnly: false } };
+    }),
+
+    completeOnboarding: (input) => run<Me>(() => {
+      const age = checkAge(input.dob, today());
+      if (!age.ok) return fail('forbidden', 'Nel is for people 18 and over.', `age_${age.reason}`);
+      const nick = checkNickname(input.nickname);
+      if (!nick.ok) return fail('validation', 'Pick a nickname of 3 to 20 letters or numbers.', `nickname_${nick.reason}`);
+      if (!checkReminderTime(input.reminderTime).ok) return fail('validation', 'Pick a time between 6 am and 10 pm.', 'reminder_time');
+      if (input.role === 'grower' && !input.consents.camera) return fail('validation', 'Growing needs the camera. You can watch without it.', 'camera_needed');
+      me.nickname = nick.value;
+      me.locale = input.locale;
+      me.role = input.role;
+      settings.locale = input.locale;
+      settings.reminderTime = input.reminderTime;
+      consents = { ...input.consents, version: CONSENT_VERSION, at: options.now().toISOString() };
+      if (input.role === 'watcher') grows.clear();
+      return { ok: true, data: me };
+    }),
+
+    getConsents: () => run(() => consents),
+    setConsents: (c) => run<Consents>(() => {
+      consents = { ...c, version: CONSENT_VERSION, at: options.now().toISOString() };
+      return { ok: true, data: consents };
+    }),
+
+    // ── Me, settings, privacy ──────────────────────────────────────────────
+    getMe: () => run(() => me),
+    getSettings: () => run(() => settings),
+    updateSettings: (patch) => run<Settings>(() => {
+      if (patch.reminderTime && !checkReminderTime(patch.reminderTime).ok) return fail('validation', 'Pick a time between 6 am and 10 pm.', 'reminder_time');
+      settings = { ...settings, ...patch, notify: { ...settings.notify, ...(patch.notify ?? {}) } };
+      if (patch.partnerSuggestions !== undefined) me.partnerSuggestions = patch.partnerSuggestions;
+      if (patch.locale) me.locale = patch.locale;
+      return { ok: true, data: settings };
+    }),
+    setPrivacy: (mode) => run(() => { me.privacy = mode; return me; }),
+    setPartnerSuggestions: (on) => run(() => { me.partnerSuggestions = on; settings.partnerSuggestions = on; return me; }),
+    requestData: (kind) => run<DataRequest>(() => {
+      const r: DataRequest = { id: id('dr'), kind, status: 'pending', dueOn: addDays(today(), kind === 'delete' ? 7 : 3) };
+      if (kind === 'delete') deletion = r; // 7-day grace to cancel (PRD 16.1)
+      return { ok: true, data: r };
+    }),
+    cancelDeletion: (reqId) => run<DataRequest>(() => {
+      if (!deletion || deletion.id !== reqId) return fail('not_found', 'No deletion is pending.');
+      deletion.status = 'cancelled';
+      return { ok: true, data: deletion };
+    }),
+
+    // ── Plants and garden ──────────────────────────────────────────────────
+    getCatalog: () => run<CatalogEntry[]>(() => {
+      const growing = new Set(active().map((g) => g.plantId));
+      return PLANTS.map((plant) => {
+        const check = canStartPlant(plant.id, unlocks());
+        if (!check.allowed) return { plant, state: 'locked' as const, unlock: { freePath: check.freePath, credits: check.creditCost, sproutPlus: true } };
+        return { plant, state: growing.has(plant.id) ? ('growing' as const) : ('open' as const) };
+      });
+    }),
+    getGarden: () => run<Grow[]>(() => active().map(asGrow), []),
+    getGrow: (growId) => run<GrowDetail>(() => {
+      const g = grows.get(growId);
+      return g ? { ok: true, data: g } : fail('not_found', 'This plant was not found.');
+    }),
+
+    startPlant: (input, key) => run<Grow>(() => once(`start:${key}`, () => {
+      const check = canStartPlant(input.plantId, unlocks());
+      if (!check.allowed) return fail('forbidden', `Unlocks at ${check.freePath}.`, 'plant_locked');
+      if (active().length >= plantSlots(me.xp, me.harvests)) return fail('validation', 'All your plant slots are in use. Harvest one to free a slot.', 'slots_full');
+      const plant = getPlant(input.plantId);
+      const opts = fertiliserOptions(plant, true);
+      if (input.fertiliser && !opts.includes(input.fertiliser)) return fail('validation', 'This plant needs no fertiliser.', 'no_fertiliser');
+      const total = typicalDays(plant);
+      const day = input.mode === 'already' && input.since ? midCycleDay(plant.cycle.max, input.since) : 1;
+      const g: Grow = {
+        id: id('g'), plantId: plant.id, startedOn: addDays(today(), -(day - 1)), day, totalDays: Math.max(total, day),
+        status: 'snap_today', fertiliser: input.fertiliser ?? null, nextTask: 'Take your first snap today', photoUrl: null,
+      };
+      grows.set(g.id, detailOf(g, today()));
+      if (me.role === 'watcher') me.role = 'grower';
+      return { ok: true, data: g };
+    })),
+
+    setFertiliser: (growId, choice: FertiliserChoice) => run<Grow>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      if (!g.feeding.options.includes(choice)) return fail('validation', 'This plant needs no fertiliser.', 'no_fertiliser');
+      g.fertiliser = choice;
+      g.feeding.choice = choice;
+      return { ok: true, data: asGrow(g) };
+    }),
+    markFed: (growId) => run<GrowDetail>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      if (!g.feeding.choice || g.feeding.choice === 'later') return fail('validation', 'Choose how you will feed it first.', 'no_choice');
+      g.feeding.lastFedOn = today();
+      g.feeding.nextOn = addDays(today(), 7);
+      return { ok: true, data: g };
+    }),
+
+    harvest: (growId, input, key) => run<HarvestResult>(() => once(`harvest:${key}`, () => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      const plant = getPlant(g.plantId);
+      if (g.day < plant.cycle.min - 1) return fail('validation', `Harvest opens around Day ${plant.cycle.min}.`, 'too_early');
+      const first = me.harvests === 0;
+      g.status = 'harvested';
+      me.harvests += 1;
+      me.xp += XP.harvest;
+      grant(first ? CREDIT_EARN.first_harvest! : CREDIT_EARN.harvest!, first ? 'first_harvest' : 'harvest', `harvest:${g.id}`);
+      if (first) earn('first_harvest');
+      void input;
+      return { ok: true, data: { xp: XP.harvest, credits: first ? CREDIT_EARN.first_harvest! : CREDIT_EARN.harvest!, firstHarvest: first, days: g.day, streak: me.streak.current, badges: first ? ['first_harvest'] : [] } };
+    })),
+
+    failGrow: (growId, _reason) => run<FailResult>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      g.status = 'failed';
+      const firstHonest = !me.badges.includes('brave_sower');
+      grant(CREDIT_EARN.honest_failure!, 'honest_failure', `fail:${g.id}`);
+      if (firstHonest) earn('brave_sower');
+      return { ok: true, data: { credits: CREDIT_EARN.honest_failure!, badge: firstHonest ? 'brave_sower' : null, restartKeepsStreakUntil: addDays(today(), 2) } };
+    }),
+
+    moveGrow: (growId) => run<GrowDetail>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      if (g.movesUsed >= 2) return fail('validation', 'You have moved this plant twice already.', 'moves_used');
+      g.movesUsed += 1;
+      return { ok: true, data: g };
+    }),
+
+    pause: (days) => run<{ days: string[] }>(() => {
+      const plan = planPause({ alreadyUsed: me.pauseUsed, days, startDay: addDays(today(), 1), today: today() });
+      if (!plan.ok) return fail('validation', plan.reason === 'used' ? 'You have used the pause for this crop.' : 'Pause for 1 to 3 days.', `pause_${plan.reason}`);
+      me.pauseUsed = true;
+      return { ok: true, data: { days: plan.days } };
+    }),
+
+    // ── Camera and check-in ────────────────────────────────────────────────
+    checkIn: (growId, capture, key) => run<CheckInOutcome>(() => once(`checkin:${key}`, () => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      if (g.status === 'done_today') return { ok: true, data: { kind: 'rejected', reason: 'already_today', hint: 'You already snapped this plant today. See you tomorrow.' } };
+      if (capture.offline) return { ok: true, data: { kind: 'queued', expiresInHours: 12 } };
+      if (!capture.lightOk) return { ok: true, data: { kind: 'rejected', reason: 'too_dark', hint: 'Too dark. Move near a window or turn on a light.' } };
+      if (capture.anchorScore < 0.3) return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: 'We could not find your tray. Line it up with the outline.' } };
+      const now = options.now();
+      const first = lastCheckInDay !== today();
+      if (first) {
+        me.streak.current += 1;
+        me.streak.longest = Math.max(me.streak.longest, me.streak.current);
+        lastCheckInDay = today();
+      }
+      g.status = 'done_today';
+      const entry = g.days.find((d) => d.day === g.day);
+      if (entry) { entry.outcome = 'pass'; entry.stage = capture.stage ?? entry.stage; }
+      if (capture.anchorScore < 0.6 || capture.locationPass !== 'pass') {
+        const xp = first ? XP.checkIn : 0;
+        me.xp += xp;
+        return { ok: true, data: { kind: 'soft_pass', xp, streak: me.streak.current, hint: 'Counted. Next time, line the tray up with the outline.' } };
+      }
+      const xp = first ? checkInXp(now) : 0;
+      const bonusXp = first ? streakBonusXp(me.streak.current) : 0;
+      me.xp += xp + bonusXp;
+      const milestone = g.day === 3 ? 'First sprout' : me.streak.current === 7 ? 'Week Warrior' : me.streak.current === 5 ? 'Day 5 streak' : null;
+      return { ok: true, data: { kind: 'pass', xp, streak: me.streak.current, bonusXp, morning: xp === XP.checkInMorning, milestone } };
+    })),
+
+    // ── Watch ──────────────────────────────────────────────────────────────
+    getFeed: (tab) => run<FeedItem[]>(() => {
+      const visible = feed.filter((x) => !growers.get(x.growerId)?.blocked);
+      if (tab === 'following') return visible.filter((x) => growers.get(x.growerId)?.follow === 'following');
+      if (tab === 'nearby') return me.browseOnly ? [] : visible.filter((x) => x.city === me.city);
+      return visible;
+    }, []),
+    getGrower: (gid) => run<GrowerProfile>(() => {
+      const g = growers.get(gid);
+      return g ? { ok: true, data: g } : fail('not_found', 'This grower is not available.');
+    }),
+    setFollow: (gid, on) => run<FollowState>(() => {
+      const g = growers.get(gid);
+      if (!g) return fail('not_found', 'This grower is not available.');
+      if (on && g.follow === 'none' && me.following >= LIMITS.follows) return fail('rate_limited', `You can follow up to ${LIMITS.follows} growers.`, 'follow_cap');
+      const was = g.follow;
+      g.follow = !on ? 'none' : g.privacy === 'followers' ? (was === 'following' ? 'following' : 'requested') : 'following';
+      if (was !== 'following' && g.follow === 'following') { me.following += 1; g.followers += 1; }
+      if (was === 'following' && g.follow === 'none') { me.following -= 1; g.followers -= 1; }
+      return { ok: true, data: g.follow };
+    }),
+    getPlantPage: (growId) => run<PlantPage>(() => {
+      const item = feed.find((x) => x.growId === growId);
+      if (!item) return fail('not_found', 'This plant is no longer shared.');
+      const grower = growers.get(item.growerId)!;
+      const mine = cheers.find((c) => c.growId === growId && istDayKey(c.at) === today());
+      const tally = zeroCheers();
+      tally.mist = Math.ceil(item.cheers * 0.4); tally.crisp = Math.floor(item.cheers * 0.2); tally.sunshine = Math.floor(item.cheers * 0.25); tally.sprout = item.cheers - tally.mist - tally.crisp - tally.sunshine;
+      return {
+        ok: true,
+        data: {
+          grow: { id: growId, plantId: item.plantId, day: item.day, totalDays: item.totalDays, status: 'done_today', startedOn: addDays(today(), -(item.day - 1)) },
+          grower: { id: grower.id, nickname: grower.nickname, city: grower.city, band: grower.band },
+          days: sampleDays(addDays(today(), -(item.day - 1)), item.day, item.totalDays, { todayDone: true }),
+          cheers: tally,
+          myCheerToday: mine?.reaction ?? null,
+          predictions: predictions.filter((p) => p.growId === growId),
+          harvested: false,
+          failed: false,
+        },
+      };
+    }),
+    cheer: (growId, reaction, key) => run<{ counted: boolean; total: number }>(() => once(`cheer:${key}`, () => {
+      const item = feed.find((x) => x.growId === growId);
+      if (!item) return fail('not_found', 'This plant is no longer shared.');
+      if (item.growerId === me.id) return fail('validation', "Your own plants can't take your cheers.", 'own_plant');
+      const now = options.now();
+      const check = checkCheer(cheers, item.growerId, now);
+      if (!check.ok) return fail('rate_limited', check.reason === 'daily_cap' ? `You have used all ${LIMITS.cheersPerDay} cheers today.` : 'One cheer per grower each day.', check.reason);
+      cheers.push({ growerId: item.growerId, at: now, growId, reaction });
+      item.cheers += 1;
+      return { ok: true, data: { counted: true, total: item.cheers } };
+    })),
+    predict: (predictionId, choice) => run<Prediction>(() => {
+      const p = predictions.find((x) => x.id === predictionId);
+      if (!p) return fail('not_found', 'This prediction has closed.');
+      if (p.myChoice) return fail('validation', 'You already predicted this one.', 'one_per_plant');
+      const todayCount = predictions.filter((x) => x.myChoice).length;
+      if (todayCount >= LIMITS.predictionsPerDay) return fail('rate_limited', `Up to ${LIMITS.predictionsPerDay} predictions a day.`, 'daily_cap');
+      if (!p.options.some((o) => o.key === choice)) return fail('validation', 'Pick one of the answers.');
+      p.myChoice = choice;
+      me.xp += XP.watcherPredictionJoin;
+      return { ok: true, data: p };
+    }),
+    report: () => run<{ id: string }>(() => ({ id: id('rep') })),
+    block: (uid, on) => run<{ blocked: boolean }>(() => {
+      const g = growers.get(uid);
+      if (g) { g.blocked = on; if (on && g.follow !== 'none') { g.follow = 'none'; me.following = Math.max(0, me.following - 1); } }
+      return { blocked: on };
+    }),
+
+    // ── Community and rewards ──────────────────────────────────────────────
+    getBoard: (scope, who) => run<BoardRow[]>(() => {
+      if (!settings.publicBoards) return sampleBoard.filter((r) => !r.isMe);
+      const rows = who === 'watcher' ? sampleBoard.map((r) => ({ ...r, score: Math.round(r.score / 3) })) : sampleBoard;
+      return scope === 'friends' ? rows.filter((r) => r.isMe || growers.get(r.userId)?.follow === 'following') : rows;
+    }, []),
+    getLedger: () => run(() => ledger, []),
+    getBadges: () => run(() => badges),
+    getPolls: () => run(() => polls, []),
+    vote: (pollId, optionId) => run<Poll>(() => {
+      const p = polls.find((x) => x.id === pollId);
+      if (!p) return fail('not_found', 'This poll has closed.');
+      if (p.myVote) return fail('validation', 'You already voted.', 'already_voted');
+      const opt = p.options.find((o) => o.id === optionId);
+      if (!opt) return fail('validation', 'Pick one of the answers.');
+      opt.votes += 1;
+      p.myVote = optionId;
+      return { ok: true, data: p };
+    }),
+    setNotifyMe: (pollId, on) => run<Poll>(() => {
+      const p = polls.find((x) => x.id === pollId);
+      if (!p) return fail('not_found', 'This poll has closed.');
+      p.notifyMe = on;
+      return { ok: true, data: p };
+    }),
+    getInbox: () => run(() => inbox, []),
+    markRead: (itemId) => run<InboxItem>(() => {
+      const it = inbox.find((x) => x.id === itemId);
+      if (!it) return fail('not_found', 'This message is gone.');
+      it.read = true;
+      return { ok: true, data: it };
+    }),
+    getInsights: () => run<Insights>(() => ({
+      locked: !hasSproutPlus(me.sub),
+      checkInsByWeekday: [1, 1, 0, 1, 1, 1, 0],
+      bestHour: 7,
+      harvestRate: me.harvests > 0 ? 1 : 0,
+      growthNotes: ['You snap most often before 8 am, inside the Morning Window.', 'Weekends are your weak spot: set a Sunday reminder.'],
+    })),
   };
 }

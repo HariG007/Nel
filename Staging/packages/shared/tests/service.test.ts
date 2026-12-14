@@ -1,0 +1,146 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMockService } from '../src/services/mock/mockService.ts';
+
+const NOW = new Date('2026-12-13T02:00:00.000Z'); // 7:30 am IST, inside the Morning Window
+const svc = () => createMockService({ latencyMs: 0, now: () => NOW });
+const capture = { capturedAt: NOW.toISOString(), offline: false, lightOk: true, anchorScore: 0.9, locationPass: 'pass' as const };
+
+test('sign-in: resend waits 30 s, wrong codes count down, 123456 signs in', async () => {
+  const s = svc();
+  assert.equal((await s.requestOtp('12345')).ok, false);
+  const r = await s.requestOtp('98450 12210');
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.equal(r.data.maskedPhone, '+91 98••• ••210');
+  const again = await s.requestOtp('9845012210');
+  assert.equal(!again.ok && again.error.code, 'resend_wait');
+  const wrong = await s.verifyOtp(r.data.requestId, '111111');
+  assert.equal(!wrong.ok && wrong.error.code, 'otp_wrong');
+  assert.equal((await s.verifyOtp(r.data.requestId, '000000')).ok, false);
+  const ok = await s.verifyOtp(r.data.requestId, '123456');
+  assert.ok(ok.ok);
+});
+
+test('onboarding blocks under-18 and growing without the camera', async () => {
+  const s = svc();
+  const base = { locale: 'en' as const, nickname: 'Suresh', reminderTime: '07:30', consents: { camera: true, location: true, notifications: true, storage: true } };
+  const young = await s.completeOnboarding({ ...base, dob: '2010-01-01', role: 'grower' });
+  assert.equal(!young.ok && young.error.code, 'age_under_18');
+  const noCam = await s.completeOnboarding({ ...base, dob: '1995-05-05', role: 'grower', consents: { ...base.consents, camera: false } });
+  assert.equal(!noCam.ok && noCam.error.code, 'camera_needed');
+  const watcher = await s.completeOnboarding({ ...base, dob: '1995-05-05', role: 'watcher', consents: { ...base.consents, camera: false } });
+  assert.ok(watcher.ok);
+  const area = await s.setArea({ kind: 'pincode', pincode: '600042' });
+  assert.ok(area.ok && area.data.city === 'Chennai');
+  const skip = await s.setArea({ kind: 'skip' });
+  assert.ok(skip.ok && skip.data.browseOnly);
+  const nearby = await s.getFeed('nearby');
+  assert.ok(nearby.ok && nearby.data.length === 0); // browse-only: no location features
+});
+
+test('starting plants respects slots, locks and fertiliser rules, and is idempotent', async () => {
+  const s = svc();
+  const locked = await s.startPlant({ plantId: 'tulsi', mode: 'today' }, 'k1');
+  assert.equal(!locked.ok && locked.error.code, 'plant_locked');
+  const full = await s.startPlant({ plantId: 'radish', mode: 'today' }, 'k2'); // 2 of 2 slots used in the sample
+  assert.equal(!full.ok && full.error.code, 'slots_full');
+  const g = await s.getGarden();
+  assert.ok(g.ok);
+  if (!g.ok) return;
+  const fail = await s.failGrow(g.data[0]!.id, 'mold');
+  assert.ok(fail.ok && fail.data.badge === 'brave_sower' && fail.data.restartKeepsStreakUntil === '2026-12-15');
+  const noFeed = await s.startPlant({ plantId: 'radish', mode: 'today', fertiliser: 'artificial' }, 'k3');
+  assert.equal(!noFeed.ok && noFeed.error.code, 'no_fertiliser');
+  const a = await s.startPlant({ plantId: 'palak', mode: 'already', since: { stage: 'baby' } }, 'k4');
+  const b = await s.startPlant({ plantId: 'palak', mode: 'already', since: { stage: 'baby' } }, 'k4');
+  assert.ok(a.ok && b.ok && a.data.id === b.data.id && a.data.day === 14);
+});
+
+test('check-in: one per plant per day, morning XP, retries never double-count', async () => {
+  const s = svc();
+  const before = await s.getMe();
+  assert.ok(before.ok);
+  if (!before.ok) return;
+  const r1 = await s.checkIn('g_1', capture, 'c1');
+  assert.ok(r1.ok && r1.data.kind === 'pass' && r1.data.xp === 100 && r1.data.morning && r1.data.streak === before.data.streak.current + 1);
+  const retry = await s.checkIn('g_1', capture, 'c1');
+  assert.deepEqual(retry, r1);
+  const again = await s.checkIn('g_1', capture, 'c2');
+  assert.ok(again.ok && again.data.kind === 'rejected' && again.data.reason === 'already_today');
+  const dark = await s.checkIn('g_1', { ...capture, lightOk: false }, 'c3');
+  assert.ok(dark.ok && dark.data.kind === 'rejected');
+  const after = await s.getMe();
+  // the streak reaches 5, which also pays the Day-5 bonus
+  assert.ok(r1.ok && r1.data.kind === 'pass' && r1.data.bonusXp === 50);
+  assert.ok(after.ok && after.data.xp === before.data.xp + 150);
+});
+
+test('check-in results: offline queues, weak match soft-passes, no tray is a retake', async () => {
+  const s = svc();
+  const q = await s.checkIn('g_1', { ...capture, offline: true }, 'q');
+  assert.ok(q.ok && q.data.kind === 'queued' && q.data.expiresInHours === 12);
+  const none = await s.checkIn('g_1', { ...capture, anchorScore: 0.1 }, 'n');
+  assert.ok(none.ok && none.data.kind === 'rejected' && none.data.reason === 'no_plant');
+  const soft = await s.checkIn('g_1', { ...capture, anchorScore: 0.5 }, 's');
+  assert.ok(soft.ok && soft.data.kind === 'soft_pass');
+});
+
+test('cheers: one per grower per day, idempotent by key', async () => {
+  const s = svc();
+  const c1 = await s.cheer('pg_f_1', 'mist', 'x1');
+  assert.ok(c1.ok && c1.data.total === 19);
+  assert.deepEqual(await s.cheer('pg_f_1', 'mist', 'x1'), c1);
+  const c2 = await s.cheer('pg_f_1', 'crisp', 'x2');
+  assert.equal(!c2.ok && c2.error.code, 'already_today');
+  const page = await s.getPlantPage('pg_f_1');
+  assert.ok(page.ok && page.data.myCheerToday === 'mist');
+});
+
+test('polls: vote once, results after voting; predictions: one per plant, 3 a day', async () => {
+  const s = svc();
+  const v = await s.vote('p_1', 'yes');
+  assert.ok(v.ok && v.data.myVote === 'yes' && v.data.options[0]!.votes === 313);
+  const twice = await s.vote('p_1', 'no');
+  assert.equal(!twice.ok && twice.error.code, 'already_voted');
+  for (const id of ['pr_f_1', 'pr_f_2', 'pr_f_3']) assert.ok((await s.predict(id, 'yes')).ok);
+  const fourth = await s.predict('pr_f_4', 'no');
+  assert.equal(!fourth.ok && fourth.error.code, 'daily_cap');
+  const dup = await s.predict('pr_f_1', 'no');
+  assert.equal(!dup.ok && dup.error.code, 'one_per_plant');
+});
+
+test('follow: followers-only growers get a request; blocking hides them from the feed', async () => {
+  const s = svc();
+  const req = await s.setFollow('u_arjun', true);
+  assert.ok(req.ok && req.data === 'requested');
+  await s.block('u_karthik', true);
+  const feed = await s.getFeed('today');
+  assert.ok(feed.ok && !feed.data.some((f) => f.growerId === 'u_karthik'));
+});
+
+test('pause: 1 to 3 days, once per crop; deletion has a 7-day grace', async () => {
+  const s = svc();
+  assert.equal((await s.pause(4)).ok, false);
+  const p = await s.pause(2);
+  assert.ok(p.ok && p.data.days.join() === '2026-12-14,2026-12-15');
+  const again = await s.pause(1);
+  assert.equal(!again.ok && again.error.code, 'pause_used');
+  const del = await s.requestData('delete');
+  assert.ok(del.ok && del.data.dueOn === '2026-12-20');
+  const cancel = await s.cancelDeletion(del.ok ? del.data.id : '');
+  assert.ok(cancel.ok && cancel.data.status === 'cancelled');
+});
+
+test('scenarios: empty, error, offline and suspended reach every screen', async () => {
+  const s = svc();
+  s.options.scenario = 'empty';
+  const g = await s.getGarden();
+  assert.ok(g.ok && g.data.length === 0);
+  s.options.scenario = 'suspended';
+  const me = await s.getMe();
+  assert.equal(!me.ok && me.error.kind, 'suspended');
+  s.options.scenario = 'offline';
+  const f = await s.getFeed('today');
+  assert.equal(!f.ok && f.error.kind, 'offline');
+});

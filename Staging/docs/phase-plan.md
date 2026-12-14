@@ -5,7 +5,7 @@ Each phase ends with a phone preview; we refine, then move on.
 
 | Phase | Scope | PRD screens | Status |
 |---|---|---|---|
-| 0. Foundation | Tokens, fonts, 3 languages, core rules, sample-data service, component library and in-app gallery, navigation shell, shared states, tests | | **Part A done** (rules, tokens, i18n, catalogue, service: 44 tests). Part B (app shell, components, gallery, preview pipeline) built, first preview pending |
+| 0. Foundation | Tokens, fonts, 3 languages, core rules, sample-data service, component library and in-app gallery, navigation shell, shared states, tests | | Done (Home, Watch and Grow next previews live; architecture in `architecture.md`) |
 | 1. Onboarding | Language, sign-in, 18+ consent, area, plant pick with locks, guide with fertiliser, reminders, first-snap intro | S01 to S08 | Not started |
 | 2. Camera and check-in | Live camera with ghost outline, result states, offline queue (needs a development build) | S30, S31, S55 | Not started |
 | 3. My Garden | Garden, start a plant, plant hub with Feeding plan, Plant Doctor, harvest, crop failed, move, freezes and pause | S19 to S26 | Not started |
@@ -14,6 +14,52 @@ Each phase ends with a phone preview; we refine, then move on.
 | 6. Backend | Supabase (Mumbai): OTP, rules, functions, R2 media, notifications, scheduled jobs | | Not started |
 | 7. Admin website | 19 modules incl. Cost monitor and Partners. React + Tailwind + shadcn/ui; at setup add the shadcn MCP (`npx shadcn@latest mcp init --client claude`) and use the shadcn skill | | Not started |
 | 8. Hardening and release | Security pass, load test, Play closed test (12 testers, 14 days), copy Staging to Production | | Not started |
+
+## Build parts (one "Continue" each)
+
+Each part is small enough to finish, test and preview on the phone in one go. After every part: tests and
+typecheck pass, the smoke run is green, the build is on Expo branch `staging`, and the part is ticked here.
+MVP screens follow the wireframe (S-numbers); Phase 2 board items (memory tree, calendar, On this day, SOS,
+rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the MVP.
+
+| # | Part | PRD | Screens | Status |
+|---|---|---|---|---|
+| 1 | Architecture base: full service contract and sample data for every MVP area, onboarding rules, tests, architecture doc | 17 | | Done |
+| 2 | Session and first-launch gate; Language and Sign in with OTP (resend, wrong code, expired, locked) | 3.1, 14.3, 16.1 | S01, S02 | |
+| 3 | Age gate and consents (separate toggles, camera needed only to grow); nickname | 2.4, 15.3 | S03 | |
+| 4 | Area: GPS or pincode, browse-only path, privacy note | 3.1, 13, 15.7, 16.2 | S04 | |
+| 5 | What will you grow? 10 plants, pick 1 or 2, locked sheet, Just watching | 3.1, 4.1, 4.3 | S05 | |
+| 6 | Plant guide: setup, water, light, watch-outs, fertiliser choice, What you need, Start today or Already growing | 3.2, 4.2, 4.4, 22.7 | S06 | |
+| 7 | Reminder time, first-snap intro, watcher landing with suggested growers; returning-user routing | 3.3, 3.4, 9.1 | S07, S08 | |
+| 8 | Camera: live preview, ghost outline, permission and low-light states, stage tap | 5.1, 13, 16.3 | S30 | |
+| 9 | Check-in results (pass, soft pass, review, retake, queued) with streak, XP and milestones; offline queue | 5.1, 5.2, 5.3, 16.3, 16.4 | S31, S55 | |
+| 10 | Garden home wired to live state (due, done, at risk, paused, ready to harvest) | 11, 5.2 | S19 | |
+| 11 | Plant hub: day timeline, today's task, Feeding plan (mark as fed, switch) | 4.4, 11 | S21 | |
+| 12 | Plant Doctor: symptom picker with fixes | 5.5, 16.5 | S22 | |
+| 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | |
+| 14 | Crop failed (kind, Brave Sower, 48-hour restart) and Move my plant (2 moves) | 5.5, 16.2 | S24, S25 | |
+| 15 | Pause for travel and Streak Freezes | 2.4, 5.2 | S26 | |
+| 16 | Grow next wired to slots, unlocks, credits and Sprout+ locked sheet | 4.3, 10.2, 22.8 | S20 | |
+| 17 | Today's Sprouts player: 30-second auto-advance, pause, swipe, data-saver stills | 6.1 | S09 | |
+| 18 | Feed extras: plant fact of the day, weather stakes, impact counter, cold start | 6.7, 6.9, 6.10 | S09 | |
+| 19 | Grower profile: follow or request, intro story, Wall of cheers, report and block | 6.2, 6.3, 7.9, 16.6 | S13 | |
+| 20 | Plant page: daily voice, day list, Grow this too | 6.6, 6.8 | S14 | |
+| 21 | Cheers wired to the service; predictions sheet (3 a day) | 6.3, 7.1 | S15, S16 | |
+| 22 | Day compare slider and Harvest reveal with prediction score | 6.5, 7.2 | S17, S18 | |
+| 23 | Following with requests, Nearby bands, Discover by plant, stage and language | 6.1, 6.2 | S10 to S12 | |
+| 24 | Profile: both streaks, level, badges, impact | 6.4, 10.1 | S46 | |
+| 25 | Leaderboards: scopes, ties, Rising Stars, Hall of Fame, opt-out | 10.3 | S47 | |
+| 26 | Credits wallet: ledger, spend, freeze gift rules | 10.2, 16.8 | S48 | |
+| 27 | Inbox (digest items) and notification settings | 9 | S49 | |
+| 28 | Settings, privacy modes, download data, delete account (7-day grace) | 15.4, 16.1 | S50, S51 | |
+| 29 | Help, legal, forced update and maintenance screens | 20.5, 21 | S52 to S54 | |
+| 30 | Polls and Notify me | 7.6 | S34 | |
+| 31 | Sprout+ plans (all subscription states) and My insights | 22.8 | S56, S57 | |
+| 32 | Play tab: water-splash mini game and Phase 2 teasers | 8 | S41 | |
+| 33 | PRD 16 edge-case sweep, accessibility, Tamil and Kannada review, performance pass | 16, 18 | all | |
+
+After part 33: Phase 6 backend (Supabase, R2, OTP, push), Phase 7 admin website, Phase 8 hardening and release,
+each broken into parts the same way.
 
 ## Done checklist (every screen, every phase)
 

@@ -1,34 +1,108 @@
 /**
- * The service layer every screen talks to. Phase 1 to 5 use the sample-data
- * implementation (mock/mockService.ts); Phase 6 swaps in Supabase behind the
- * same interface, so screens never change.
+ * The service contract every screen talks to (PRD 17.6 to 17.8).
+ * Phases 1 to 5 use the sample-data implementation (mock/mockService.ts); Phase 6 swaps in Supabase
+ * (row-level security, RPC and Edge Functions under /v1) behind this same interface, so screens never change.
+ *
+ * Rules for every method:
+ * - Server time (IST) decides days, streaks and limits; the phone never does.
+ * - Writes take an idempotency key where a retry could double-count (check-ins, cheers, votes, grants).
+ * - Nothing here ever returns another user's exact location, distance, phone number or device data (PRD 15.7).
  */
 
-import type { FertiliserChoice, PlantId } from '../domain/plants.ts';
+import type { FertiliserChoice, Plant, PlantId } from '../domain/plants.ts';
 import type { SubState } from '../domain/entitlement.ts';
+import type { LedgerEntry } from '../domain/credits.ts';
+import type { CheerReaction } from '../domain/watch.ts';
+import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
 
-export interface ServiceError { kind: ServiceErrorKind; message: string; retryable: boolean }
+export interface ServiceError { kind: ServiceErrorKind; message: string; retryable: boolean; code?: string }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ServiceError };
 
 export type Role = 'grower' | 'watcher';
+export type PrivacyMode = 'public' | 'followers' | 'private';
+/** The only distance anyone else ever sees (PRD 6.1, 15.7). */
+export type DistanceBand = 'same_city' | 'within_10km' | 'within_25km';
+
+// ── Account ─────────────────────────────────────────────────────────────────
+
+export interface Streak { current: number; longest: number; freezes: number }
 
 export interface Me {
   id: string;
   nickname: string;
   role: Role;
-  city: string; // the only location ever shown to others
+  city: string; // the hub label; the only location ever shown to others
   locale: Locale;
   xp: number;
   harvests: number;
   credits: number;
-  streak: { current: number; longest: number; freezes: number };
+  streak: Streak; // grower streak
+  watcherStreak: Streak;
   sub: SubState;
   permanentUnlocks: PlantId[];
   partnerSuggestions: boolean;
+  privacy: PrivacyMode;
+  browseOnly: boolean; // declined location: no location-based features (PRD 3.1)
+  joinedOn: string; // IST day key
+  followers: number;
+  following: number;
+  badges: string[]; // earned badge ids
+  pauseUsed: boolean; // the 3-day pause for the current crop cycle (PRD 2.4)
+}
+
+export interface Consents { camera: boolean; location: boolean; notifications: boolean; storage: boolean; version: string; at: string | null }
+
+export interface Settings {
+  locale: Locale;
+  reminderTime: string; // "HH:MM" IST, one combined daily reminder (PRD 9.1)
+  digestTime: string; // social digest time
+  quietHours: { start: string; end: string };
+  eveningCare: boolean; // off by default (PRD 9.1)
+  instantAlerts: boolean; // at most 2 a week (PRD 9.2)
+  weatherStakes: boolean; // on by default, growers can opt out (PRD 6.9)
+  dataSaver: boolean; // stills instead of loops, wifi-only autoplay (PRD 6.1)
+  publicBoards: boolean; // opt out of public leaderboards (PRD 15.4)
+  hideArea: boolean; // hide the city label (PRD 15.4)
+  partnerSuggestions: boolean; // PRD 22.7
+  notify: Record<'care' | 'social' | 'harvest' | 'sos' | 'polls', boolean>;
+}
+
+export interface OtpRequest { requestId: string; maskedPhone: string; resendInSec: number; expiresInSec: number }
+export interface Session { userId: string; isNew: boolean }
+export type AreaInput = { kind: 'gps' } | { kind: 'pincode'; pincode: string } | { kind: 'skip' };
+export interface AreaResult { city: string | null; browseOnly: boolean }
+
+export interface OnboardingInput {
+  locale: Locale;
+  dob: string; // IST day key; checked on the server too
+  nickname: string;
+  consents: Record<ConsentKey, boolean>;
+  reminderTime: string;
+  role: Role; // "Just watching for now" gives watcher
+}
+
+// ── Plants and garden ───────────────────────────────────────────────────────
+
+export interface CatalogEntry {
+  plant: Plant;
+  state: 'open' | 'growing' | 'locked';
+  /** For locked plants: the free path (XP or harvests) and the early-unlock price in credits. */
+  unlock?: { freePath: string; credits: number; sproutPlus: boolean };
+}
+
+export type StartMode = 'today' | 'already';
+
+export interface StartPlantInput {
+  plantId: PlantId;
+  mode: StartMode;
+  /** Already growing: planted X days ago, or a visual stage (PRD 3.2). */
+  since?: { daysAgo: number } | { stage: MidCycleStage };
+  fertiliser?: FertiliserChoice;
+  inspiredBy?: string; // Grow this too: the original grower's id (PRD 6.6)
 }
 
 export type GrowStatus = 'snap_today' | 'done_today' | 'at_risk' | 'ready_to_harvest' | 'paused' | 'harvested' | 'failed';
@@ -45,12 +119,59 @@ export interface Grow {
   photoUrl: string | null;
 }
 
+export type Stage = 'sown' | 'sprouted' | 'first_leaves' | 'ready';
+
+export interface DayEntry {
+  day: number;
+  date: string; // IST day key
+  outcome: CheckInOutcome['kind'] | 'missed' | 'frozen' | 'paused' | 'upcoming';
+  photoUrl: string | null;
+  caption: string | null; // the plant's daily voice
+  stage: Stage | null;
+}
+
+export interface GrowDetail extends Grow {
+  days: DayEntry[];
+  stage: Stage;
+  visibility: PrivacyMode;
+  movesUsed: number; // of 2 (PRD 16.2 "Move my plant (limited)")
+  feeding: { choice: FertiliserChoice | null; lastFedOn: string | null; nextOn: string | null; options: FertiliserChoice[] };
+  cheers: Record<CheerReaction, number>;
+  watchers: number;
+}
+
+/** What the camera sends. The server re-checks everything; the phone never decides the day. */
+export interface CaptureMeta {
+  capturedAt: string; // device time, ISO; the server stamps its own time
+  offline: boolean; // taken offline and queued (PRD 16.3, 12-hour rule)
+  stage?: Stage; // quick Stage tap, ground truth for predictions (PRD 7.1)
+  lightOk: boolean;
+  anchorScore: number; // 0..1 match with the Day-1 ghost outline (PRD 13)
+  locationPass: 'pass' | 'weak' | 'off';
+}
+
+/** Result states (S31): pass, soft pass, held for review, rejected (retake), queued offline. */
+export type CheckInOutcome =
+  | { kind: 'pass'; xp: number; streak: number; bonusXp: number; morning: boolean; milestone: string | null }
+  | { kind: 'soft_pass'; xp: number; streak: number; hint: string }
+  | { kind: 'review'; streak: number; message: string }
+  | { kind: 'rejected'; reason: 'blurry' | 'too_dark' | 'no_plant' | 'already_today'; hint: string }
+  | { kind: 'queued'; expiresInHours: number };
+
+export interface HarvestInput { recipe?: { title: string; note: string } }
+export interface HarvestResult { xp: number; credits: number; firstHarvest: boolean; days: number; streak: number; badges: string[] }
+export type FailReason = 'mold' | 'no_sprout' | 'pests' | 'heat' | 'overwatered' | 'other';
+export interface FailResult { credits: number; badge: string | null; restartKeepsStreakUntil: string } // 48 h (PRD 5.5)
+
+// ── Watch and social ────────────────────────────────────────────────────────
+
 export interface FeedItem {
   id: string;
+  growId: string;
   growerId: string;
   growerNickname: string;
   city: string;
-  distanceBand: 'same_city' | 'within_10km' | 'within_25km';
+  distanceBand: DistanceBand;
   plantId: PlantId;
   day: number;
   totalDays: number;
@@ -58,15 +179,134 @@ export interface FeedItem {
   cheers: number;
   loopUrl: string | null;
   postedAt: string;
+  stage: Stage;
+  language: Locale;
 }
 
+export type FollowState = 'none' | 'following' | 'requested';
+
+export interface GrowerProfile {
+  id: string;
+  nickname: string;
+  city: string | null; // null when the grower hides the area label
+  band: DistanceBand | null;
+  bio: string;
+  intro: string | null; // grower intro story (PRD 7.9)
+  privacy: PrivacyMode;
+  follow: FollowState;
+  followers: number;
+  streak: Streak;
+  badges: string[];
+  plants: Array<Pick<Grow, 'id' | 'plantId' | 'day' | 'totalDays' | 'status'>>;
+  wallOfCheers: Record<CheerReaction, number>;
+  blocked: boolean;
+}
+
+export interface PlantPage {
+  grow: Pick<Grow, 'id' | 'plantId' | 'day' | 'totalDays' | 'status' | 'startedOn'>;
+  grower: Pick<GrowerProfile, 'id' | 'nickname' | 'city' | 'band'>;
+  days: DayEntry[];
+  cheers: Record<CheerReaction, number>;
+  myCheerToday: CheerReaction | null;
+  predictions: Prediction[];
+  harvested: boolean;
+  failed: boolean;
+}
+
+export interface Prediction {
+  id: string;
+  growId: string;
+  question: string; // "Will it sprout by Day 4?"
+  options: Array<{ key: string; label: string }>;
+  myChoice: string | null;
+  closesAt: string;
+  resolved: { answer: string; correct: boolean | null; points: number } | null;
+}
+
+export type ReportReason = 'spam' | 'unsafe' | 'location' | 'impersonation' | 'self_harm' | 'other';
+
+// ── Community and account ───────────────────────────────────────────────────
+
 export interface BoardRow { rank: number; userId: string; nickname: string; score: number; isMe: boolean }
+export type BoardScope = 'city' | 'state' | 'friends' | 'plant' | 'rising';
+
+export interface Poll {
+  id: string;
+  question: string;
+  options: Array<{ id: string; label: string; votes: number }>;
+  myVote: string | null; // results show only after voting (S34)
+  closesAt: string;
+  notifyMe: boolean; // interest signal (PRD 7.6)
+}
+
+export interface Badge { id: string; name: string; description: string; earnedAt: string | null; progress: number /* 0..1 */ }
+
+export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner';
+export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
+
+export interface Insights {
+  locked: boolean; // free users see a sample preview (S57)
+  checkInsByWeekday: number[]; // Mon..Sun
+  bestHour: number | null;
+  harvestRate: number; // 0..1
+  growthNotes: string[];
+}
+
+export interface DataRequest { id: string; kind: 'export' | 'delete'; status: 'pending' | 'ready' | 'done' | 'cancelled'; dueOn: string }
+
+// ── The contract ────────────────────────────────────────────────────────────
 
 export interface NelService {
+  // Sign-in and onboarding (S01 to S08)
+  requestOtp(phone: string): Promise<Result<OtpRequest>>;
+  verifyOtp(requestId: string, code: string): Promise<Result<Session>>;
+  setArea(input: AreaInput): Promise<Result<AreaResult>>;
+  completeOnboarding(input: OnboardingInput): Promise<Result<Me>>;
+  getConsents(): Promise<Result<Consents>>;
+  setConsents(c: Record<ConsentKey, boolean>): Promise<Result<Consents>>;
+
+  // Me, settings, privacy (S46, S50, S51)
   getMe(): Promise<Result<Me>>;
-  getGarden(): Promise<Result<Grow[]>>;
-  getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
-  getBoard(scope: 'city' | 'state' | 'friends' | 'plant', who: Role): Promise<Result<BoardRow[]>>;
-  setFertiliser(growId: string, choice: FertiliserChoice): Promise<Result<Grow>>;
+  getSettings(): Promise<Result<Settings>>;
+  updateSettings(patch: Partial<Settings>): Promise<Result<Settings>>;
+  setPrivacy(mode: PrivacyMode): Promise<Result<Me>>;
   setPartnerSuggestions(on: boolean): Promise<Result<Me>>;
+  requestData(kind: 'export' | 'delete'): Promise<Result<DataRequest>>;
+  cancelDeletion(id: string): Promise<Result<DataRequest>>;
+
+  // Plants and garden (S05, S06, S19 to S26)
+  getCatalog(): Promise<Result<CatalogEntry[]>>;
+  getGarden(): Promise<Result<Grow[]>>;
+  getGrow(id: string): Promise<Result<GrowDetail>>;
+  startPlant(input: StartPlantInput, key: string): Promise<Result<Grow>>;
+  setFertiliser(growId: string, choice: FertiliserChoice): Promise<Result<Grow>>;
+  markFed(growId: string): Promise<Result<GrowDetail>>;
+  harvest(growId: string, input: HarvestInput, key: string): Promise<Result<HarvestResult>>;
+  failGrow(growId: string, reason: FailReason): Promise<Result<FailResult>>;
+  moveGrow(growId: string): Promise<Result<GrowDetail>>;
+  pause(days: number): Promise<Result<{ days: string[] }>>;
+
+  // Camera and check-in (S30, S31, S55)
+  checkIn(growId: string, capture: CaptureMeta, key: string): Promise<Result<CheckInOutcome>>;
+
+  // Watch (S09 to S18)
+  getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
+  getGrower(id: string): Promise<Result<GrowerProfile>>;
+  setFollow(id: string, on: boolean): Promise<Result<FollowState>>;
+  getPlantPage(growId: string): Promise<Result<PlantPage>>;
+  cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number }>>;
+  predict(predictionId: string, choice: string): Promise<Result<Prediction>>;
+  report(targetId: string, reason: ReportReason): Promise<Result<{ id: string }>>;
+  block(userId: string, on: boolean): Promise<Result<{ blocked: boolean }>>;
+
+  // Community and rewards (S34, S46 to S49, S56, S57)
+  getBoard(scope: BoardScope, who: Role): Promise<Result<BoardRow[]>>;
+  getLedger(): Promise<Result<LedgerEntry[]>>;
+  getBadges(): Promise<Result<Badge[]>>;
+  getPolls(): Promise<Result<Poll[]>>;
+  vote(pollId: string, optionId: string): Promise<Result<Poll>>;
+  setNotifyMe(pollId: string, on: boolean): Promise<Result<Poll>>;
+  getInbox(): Promise<Result<InboxItem[]>>;
+  markRead(id: string): Promise<Result<InboxItem>>;
+  getInsights(): Promise<Result<Insights>>;
 }

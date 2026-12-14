@@ -1,6 +1,12 @@
 /** Sample data for Phases 1 to 5. Names are fictional. Cities only, never exact locations. */
 
-import type { BoardRow, FeedItem, Grow, Me } from '../types.ts';
+import type { LedgerEntry } from '../../domain/credits.ts';
+import type { CheerReaction } from '../../domain/watch.ts';
+import type {
+  Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage,
+} from '../types.ts';
+
+export const SAMPLE_TODAY = '2026-12-13';
 
 export const sampleMe: Me = {
   id: 'u_me',
@@ -12,9 +18,36 @@ export const sampleMe: Me = {
   harvests: 0,
   credits: 120,
   streak: { current: 4, longest: 6, freezes: 1 },
+  watcherStreak: { current: 2, longest: 5, freezes: 1 },
   sub: 'free',
   permanentUnlocks: [],
   partnerSuggestions: true,
+  privacy: 'public',
+  browseOnly: false,
+  joinedOn: '2026-12-01',
+  followers: 12,
+  following: 4,
+  badges: ['sprout_scout'],
+  pauseUsed: false,
+};
+
+export const sampleSettings: Settings = {
+  locale: 'en',
+  reminderTime: '07:30',
+  digestTime: '08:00',
+  quietHours: { start: '22:00', end: '06:00' },
+  eveningCare: false,
+  instantAlerts: false,
+  weatherStakes: true,
+  dataSaver: false,
+  publicBoards: true,
+  hideArea: false,
+  partnerSuggestions: true,
+  notify: { care: true, social: true, harvest: true, sos: false, polls: true },
+};
+
+export const sampleConsents: Consents = {
+  camera: true, location: true, notifications: true, storage: true, version: '2026-12-v1', at: '2026-12-01T03:00:00.000Z',
 };
 
 export const sampleGarden: Grow[] = [
@@ -22,16 +55,72 @@ export const sampleGarden: Grow[] = [
   { id: 'g_2', plantId: 'coriander', startedOn: '2026-12-11', day: 3, totalDays: 25, status: 'done_today', fertiliser: 'natural', nextTask: 'Water tomorrow morning', photoUrl: null },
 ];
 
-const g = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number): FeedItem => ({
-  id, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null, postedAt: '2026-12-13T02:10:00.000Z',
+const VOICE = [
+  'Day 1: Tucked in and dreaming green.',
+  'Day 2: Something is stirring under here.',
+  'Day 3: Hello, world! I just popped up.',
+  "Day 4: I'm stretching toward the light!",
+  'Day 5: Leaves open, sun please.',
+  'Day 6: Getting taller every hour.',
+  'Day 7: First true leaves. Look at me.',
+  'Day 8: Almost ready for your plate.',
+];
+
+/** Day-by-day history up to `day`, with the rest marked upcoming. */
+export function sampleDays(startedOn: string, day: number, total: number, opts: { missed?: number[]; frozen?: number[]; todayDone?: boolean } = {}): DayEntry[] {
+  const out: DayEntry[] = [];
+  const start = new Date(`${startedOn}T00:00:00.000Z`);
+  for (let d = 1; d <= total; d++) {
+    const date = new Date(start.getTime() + (d - 1) * 86400000).toISOString().slice(0, 10);
+    const past = d < day || (d === day && opts.todayDone);
+    const outcome: DayEntry['outcome'] = opts.missed?.includes(d) ? 'missed' : opts.frozen?.includes(d) ? 'frozen' : past ? 'pass' : 'upcoming';
+    const stage: Stage | null = !past ? null : d <= 2 ? 'sown' : d <= 5 ? 'sprouted' : d < total - 1 ? 'first_leaves' : 'ready';
+    out.push({ day: d, date, outcome, photoUrl: null, caption: past ? VOICE[Math.min(d, VOICE.length) - 1] ?? null : null, stage });
+  }
+  return out;
+}
+
+const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, sunshine: 0, sprout: 0 });
+
+const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number, stage: Stage, language: FeedItem['language'] = 'en'): FeedItem => ({
+  id, growId: `pg_${id}`, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null, postedAt: '2026-12-13T02:10:00.000Z', stage, language,
 });
 
 export const sampleFeed: FeedItem[] = [
-  g('f_1', 'Karthik', 'Bengaluru', 'within_10km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18),
-  g('f_2', 'Meena', 'Chennai', 'same_city', 'sunflower', 3, 9, 'My hulls are finally letting go.', 9),
-  g('f_3', 'Divya', 'Coimbatore', 'same_city', 'methi', 6, 7, 'One more day and I am dal-ready.', 24),
-  g('f_4', 'Arjun', 'Bengaluru', 'within_25km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6),
+  f('f_1', 'Karthik', 'Bengaluru', 'within_10km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted'),
+  f('f_2', 'Meena', 'Chennai', 'same_city', 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta'),
+  f('f_3', 'Divya', 'Coimbatore', 'same_city', 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta'),
+  f('f_4', 'Arjun', 'Bengaluru', 'within_25km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn'),
 ];
+
+export const FOLLOWING = new Set(['u_karthik', 'u_meena']);
+
+export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
+  id: x.growerId,
+  nickname: x.growerNickname,
+  city: x.city,
+  band: x.distanceBand,
+  bio: ['Balcony grower, early riser.', 'Terrace pots and filter coffee.', 'Kitchen-window microgreens.', 'Learning one plant at a time.'][i] ?? '',
+  intro: i === 0 ? 'I started with one mustard tray during exams. Now my whole balcony is green.' : null,
+  privacy: i === 3 ? 'followers' : 'public',
+  follow: FOLLOWING.has(x.growerId) ? 'following' : 'none',
+  followers: [86, 41, 120, 9][i] ?? 0,
+  streak: { current: [12, 5, 21, 3][i] ?? 0, longest: [15, 9, 21, 6][i] ?? 0, freezes: 1 },
+  badges: i === 2 ? ['sprout_scout', 'week_warrior', 'first_harvest'] : ['sprout_scout'],
+  plants: [{ id: x.growId, plantId: x.plantId, day: x.day, totalDays: x.totalDays, status: 'done_today' }],
+  wallOfCheers: { ...zeroCheers(), mist: 6 + i, crisp: 4, sunshine: 3 + i, sprout: 2 },
+  blocked: false,
+}));
+
+export const samplePredictions: Prediction[] = sampleFeed.map((x) => ({
+  id: `pr_${x.id}`,
+  growId: x.growId,
+  question: x.day < x.totalDays - 2 ? `Will it reach harvest by Day ${x.totalDays}?` : 'Will it be ready tomorrow?',
+  options: [{ key: 'yes', label: 'Yes' }, { key: 'no', label: 'No' }],
+  myChoice: null,
+  closesAt: '2026-12-13T18:29:00.000Z',
+  resolved: null,
+}));
 
 export const sampleBoard: BoardRow[] = [
   { rank: 1, userId: 'u_karthik', nickname: 'Karthik', score: 64, isMe: false },
@@ -39,4 +128,46 @@ export const sampleBoard: BoardRow[] = [
   { rank: 3, userId: 'u_divya', nickname: 'Divya', score: 58, isMe: false },
   { rank: 4, userId: 'u_arjun', nickname: 'Arjun', score: 54, isMe: false },
   { rank: 27, userId: 'u_me', nickname: 'Suresh', score: 24, isMe: true },
+];
+
+export const sampleLedger: LedgerEntry[] = [
+  { id: 'l_1', at: '2026-12-01T03:00:00.000Z', amount: 100, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome credits' },
+  { id: 'l_2', at: '2026-12-08T03:00:00.000Z', amount: 10, reason: 'streak_7', ref: 'streak7:u_me:2026-12-08' },
+  { id: 'l_3', at: '2026-12-10T03:00:00.000Z', amount: 10, reason: 'watcher_streak_week', ref: 'wstreak:u_me:2026-W50' },
+];
+
+export const sampleBadges: Badge[] = [
+  { id: 'sprout_scout', name: 'Sprout Scout', description: 'A 3-day watcher streak.', earnedAt: '2026-12-04T03:00:00.000Z', progress: 1 },
+  { id: 'garden_guardian', name: 'Garden Guardian', description: 'A 7-day watcher streak.', earnedAt: null, progress: 2 / 7 },
+  { id: 'week_warrior', name: 'Week Warrior', description: 'Check in 7 days in a row.', earnedAt: null, progress: 4 / 7 },
+  { id: 'first_harvest', name: 'First Harvest', description: 'Harvest your first plant.', earnedAt: null, progress: 0 },
+  { id: 'mist_captain', name: 'Mist Captain', description: '30 cheers in a week.', earnedAt: null, progress: 11 / 30 },
+  { id: 'sunrise_cheerer', name: 'Sunrise Cheerer', description: 'Cheer before 10 am five times.', earnedAt: null, progress: 2 / 5 },
+  { id: 'brave_sower', name: 'Brave Sower', description: 'Log a failed crop honestly.', earnedAt: null, progress: 0 },
+];
+
+export const samplePolls: Poll[] = [
+  {
+    id: 'p_1',
+    question: 'Should Nel let growers share extra harvest with neighbours?',
+    options: [{ id: 'yes', label: 'Yes, nearby swaps', votes: 312 }, { id: 'later', label: 'Maybe later', votes: 140 }, { id: 'no', label: 'No, keep it a hobby', votes: 88 }],
+    myVote: null,
+    closesAt: '2026-12-31T18:29:00.000Z',
+    notifyMe: false,
+  },
+  {
+    id: 'p_2',
+    question: 'Which plant should unlock next month?',
+    options: [{ id: 'tulsi', label: 'Tulsi', votes: 210 }, { id: 'chilli', label: 'Green chilli', votes: 198 }, { id: 'ctomato', label: 'Cherry tomato', votes: 175 }],
+    myVote: 'tulsi',
+    closesAt: '2026-12-20T18:29:00.000Z',
+    notifyMe: true,
+  },
+];
+
+export const sampleInbox: InboxItem[] = [
+  { id: 'i_1', kind: 'care', title: 'Mist your mustard today', body: 'Your mustard is on Day 4. A light mist morning and evening.', at: '2026-12-13T02:30:00.000Z', read: false, link: '/garden' },
+  { id: 'i_2', kind: 'harvest_reveal', title: "Divya's methi is ready", body: 'See the glow-up and how your prediction did.', at: '2026-12-12T13:00:00.000Z', read: false, link: '/watch' },
+  { id: 'i_3', kind: 'streak', title: 'Cheer 3 growers today', body: 'Your Garden Guardian streak is at 2.', at: '2026-12-12T03:00:00.000Z', read: true, link: '/watch' },
+  { id: 'i_4', kind: 'poll', title: 'New poll: what should unlock next?', body: 'Vote and see what others picked.', at: '2026-12-11T05:00:00.000Z', read: true, link: null },
 ];
