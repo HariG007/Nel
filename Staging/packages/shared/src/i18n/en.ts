@@ -135,7 +135,6 @@ export const en = {
   'onb.step': 'Step {n} of {total}',
   'onb.back': 'Back',
   'onb.continue': 'Continue',
-  'onb.lang.title': 'Choose your language',
   'onb.lang.body': 'You can change this later in Settings.',
   'onb.phone.title': 'Sign in with your mobile number',
   'onb.phone.body': 'We send a one-time code by SMS. No passwords to remember.',

@@ -91,7 +91,7 @@ try {
   // First launch (S01, S02): language, phone number, code
   await shot('onb-language');
   await tap('தமிழ், Tamil', 'radio');
-  await expectText('உங்கள் மொழியைத் தேர்ந்தெடுங்கள்', 'screen switches to Tamil at once');
+  await expectText('உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', 'screen switches to Tamil at once');
   await shot('onb-language-tamil');
   await tap('English', 'radio');
   await tap('Continue', 'button');

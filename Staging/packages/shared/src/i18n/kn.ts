@@ -137,7 +137,6 @@ export const kn: Messages = {
   'onb.step': 'ಹಂತ {n} / {total}',
   'onb.back': 'ಹಿಂದೆ',
   'onb.continue': 'ಮುಂದುವರಿಸಿ',
-  'onb.lang.title': 'ನಿಮ್ಮ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ',
   'onb.lang.body': 'ಇದನ್ನು ನಂತರ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.',
   'onb.phone.title': 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ',
   'onb.phone.body': 'SMS ಮೂಲಕ ಒಂದು ಬಾರಿಯ ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ. ಪಾಸ್‌ವರ್ಡ್ ಬೇಡ.',
