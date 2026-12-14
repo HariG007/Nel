@@ -92,7 +92,7 @@ export function PlantPickTile({ source, name, line, meta, selected, locked, disa
 
 const styles = StyleSheet.create({
   pick: { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
-  pickPhoto: { height: 112, backgroundColor: colors.accentSoft },
+  pickPhoto: { height: 112, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   pickDim: { backgroundColor: colors.overlay },
   pickMark: { position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pickOn: { backgroundColor: colors.accent },

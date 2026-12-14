@@ -183,8 +183,7 @@ try {
   await shot('onb-plants-locked');
   await tap('Got it', 'button');
   await tap('Continue (2)', 'button');
-  await page.waitForTimeout(2500);
-  await expectText('Day 1 of', 'picked plants start on Day 1');
+  await page.getByText('Day 1 of').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected to see "Day 1 of" (picked plants start on Day 1)'));
   await shot('garden');
   await scrollShot('garden', 1);
   await tap('Care', 'tab');
