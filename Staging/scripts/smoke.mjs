@@ -11,7 +11,8 @@ mkdirSync(OUT, { recursive: true });
 const errors = [];
 const notes = [];
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// A Koramangala fix, so the area step can be checked end to end (it must come out as just "Bengaluru").
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, geolocation: { latitude: 12.9352, longitude: 77.6245 }, permissions: ['geolocation'] });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error') notes.push(`console.error: ${m.text().slice(0, 300)}`); });
@@ -134,6 +135,30 @@ try {
   await shot('onb-permissions');
   for (const name of ['Camera', 'Location (area only)', 'Notifications', 'Photos and videos', 'Let watchers see my plant photos']) await tap(name, 'switch');
   await shot('onb-permissions-on');
+  await tap('Continue', 'button');
+  await page.waitForTimeout(400);
+  // S04: area
+  await shot('onb-area');
+  await fill('Or type your pincode', '012345');
+  await expectText('Enter a 6-digit pincode', 'bad pincode is refused');
+  await fill('Or type your pincode', '600042');
+  await expectText('Chennai · Only your city is kept', 'pincode becomes a city label');
+  await shot('onb-area-pincode');
+  await fill('Or type your pincode', '110001');
+  await expectText('Nel is starting in Karnataka and Tamil Nadu', 'outside the pilot is explained');
+  await tap('Mysuru', 'button');
+  await tap('Browse only, no location', 'button');
+  await expectText('Continue without an area?', 'browse-only asks first');
+  await shot('onb-area-browse-sheet');
+  await tap('Add my area', 'button');
+  await tap('Use my approximate location', 'button');
+  await page.waitForTimeout(1500);
+  await expectText('From your location', 'GPS becomes a city label');
+  await shot('onb-area-gps');
+  {
+    const body = await page.locator('body').innerText();
+    if (/12\.9|77\.6|Koramangala/.test(body)) errors.push('area screen shows something finer than the city');
+  }
   await tap('Continue', 'button');
   await page.waitForTimeout(1800);
   await shot('garden');

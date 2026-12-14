@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useCompleteOnboarding, failureOf } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
-import { useSession } from '../../src/state/session';
+import type { AreaInput } from '@nel/shared';
+import { useSession, type OnboardingDraft } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { finishOnboarding, resumeRoute } from '../../src/features/onboarding/flow';
 import { Button, FlowScreen, LoadingState, Txt } from '../../src/ui';
@@ -17,8 +18,12 @@ export default function FinishScreen() {
   const locale = usePrefs((s) => s.locale);
   const draft = useSession((s) => s.draft);
   const complete = useCompleteOnboarding();
-  const ready = !!draft.dob && !!draft.nickname && draft.termsAccepted && !!draft.consents;
+  const ready = !!draft.dob && !!draft.nickname && draft.termsAccepted && !!draft.consents && !!draft.area;
   const grower = !!draft.consents?.camera;
+
+  /** The typed pincode when we still have it (this session), otherwise the city label. */
+  const areaInput = (a: OnboardingDraft['area']): AreaInput =>
+    !a || a.source === 'skip' || !a.city ? { kind: 'skip' } : a.source === 'pincode' && a.pincode ? { kind: 'pincode', pincode: a.pincode } : { kind: a.source === 'gps' ? 'gps' : 'city', city: a.city };
 
   const run = () => {
     if (!ready || !draft.dob || !draft.consents) return;
@@ -33,6 +38,7 @@ export default function FinishScreen() {
           role: grower ? 'grower' : 'watcher',
         },
         privacy: draft.sharePhotos ? 'public' : 'private',
+        area: areaInput(draft.area),
       },
       { onSuccess: () => finishOnboarding(grower ? '/garden' : '/watch') },
     );

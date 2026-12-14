@@ -22,9 +22,11 @@ export interface OnboardingDraft {
   termsAccepted: boolean;
   consents: ConsentChoice | null; // null until the permissions step is answered
   sharePhotos: boolean;
+  /** S04. The hub label only; a typed pincode is kept in memory until first launch is sent. */
+  area: { source: 'gps' | 'pincode' | 'city' | 'skip'; city: string | null; pincode?: string } | null;
 }
 
-const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false };
+const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null };
 
 interface SessionState {
   stage: SessionStage;
@@ -59,7 +61,7 @@ export const useSession = create<SessionState>()(
       name: 'nel.session.v1',
       storage: appStorage,
       // Date of birth and phone number stay in memory only.
-      partialize: (s) => ({ stage: s.stage, userId: s.userId, languageChosen: s.languageChosen, draft: { ...s.draft, dob: null } }),
+      partialize: (s) => ({ stage: s.stage, userId: s.userId, languageChosen: s.languageChosen, draft: { ...s.draft, dob: null, area: s.draft.area ? { source: s.draft.area.source, city: s.draft.area.city } : null } }),
     },
   ),
 );

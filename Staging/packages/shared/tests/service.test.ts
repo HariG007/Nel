@@ -33,6 +33,10 @@ test('onboarding blocks under-18 and growing without the camera', async () => {
   assert.ok(watcher.ok);
   const area = await s.setArea({ kind: 'pincode', pincode: '600042' });
   assert.ok(area.ok && area.data.city === 'Chennai');
+  const gps = await s.setArea({ kind: 'gps', city: 'Bengaluru' });
+  assert.ok(gps.ok && gps.data.city === 'Bengaluru' && !gps.data.browseOnly);
+  const bad = await s.setArea({ kind: 'city', city: '  ' });
+  assert.equal(!bad.ok && bad.error.code, 'city_invalid');
   const skip = await s.setArea({ kind: 'skip' });
   assert.ok(skip.ok && skip.data.browseOnly);
   const nearby = await s.getFeed('nearby');

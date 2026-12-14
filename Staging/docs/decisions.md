@@ -120,3 +120,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - A plain-words summary of the Terms and Privacy Policy opens in a sheet; the full documents go on the website
   before launch (Part 29).
 - First launch now ends on a Finish step that sends all answers in one call and retries on failure.
+
+## Part 4: area (14 Dec 2026)
+
+- Three ways to set an area, all ending in a city label only: approximate location, a pincode, or a quick pick of
+  a pilot city (Bengaluru, Chennai, Coimbatore, Mysuru, Madurai). Skipping asks once, then makes a browse-only
+  account (no Nearby, no local boards), changeable later in Settings.
+- Location is turned into a hub on the phone (`areaForCoords`: nearest of 10 pilot hubs within 60 km, else the
+  state, else "outside the pilot"). The coordinate is dropped right there; in Phases 1 to 5 it is never stored
+  or sent. Phase 6 adds the 200 m anchor cell for check-in matching, on the server, never shown.
+- Pincodes are mapped the same way and not saved after first launch; only the city label is kept.
+- Tapping "Use my approximate location" counts as turning Location on, even if it was off in step 3.
+- Places outside Karnataka and Tamil Nadu can still join; a note explains local boards open later.
+- expo-location is added (included in Expo Go), with a plain-language Android and iOS permission text.

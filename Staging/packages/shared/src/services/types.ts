@@ -73,7 +73,11 @@ export interface Settings {
 
 export interface OtpRequest { requestId: string; maskedPhone: string; resendInSec: number; expiresInSec: number }
 export interface Session { userId: string; isNew: boolean }
-export type AreaInput = { kind: 'gps' } | { kind: 'pincode'; pincode: string } | { kind: 'skip' };
+/**
+ * Area (S04). GPS is turned into a hub label on the phone, so only the label is sent; a pincode is mapped the
+ * same way. "skip" makes a browse-only account (PRD 3.1).
+ */
+export type AreaInput = { kind: 'gps'; city: string } | { kind: 'pincode'; pincode: string } | { kind: 'city'; city: string } | { kind: 'skip' };
 export interface AreaResult { city: string | null; browseOnly: boolean }
 
 export interface OnboardingInput {

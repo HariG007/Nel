@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type OnboardingInput, type PrivacyMode, type Result, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type AreaInput, type OnboardingInput, type PrivacyMode, type Result, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
@@ -62,12 +62,13 @@ export function useVerifyOtp() {
   return useMutation({ mutationFn: (v: { requestId: string; code: string }) => call(scenario, () => service.verifyOtp(v.requestId, v.code)) });
 }
 
-/** Finishes first launch: saves the answers, then the photo-sharing choice, and refreshes everything. */
+/** Finishes first launch: area, then the answers, then the photo-sharing choice; then refreshes everything. */
 export function useCompleteOnboarding() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { input: OnboardingInput; privacy: PrivacyMode }) => {
+    mutationFn: async (v: { input: OnboardingInput; privacy: PrivacyMode; area: AreaInput }) => {
+      await call(scenario, () => service.setArea(v.area));
       const me = await call(scenario, () => service.completeOnboarding(v.input));
       await call(scenario, () => service.setPrivacy(v.privacy));
       return me;

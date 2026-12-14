@@ -15,7 +15,13 @@
       "package": "com.nelorg.nel"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Nel uses your approximate area to show growers near you and to check that daily snaps come from your area. Watchers only ever see your city."
+        }
+      ]
     ],
     "extra": {
       "router": {

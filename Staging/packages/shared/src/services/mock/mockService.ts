@@ -166,7 +166,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
     setArea: (input) => run<AreaResult>(() => {
       if (input.kind === 'skip') { me.browseOnly = true; return { ok: true, data: { city: null, browseOnly: true } }; }
-      if (input.kind === 'gps') { me.browseOnly = false; me.city = 'Bengaluru'; return { ok: true, data: { city: me.city, browseOnly: false } }; }
+      if (input.kind === 'gps' || input.kind === 'city') {
+        const city = input.city.trim();
+        if (!city || city.length > 40) return fail('validation', 'Pick your city.', 'city_invalid');
+        me.browseOnly = false;
+        me.city = city;
+        return { ok: true, data: { city, browseOnly: false } };
+      }
       const hub = cityForPincode(input.pincode);
       if (!hub) return fail('validation', 'Enter a 6-digit pincode.', 'pincode_invalid');
       me.browseOnly = false;

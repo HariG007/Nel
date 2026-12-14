@@ -10,6 +10,7 @@ export * from './domain/credits.ts';
 export * from './domain/limits.ts';
 export * from './domain/watch.ts';
 export * from './domain/onboarding.ts';
+export * from './domain/place.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';
