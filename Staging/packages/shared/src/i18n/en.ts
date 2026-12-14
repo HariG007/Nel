@@ -81,7 +81,7 @@ export const en = {
   'home.care.feed.accent': 'Microgreens need nothing extra',
   'home.care.freeze.title': 'Streak freezes',
   'home.care.freeze.body': 'A freeze covers one missed day for you',
-  'home.care.freeze.accent': '{count} freezes ready',
+  'home.care.freeze.accent': 'Freezes ready: {count}',
   'home.care.pause.title': 'Pause for travel',
   'home.care.pause.body': 'Plan it before you go and your streak waits',
   'home.care.pause.accent': 'Up to {count} days per crop',
@@ -97,6 +97,13 @@ export const en = {
   'band.same_city': 'Same city',
   'band.within_10km': 'Within 10 km',
   'band.within_25km': 'Within 25 km',
+  'home.next.lockedBadge': 'Locked',
+  'cat.microgreens': 'Microgreens',
+  'cat.sprouts': 'Sprouts',
+  'cat.regrow': 'Regrow',
+  'cat.herb': 'Herb',
+  'cat.greens': 'Leafy greens',
+  'cat.fruiting': 'Fruiting',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -69,6 +69,7 @@ export function TabBar({ state, onSnap }: TabBarProps) {
               key={route.key}
               accessibilityRole={isSnap ? 'button' : 'tab'}
               accessibilityState={isSnap ? undefined : { selected: on }}
+              aria-selected={isSnap ? undefined : on}
               accessibilityLabel={label}
               onPress={() => {
                 tapFeedback('light', lite);

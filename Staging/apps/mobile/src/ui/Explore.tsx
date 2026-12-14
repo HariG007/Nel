@@ -64,6 +64,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
             accessibilityRole="tab"
             accessibilityLabel={c.label}
             accessibilityState={{ selected: on }}
+            aria-selected={on}
             style={({ pressed }) => [styles.cat, { opacity: pressed ? 0.6 : 1 }]}
           >
             <View style={styles.catIcon}>
@@ -260,7 +261,7 @@ export interface MediaCardProps {
   /** Up to two muted lines under the title. The second shares its row with `meta`. */
   lines: string[];
   meta?: { icon: IconName; value: string; label: string };
-  badge?: { label: string; tone?: BadgeTone };
+  badge?: { label: string; tone?: BadgeTone; icon?: IconName };
   corner?: { icon: IconName; label: string; onPress: () => void };
   locked?: boolean;
   onPress: () => void;
@@ -270,7 +271,7 @@ export interface MediaCardProps {
 export function MediaCard({ source, width, title, lines, meta, badge, corner, locked, onPress }: MediaCardProps) {
   const lite = usePrefs((s) => s.lite);
   const photoH = Math.round(width * 0.66);
-  const label = [title, ...lines, meta ? meta.label : '', badge?.label ?? '', locked ? 'Locked' : ''].filter(Boolean).join('. ');
+  const label = [title, ...lines, meta ? meta.label : '', badge?.label ?? ''].filter(Boolean).join('. ');
   return (
     <Pressable
       onPress={onPress}
@@ -284,13 +285,10 @@ export function MediaCard({ source, width, title, lines, meta, badge, corner, lo
         ) : (
           <Image source={source} style={FILL} resizeMode="cover" />
         )}
-        {locked ? (
-          <View style={[FILL, styles.center, styles.lockScrim]}>
-            <View style={styles.lockDot}><Icon name="lock-closed" size={18} tone="textOnPrimary" /></View>
-          </View>
-        ) : null}
+        {locked ? <View style={[FILL, styles.lockScrim]} /> : null}
         {badge ? (
           <View style={[styles.badge, BADGE[badge.tone ?? 'light']]}>
+            {badge.icon ? <Icon name={badge.icon} size={13} tone={badge.tone === 'dark' ? 'textOnPrimary' : 'text'} /> : null}
             <Txt variant="smallStrong" tone={badge.tone === 'dark' ? 'textOnPrimary' : 'text'} numberOfLines={1}>{badge.label}</Txt>
           </View>
         ) : null}
@@ -434,8 +432,7 @@ const styles = StyleSheet.create({
   media: { ...card, overflow: 'hidden', ...shadow.card },
   mediaPhoto: { backgroundColor: colors.accentSoft, overflow: 'hidden' },
   lockScrim: { backgroundColor: colors.overlay },
-  lockDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 12, left: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, justifyContent: 'center', maxWidth: '70%' },
+  badge: { position: 'absolute', top: 12, left: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '70%' },
   corner: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
   mediaBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 2 },
   mediaFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

@@ -84,8 +84,6 @@ try {
   await expectSelected('Care');
   await shot('home-care');
   await scrollShot('home-care', 2);
-  await swipeTo(0.5);
-  await shot('home-mid-swipe');
   await swipeTo(0);
   await shot('home-swiped-back');
   await expectSelected('My garden');

@@ -14,10 +14,10 @@ import {
 } from '../../src/ui';
 
 /** Short category shown on plant cards. */
-const CATEGORY: Partial<Record<PlantId, string>> = {
-  mustard: 'Microgreens', sunflower: 'Microgreens', methi: 'Microgreens', radish: 'Microgreens', wheatgrass: 'Microgreens',
-  moong: 'Sprouts', onion: 'Regrow', coriander: 'Herb', pudina: 'Herb', tulsi: 'Herb', curry: 'Herb', lemongrass: 'Herb',
-  palak: 'Leafy greens', keerai: 'Leafy greens', chilli: 'Fruiting', ctomato: 'Fruiting', okra: 'Fruiting', brinjal: 'Fruiting',
+const CATEGORY: Record<PlantId, MessageKey> = {
+  mustard: 'cat.microgreens', sunflower: 'cat.microgreens', methi: 'cat.microgreens', radish: 'cat.microgreens', wheatgrass: 'cat.microgreens',
+  moong: 'cat.sprouts', onion: 'cat.regrow', coriander: 'cat.herb', pudina: 'cat.herb', tulsi: 'cat.herb', curry: 'cat.herb', lemongrass: 'cat.herb',
+  palak: 'cat.greens', keerai: 'cat.greens', chilli: 'cat.fruiting', ctomato: 'cat.fruiting', okra: 'cat.fruiting', brinjal: 'cat.fruiting',
 };
 
 /** Watchers only ever see a city and one of these bands, never a finer location. */
@@ -113,7 +113,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
                   width={cardW}
                   source={plantPhoto(g.plantId)}
                   title={getPlant(g.plantId).name[locale]}
-                  lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${CATEGORY[g.plantId] ?? 'Plant'}`, g.nextTask]}
+                  lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, g.nextTask]}
                   badge={due ? { label: t('home.snapToday'), tone: 'accent' } : { label: t('home.doneToday'), tone: 'light' }}
                   corner={due ? { icon: 'camera', label: t('garden.snapNow'), onPress: snap } : undefined}
                   onPress={due ? snap : soon('The plant hub')}
@@ -181,7 +181,7 @@ function GrowNextPage({ me, grows }: { me: Me | undefined; grows: Grow[] }) {
   const checks = PLANTS.map((p) => ({ p, check: canStartPlant(p.id, unlocks) }));
   const open = checks.filter((c) => c.check.allowed && !growing.has(c.p.id)).map((c) => c.p).sort((a, b) => typicalDays(a) - typicalDays(b));
   const locked = checks.filter((c) => !c.check.allowed);
-  const detail = (p: Plant) => `${t('home.next.days', { count: typicalDays(p) })} · ${CATEGORY[p.id] ?? 'Plant'}`;
+  const detail = (p: Plant) => `${t('home.next.days', { count: typicalDays(p) })} · ${t(CATEGORY[p.id])}`;
 
   return (
     <>
@@ -219,6 +219,7 @@ function GrowNextPage({ me, grows }: { me: Me | undefined; grows: Grow[] }) {
                 source={plantPhoto(p.id)}
                 title={p.name[locale]}
                 lines={[detail(p), check.allowed ? '' : t('home.next.unlockAt', { path: check.freePath })]}
+                badge={{ label: t('home.next.lockedBadge'), tone: 'dark', icon: 'lock-closed' }}
                 locked
                 onPress={soon('Unlocking plants')}
               />
