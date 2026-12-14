@@ -415,3 +415,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   a strong ease-out, and the panel rises in 300 ms on the iOS sheet curve; closing reverses both in 220 ms and can
   be interrupted. Native driver only. Reduce Motion fades the panel instead of sliding it; Lite mode is instant.
 - The plant insight sheets are native form sheets: the system dims behind them the same way.
+
+## Watch: the watcher-streak nudge is one quiet line that tucks away on scroll
+
+- The nudge under the Watch title is one line: a small flame, "Cheer 3 growers today" (or "Watcher streak kept for
+  today") in small muted text, and three slim progress dots, aligned to the title's gutter. Screen readers get the
+  full sentence with the count.
+- `CategoryPager` takes it as `sub`: shown at the top of a page (within 8 px); hidden after 12 px of scrolling down;
+  back after 12 px of scrolling up, for 2 seconds after the last upward scroll, then hidden again unless the page is
+  at the top. Each category page keeps its own position, so switching categories shows the right state. State only
+  changes when the line should flip, never per frame.
+- The line collapses with a 200 ms ease-out on its own height and opacity inside the floating header, so the feed
+  never moves: pages are padded by the header measured with the line open. Lite mode and Reduce Motion flip it at
+  once. When hidden it is out of the accessibility tree and takes no touches.

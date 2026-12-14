@@ -685,4 +685,5 @@ export const ta: Messages = {
   'ins.short.artificial': 'செயற்கை',
   'ins.short.fed': '{date} அன்று உரமிட்டது',
   'ins.short.notFed': 'இன்னும் உரமிடவில்லை',
+  'watch.streakShort': 'இன்று {target} பேரை உற்சாகப்படுத்துங்கள்',
 };

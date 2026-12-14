@@ -93,16 +93,19 @@ export default function WatchScreen() {
               <Icon name="person-add-outline" size={22} />
             </Pressable>
           </View>
-          <View style={styles.streak} accessible accessibilityLabel={progress.done ? t('watch.streakDone') : t('watch.streak', { count: progress.growers, target: progress.target })}>
-            <Icon name={progress.done ? 'flame' : 'flame-outline'} size={16} tone={progress.done ? 'accentText' : 'textMuted'} />
-            <Txt variant="small" tone="textMuted" numberOfLines={2} style={styles.flex}>
-              {progress.done ? t('watch.streakDone') : t('watch.streak', { count: progress.growers, target: progress.target })}
-            </Txt>
-            <View style={styles.dots}>
-              {Array.from({ length: progress.target }, (_, i) => (
-                <View key={i} style={[styles.dot, i < progress.growers && styles.dotOn]} />
-              ))}
-            </View>
+        </View>
+      }
+      sub={
+        // The watcher-streak nudge (PRD 6.4): one quiet line; the full sentence is for screen readers.
+        <View style={styles.streak} accessible accessibilityLabel={progress.done ? t('watch.streakDone') : t('watch.streak', { count: progress.growers, target: progress.target })}>
+          <Icon name={progress.done ? 'flame' : 'flame-outline'} size={14} tone={progress.done ? 'accentText' : 'textMuted'} />
+          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.flex}>
+            {progress.done ? t('watch.streakDone') : t('watch.streakShort', { target: progress.target })}
+          </Txt>
+          <View style={styles.dots}>
+            {Array.from({ length: progress.target }, (_, i) => (
+              <View key={i} style={[styles.dot, i < progress.growers && styles.dotOn]} />
+            ))}
           </View>
         </View>
       }
@@ -249,12 +252,12 @@ function FeedPage({ tab, me, coldStart, picks, onReact }: {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  top: { gap: 6 },
+  top: {},
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dots: { flexDirection: 'row', gap: 4 },
-  dot: { width: 18, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 20 },
+  dots: { flexDirection: 'row', gap: 3 },
+  dot: { width: 12, height: 3, borderRadius: 2, backgroundColor: colors.border },
   dotOn: { backgroundColor: colors.accentText },
   feed: { gap: 0 },
   sprouts: { gap: space.sm, paddingBottom: space.md },

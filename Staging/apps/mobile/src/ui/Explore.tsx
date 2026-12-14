@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  Animated, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions,
+  Animated, Easing, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions,
   type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePathname } from 'expo-router';
 import { usePrefs } from '../state/prefs';
 import { useChrome } from '../state/chrome';
+import { useSystemFlag } from '../lib/a11y';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -110,8 +111,13 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
  * underline with the finger. Lite mode jumps between pages without animation. Every page scrolls on its
  * own, pulls to refresh and shows the offline banner.
  */
-export function CategoryPager({ top, items, pages, onRefresh, refreshing = false }: {
+export function CategoryPager({ top, sub, items, pages, onRefresh, refreshing = false }: {
   top?: ReactNode;
+  /**
+   * One quiet line under the title (the watcher-streak nudge). Shown at the top of a page; it tucks away while
+   * scrolling down, peeks back for 2 seconds when scrolling up, and stays while the page is back at the top.
+   */
+  sub?: ReactNode;
   items: Category[];
   pages: ReactNode[];
   onRefresh?: () => void;
@@ -133,10 +139,76 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
   const path = usePathname();
   const report = useChrome((s) => s.report);
   const glassState = useGlassState(path);
-  // The header floats over the pages so they can scroll under it; pages start below its measured height.
+  // The header floats over the pages so they can scroll under it; pages start below its measured height
+  // (measured with the sub line open, so the content never jumps when the line tucks away).
   const [headerH, setHeaderH] = useState(0);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const [subOpen, setSubOpen] = useState(true);
+  const subSettledOpen = useRef(true);
+  const subAnim = useRef(new Animated.Value(1)).current;
+  const [subH, setSubH] = useState(0);
+  const lastY = useRef(0);
+  const travel = useRef(0);
+  const lastDir = useRef(0);
+  const peek = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPeek = () => {
+    if (peek.current) clearTimeout(peek.current);
+    peek.current = null;
+  };
+  useEffect(() => clearPeek, []);
+  useEffect(() => {
+    subSettledOpen.current = false;
+    const to = subOpen ? 1 : 0;
+    if (lite || reduceMotion) {
+      subAnim.setValue(to);
+      subSettledOpen.current = subOpen;
+      return;
+    }
+    // Height and opacity of one short line inside the floating header: nothing else re-lays out.
+    const anim = Animated.timing(subAnim, { toValue: to, duration: SUB_MS, easing: SUB_EASE, useNativeDriver: false });
+    anim.start(({ finished }) => { if (finished) subSettledOpen.current = subOpen; });
+    return () => anim.stop();
+  }, [subOpen, lite, reduceMotion, subAnim]);
+  /** Called on every vertical scroll of the active page; changes state only when the line should flip. */
+  const followScroll = (y: number) => {
+    if (!sub) return;
+    const dy = y - lastY.current;
+    lastY.current = y;
+    if (y <= SUB_TOP) {
+      clearPeek();
+      travel.current = 0;
+      setSubOpen(true);
+      return;
+    }
+    const dir = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+    if (dir === 0) return;
+    if (dir !== lastDir.current) {
+      lastDir.current = dir;
+      travel.current = 0;
+    }
+    travel.current += Math.abs(dy);
+    if (travel.current < SUB_TRAVEL) return;
+    if (dir > 0) {
+      clearPeek();
+      setSubOpen(false);
+    } else {
+      setSubOpen(true);
+      clearPeek();
+      peek.current = setTimeout(() => {
+        peek.current = null;
+        if ((pageY.current[activeRef.current] ?? 0) > SUB_TOP) setSubOpen(false);
+      }, SUB_PEEK_MS);
+    }
+  };
   const pageY = useRef<number[]>([]);
-  useEffect(() => { report(path, pageY.current[active] ?? 0); }, [active, path, report]);
+  useEffect(() => {
+    const y = pageY.current[active] ?? 0;
+    report(path, y);
+    lastY.current = y;
+    travel.current = 0;
+    clearPeek();
+    setSubOpen(y <= SUB_TOP);
+  }, [active, path, report]);
 
   const onScroll = useMemo(
     () =>
@@ -202,8 +274,11 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
             keyboardShouldPersistTaps="handled"
             scrollEventThrottle={16}
             onScroll={(e) => {
-              pageY.current[i] = e.nativeEvent.contentOffset.y;
-              if (i === activeRef.current) report(path, pageY.current[i] ?? 0);
+              const y = e.nativeEvent.contentOffset.y;
+              pageY.current[i] = y;
+              if (i !== activeRef.current) return;
+              report(path, y);
+              followScroll(y);
             }}
             accessibilityElementsHidden={i !== active}
             importantForAccessibility={i === active ? 'auto' : 'no-hide-descendants'}
@@ -217,12 +292,26 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
       </GlassTarget>
       <View
         testID={glassState.glass ? 'pager-header-glass' : 'pager-header-solid'}
-        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== headerH) setHeaderH(h); }}
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (h > 0 && h !== headerH && (!sub || subSettledOpen.current)) setHeaderH(h);
+        }}
         style={[styles.header, { paddingTop: insets.top + space.xs }]}
       >
         <GlassLayers path={path} state={glassState} solid={styles.headerSolid} glassEdge="bottom" />
         <OnGlassProvider value={glassState.glass}>
           {top ? <View style={styles.headerTop}>{top}</View> : null}
+          {sub ? (
+            <Animated.View
+              testID="pager-sub"
+              pointerEvents={subOpen ? 'auto' : 'none'}
+              accessibilityElementsHidden={!subOpen}
+              importantForAccessibility={subOpen ? 'auto' : 'no-hide-descendants'}
+              style={[styles.subWrap, { opacity: subAnim }, subH ? { height: subAnim.interpolate({ inputRange: [0, 1], outputRange: [0, subH] }) } : null]}
+            >
+              <View style={styles.sub} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > 0 && h !== subH) setSubH(h); }}>{sub}</View>
+            </Animated.View>
+          ) : null}
           <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
         </OnGlassProvider>
       </View>
@@ -468,6 +557,12 @@ const BADGE = StyleSheet.create({
 const card = { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' as const };
 
 const PAGE_TOP = space.lg + 4;
+/** The sub line: at the top within this many px, hide or peek after this much travel one way, peek for 2 s. */
+const SUB_TOP = 8;
+const SUB_TRAVEL = 12;
+const SUB_PEEK_MS = 2000;
+const SUB_MS = 200;
+const SUB_EASE = Easing.bezier(0.23, 1, 0.32, 1);
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -477,6 +572,8 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   headerSolid: { backgroundColor: colors.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
+  subWrap: { overflow: 'hidden' },
+  sub: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
   cats: { flexDirection: 'row', paddingTop: space.sm, paddingBottom: space.sm },
   cat: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 4, minHeight: 64 },
   catText: { minHeight: 0, paddingTop: 4 },

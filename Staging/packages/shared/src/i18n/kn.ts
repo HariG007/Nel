@@ -685,4 +685,5 @@ export const kn: Messages = {
   'ins.short.artificial': 'ಕೃತಕ',
   'ins.short.fed': '{date}ರಂದು ಗೊಬ್ಬರ ಹಾಕಲಾಗಿದೆ',
   'ins.short.notFed': 'ಇನ್ನೂ ಗೊಬ್ಬರ ಹಾಕಿಲ್ಲ',
+  'watch.streakShort': 'ಇಂದು {target} ಬೆಳೆಗಾರರನ್ನು ಹುರಿದುಂಬಿಸಿ',
 };

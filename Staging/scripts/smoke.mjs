@@ -87,6 +87,25 @@ function istDay() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 }
 
+/** Height of the Watch nudge line (0 when tucked away). */
+async function nudgeHeight() {
+  return page.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-testid="pager-sub"]')].find((d) => d.getBoundingClientRect().width > 0);
+    return el ? Math.round(el.getBoundingClientRect().height) : -1;
+  });
+}
+/** Scroll the main visible scroll view by dy pixels. */
+async function scrollMain(dy) {
+  await page.evaluate((d) => {
+    const els = [...document.querySelectorAll('div')].filter((x) => {
+      const r = x.getBoundingClientRect();
+      return x.scrollHeight > x.clientHeight + 40 && getComputedStyle(x).overflowY !== 'visible' && r.left > -5 && r.left < 60 && r.width > 300;
+    });
+    const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    if (el) el.scrollBy(0, d);
+  }, dy);
+}
+
 async function tap(label, role) {
   try {
     const loc = role ? page.getByRole(role, { name: label, exact: true }) : page.getByLabel(label, { exact: true });
@@ -279,6 +298,9 @@ try {
   await shot('home-back');
   await tap('Watch', 'tab');
   await expectChrome('pager-header', 'solid', 'Watch at the top');
+  await page.waitForTimeout(300);
+  if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should show at the top of the feed');
+  await expectText('Cheer 3 growers today', 'the short watcher-streak nudge');
   await page.getByText('Growers to follow').first().waitFor({ timeout: 6000 }).catch(async () => {
     const txt = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1500);
     errors.push(`expected "Growers to follow" (cold-start suggestions). Page text: ${txt}`);
@@ -298,6 +320,17 @@ try {
   await expectBar('glass', 'Watch scrolled under the tab bar');
   await clipShot('watch-header-glass', 0, 220);
   await clipShot('watch-tabbar-glass', 700, 144);
+  // The watcher-streak nudge: hidden while scrolling down, peeks for 2 s on scroll up, shown again at the top.
+  if ((await nudgeHeight()) > 1) errors.push(`the Watch nudge should tuck away while scrolling down (height ${await nudgeHeight()})`);
+  await scrollMain(-200);
+  await page.waitForTimeout(450);
+  if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should peek back when scrolling up');
+  await clipShot('watch-nudge-peek', 0, 220);
+  await page.waitForTimeout(2400);
+  if ((await nudgeHeight()) > 1) errors.push('the Watch nudge should tuck away 2 s after scrolling up');
+  await scrollTop();
+  await page.waitForTimeout(450);
+  if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should show at the top');
   await tap('Discover', 'tab');
   await expectSelected('Discover');
   await shot('watch-discover');

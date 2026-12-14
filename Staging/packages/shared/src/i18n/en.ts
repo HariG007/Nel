@@ -683,6 +683,7 @@ export const en = {
   'ins.short.artificial': 'Artificial',
   'ins.short.fed': 'fed {date}',
   'ins.short.notFed': 'not fed yet',
+  'watch.streakShort': 'Cheer {target} growers today',
 } as const;
 
 export type MessageKey = keyof typeof en;
