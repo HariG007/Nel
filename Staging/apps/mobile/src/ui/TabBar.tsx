@@ -146,8 +146,8 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   round: { borderRadius: radius.pill },
-  solid: { ...StyleSheet.absoluteFillObject, top: -1, left: -1, right: -1, bottom: -1, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  glass: { ...StyleSheet.absoluteFillObject, top: -1, left: -1, right: -1, bottom: -1, borderRadius: radius.pill, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassEdge },
+  solid: { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  glass: { position: 'absolute', top: -1, left: -1, right: -1, bottom: -1, borderRadius: radius.pill, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassEdge },
   highlight: { position: 'absolute', top: PAD, bottom: PAD, left: PAD, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
   item: { alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 58, paddingHorizontal: 2 },
 });
