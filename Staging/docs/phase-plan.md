@@ -12,7 +12,7 @@ Each phase ends with a phone preview; we refine, then move on.
 | 4. Watch | Today's Sprouts, following, nearby, discover, grower and plant pages, cheers, predictions, compare, reveal | S09 to S18 | Not started |
 | 5. Community and account | Polls, share, profile, boards, credits, inbox, settings, privacy, help, legal, update, Sprout+, insights, partners | S34 to S57 | Not started |
 | 6. Backend | Supabase (Mumbai): OTP, rules, functions, R2 media, notifications, scheduled jobs | | Not started |
-| 7. Admin website | 19 modules incl. Cost monitor and Partners | | Not started |
+| 7. Admin website | 19 modules incl. Cost monitor and Partners. React + Tailwind + shadcn/ui; at setup add the shadcn MCP (`npx shadcn@latest mcp init --client claude`) and use the shadcn skill | | Not started |
 | 8. Hardening and release | Security pass, load test, Play closed test (12 testers, 14 days), copy Staging to Production | | Not started |
 
 ## Done checklist (every screen, every phase)

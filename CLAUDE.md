@@ -11,8 +11,9 @@
 - Never show location finer than city and distance band.
 - Push to `main` runs `.github/workflows/staging-preview.yml`, which publishes to Expo (branch `staging`)
   and writes the log to the `ci-status` branch.
-- Skills for this repo live in `.claude/skills` (Expo and Callstack, MIT; see THIRD_PARTY.md). Use expo-design-system,
-  expo-animation, expo-native-ui and react-native-best-practices for UI work.
+- Skills for this repo live in `.claude/skills` (Expo, Callstack and shadcn, MIT; see THIRD_PARTY.md). Use expo-design-system,
+  expo-animation, expo-native-ui and react-native-best-practices for app UI work; eas-app-stores, expo-upgrade and
+  eas-observe for releases, SDK upgrades and crash monitoring; the shadcn skill only for the admin website.
 - Before building a new component, check `reference/` (gluestack-ui, React Native Reusables, Untitled UI React; MIT)
   and rebuild the pattern in `src/ui` on our tokens. Never import from `reference/`.
 - Icons: only `<Icon>` with names from `assets/icons/icon-map.json` (Material Symbols Rounded). New icon: edit the map,
