@@ -202,6 +202,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         me.streak = { current: 0, longest: 0, freezes: 0 };
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
+        me.following = 0;
+        for (const g of growers.values()) g.follow = 'none';
         onboarded = true;
       }
       return { ok: true, data: me };
@@ -217,7 +219,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     getMe: () => run(() => me),
     getSettings: () => run(() => settings),
     updateSettings: (patch) => run<Settings>(() => {
-      if (patch.reminderTime && !checkReminderTime(patch.reminderTime).ok) return fail('validation', 'Pick a time between 6 am and 10 pm.', 'reminder_time');
+      const quiet = patch.quietHours ?? settings.quietHours;
+      const time = patch.reminderTime ?? settings.reminderTime;
+      if (!checkReminderTime(time, quiet).ok) return fail('validation', 'Pick a reminder time outside your quiet hours.', 'reminder_time');
       settings = { ...settings, ...patch, notify: { ...settings.notify, ...(patch.notify ?? {}) } };
       if (patch.partnerSuggestions !== undefined) me.partnerSuggestions = patch.partnerSuggestions;
       if (patch.locale) me.locale = patch.locale;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ConsentKey, FertiliserChoice, MidCycleStage, PlantId } from '@nel/shared';
+import type { ConsentKey, FertiliserChoice, MidCycleStage, PlantId, QuietHours } from '@nel/shared';
 import { appStorage } from './storage';
 import { usePrefs } from './prefs';
 
@@ -28,11 +28,15 @@ export interface OnboardingDraft {
   picks: PlantId[] | null;
   /** S06, one per pick: start today or already growing, and the feeding choice where one is offered. */
   plans: Partial<Record<PlantId, PlantPlan>>;
+  /** S07. */
+  reminders: ReminderPlan | null;
 }
+
+export interface ReminderPlan { time: string; quiet: QuietHours; care: boolean; digest: boolean; evening: boolean }
 
 export interface PlantPlan { mode: 'today' | 'already'; since?: { daysAgo: number } | { stage: MidCycleStage }; fertiliser?: FertiliserChoice }
 
-const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null, plans: {} };
+const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null, plans: {}, reminders: null };
 
 interface SessionState {
   stage: SessionStage;

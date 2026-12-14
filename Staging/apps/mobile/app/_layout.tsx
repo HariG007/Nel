@@ -71,6 +71,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen name="first-snap" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="grow-next" options={{ title: 'Grow next', headerBackTitle: 'Back' }} />
             <Stack.Screen name="gallery" options={{ title: 'Components' }} />

@@ -201,6 +201,23 @@ try {
   await shot('onb-guide-coriander');
   await scrollShot('onb-guide-coriander', 1);
   await tap('Continue', 'button');
+  // S07: reminders and quiet hours
+  await page.waitForTimeout(400);
+  await expectText('When should we nudge you?', 'reminder step');
+  await shot('onb-reminders');
+  await tap('9:00 pm – 7:00 am', 'button');
+  {
+    const dis = await page.getByRole('button', { name: '6:30 am', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
+    if (dis !== 'true') errors.push(`6:30 am should be disabled inside 9 pm to 7 am quiet hours, aria-disabled=${dis}`);
+  }
+  await tap('8:00 am · Double XP', 'button');
+  await tap('Evening misting reminder', 'switch');
+  await shot('onb-reminders-set');
+  await tap('Finish setup', 'button');
+  // S08: first-snap intro
+  await page.getByText('Take your Day 6 snap').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected the first-snap intro for Day 6'));
+  await shot('onb-first-snap');
+  await tap('I will do it later today', 'button');
   await page.getByText('Day 6 of').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected to see "Day 6 of" (already-growing plant starts mid-cycle)'));
   await expectText('Day 1 of', 'the other plant starts today');
   await shot('garden');
@@ -218,6 +235,10 @@ try {
   await page.waitForTimeout(500);
   await shot('home-back');
   await tap('Watch', 'tab');
+  await expectText('Growers to follow', 'cold-start suggestions for a new account');
+  await tap('Follow: Karthik', 'button');
+  await page.waitForTimeout(800);
+  await expectText('Following', 'follow button turns to Following');
   await shot('watch');
   await tap('Mist it', 'button');
   {

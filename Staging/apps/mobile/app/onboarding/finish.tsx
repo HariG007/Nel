@@ -10,8 +10,8 @@ import { finishOnboarding, resumeRoute } from '../../src/features/onboarding/flo
 import { Button, FlowScreen, LoadingState, Txt } from '../../src/ui';
 
 /**
- * Last step: sends everything collected in first launch in one go, then opens the app. Growers land on
- * Garden; people who kept the camera off land on Watch (PRD 3.3). Errors keep the answers and offer retry.
+ * Last step: sends everything collected in first launch in one go, then opens the app. Growers see the
+ * first-snap intro (S08); watchers land on Watch with suggested growers (PRD 3.3). Errors keep the answers and offer retry.
  */
 export default function FinishScreen() {
   const t = useT();
@@ -20,7 +20,7 @@ export default function FinishScreen() {
   const complete = useCompleteOnboarding();
   const ready =
     !!draft.dob && !!draft.nickname && draft.termsAccepted && !!draft.consents && !!draft.area && !!draft.picks &&
-    draft.picks.every((id) => !!draft.plans?.[id]);
+    draft.picks.every((id) => !!draft.plans?.[id]) && !!draft.reminders;
   const grower = !!draft.consents?.camera && !!draft.picks?.length;
 
   /** The typed pincode when we still have it (this session), otherwise the city label. */
@@ -28,7 +28,8 @@ export default function FinishScreen() {
     !a || a.source === 'skip' || !a.city ? { kind: 'skip' } : a.source === 'pincode' && a.pincode ? { kind: 'pincode', pincode: a.pincode } : { kind: a.source === 'gps' ? 'gps' : 'city', city: a.city };
 
   const run = () => {
-    if (!ready || !draft.dob || !draft.consents) return;
+    if (!ready || !draft.dob || !draft.consents || !draft.reminders) return;
+    const r = draft.reminders;
     complete.mutate(
       {
         input: {
@@ -36,11 +37,18 @@ export default function FinishScreen() {
           dob: draft.dob,
           nickname: draft.nickname,
           consents: draft.consents,
-          reminderTime: '07:30', // Part 7 asks for this
+          reminderTime: r.time,
           role: grower ? 'grower' : 'watcher',
         },
         privacy: draft.sharePhotos ? 'public' : 'private',
         area: areaInput(draft.area),
+        settings: {
+          reminderTime: r.time,
+          digestTime: r.time,
+          quietHours: r.quiet,
+          eveningCare: r.evening,
+          notify: { care: r.care, social: r.digest, harvest: true, sos: false, polls: true },
+        },
         picks: grower
           ? (draft.picks ?? []).map((plantId) => {
               const plan = draft.plans?.[plantId];
@@ -48,7 +56,7 @@ export default function FinishScreen() {
             })
           : [],
       },
-      { onSuccess: () => finishOnboarding(grower ? '/garden' : '/watch') },
+      { onSuccess: () => finishOnboarding(grower ? '/first-snap' : '/watch') },
     );
   };
 

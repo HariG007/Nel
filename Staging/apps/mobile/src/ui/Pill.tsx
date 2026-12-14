@@ -26,26 +26,30 @@ export function Pill({ label, tone = 'neutral', icon }: { label: string; tone?: 
 }
 
 /** Tappable filter or choice. Selected chips are black. */
-export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName }) {
+export function Chip({ label, selected, onPress, icon, disabled }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; disabled?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: !!selected }}
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      aria-selected={!!selected}
+      aria-disabled={!!disabled}
       accessibilityLabel={label}
       onPress={onPress}
+      disabled={disabled}
       hitSlop={6}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border, opacity: pressed ? 0.85 : 1 },
+        { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
       ]}
     >
       {icon ? <Icon name={icon} size={16} tone={selected ? 'textOnPrimary' : 'text'} /> : null}
-      <Txt variant="small" tone={selected ? 'textOnPrimary' : 'text'}>{label}</Txt>
+      <Txt variant="small" tone={selected ? 'textOnPrimary' : 'text'} style={disabled ? styles.struck : undefined}>{label}</Txt>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  struck: { textDecorationLine: 'line-through' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: touchTarget - 8, justifyContent: 'center' },
 });

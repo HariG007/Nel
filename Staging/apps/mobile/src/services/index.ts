@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type AreaInput, type OnboardingInput, type PrivacyMode, type Result, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type AreaInput, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
@@ -67,15 +67,29 @@ export function useCompleteOnboarding() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { input: OnboardingInput; privacy: PrivacyMode; area: AreaInput; picks: StartPlantInput[] }) => {
+    mutationFn: async (v: { input: OnboardingInput; privacy: PrivacyMode; area: AreaInput; picks: StartPlantInput[]; settings: Partial<Settings> }) => {
       await call(scenario, () => service.setArea(v.area));
       const me = await call(scenario, () => service.completeOnboarding(v.input));
       await call(scenario, () => service.setPrivacy(v.privacy));
+      await call(scenario, () => service.updateSettings(v.settings));
       // One key per plant, so a retried finish never starts a plant twice.
       for (const p of v.picks) await call(scenario, () => service.startPlant(p, `onb:${p.plantId}`));
       return me;
     },
     onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
+/** Follow or unfollow a grower; followers-only growers get a request (PRD 6.2). */
+export function useSetFollow() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.setFollow(v.id, v.on)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['feed'] });
+    },
   });
 }
 

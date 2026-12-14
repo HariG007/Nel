@@ -116,13 +116,39 @@ export function midCycleDay(cycleMax: number, from: { daysAgo: number } | { stag
   return Math.max(1, Math.min(cycleMax, raw));
 }
 
-/** One daily reminder time, "HH:MM" 24-hour, not inside quiet hours 22:00 to 06:00 (PRD 9.1). */
-export function checkReminderTime(hhmm: string): { ok: true } | { ok: false; reason: 'invalid' | 'quiet_hours' } {
-  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
-  if (!m) return { ok: false, reason: 'invalid' };
-  const mins = Number(m[1]) * 60 + Number(m[2]);
-  if (mins >= 22 * 60 || mins < 6 * 60) return { ok: false, reason: 'quiet_hours' };
-  return { ok: true };
+/** Quiet hours as "HH:MM" start and end in IST; the span may cross midnight (PRD 9.1). Default 22:00 to 06:00. */
+export interface QuietHours { start: string; end: string }
+export const DEFAULT_QUIET: QuietHours = { start: '22:00', end: '06:00' };
+
+const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** True when a time of day falls inside quiet hours (start inclusive, end exclusive). */
+export function inQuietHours(hhmm: string, q: QuietHours = DEFAULT_QUIET): boolean {
+  const t = toMin(hhmm);
+  const s = toMin(q.start);
+  const e = toMin(q.end);
+  if (s === e) return false;
+  return s < e ? t >= s && t < e : t >= s || t < e;
+}
+
+/** One daily reminder time, "HH:MM" 24-hour, never inside quiet hours (PRD 9.1). */
+export function checkReminderTime(hhmm: string, q: QuietHours = DEFAULT_QUIET): { ok: true } | { ok: false; reason: 'invalid' | 'quiet_hours' } {
+  if (!HHMM.test(hhmm) || !HHMM.test(q.start) || !HHMM.test(q.end)) return { ok: false, reason: 'invalid' };
+  return inQuietHours(hhmm, q) ? { ok: false, reason: 'quiet_hours' } : { ok: true };
+}
+
+/** Morning Window (PRD 5.2): snaps from 7:00 to 9:59 am IST earn double XP. */
+export function inMorningWindow(hhmm: string): boolean {
+  return HHMM.test(hhmm) && toMin(hhmm) >= 7 * 60 && toMin(hhmm) < 10 * 60;
+}
+
+/** "07:30" as "7:30 am" for chips and settings. */
+export function formatClock(hhmm: string): string {
+  const m = toMin(hhmm);
+  const h24 = Math.floor(m / 60);
+  const h = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h}:${String(m % 60).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`;
 }
 
 /** Date-of-birth typing: keeps up to 8 digits and shows them as "DD / MM / YYYY". */

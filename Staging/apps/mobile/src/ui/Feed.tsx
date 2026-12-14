@@ -160,6 +160,37 @@ function ReactionButton({ reaction, on, dim, onPress }: { reaction: Reaction; on
   );
 }
 
+/** One suggested grower: avatar, nickname, city band, what they grow, and a Follow button (PRD 3.3). */
+export function GrowerSuggestion({ name, place, detail, state, labels, onFollow, onOpen }: {
+  name: string; place: string; detail: string; state: 'none' | 'following' | 'requested';
+  labels: { follow: string; following: string; requested: string }; onFollow: () => void; onOpen: () => void;
+}) {
+  const on = state !== 'none';
+  return (
+    <View style={styles.sugg}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${name}, ${place}, ${detail}`} style={styles.suggMain}>
+        <Avatar name={name} size={44} />
+        <View style={styles.flex}>
+          <Txt variant="bodyStrong" numberOfLines={1}>{name}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{place}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
+        </View>
+      </Pressable>
+      <Pressable
+        onPress={onFollow}
+        accessibilityRole="button"
+        accessibilityLabel={`${on ? (state === 'following' ? labels.following : labels.requested) : labels.follow}: ${name}`}
+        accessibilityState={{ selected: on }}
+        hitSlop={6}
+        style={({ pressed }) => [styles.follow, on ? styles.followOn : styles.followOff, { opacity: pressed ? 0.7 : 1 }]}
+      >
+        {on ? <Icon name="checkmark" size={16} tone="text" /> : null}
+        <Txt variant="smallStrong" tone={on ? 'text' : 'textOnPrimary'}>{on ? (state === 'following' ? labels.following : labels.requested) : labels.follow}</Txt>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Placeholder post while the feed loads. */
 export function FeedPostSkeleton() {
   return (
@@ -211,5 +242,10 @@ const styles = StyleSheet.create({
   fill: { height: 3, backgroundColor: colors.text },
   grow: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32, marginTop: 2 },
   skel: { backgroundColor: colors.surfaceMuted, borderRadius: 6 },
+  sugg: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 10 },
+  suggMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  follow: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  followOff: { backgroundColor: colors.primary },
+  followOn: { borderWidth: 1, borderColor: colors.border },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
 });

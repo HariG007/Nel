@@ -83,3 +83,23 @@ test('date of birth typing mask and conversion', async () => {
   assert.equal(dobToDayKey('05 / 08 / 1995'), '1995-08-05');
   assert.equal(dobToDayKey('05 / 08 / 19'), null);
 });
+
+test('quiet hours cross midnight and gate the reminder time', async () => {
+  const { inQuietHours, checkReminderTime, inMorningWindow, formatClock } = await import('../src/domain/onboarding.ts');
+  assert.equal(inQuietHours('23:00'), true);
+  assert.equal(inQuietHours('05:59'), true);
+  assert.equal(inQuietHours('06:00'), false);
+  assert.equal(inQuietHours('21:59'), false);
+  const late = { start: '21:00', end: '07:00' };
+  assert.deepEqual(checkReminderTime('06:30', late), { ok: false, reason: 'quiet_hours' });
+  assert.deepEqual(checkReminderTime('07:00', late), { ok: true });
+  assert.deepEqual(checkReminderTime('13:00', { start: '12:00', end: '14:00' }), { ok: false, reason: 'quiet_hours' });
+  assert.deepEqual(checkReminderTime('07:30', { start: '25:00', end: '06:00' }), { ok: false, reason: 'invalid' });
+  assert.equal(inMorningWindow('07:00'), true);
+  assert.equal(inMorningWindow('09:59'), true);
+  assert.equal(inMorningWindow('10:00'), false);
+  assert.equal(formatClock('07:30'), '7:30 am');
+  assert.equal(formatClock('12:00'), '12:00 pm');
+  assert.equal(formatClock('00:15'), '12:15 am');
+  assert.equal(formatClock('18:00'), '6:00 pm');
+});

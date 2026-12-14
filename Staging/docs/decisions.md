@@ -161,3 +161,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - When did you start: Starting today, or Already growing with a days-ago stepper or a "how it looks" stage pick;
   the screen shows the resulting Day N and that the streak still starts at Day 1 with today's snap.
 - New shared helpers `whatYouNeed` and `feedingNote`, with tests; new UI pieces DetailRows, FlowSection, Stepper.
+
+## Part 7: reminders, first snap, watcher landing, returning users (14 Dec 2026)
+
+- Reminders (S07): one daily time from simple chips (7 to 10 am marked Double XP for growers), quiet hours
+  (10 pm to 6 am by default, or 9 pm to 7 am, or 11 pm to 6 am). Times inside quiet hours are struck through
+  and cannot be picked; changing quiet hours moves the reminder out of them. Care reminders and the daily
+  digest default on, the evening misting reminder defaults off (PRD 9.1). Watchers only set their digest.
+  With notifications off, a note says reminders wait in the inbox. The phone's notification prompt is asked
+  after the first successful snap, not here (PRD 9.3).
+- First snap (S08): shown once to growers after first launch, with the plant's Day N, the four rules (live
+  camera only, same spot with the ghost outline, area checked privately, snap before 11:59 pm), Open camera or
+  "I will do it later today".
+- New accounts follow nobody. Until they follow someone, Today on Watch shows "Growers to follow", sorted by
+  language and then city, each with a Follow button (followers-only growers get a request). Watchers also see
+  "Want your own? Grow this too", which opens Grow next.
+- Returning users (PRD 3.4): the app opens on the camera when a snap is due (Garden underneath), otherwise on
+  Today's Sprouts in Watch. If the garden cannot load, it opens on Garden, which shows its own state.
+- `inQuietHours`, `checkReminderTime(time, quiet)`, `inMorningWindow` and `formatClock` are shared and tested;
+  the service rejects reminder times inside the person's quiet hours.
