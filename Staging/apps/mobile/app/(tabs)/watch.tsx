@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -68,7 +68,14 @@ export default function WatchScreen() {
     { key: 'nearby', label: t('watch.tab.nearby') },
     { key: 'discover', label: t('watch.tab.discover') },
   ];
-  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} picks={cheers.picks} onReact={react} />;
+  // Cold start (PRD 3.3, 6.1): nobody followed yet. Latched for this visit so the list does not vanish the
+  // moment someone taps Follow.
+  const followingFeed = useFeed('following');
+  const [coldStart, setColdStart] = useState(false);
+  useEffect(() => {
+    if (followingFeed.isSuccess && followingFeed.data.length === 0) setColdStart(true);
+  }, [followingFeed.isSuccess, followingFeed.data]);
+  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} picks={cheers.picks} onReact={react} />;
 
   return (
     <CategoryPager
@@ -107,7 +114,9 @@ export default function WatchScreen() {
   );
 }
 
-function FeedPage({ tab, me, picks, onReact }: { tab: Tab; me: Me | undefined; picks: Record<string, CheerReaction>; onReact: (item: FeedItem, r: CheerReaction) => void }) {
+function FeedPage({ tab, me, coldStart, picks, onReact }: {
+  tab: Tab; me: Me | undefined; coldStart: boolean; picks: Record<string, CheerReaction>; onReact: (item: FeedItem, r: CheerReaction) => void;
+}) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const feed = useFeed(tab);
@@ -139,9 +148,9 @@ function FeedPage({ tab, me, picks, onReact }: { tab: Tab; me: Me | undefined; p
     return <Inset><EmptyState icon="eye-outline" title={t('watch.empty.title')} body={t('watch.empty.body')} /></Inset>;
   }
 
-  // Cold start (PRD 3.3, 6.1): suggest growers by language, then city, until the person follows someone.
+  // Suggested growers by language, then city.
   const suggestions =
-    tab === 'today' && me && me.following === 0
+    tab === 'today' && me && coldStart
       ? [...new Map<string, FeedItem>(data.map((f) => [f.growerId, f])).values()]
           .filter((f) => f.growerId !== me.id)
           .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || Number(b.city === me.city) - Number(a.city === me.city))
