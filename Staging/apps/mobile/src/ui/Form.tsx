@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
 import { bodyFontFor, color as colors, radius, space, touchTarget } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -85,7 +85,7 @@ export function TextField(p: TextFieldProps) {
 export function OtpInput({ value, onChange, onComplete, label, error, length = 6, disabled }: {
   value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; label: string; error?: boolean; length?: number; disabled?: boolean;
 }) {
-  const ref = useRef<TextInput>(null);
+  const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
   const digits = value.split('');
   return (
