@@ -17,10 +17,12 @@ export interface ScreenProps {
   withTabBar?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** No side padding, so carousels can run edge to edge; wrap other blocks in `Inset`. */
+  flush?: boolean;
 }
 
 /** Every screen uses this: beige page, safe areas, page title or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, subtitle, right, hero, children, withTabBar = true, onRefresh, refreshing = false }: ScreenProps) {
+export function Screen({ title, subtitle, right, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false }: ScreenProps) {
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
   return (
@@ -31,9 +33,9 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={insets.top} /> : undefined}
       >
         {hero ? hero(insets.top) : null}
-        <View style={[styles.content, hero ? styles.afterHero : null]}>
+        <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
           {title ? (
-            <View style={styles.header}>
+            <View style={[styles.header, flush ? styles.inset : null]}>
               <View style={styles.flex}>
                 <Txt variant="h1" accessibilityRole="header">{title}</Txt>
                 {subtitle ? <Txt tone="textMuted">{subtitle}</Txt> : null}
@@ -41,7 +43,7 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
               {right}
             </View>
           ) : null}
-          {offline ? <OfflineBanner /> : null}
+          {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
           {children}
         </View>
       </ScrollView>
@@ -70,6 +72,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md },
   afterHero: { marginTop: -space.lg },
+  flush: { paddingHorizontal: 0, gap: space.lg },
+  inset: { paddingHorizontal: space.gutter },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginBottom: space.xs },
   section: { gap: space.sm, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

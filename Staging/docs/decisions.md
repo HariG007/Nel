@@ -86,3 +86,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   progress line and Grow this too.
 - Cheer rules reuse `checkCheer` (one per grower per day, 30 a day) and new tested helpers in `domain/watch.ts`
   (watcher progress, own-post check, IST clock). Cheers are kept on the screen until the cheer API exists.
+
+## Home simplified (14 Dec 2026)
+
+- The three home category tabs are gone. Home is one scrolling page: search, then a My garden / Care toggle
+  (a white bubble that glides between the two) above the content.
+- Grow next is now a deep-dive page (`app/grow-next.tsx`) opened from the "Growing now" section header, the
+  Start a plant card and the empty-garden button. It has a normal back button.
+- The category pager stays in `src/ui/Explore.tsx` and is still used by Watch.

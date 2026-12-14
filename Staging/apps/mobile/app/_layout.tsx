@@ -69,6 +69,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="grow-next" options={{ title: 'Grow next', headerBackTitle: 'Back' }} />
             <Stack.Screen name="gallery" options={{ title: 'Components' }} />
             <Stack.Screen name="dev" options={{ title: 'Preview controls' }} />
             <Stack.Screen name="camera" options={{ title: 'Snap', presentation: 'fullScreenModal' }} />
