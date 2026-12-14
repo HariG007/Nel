@@ -37,7 +37,7 @@ function Message({ icon, title, body, children }: { icon: IconName; title: strin
       <View style={styles.iconWrap}><Icon name={icon} size={28} tone="accentText" /></View>
       <Txt variant="h2" align="center">{title}</Txt>
       <Txt tone="textMuted" align="center">{body}</Txt>
-      {children}
+      {children ? <View style={styles.actions}>{children}</View> : null}
     </View>
   );
 }
@@ -96,4 +96,5 @@ const styles = StyleSheet.create({
   iconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   banner: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
   flex: { flex: 1 },
+  actions: { alignSelf: 'stretch', alignItems: 'center', gap: space.xs, paddingTop: space.xs },
 });

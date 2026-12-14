@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { color as colors, palette, radius, space, text as typeScale, type TextVariant } from '@nel/shared';
 import { useToast } from '../src/state/prefs';
 import { photos } from '../src/lib/photos';
@@ -10,6 +10,7 @@ import {
   Button, Card, Chip, DayScrubber, EmptyState, ErrorState, LoadingState, OfflineBanner, PartnerCard, PermissionState,
   Pill, PlantPhoto, ProgressBar, Row, Screen, Section, Segmented, Sheet, StatTile, StreakBars, Txt,
   Avatar, GlassPill, MetaChip, Panel, PhotoHero, PlantRow, TaskCard,
+  CameraButton, CameraNote, CameraPill, GhostLayer, GuideFrame, ShutterButton,
 } from '../src/ui';
 
 const SWATCHES: Array<[string, string]> = [
@@ -160,6 +161,30 @@ export default function Gallery() {
         <PartnerCard partner="GreenLeaf Seeds (sample)" text="Seeds and coco-peat for Coriander" onBuy={() => toast('Opens partner page')} onNotInterested={() => toast('Not shown again today')} onHide={() => toast('Partner hidden')} />
       </Section>
 
+      <Section title="Camera pieces (dark surface)">
+        <View style={styles.cam}>
+          <Image source={photos.micro2} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <GhostLayer uri={Image.resolveAssetSource(photos.micro1).uri} />
+          <View style={[StyleSheet.absoluteFill, styles.camLayer]}>
+            <View style={styles.camBar}>
+              <CameraButton icon="close" label="Close" onPress={() => toast('Close')} />
+              <View style={styles.camMid}><CameraPill label="Mustard microgreens" sub="Day 6 of 9" onPress={() => toast('Pick plant')} /></View>
+              <CameraButton icon="eye" label="Outline" selected onPress={() => toast('Outline')} />
+            </View>
+            <Row wrap gap={6}>
+              <CameraPill icon="lock-closed-outline" label="Live camera only" />
+              <CameraPill tone="today" icon="sunny" label="Double XP" />
+            </Row>
+            <GuideFrame dashed={false} />
+            <CameraNote sub="Bright spot · Hold steady">Line your plant up with yesterday's outline.</CameraNote>
+            <Row gap={24}>
+              <ShutterButton holding={false} durationMs={3000} label="Hold to take your snap" hint="Hold for 3 seconds" status="Hold for 3 seconds" onHoldStart={() => undefined} onHoldEnd={() => undefined} onActivate={() => toast('Activate')} />
+              <ShutterButton holding durationMs={3000} label="Holding" hint="" status="Keep holding… 2" onHoldStart={() => undefined} onHoldEnd={() => undefined} onActivate={() => undefined} />
+            </Row>
+          </View>
+        </View>
+      </Section>
+
       <Section title="States">
         <OfflineBanner />
         <LoadingState rows={1} />
@@ -190,6 +215,10 @@ export default function Gallery() {
 }
 
 const styles = StyleSheet.create({
+  cam: { height: 560, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.cameraBg },
+  camLayer: { padding: space.md, gap: space.sm, alignItems: 'stretch' },
+  camBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  camMid: { flex: 1, alignItems: 'center' },
   heroBox: { borderRadius: 28, overflow: 'hidden' },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatch: { width: '22%', minWidth: 72, gap: 2 },

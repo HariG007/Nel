@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  assessCapture, color as colors, FRAME_TIMES_MS, getPlant, HOLD_MS, SAMPLE_WIDTH, space,
+  color as colors, getPlant, HOLD_MS, SAMPLE_WIDTH, space,
   type CaptureAssessment, type CaptureIssue, type CaptureTarget, type MessageKey, type Pixels,
 } from '@nel/shared';
 import { failureOf, ServiceFailure, useCaptureContext, useCheckInMutation, type CameraContext } from '../src/services';
@@ -12,16 +12,16 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { useCheckIn } from '../src/state/checkin';
 import { useT } from '../src/lib/i18n';
 import { readPixels } from '../src/lib/frames';
+import { checkSnap, takeHoldFrames } from '../src/features/checkin/capture';
 import { openPhoneSettings, presenceCheck } from '../src/lib/location';
 import { tapFeedback } from '../src/lib/haptics';
 import {
-  Button, CameraBusy, CameraButton, CameraNote, CameraPill, ChoiceRow, EmptyState, ErrorState, Icon, LoadingState, Screen, Sheet, ShutterButton,
-  Txt, ViewfinderGuide,
+  Button, CameraBusy, CameraButton, CameraNote, CameraPill, ChoiceRow, EmptyState, ErrorState, GhostLayer, GuideFrame, Icon, LoadingState, Screen, Sheet,
+  ShutterButton, Txt,
 } from '../src/ui';
 
 type Phase = 'idle' | 'holding' | 'checking' | 'sending';
 
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const close = () => (router.canGoBack() ? router.back() : router.replace('/garden'));
 
 /** Plants at risk come first, then the order the garden shows. */
@@ -79,7 +79,8 @@ export default function CameraRoute() {
 function Frame({ children }: { children: ReactNode }) {
   const t = useT();
   return (
-    <Screen withTabBar={false} right={<CloseLink label={t('common.close')} />}>
+    <Screen withTabBar={false}>
+      <View style={styles.frameHead}><CloseLink label={t('common.close')} /></View>
       {children}
     </Screen>
   );
@@ -120,11 +121,14 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
   const ghostPx = useRef<Pixels | null>(null);
 
   // The preview only runs while this screen is in front and the app is open (battery, privacy).
-  useFocusEffect(useCallback(() => { setActive(true); return () => { setActive(false); run.current++; }; }, []));
+  useFocusEffect(useCallback(() => {
+    setActive(true);
+    return () => { setActive(false); run.current++; a11yRun.current = false; setPhase((p) => (p === 'holding' ? 'idle' : p)); };
+  }, []));
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       setActive(s === 'active');
-      if (s !== 'active') { run.current++; setPhase((p) => (p === 'holding' ? 'idle' : p)); }
+      if (s !== 'active') { run.current++; a11yRun.current = false; setPhase((p) => (p === 'holding' ? 'idle' : p)); }
     });
     return () => sub.remove();
   }, []);
@@ -170,7 +174,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
     }
   };
 
-  /** Runs the 3-second hold: a quick frame at 0 s and 1.5 s, the full photo at 3 s, one after another. */
+  /** Runs the 3-second hold, then the quick checks; a retake hint stops before anything is sent. */
   const startHold = async () => {
     if (!ready || phase !== 'idle' || !cam.current) return;
     const token = ++run.current;
@@ -179,35 +183,17 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
     setLeft(3);
     tapFeedback('light', lite);
     const tick = setInterval(() => setLeft(Math.max(1, 3 - Math.floor((Date.now() - startedAt.current) / 1000))), 250);
-    const uris: Array<string | null> = [];
-    try {
-      for (let i = 0; i < FRAME_TIMES_MS.length; i++) {
-        const wait = (FRAME_TIMES_MS[i] ?? 0) - (Date.now() - startedAt.current);
-        if (wait > 0) await sleep(wait);
-        if (run.current !== token || !cam.current) return;
-        const last = i === FRAME_TIMES_MS.length - 1;
-        try {
-          const pic = await cam.current.takePictureAsync({ quality: last ? (lite ? 0.5 : 0.8) : 0.2, skipProcessing: !last, shutterSound: false, exif: false });
-          uris.push(pic?.uri ?? null);
-        } catch {
-          uris.push(null);
-        }
-      }
-    } finally {
-      clearInterval(tick);
-    }
-    if (run.current !== token) return;
+    const uris = await takeHoldFrames(() => cam.current, { lite, startedAt: startedAt.current, cancelled: () => run.current !== token }).finally(() => clearInterval(tick));
+    if (uris === 'cancelled') return;
     a11yRun.current = false;
-    const photo = [...uris].reverse().find((u): u is string => !!u);
-    if (!photo) {
+    setPhase('checking');
+    const snap = await checkSnap(uris, target, hasGhost ? ghostPx.current : null, width);
+    if (!snap) {
       setPhase('idle');
       toast(t('cam.saveFailed'));
       return;
     }
-    setPhase('checking');
-    const clipOk = uris.filter(Boolean).length >= 2;
-    const frames = await Promise.all(uris.map((u) => (u ? readPixels(u, width) : Promise.resolve(null))));
-    const a = assessCapture({ frames, plantId: target.plantId, day: target.day, firstSnap: target.firstSnap, ghost: hasGhost ? ghostPx.current : null, clipOk });
+    const { assessment: a, photo, clipOk } = snap;
     if (a.retake) {
       setPhase('idle');
       setIssue({ a, send: () => { send(a, photo, clipOk).catch(() => undefined); } });
@@ -231,14 +217,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
 
   return (
     <View style={styles.page}>
-      {broken ? (
-        <View style={[StyleSheet.absoluteFill, styles.center, { padding: space.lg }]}>
-          <Icon name="camera-outline" size={36} tone="onCamera" />
-          <Txt variant="h2" tone="onCamera" align="center">{t('cam.unavailable.title')}</Txt>
-          <Txt tone="onCameraMuted" align="center">{t('cam.unavailable.body')}</Txt>
-          <Button label={t('common.retry')} variant="accent" onPress={() => { setBroken(false); setReady(false); setMountKey((k) => k + 1); }} />
-        </View>
-      ) : (
+      {!broken ? (
         <CameraView
           key={mountKey}
           ref={cam}
@@ -250,15 +229,16 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
           onCameraReady={() => setReady(true)}
           onMountError={() => setBroken(true)}
         />
-      )}
-      {!broken ? <ViewfinderGuide ghostUri={hasGhost ? target.ghostUrl : null} showGhost={showGhost} dashed={!hasGhost} /> : null}
+      ) : null}
+      {!broken && hasGhost && showGhost && target.ghostUrl ? <GhostLayer uri={target.ghostUrl} /> : null}
 
-      <View style={[styles.top, { paddingTop: insets.top + space.xs }]}>
+      <View style={[StyleSheet.absoluteFill, styles.layer, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.md }]} pointerEvents="box-none">
         <View style={styles.bar}>
           <CameraButton icon="close" label={t('common.close')} onPress={close} />
           <View style={styles.barMid}>
             <CameraPill
-              label={`${plant} · ${t('common.dayOf', { n: target.day, total: target.totalDays })}`}
+              label={plant}
+              sub={t('common.dayOf', { n: target.day, total: target.totalDays })}
               onPress={targets.length > 1 ? () => setPicker(true) : undefined}
               accessibilityLabel={targets.length > 1 ? `${t('cam.pick')}: ${plant}` : undefined}
             />
@@ -271,22 +251,30 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
           {ctx.morning ? <CameraPill tone="today" icon="sunny" label={t('cam.morning')} /> : null}
         </View>
         {ctx.offline ? <CameraNote icon="cloud-offline-outline">{t('cam.offline')}</CameraNote> : null}
-      </View>
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + space.lg }]}>
-        <CameraNote>{guide}</CameraNote>
-        {!lite ? <Txt variant="caption" tone="onCameraMuted" align="center">{t('cam.tips')}</Txt> : null}
-        <ShutterButton
-          holding={phase === 'holding'}
-          durationMs={HOLD_MS}
-          disabled={!ready || broken || phase === 'checking' || phase === 'sending'}
-          label={t('cam.shutter')}
-          hint={t('cam.hold')}
-          status={status}
-          onHoldStart={() => { startHold().catch(() => setPhase('idle')); }}
-          onHoldEnd={endHold}
-          onActivate={() => { a11yRun.current = true; startHold().catch(() => setPhase('idle')); }}
-        />
+        {!broken ? <GuideFrame dashed={!hasGhost} /> : (
+          <View style={[styles.flex, styles.center]}>
+            <Icon name="camera-outline" size={36} tone="onCamera" />
+            <Txt variant="h2" tone="onCamera" align="center">{t('cam.unavailable.title')}</Txt>
+            <Txt tone="onCameraMuted" align="center">{t('cam.unavailable.body')}</Txt>
+            <Button label={t('common.retry')} variant="accent" onPress={() => { setBroken(false); setReady(false); setMountKey((k) => k + 1); }} />
+          </View>
+        )}
+
+        <View style={styles.bottom}>
+          <CameraNote sub={lite ? undefined : t('cam.tips')}>{guide}</CameraNote>
+          <ShutterButton
+            holding={phase === 'holding'}
+            durationMs={HOLD_MS}
+            disabled={!ready || broken || phase === 'checking' || phase === 'sending'}
+            label={t('cam.shutter')}
+            hint={t('cam.hold')}
+            status={status}
+            onHoldStart={() => { startHold().catch(() => setPhase('idle')); }}
+            onHoldEnd={endHold}
+            onActivate={() => { a11yRun.current = true; startHold().catch(() => setPhase('idle')); }}
+          />
+        </View>
       </View>
 
       {phase === 'checking' || phase === 'sending' ? <CameraBusy label={t('cam.checking')} /> : null}
@@ -315,11 +303,13 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.cameraBg },
   center: { alignItems: 'center', justifyContent: 'center', gap: space.sm },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.gutter, gap: space.sm },
+  layer: { paddingHorizontal: space.gutter, gap: space.sm },
+  flex: { flex: 1 },
+  frameHead: { alignItems: 'flex-end' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   barMid: { flex: 1, alignItems: 'center' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, justifyContent: 'center' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.gutter, gap: space.sm, alignItems: 'center' },
+  bottom: { gap: space.md, alignItems: 'center' },
   permission: { alignItems: 'center', gap: space.md, paddingTop: space.xl },
   permIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
 });

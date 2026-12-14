@@ -26,44 +26,53 @@ export function CameraButton({ icon, label, onPress, selected, disabled }: { ico
   );
 }
 
-/** A short label over the picture. `onPress` makes it a button (the plant switcher). */
-export function CameraPill({ label, icon, tone = 'plain', onPress, accessibilityLabel }: { label: string; icon?: IconName; tone?: 'plain' | 'today'; onPress?: () => void; accessibilityLabel?: string }) {
+/** A short label over the picture, with an optional second line. `onPress` makes it a button (the plant switcher). */
+export function CameraPill({ label, sub, icon, tone = 'plain', onPress, accessibilityLabel }: {
+  label: string; sub?: string; icon?: IconName; tone?: 'plain' | 'today'; onPress?: () => void; accessibilityLabel?: string;
+}) {
+  const fg = tone === 'today' ? 'text' : 'onCamera';
   const body = (
     <>
-      {icon ? <Icon name={icon} size={16} tone={tone === 'today' ? 'text' : 'onCamera'} /> : null}
-      <Txt variant="smallStrong" tone={tone === 'today' ? 'text' : 'onCamera'} numberOfLines={1} style={styles.shrink}>{label}</Txt>
-      {onPress ? <Icon name="chevron-down" size={16} tone="onCamera" /> : null}
+      {icon ? <Icon name={icon} size={16} tone={fg} /> : null}
+      <View style={styles.shrink}>
+        <Txt variant="smallStrong" tone={fg} numberOfLines={1}>{label}</Txt>
+        {sub ? <Txt variant="caption" tone={tone === 'today' ? 'text' : 'onCameraMuted'} numberOfLines={1}>{sub}</Txt> : null}
+      </View>
+      {onPress ? <Icon name="chevron-down" size={16} tone={fg} /> : null}
     </>
   );
-  const style = [styles.pill, tone === 'today' && styles.pillToday];
+  const style = [styles.pill, sub ? styles.pillTall : null, tone === 'today' && styles.pillToday];
   return onPress ? (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} style={({ pressed }) => [...style, pressed && styles.pressed]}>{body}</Pressable>
   ) : (
-    <View style={style} accessibilityLabel={accessibilityLabel}>{body}</View>
+    <View style={style} accessible accessibilityLabel={accessibilityLabel ?? (sub ? `${label}, ${sub}` : label)}>{body}</View>
   );
 }
 
-/** Text that sits on the picture, on a soft scrim so it reads on bright leaves. */
-export function CameraNote({ children, icon }: { children: ReactNode; icon?: IconName }) {
+/** Text that sits on the picture, on a scrim so it reads on bright leaves. */
+export function CameraNote({ children, sub, icon }: { children: ReactNode; sub?: string; icon?: IconName }) {
   return (
     <View style={styles.note}>
       {icon ? <Icon name={icon} size={16} tone="onCamera" /> : null}
-      <Txt variant="small" tone="onCamera" style={styles.shrink}>{children}</Txt>
+      <View style={styles.shrink}>
+        <Txt variant="small" tone="onCamera">{children}</Txt>
+        {sub ? <Txt variant="caption" tone="onCameraMuted">{sub}</Txt> : null}
+      </View>
     </View>
   );
 }
 
+/** Yesterday's snap, faint, filling the picture the way it was taken, so the tray can be lined up (PRD 5.1). */
+export function GhostLayer({ uri }: { uri: string }) {
+  return <Image source={{ uri }} style={[StyleSheet.absoluteFill, styles.ghost]} resizeMode="cover" accessibilityIgnoresInvertColors pointerEvents="none" />;
+}
+
 /**
- * The framing guide. With a ghost: yesterday's snap, faint, filling the picture the way it was taken, so the tray
- * can be lined up (PRD 5.1). Without one: a dashed frame (the Day-1 anchor asks for a wide shot, PRD 13.2).
+ * The framing guide between the controls. Dashed when there is no outline yet: the Day-1 anchor asks for a wide
+ * shot of the tray and its surroundings (PRD 13.2).
  */
-export function ViewfinderGuide({ ghostUri, showGhost, dashed }: { ghostUri: string | null; showGhost: boolean; dashed: boolean }) {
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {ghostUri && showGhost ? <Image source={{ uri: ghostUri }} style={[StyleSheet.absoluteFill, styles.ghost]} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
-      <View style={[styles.frame, dashed && styles.frameDashed]} />
-    </View>
-  );
+export function GuideFrame({ dashed }: { dashed: boolean }) {
+  return <View style={[styles.frame, dashed && styles.frameDashed]} pointerEvents="none" />;
 }
 
 /** Reduced motion: the countdown text stays, the moving fill goes. */
@@ -149,11 +158,12 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.96 }] },
   dim: { opacity: 0.45 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: space.sm, borderRadius: radius.pill, backgroundColor: colors.cameraControl, maxWidth: '100%' },
+  pillTall: { minHeight: touchTarget, paddingHorizontal: space.md, borderRadius: radius.md },
   pillToday: { backgroundColor: colors.today },
   shrink: { flexShrink: 1 },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, backgroundColor: colors.cameraScrim, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  note: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, backgroundColor: colors.cameraScrim, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: space.xs },
   ghost: { opacity: 0.34 },
-  frame: { position: 'absolute', top: '14%', bottom: '14%', left: '7%', right: '7%', borderRadius: radius.lg, borderWidth: 2, borderColor: colors.onCameraMuted },
+  frame: { flex: 1, minHeight: 120, marginVertical: space.sm, borderRadius: radius.lg, borderWidth: 2, borderColor: colors.onCameraMuted },
   frameDashed: { borderStyle: 'dashed' },
   shutterWrap: { alignItems: 'center', gap: space.sm },
   shutter: { width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: colors.onCamera, alignItems: 'center', justifyContent: 'center' },

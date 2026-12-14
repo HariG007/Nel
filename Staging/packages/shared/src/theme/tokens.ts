@@ -61,7 +61,7 @@ export const color = {
   cameraBg: palette.black,
   onCamera: palette.white,
   onCameraMuted: 'rgba(255,255,255,0.78)',
-  cameraControl: 'rgba(255,255,255,0.16)', // round buttons and pills over the live picture
+  cameraControl: 'rgba(17,17,17,0.46)', // round buttons and pills over the live picture: dark, so white reads on bright leaves
   cameraScrim: 'rgba(17,17,17,0.56)', // behind text that sits on the picture
 } as const;
 

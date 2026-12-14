@@ -180,3 +180,45 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   Today's Sprouts in Watch. If the garden cannot load, it opens on Garden, which shows its own state.
 - `inQuietHours`, `checkReminderTime(time, quiet)`, `inMorningWindow` and `formatClock` are shared and tested;
   the service rejects reminder times inside the person's quiet hours.
+
+## Part 8: camera, quick checks and the stage tap (14 Dec 2026)
+
+- S30 uses `expo-camera` (included in Expo Go, so it runs on the phone preview today). Live camera only: there
+  is no gallery or file picker anywhere in the app. No shutter sound, no EXIF, so no GPS rides along in a photo.
+- Hold to capture (PRD 5.1): holding the shutter 3 seconds takes three frames, at 0 s, 1.5 s and 3 s; the last is
+  the full photo. Expo Go cannot record a clip and take a still at the same time reliably, so in Staging the three
+  frames stand in for the 3-second clip and carry the motion check. A development build can switch to a real
+  clip inside `features/checkin/capture.ts` without touching the screen. Letting go early cancels with "Hold the
+  button for the full 3 seconds". Screen readers cannot hold, so their activate action runs the full 3 seconds.
+- Quick checks on the phone (`@nel/shared` capture.ts, tested): frames are shrunk to 48 px (32 px in Lite mode)
+  and checked for light, backlight, focus, plant colour (per plant: moong is pale, radish and keerai are red),
+  glare, motion between frames and the match with yesterday's snap. Too dark, too blurry or no plant visible
+  open a retake sheet with one plain fix and "Send anyway"; everything else is advice and never blocks
+  (PRD 13.1: kind to honest users). Days 1 and 2 never ask for a plant to be visible (seeds not up yet).
+  The server re-checks everything and decides; the phone only guides. The focus check at 48 px only catches
+  strong blur; thresholds are starting values for the pilot.
+- The first snap of a plant is the Day-1 anchor: a dashed frame and "step back so the whole tray fits".
+  From the next day, yesterday's snap shows faintly over the live picture (Outline toggle).
+- Each camera opening gets a capture session from the server (10 minutes). An expired or unknown session is
+  refused ("Take the snap again"). Every new capture has its own idempotency key, so a network retry never
+  counts twice and a retake is never answered with the old result.
+- Location at check-in: only checked if location was allowed earlier; the camera never asks. The fix is dropped
+  on the phone. With the real service it goes over TLS to be compared with the plant's coarse anchor cell
+  (PRD 13.2). Denied location still counts, as a soft pass.
+- Offline (preview scenario): the camera opens with the same day's last session and the snap is accepted as
+  queued for 12 hours. The real queue screen and syncing come in Part 9.
+- States: loading, nothing to snap (start a plant), all snapped today, camera permission (ask, or denied with
+  Settings on the phone and browser instructions on web), camera failed to start (try again), offline,
+  paused account (from the service), several plants due (plant switcher, at-risk plants first).
+- S31 base: pass, soft pass, review, retake and queued all have a screen, with Retake, "Snap <plant> next" and
+  Done. The optional Stage tap (Sprouted, First leaves, Ready) shows after a counted snap, can be changed the
+  same day, and suggests the usual stage for that day without preselecting it. Part 9 adds milestones,
+  sharing and the offline queue.
+- The camera is the one dark surface in the app. New tokens: cameraBg, onCamera, onCameraMuted, cameraControl,
+  cameraScrim. New UI pieces: CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton,
+  CameraBusy (all in the component gallery). Empty and error state actions are now centred.
+- The hold fill uses React Native's Animated on the native driver (transform only, linear 3 s), not Reanimated:
+  it is timer-driven, not finger-driven, so it stays off the JS thread without a new dependency. With Reduce
+  Motion on, only the countdown text changes.
+- The web smoke test feeds Chrome a looping clip of real microgreens (scripts/fixtures/tray.mjpeg, from the
+  Unsplash sample photo) as its camera, then snaps two plants end to end.

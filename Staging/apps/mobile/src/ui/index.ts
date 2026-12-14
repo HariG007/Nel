@@ -21,4 +21,4 @@ export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, typ
 export { TextField, OtpInput, ChoiceRow, OrDivider, Stepper, type TextFieldProps } from './Form';
 export { FlowScreen, BrandMark, Note, DetailRows, FlowSection } from './Flow';
 export { Switch, SwitchRow } from './Switch';
-export { CameraButton, CameraPill, CameraNote, ViewfinderGuide, ShutterButton, CameraBusy } from './Camera';
+export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';

@@ -31,7 +31,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 5 | What will you grow? 10 plants, pick 1 or 2, locked sheet, Just watching | 3.1, 4.1, 4.3 | S05 || Done |
 | 6 | Plant guide: setup, water, light, watch-outs, fertiliser choice, What you need, Start today or Already growing | 3.2, 4.2, 4.4, 22.7 | S06 || Done |
 | 7 | Reminder time, first-snap intro, watcher landing with suggested growers; returning-user routing | 3.3, 3.4, 9.1 | S07, S08 || Done |
-| 8 | Camera: live preview, ghost outline, permission and low-light states, stage tap | 5.1, 13, 16.3 | S30 | |
+| 8 | Camera: live preview, ghost outline, permission and low-light states, stage tap | 5.1, 13, 16.3 | S30 | Done |
 | 9 | Check-in results (pass, soft pass, review, retake, queued) with streak, XP and milestones; offline queue | 5.1, 5.2, 5.3, 16.3, 16.4 | S31, S55 | |
 | 10 | Garden home wired to live state (due, done, at risk, paused, ready to harvest) | 11, 5.2 | S19 | |
 | 11 | Plant hub: day timeline, today's task, Feeding plan (mark as fed, switch) | 4.4, 11 | S21 | |
