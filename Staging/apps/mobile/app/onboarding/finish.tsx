@@ -1,0 +1,64 @@
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { useCompleteOnboarding, failureOf } from '../../src/services';
+import { usePrefs } from '../../src/state/prefs';
+import { useSession } from '../../src/state/session';
+import { useT } from '../../src/lib/i18n';
+import { finishOnboarding, resumeRoute } from '../../src/features/onboarding/flow';
+import { Button, FlowScreen, LoadingState, Txt } from '../../src/ui';
+
+/**
+ * Last step: sends everything collected in first launch in one go, then opens the app. Growers land on
+ * Garden; people who kept the camera off land on Watch (PRD 3.3). Errors keep the answers and offer retry.
+ */
+export default function FinishScreen() {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const draft = useSession((s) => s.draft);
+  const complete = useCompleteOnboarding();
+  const ready = !!draft.dob && !!draft.nickname && draft.termsAccepted && !!draft.consents;
+  const grower = !!draft.consents?.camera;
+
+  const run = () => {
+    if (!ready || !draft.dob || !draft.consents) return;
+    complete.mutate(
+      {
+        input: {
+          locale,
+          dob: draft.dob,
+          nickname: draft.nickname,
+          consents: draft.consents,
+          reminderTime: '07:30', // Part 7 asks for this
+          role: grower ? 'grower' : 'watcher',
+        },
+        privacy: draft.sharePhotos ? 'public' : 'private',
+      },
+      { onSuccess: () => finishOnboarding(grower ? '/garden' : '/watch') },
+    );
+  };
+
+  useEffect(() => {
+    run();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!ready) return <Redirect href={resumeRoute(draft)} />;
+
+  const error = complete.isError ? failureOf(complete.error) : null;
+  return (
+    <FlowScreen
+      title={error ? t('err.generic') : t('onb.finish.title')}
+      body={error ? (error.kind === 'offline' ? t('err.offline') : error.message) : t('onb.finish.body')}
+      footer={error ? <Button label={t('common.retry')} size="lg" full onPress={run} /> : undefined}
+    >
+      {error ? null : (
+        <View style={styles.wait}>
+          <LoadingState rows={1} />
+          <Txt variant="small" tone="textMuted">{draft.nickname}</Txt>
+        </View>
+      )}
+    </FlowScreen>
+  );
+}
+
+const styles = StyleSheet.create({ wait: { gap: 12 } });

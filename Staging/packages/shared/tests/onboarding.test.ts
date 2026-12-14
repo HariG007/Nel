@@ -73,3 +73,13 @@ test('reminder time stays outside quiet hours', () => {
   assert.deepEqual(checkReminderTime('05:59'), { ok: false, reason: 'quiet_hours' });
   assert.deepEqual(checkReminderTime('7:30'), { ok: false, reason: 'invalid' });
 });
+
+test('date of birth typing mask and conversion', async () => {
+  const { maskDob, dobToDayKey } = await import('../src/domain/onboarding.ts');
+  assert.equal(maskDob('0'), '0');
+  assert.equal(maskDob('050'), '05 / 0');
+  assert.equal(maskDob('05081995'), '05 / 08 / 1995');
+  assert.equal(maskDob('05/08/19951234'), '05 / 08 / 1995');
+  assert.equal(dobToDayKey('05 / 08 / 1995'), '1995-08-05');
+  assert.equal(dobToDayKey('05 / 08 / 19'), null);
+});

@@ -107,3 +107,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   000000 is expired. Google sign-in with a pilot invite code is shown but opens with the pilot (Phase 6).
 - New flat flow layout (`FlowScreen`): back button, step bar, big title, main action pinned above the keyboard.
 - Preview controls has Restart first launch.
+
+## Part 3: about you and permissions (14 Dec 2026)
+
+- Step 3 is two short screens instead of one long one: About you (date of birth, nickname, Terms) and
+  What may Nel use? (four separate switches plus photo sharing). Nothing is pre-ticked (PRD 15.3).
+- Date of birth is typed as DD / MM / YYYY, checked against IST today, and kept in memory only. Under 18 goes to a
+  kind stop screen with "I typed the wrong date"; no account is created.
+- Camera is tagged "Needed to grow". With it off the person becomes a watcher and lands on Watch; turning it on
+  later starts growing. The phone's own permission prompts appear when a feature first needs them, not here.
+- "Let watchers see my plant photos" off means a private garden; on means public. Changeable later.
+- A plain-words summary of the Terms and Privacy Policy opens in a sheet; the full documents go on the website
+  before launch (Part 29).
+- First launch now ends on a Finish step that sends all answers in one call and retries on failure.

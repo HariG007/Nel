@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { ConsentKey } from '@nel/shared';
 import { appStorage } from './storage';
 import { usePrefs } from './prefs';
 
@@ -12,11 +13,26 @@ export type SessionStage = 'new' | 'signed_in' | 'onboarded';
 
 interface OtpDraft { phone: string; requestId: string; maskedPhone: string; sentAt: number; resendInSec: number }
 
+export type ConsentChoice = Record<ConsentKey, boolean>;
+
+/** Answers collected during first launch, sent together when it finishes. */
+export interface OnboardingDraft {
+  dob: string | null; // IST day key, memory only (never saved on the phone)
+  nickname: string;
+  termsAccepted: boolean;
+  consents: ConsentChoice | null; // null until the permissions step is answered
+  sharePhotos: boolean;
+}
+
+const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false };
+
 interface SessionState {
   stage: SessionStage;
   userId: string | null;
   languageChosen: boolean;
   otp: OtpDraft | null; // memory only
+  draft: OnboardingDraft;
+  setDraft: (patch: Partial<OnboardingDraft>) => void;
   chooseLanguage: () => void;
   setOtp: (o: OtpDraft | null) => void;
   signIn: (userId: string) => void;
@@ -31,16 +47,19 @@ export const useSession = create<SessionState>()(
       userId: null,
       languageChosen: false,
       otp: null,
+      draft: EMPTY_DRAFT,
+      setDraft: (patch) => set((st) => ({ draft: { ...st.draft, ...patch } })),
       chooseLanguage: () => set({ languageChosen: true }),
       setOtp: (otp) => set({ otp }),
       signIn: (userId) => set({ stage: 'signed_in', userId }),
-      finishOnboarding: () => set({ stage: 'onboarded', otp: null }),
-      reset: () => set({ stage: 'new', userId: null, languageChosen: false, otp: null }),
+      finishOnboarding: () => set({ stage: 'onboarded', otp: null, draft: EMPTY_DRAFT }),
+      reset: () => set({ stage: 'new', userId: null, languageChosen: false, otp: null, draft: EMPTY_DRAFT }),
     }),
     {
       name: 'nel.session.v1',
       storage: appStorage,
-      partialize: (s) => ({ stage: s.stage, userId: s.userId, languageChosen: s.languageChosen }),
+      // Date of birth and phone number stay in memory only.
+      partialize: (s) => ({ stage: s.stage, userId: s.userId, languageChosen: s.languageChosen, draft: { ...s.draft, dob: null } }),
     },
   ),
 );

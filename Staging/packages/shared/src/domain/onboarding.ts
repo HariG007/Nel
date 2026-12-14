@@ -124,3 +124,18 @@ export function checkReminderTime(hhmm: string): { ok: true } | { ok: false; rea
   if (mins >= 22 * 60 || mins < 6 * 60) return { ok: false, reason: 'quiet_hours' };
   return { ok: true };
 }
+
+/** Date-of-birth typing: keeps up to 8 digits and shows them as "DD / MM / YYYY". */
+export function maskDob(input: string): string {
+  const d = input.replace(/\D/g, '').slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)} / ${d.slice(2)}`;
+  return `${d.slice(0, 2)} / ${d.slice(2, 4)} / ${d.slice(4)}`;
+}
+
+/** "DD / MM / YYYY" (or 8 digits) to an IST day key "YYYY-MM-DD", or null while incomplete. */
+export function dobToDayKey(input: string): string | null {
+  const d = input.replace(/\D/g, '');
+  if (d.length !== 8) return null;
+  return `${d.slice(4, 8)}-${d.slice(2, 4)}-${d.slice(0, 2)}`;
+}

@@ -20,3 +20,4 @@ export {
 export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, type SproutBubble, type Reaction, type FeedPostProps } from './Feed';
 export { TextField, OtpInput, ChoiceRow, OrDivider, type TextFieldProps } from './Form';
 export { FlowScreen, BrandMark, Note } from './Flow';
+export { Switch, SwitchRow } from './Switch';
