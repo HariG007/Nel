@@ -428,3 +428,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The line collapses with a 200 ms ease-out on its own height and opacity inside the floating header, so the feed
   never moves: pages are padded by the header measured with the line open. Lite mode and Reduce Motion flip it at
   once. When hidden it is out of the accessibility tree and takes no touches.
+- Fix: on the phone the header's first measure arrived while the line's start-up animation was running and was
+  ignored, so the pages stayed hidden (blank Watch). The first measure now always counts, a measure taken while
+  the line opens is applied once it settles (never one taken while it closes), and the pages un-hide after 0.4 s
+  whatever happens.

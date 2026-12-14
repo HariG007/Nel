@@ -156,17 +156,36 @@ export function CategoryPager({ top, sub, items, pages, onRefresh, refreshing = 
     peek.current = null;
   };
   useEffect(() => clearPeek, []);
+  // The header height measured while the line was moving; applied once the line has settled open.
+  const pendingH = useRef(0);
+  const subAt = useRef(1);
+  // Pages wait for the header's first measure so they never flash under it, but never longer than 0.4 s.
+  const [waitedForHeader, setWaitedForHeader] = useState(false);
   useEffect(() => {
-    subSettledOpen.current = false;
+    const id = setTimeout(() => setWaitedForHeader(true), 400);
+    return () => clearTimeout(id);
+  }, []);
+  useEffect(() => {
     const to = subOpen ? 1 : 0;
+    if (subAt.current === to) {
+      subSettledOpen.current = subOpen;
+      return;
+    }
+    subAt.current = to;
+    subSettledOpen.current = false;
+    const settle = () => {
+      subSettledOpen.current = subOpen;
+      if (subOpen && pendingH.current > 0) setHeaderH(pendingH.current);
+      pendingH.current = 0;
+    };
     if (lite || reduceMotion) {
       subAnim.setValue(to);
-      subSettledOpen.current = subOpen;
+      settle();
       return;
     }
     // Height and opacity of one short line inside the floating header: nothing else re-lays out.
     const anim = Animated.timing(subAnim, { toValue: to, duration: SUB_MS, easing: SUB_EASE, useNativeDriver: false });
-    anim.start(({ finished }) => { if (finished) subSettledOpen.current = subOpen; });
+    anim.start(({ finished }) => { if (finished) settle(); });
     return () => anim.stop();
   }, [subOpen, lite, reduceMotion, subAnim]);
   /** Called on every vertical scroll of the active page; changes state only when the line should flip. */
@@ -263,7 +282,7 @@ export function CategoryPager({ top, sub, items, pages, onRefresh, refreshing = 
           const lw = Math.round(e.nativeEvent.layout.width);
           if (lw > 0 && lw !== w) setW(lw);
         }}
-        style={[styles.flex, headerH === 0 ? styles.hidden : null]}
+        style={[styles.flex, headerH === 0 && !waitedForHeader ? styles.hidden : null]}
       >
         {pages.map((p, i) => (
           <ScrollView
@@ -294,7 +313,16 @@ export function CategoryPager({ top, sub, items, pages, onRefresh, refreshing = 
         testID={glassState.glass ? 'pager-header-glass' : 'pager-header-solid'}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
-          if (h > 0 && h !== headerH && (!sub || subSettledOpen.current)) setHeaderH(h);
+          if (h <= 0) return;
+          // The first measure always counts (the line starts open), so the pages are never left hidden;
+          // later ones count only with the line settled open, so tucking it away never moves the feed.
+          if (headerH === 0 || !sub || subSettledOpen.current) {
+            pendingH.current = 0;
+            if (h !== headerH) setHeaderH(h);
+          } else if (subAt.current === 1) {
+            // Opening: the last measure before it settles is the full height.
+            pendingH.current = h;
+          }
         }}
         style={[styles.header, { paddingTop: insets.top + space.xs }]}
       >
