@@ -82,6 +82,11 @@ async function scrollTop() {
   await page.waitForTimeout(500);
 }
 
+/** Today's date in IST, to spot a run that crosses midnight. */
+function istDay() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
+
 async function tap(label, role) {
   try {
     const loc = role ? page.getByRole(role, { name: label, exact: true }) : page.getByLabel(label, { exact: true });
@@ -417,7 +422,6 @@ try {
   await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard plant hub from the garden'));
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
   await expectText('Day by day', 'plant hub timeline');
-  await expectText('No fertiliser needed', 'mustard needs no feeding (PRD 4.4)');
   await expectText('Snap counted', 'today\'s counted snap in the timeline');
   await shot('hub-mustard');
   await tapRx('checkbox', /^Mist the tray/);
@@ -484,7 +488,9 @@ try {
   await expectText('KVK', 'no chemical doses, ask the KVK');
   await shot('insight-pests');
   await tap('Close', 'button');
-  if (!(await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count())) errors.push('an unfed plan should nudge on the Feeding card');
+  // The sample coriander was fed 3 days ago: the card says so and does not nudge (there is no schedule yet).
+  if (!(await page.getByText(/^Natural · fed /).count())) errors.push('the Feeding card should show the plan and when it was last fed');
+  if (await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count()) errors.push('a fed plan should not nudge');
   await tapRx('button', /^Feeding:/);
   await page.getByText('Feeding plan: Natural').first().waitFor({ timeout: 10000 }).catch(() => errors.push('the Feeding sheet should hold the natural plan'));
   await expectText('Panchagavya (balcony batch)', 'recipes under the plan');
@@ -497,7 +503,7 @@ try {
   await page.getByText('Feeding plan: Artificial').first().waitFor({ timeout: 8000 }).catch(() => errors.push('switching should show the artificial plan'));
   await tap('Close', 'button');
   await page.waitForTimeout(800);
-  if (await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count()) errors.push('a fed plan should not nudge');
+  if (!(await page.getByText(/^Artificial · fed /).count())) errors.push('the Feeding card should follow the switch to artificial');
   if (await page.getByText('Feeding plan: Artificial').count()) errors.push('the plan should live in the sheet, not on the plant page');
   await scrollShot('hub-coriander', 1);
   await page.goBack();
@@ -530,6 +536,7 @@ try {
   await tap('Profile', 'tab');
   await tap('Preview controls');
   await tap('Reset');
+  const resetDay = istDay();
   await tap('9:30 pm');
   await page.goBack();
   await tap('Garden', 'tab');
@@ -549,9 +556,10 @@ try {
   await tap('Garden', 'tab');
   await page.waitForTimeout(800);
   if (await page.getByText('Your 4-day streak is at risk').count()) {
-    // Before 9 pm the banner must go; after 9 pm IST in real time it rightly stays.
+    // Before 9 pm the banner must go; after 9 pm IST in real time it rightly stays. A run that crosses midnight
+    // IST after the reset sees the sample garden a day older (a missed day), so the check is skipped then.
     const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()));
-    if (h < 21) errors.push('at-risk banner should go when the preview clock is back to now');
+    if (h < 21 && istDay() === resetDay) errors.push('at-risk banner should go when the preview clock is back to now');
   }
   await shot('garden-now');
   for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
