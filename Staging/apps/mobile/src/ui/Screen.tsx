@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePathname } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
+import { useTabBarState } from '../state/tabBar';
 import { Txt } from './Text';
 import { OfflineBanner } from './States';
 
@@ -27,9 +29,13 @@ export interface ScreenProps {
 export function Screen({ title, subtitle, right, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
+  const path = usePathname();
+  const report = useTabBarState((s) => s.report);
   return (
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <ScrollView
+        scrollEventThrottle={16}
+        onScroll={withTabBar ? (e) => report(path, e.nativeEvent.contentOffset.y) : undefined}
         contentContainerStyle={{ paddingTop: hero || underHeader ? 0 : insets.top, paddingBottom: withTabBar ? 128 : space.xl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={underHeader ? 0 : insets.top} /> : undefined}

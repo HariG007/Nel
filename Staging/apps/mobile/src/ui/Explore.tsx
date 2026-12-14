@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, shadow, space } from '@nel/shared';
+import { usePathname } from 'expo-router';
 import { usePrefs } from '../state/prefs';
+import { useTabBarState } from '../state/tabBar';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -126,6 +128,10 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
   const activeRef = useRef(0);
   const target = useRef<number | null>(null);
   const n = pages.length;
+  const path = usePathname();
+  const report = useTabBarState((s) => s.report);
+  const pageY = useRef<number[]>([]);
+  useEffect(() => { report(path, pageY.current[active] ?? 0); }, [active, path, report]);
 
   const onScroll = useMemo(
     () =>
@@ -192,6 +198,11 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
             contentContainerStyle={[styles.pageContent, { paddingLeft: insets.left, paddingRight: insets.right }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              pageY.current[i] = e.nativeEvent.contentOffset.y;
+              if (i === activeRef.current) report(path, pageY.current[i] ?? 0);
+            }}
             accessibilityElementsHidden={i !== active}
             importantForAccessibility={i === active ? 'auto' : 'no-hide-descendants'}
             refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} /> : undefined}

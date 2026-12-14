@@ -21,3 +21,15 @@ export function contrastRatio(a: string, b: string): number {
   const [hi, lo] = la > lb ? [la, lb] : [lb, la];
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/** The flat colour an `rgba(r,g,b,a)` layer makes over an opaque #RRGGBB colour. */
+export function blendOver(rgba: string, under: string): string {
+  const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(rgba);
+  const u = /^#([0-9a-f]{6})$/i.exec(under);
+  if (!m || !u || !u[1]) throw new Error(`Cannot blend ${rgba} over ${under}`);
+  const a = Number(m[4]);
+  const n = parseInt(u[1], 16);
+  const base = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const out = [1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + (base[k] ?? 0) * (1 - a)));
+  return `#${out.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}

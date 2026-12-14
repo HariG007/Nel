@@ -340,3 +340,17 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   allows it, My crop failed with a no-penalty restart (Part 14).
 - Each result is reported once per plant, day and answer (`reportProblem`, idempotent), with whether it helped.
   These reports feed "Struggles near you" (city level only) and the bad-seed-batch note for the admin.
+
+## Tab bar: solid at the top, glass once content scrolls under it
+
+- At the top of a tab the bar is the solid white pill, unchanged. Once that tab's content scrolls more than 4 px,
+  the solid layer fades out (200 ms, ease-out, native driver) over a glass backdrop: Liquid Glass (expo-glass-effect)
+  on iOS 26, the system chrome blur (expo-blur) on older iOS and the web. Each tab remembers its own state, and on
+  Watch each category page does too (`state/tabBar.ts`; the store changes only when the edge is crossed).
+- A white veil (`glassVeil`, 72%) sits over the blur so inactive labels (`textOnGlass`, grey 700) pass AA and the
+  green Snap icon passes 3:1 even over a black photo; tested in foundation.test.ts. The selected tab keeps its
+  opaque green tint.
+- Android draws no blur: a real one needs the content wrapped in a BlurTargetView, which the tab navigator does
+  not allow. It uses a thicker veil (92%), still translucent.
+- Reduce Transparency and Lite mode keep the bar solid; Reduce Motion swaps without the fade. The glass view is
+  never faded itself (Liquid Glass stops rendering below opacity 1); the solid layer above it is.

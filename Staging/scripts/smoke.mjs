@@ -62,6 +62,21 @@ async function scrollShot(name, times = 1) {
   }
 }
 
+/** The tab bar is solid at the top of a tab and glass once content scrolls under it. */
+async function expectBar(state, why) {
+  const ok = await page.getByTestId(`tab-bar-${state}`).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  if (!ok) errors.push(`tab bar should be ${state} (${why})`);
+}
+async function scrollTop() {
+  await page.evaluate(() => {
+    for (const d of document.querySelectorAll('div')) {
+      const r = d.getBoundingClientRect();
+      if (d.scrollTop > 0 && r.left > -5 && r.left < 60 && r.width > 300) d.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  });
+  await page.waitForTimeout(500);
+}
+
 async function tap(label, role) {
   try {
     const loc = role ? page.getByRole(role, { name: label, exact: true }) : page.getByLabel(label, { exact: true });
@@ -229,7 +244,14 @@ try {
   await expectText('Day 1 of', 'the other plant starts today');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
+  await expectBar('solid', 'garden at the top');
   await scrollShot('garden', 1);
+  await expectBar('glass', 'garden scrolled under the bar');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
+  await scrollTop();
+  await expectBar('solid', 'garden back at the top');
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-solid.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
   await tap('Care', 'tab');
   await expectSelected('Care');
   await shot('home-care');

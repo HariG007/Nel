@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { color, palette, scriptLineHeight, bodyFontFor, displayFontFor } from '../src/theme/tokens.ts';
-import { contrastRatio } from '../src/theme/contrast.ts';
+import { blendOver, contrastRatio } from '../src/theme/contrast.ts';
 import { messages, t, placeholders, LOCALES } from '../src/i18n/index.ts';
 import { en } from '../src/i18n/en.ts';
 import { PLANTS, LAUNCH_PLANT_IDS, getPlant, isSlowCrop, fertiliserOptions, typicalDays, isPlantId } from '../src/domain/plants.ts';
@@ -27,6 +27,19 @@ test('text colour pairs meet WCAG AA', () => {
     const r = contrastRatio(fg, bg);
     assert.ok(r >= AA, `${name}: ${r.toFixed(2)} is below ${AA}`);
   }
+});
+
+test('glass tab bar: labels pass AA and icons 3:1 even with a black photo or a white card under the glass', () => {
+  for (const under of [palette.black, palette.white, palette.green900, palette.beige100]) {
+    for (const veil of [color.glassVeil, color.glassVeilNoBlur]) {
+      const bg = blendOver(veil, under);
+      assert.ok(contrastRatio(color.textOnGlass, bg) >= AA, `label on ${veil} over ${under}: ${contrastRatio(color.textOnGlass, bg).toFixed(2)}`);
+      assert.ok(contrastRatio(color.accentText, bg) >= 3, `green icon on ${veil} over ${under}`);
+    }
+  }
+  // The selected tab keeps its opaque green tint, so its green label is the ordinary pair.
+  assert.ok(contrastRatio(color.accentText, color.accentSoft) >= AA);
+  assert.equal(blendOver('rgba(255,255,255,0.5)', '#000000'), '#808080');
 });
 
 test('white text is never placed on Magic Green (it fails AA)', () => {
