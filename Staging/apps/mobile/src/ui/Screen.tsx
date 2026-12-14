@@ -7,6 +7,7 @@ import { usePrefs } from '../state/prefs';
 import { useTabBarState } from '../state/tabBar';
 import { Txt } from './Text';
 import { OfflineBanner } from './States';
+import { GlassTarget } from './Glass';
 
 export interface ScreenProps {
   title?: string;
@@ -32,7 +33,7 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
   const path = usePathname();
   const report = useTabBarState((s) => s.report);
   return (
-    <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <GlassTarget path={withTabBar ? path : ''} style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <ScrollView
         scrollEventThrottle={16}
         onScroll={withTabBar ? (e) => report(path, e.nativeEvent.contentOffset.y) : undefined}
@@ -55,7 +56,7 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
           {children}
         </View>
       </ScrollView>
-    </View>
+    </GlassTarget>
   );
 }
 

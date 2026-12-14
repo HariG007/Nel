@@ -96,7 +96,7 @@ export function TabBar({ state, onSnap }: TabBarProps) {
       >
         {armed && glassAllowed ? (
           <View pointerEvents="none" style={styles.glass}>
-            <GlassBackdrop style={styles.round} />
+            <GlassBackdrop style={styles.round} path={path} />
             <View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: GLASS_HAS_BLUR ? colors.glassVeil : colors.glassVeilNoBlur }]} />
           </View>
         ) : null}

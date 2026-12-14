@@ -12,6 +12,7 @@ import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
+import { GlassTarget } from './Glass';
 
 /*
  * Explore pattern: a fixed header (search and category tabs with a sliding underline) above pages that
@@ -170,7 +171,7 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
   };
 
   return (
-    <View style={styles.page}>
+    <GlassTarget path={path} style={styles.page}>
       <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
         {top ? <View style={styles.headerTop}>{top}</View> : null}
         <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
@@ -212,7 +213,7 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
           </ScrollView>
         ))}
       </Animated.ScrollView>
-    </View>
+    </GlassTarget>
   );
 }
 

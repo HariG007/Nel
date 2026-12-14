@@ -350,7 +350,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - A white veil (`glassVeil`, 72%) sits over the blur so inactive labels (`textOnGlass`, grey 700) pass AA and the
   green Snap icon passes 3:1 even over a black photo; tested in foundation.test.ts. The selected tab keeps its
   opaque green tint.
-- Android draws no blur: a real one needs the content wrapped in a BlurTargetView, which the tab navigator does
-  not allow. It uses a thicker veil (92%), still translucent.
+- Android blurs a named view rather than whatever is underneath: each tab screen (`Screen`, `CategoryPager`) wraps
+  its content in `GlassTarget` (a BlurTargetView on Android 12+), and the bar blurs the current tab's target.
+  Android 11 and older draw no blur and use a thicker veil (92%), still translucent.
+- `useSystemFlag` never throws where a setting does not exist (the web has no Reduce Transparency).
 - Reduce Transparency and Lite mode keep the bar solid; Reduce Motion swaps without the fade. The glass view is
   never faded itself (Liquid Glass stops rendering below opacity 1); the solid layer above it is.
