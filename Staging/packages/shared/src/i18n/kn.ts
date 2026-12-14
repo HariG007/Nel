@@ -108,7 +108,7 @@ export const kn: Messages = {
   'cat.fruiting': 'ಕಾಯಿ ಬಿಡುವ ಗಿಡ',
   'watch.subtitle': 'ನಿಮ್ಮ ಹತ್ತಿರದ ಬೆಳೆಗಾರರ ಇಂದಿನ ಮೊಳಕೆಗಳು',
   'watch.tab.today': 'ಇಂದು',
-  'watch.tab.following': 'ಅನುಸರಿಸುತ್ತಿರುವ',
+  'watch.tab.following': 'ಅನುಸರಣೆ',
   'watch.tab.nearby': 'ಹತ್ತಿರ',
   'watch.tab.discover': 'ಅನ್ವೇಷಿಸಿ',
   'watch.sprouts': 'ಇಂದಿನ ಮೊಳಕೆಗಳು',
@@ -120,7 +120,7 @@ export const kn: Messages = {
   'watch.cheer.crisp': 'ಗರಿಗರಿ',
   'watch.cheer.sunshine': 'ಬಿಸಿಲು',
   'watch.cheer.sprout': 'ಮೊಳಕೆ ಶಕ್ತಿ',
-  'watch.guess': 'ಕೊಯ್ಲು ಊಹಿಸಿ',
+  'watch.guess': 'ಊಹಿಸಿ',
   'watch.grow': 'ಇದನ್ನೂ ಬೆಳೆಸಿ',
   'watch.cheered': '{name} ಅವರನ್ನು ಹುರಿದುಂಬಿಸಿದಿರಿ',
   'watch.already': 'ಒಬ್ಬ ಬೆಳೆಗಾರರಿಗೆ ದಿನಕ್ಕೆ ಒಂದು',
@@ -132,4 +132,5 @@ export const kn: Messages = {
   'watch.empty.body': 'ಬೆಳೆಗಾರರು ಸಾಮಾನ್ಯವಾಗಿ ಬೆಳಿಗ್ಗೆ 10ರೊಳಗೆ ಹಂಚುತ್ತಾರೆ. ಅನ್ವೇಷಿಸಿ ವಿಭಾಗದಲ್ಲಿ ಕೆಲವರನ್ನು ಅನುಸರಿಸಿ.',
   'watch.all': 'ಎಲ್ಲಾ',
   'watch.own': 'ನಿಮ್ಮ ಸ್ವಂತ ಗಿಡಗಳಿಗೆ ಹುರಿದುಂಬಿಸಲು ಆಗದು',
+  'watch.toHarvestOne': 'ಕೊಯ್ಲಿಗೆ 1 ದಿನ',
 };

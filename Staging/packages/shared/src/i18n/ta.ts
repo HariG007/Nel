@@ -108,7 +108,7 @@ export const ta: Messages = {
   'cat.fruiting': 'காய்க்கும் செடி',
   'watch.subtitle': 'உங்கள் அருகிலுள்ள வளர்ப்பவர்களின் இன்றைய முளைகள்',
   'watch.tab.today': 'இன்று',
-  'watch.tab.following': 'பின்தொடர்பவை',
+  'watch.tab.following': 'பின்தொடர்',
   'watch.tab.nearby': 'அருகில்',
   'watch.tab.discover': 'கண்டறி',
   'watch.sprouts': 'இன்றைய முளைகள்',
@@ -120,7 +120,7 @@ export const ta: Messages = {
   'watch.cheer.crisp': 'மொறுமொறு',
   'watch.cheer.sunshine': 'சூரிய ஒளி',
   'watch.cheer.sprout': 'முளை சக்தி',
-  'watch.guess': 'அறுவடையை ஊகி',
+  'watch.guess': 'ஊகிக்க',
   'watch.grow': 'இதையும் வளர்',
   'watch.cheered': '{name} அவர்களை உற்சாகப்படுத்தினீர்கள்',
   'watch.already': 'ஒரு வளர்ப்பவருக்கு நாளுக்கு ஒரு உற்சாகம்',
@@ -132,4 +132,5 @@ export const ta: Messages = {
   'watch.empty.body': 'வளர்ப்பவர்கள் பொதுவாக காலை 10க்குள் பதிவிடுவார்கள். கண்டறி பகுதியில் சிலரைப் பின்தொடருங்கள்.',
   'watch.all': 'அனைத்தும்',
   'watch.own': 'உங்கள் சொந்த செடிகளை உற்சாகப்படுத்த முடியாது',
+  'watch.toHarvestOne': 'அறுவடைக்கு 1 நாள்',
 };

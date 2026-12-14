@@ -174,7 +174,7 @@ function FeedPage({ tab, picks, onReact }: { tab: Tab; picks: Record<string, Che
               title={plant}
               dayLabel={t('home.dayOf', { n: f.day, total: f.totalDays })}
               progress={f.day / f.totalDays}
-              progressLabel={left === 0 ? t('watch.harvestDay') : t('watch.toHarvest', { count: left })}
+              progressLabel={left === 0 ? t('watch.harvestDay') : left === 1 ? t('watch.toHarvestOne') : t('watch.toHarvest', { count: left })}
               caption={f.caption}
               cheersLabel={t('watch.cheers', { count: f.cheers + (picked ? 1 : 0) })}
               reactions={reactions}

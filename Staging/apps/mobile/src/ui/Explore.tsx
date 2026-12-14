@@ -82,7 +82,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
               variant={on ? 'bodyStrong' : 'body'}
               tone={on ? 'text' : 'textMuted'}
               align="center"
-              numberOfLines={2}
+              numberOfLines={c.icon ? 2 : 1}
               onLayout={(e) => {
                 const w = Math.round(e.nativeEvent.layout.width);
                 setLabelW((prev) => (prev[i] === w ? prev : items.map((_, j) => (j === i ? w : prev[j] ?? 0))));

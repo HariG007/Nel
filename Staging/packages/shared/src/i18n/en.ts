@@ -130,6 +130,7 @@ export const en = {
   'watch.empty.body': 'Growers usually post by 10 am. Follow a few in Discover.',
   'watch.all': 'All',
   'watch.own': 'Your own plants can\'t take your cheers',
+  'watch.toHarvestOne': '1 day to harvest',
 } as const;
 
 export type MessageKey = keyof typeof en;
