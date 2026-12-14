@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { createMockService, type Result, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 
@@ -8,17 +8,20 @@ export const service = createMockService({ latencyMs: 450 });
 export class ServiceFailure extends Error {
   kind: ServiceErrorKind;
   retryable: boolean;
-  constructor(kind: ServiceErrorKind, message: string, retryable: boolean) {
+  /** Machine-readable reason ("otp_wrong", "slots_full"…) so screens can show their own translated words. */
+  code: string | undefined;
+  constructor(kind: ServiceErrorKind, message: string, retryable: boolean, code?: string) {
     super(message);
     this.kind = kind;
     this.retryable = retryable;
+    this.code = code;
   }
 }
 
 async function unwrap<T>(p: Promise<Result<T>>): Promise<T> {
   const r = await p;
   if (r.ok) return r.data;
-  throw new ServiceFailure(r.error.kind, r.error.message, r.error.retryable);
+  throw new ServiceFailure(r.error.kind, r.error.message, r.error.retryable, r.error.code);
 }
 
 /** The preview scenario is part of every query key, so switching it in the dev panel refetches. */
@@ -45,6 +48,18 @@ export function useGarden() {
 export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
   const scenario = useScenario();
   return useQuery({ queryKey: ['feed', tab, scenario], queryFn: () => call(scenario, () => service.getFeed(tab)) });
+}
+
+// ── Sign-in (S02) ───────────────────────────────────────────────────────────
+
+export function useRequestOtp() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: (phone: string) => call(scenario, () => service.requestOtp(phone)) });
+}
+
+export function useVerifyOtp() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: (v: { requestId: string; code: string }) => call(scenario, () => service.verifyOtp(v.requestId, v.code)) });
 }
 
 export function failureOf(e: unknown): ServiceFailure {

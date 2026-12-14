@@ -1,0 +1,181 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { bodyFontFor, color as colors, radius, space, touchTarget } from '@nel/shared';
+import { usePrefs } from '../state/prefs';
+import { tapFeedback } from '../lib/haptics';
+import { Txt } from './Text';
+import { Icon } from './Icon';
+
+/*
+ * Form pieces for onboarding and settings. Patterns follow gluestack-ui's Input and FormControl and
+ * React Native Reusables' RadioGroup (MIT), rebuilt on Nel tokens: label above, helper or error below,
+ * a black border on focus, red only for errors.
+ */
+
+const FIELD_H = 56;
+
+export interface TextFieldProps {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder?: string;
+  prefix?: string; // "+91"
+  helper?: string;
+  error?: string | null;
+  keyboardType?: KeyboardTypeOptions;
+  maxLength?: number;
+  autoFocus?: boolean;
+  autoComplete?: TextInputProps['autoComplete'];
+  textContentType?: TextInputProps['textContentType'];
+  returnKeyType?: TextInputProps['returnKeyType'];
+  onSubmitEditing?: () => void;
+  editable?: boolean;
+}
+
+export function TextField(p: TextFieldProps) {
+  const locale = usePrefs((s) => s.locale);
+  const large = usePrefs((s) => s.largeText);
+  const [focused, setFocused] = useState(false);
+  const border = p.error ? colors.danger : focused ? colors.text : colors.border;
+  return (
+    <View style={styles.field}>
+      <Txt variant="smallStrong">{p.label}</Txt>
+      <View style={[styles.box, { borderColor: border, borderWidth: focused || p.error ? 1.5 : 1, opacity: p.editable === false ? 0.6 : 1 }]}>
+        {p.prefix ? (
+          <View style={styles.prefix}>
+            <Txt variant="bodyStrong">{p.prefix}</Txt>
+          </View>
+        ) : null}
+        <TextInput
+          value={p.value}
+          onChangeText={p.onChangeText}
+          placeholder={p.placeholder}
+          placeholderTextColor={colors.textMuted}
+          keyboardType={p.keyboardType}
+          maxLength={p.maxLength}
+          autoFocus={p.autoFocus}
+          autoComplete={p.autoComplete}
+          textContentType={p.textContentType}
+          returnKeyType={p.returnKeyType}
+          onSubmitEditing={p.onSubmitEditing}
+          editable={p.editable}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel={p.label}
+          accessibilityHint={p.error ?? p.helper}
+          style={[styles.input, { fontFamily: bodyFontFor(locale), fontSize: large ? 20 : 17 }]}
+        />
+      </View>
+      {p.error ? (
+        <View style={styles.msg} accessibilityLiveRegion="polite">
+          <Icon name="alert-circle-outline" size={16} tone="danger" />
+          <Txt variant="small" tone="danger" style={styles.flex}>{p.error}</Txt>
+        </View>
+      ) : p.helper ? (
+        <Txt variant="small" tone="textMuted">{p.helper}</Txt>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * One-time code: six boxes over a single input, so SMS autofill (Android "sms-otp", iOS "oneTimeCode")
+ * and paste work. Calls onComplete when all digits are in.
+ */
+export function OtpInput({ value, onChange, onComplete, label, error, length = 6, disabled }: {
+  value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; label: string; error?: boolean; length?: number; disabled?: boolean;
+}) {
+  const ref = useRef<TextInput>(null);
+  const [focused, setFocused] = useState(false);
+  const digits = value.split('');
+  return (
+    <Pressable onPress={() => ref.current?.focus()} accessible={false} style={styles.otpRow}>
+      {Array.from({ length }, (_, i) => {
+        const active = focused && i === Math.min(value.length, length - 1);
+        return (
+          <View
+            key={i}
+            style={[styles.otpBox, { borderColor: error ? colors.danger : active ? colors.text : colors.border, borderWidth: error || active ? 1.5 : 1 }]}
+          >
+            <Txt variant="h2" fixed>{digits[i] ?? ''}</Txt>
+          </View>
+        );
+      })}
+      <TextInput
+        ref={ref}
+        value={value}
+        onChangeText={(v) => {
+          const clean = v.replace(/\D/g, '').slice(0, length);
+          onChange(clean);
+          if (clean.length === length) onComplete?.(clean);
+        }}
+        keyboardType="number-pad"
+        autoComplete="sms-otp"
+        textContentType="oneTimeCode"
+        maxLength={length}
+        autoFocus
+        editable={!disabled}
+        caretHidden
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        accessibilityLabel={label}
+        style={styles.otpInput}
+      />
+    </Pressable>
+  );
+}
+
+/** A big selectable row (radio or checkbox). The whole row is the touch target. */
+export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left, testLabel }: {
+  label: string; sub?: string; selected: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; left?: ReactNode; testLabel?: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  return (
+    <Pressable
+      onPress={() => { tapFeedback('light', lite); onPress(); }}
+      accessibilityRole={role}
+      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
+      accessibilityLabel={testLabel ?? (sub ? `${label}, ${sub}` : label)}
+      style={({ pressed }) => [styles.choice, { borderColor: selected ? colors.text : colors.border, borderWidth: selected ? 1.5 : 1, opacity: pressed ? 0.85 : 1 }]}
+    >
+      {left}
+      <View style={styles.flex}>
+        <Txt variant="bodyStrong">{label}</Txt>
+        {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
+      </View>
+      <View style={[role === 'radio' ? styles.radio : styles.check, selected && styles.markOn]}>
+        {selected ? <Icon name="checkmark" size={16} tone="textOnAccent" /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Thin "or" divider between sign-in options. */
+export function OrDivider({ label }: { label: string }) {
+  return (
+    <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={styles.line} />
+      <Txt variant="small" tone="textMuted">{label}</Txt>
+      <View style={styles.line} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  field: { gap: 6 },
+  box: { minHeight: FIELD_H, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
+  prefix: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: space.md, borderRightWidth: 1, borderRightColor: colors.border },
+  input: { flex: 1, alignSelf: 'stretch', paddingHorizontal: space.md, color: colors.text, minHeight: FIELD_H },
+  msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  otpBox: { flex: 1, maxWidth: 56, height: 60, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  otpInput: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0.011, color: colors.surface, fontSize: 1 },
+  choice: { minHeight: Math.max(64, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
+  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  markOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  or: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
+});

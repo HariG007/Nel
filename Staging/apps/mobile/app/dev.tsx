@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABEL, type Scenario } from '@nel/shared';
+import { router } from 'expo-router';
 import { service } from '../src/services';
+import { useSession } from '../src/state/session';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
 
@@ -48,6 +50,21 @@ export default function DevPanel() {
             p.setScenario('normal');
             qc.invalidateQueries().catch(() => undefined);
             useToast.getState().show('Sample data reset');
+          }}
+        />
+      </Card>
+      <Card tone="outline">
+        <Txt variant="bodyStrong">First launch</Txt>
+        <Txt variant="small" tone="textMuted">Signs out and starts again from Choose your language, the way a new user sees the app.</Txt>
+        <Button
+          label="Restart first launch"
+          variant="secondary"
+          onPress={() => {
+            service.reset();
+            p.setScenario('normal');
+            qc.clear();
+            useSession.getState().reset();
+            router.replace('/onboarding');
           }}
         />
       </Card>

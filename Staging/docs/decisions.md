@@ -94,3 +94,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Grow next is now a deep-dive page (`app/grow-next.tsx`) opened from the "Growing now" section header, the
   Start a plant card and the empty-garden button. It has a normal back button.
 - The category pager stays in `src/ui/Explore.tsx` and is still used by Watch.
+
+## Part 2: first launch, language and sign-in (14 Dec 2026)
+
+- First launch is gated: the app opens on Choose your language until onboarding is finished, and the tab routes
+  redirect there too, so a deep link or a reopened app never skips it. Progress resumes where it was left.
+- Language, Large text and Lite mode are saved on the phone (AsyncStorage). The phone number and code request are
+  kept in memory only, never saved. Tokens will go to the secure store in Phase 6.
+- The progress bar always shows all 7 steps of flow F1; steps not built yet are skipped for now (Parts 3 to 7).
+- Sign-in: +91 numbers only; the code screen shows a masked number, autofills from SMS, submits itself, counts
+  wrong tries down from 5, locks after 5, and unlocks Resend after 30 seconds. Sample codes: 123456 signs in,
+  000000 is expired. Google sign-in with a pilot invite code is shown but opens with the pilot (Phase 6).
+- New flat flow layout (`FlowScreen`): back button, step bar, big title, main action pinned above the keyboard.
+- Preview controls has Restart first launch.

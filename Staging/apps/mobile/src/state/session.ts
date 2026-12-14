@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { appStorage } from './storage';
+import { usePrefs } from './prefs';
+
+/**
+ * Where this person is in first launch (PRD 3.1). Saved on the phone so a closed app resumes where it left
+ * off. The phone number and the code request live in memory only and are never saved.
+ */
+export type SessionStage = 'new' | 'signed_in' | 'onboarded';
+
+interface OtpDraft { phone: string; requestId: string; maskedPhone: string; sentAt: number; resendInSec: number }
+
+interface SessionState {
+  stage: SessionStage;
+  userId: string | null;
+  languageChosen: boolean;
+  otp: OtpDraft | null; // memory only
+  chooseLanguage: () => void;
+  setOtp: (o: OtpDraft | null) => void;
+  signIn: (userId: string) => void;
+  finishOnboarding: () => void;
+  reset: () => void;
+}
+
+export const useSession = create<SessionState>()(
+  persist(
+    (set) => ({
+      stage: 'new',
+      userId: null,
+      languageChosen: false,
+      otp: null,
+      chooseLanguage: () => set({ languageChosen: true }),
+      setOtp: (otp) => set({ otp }),
+      signIn: (userId) => set({ stage: 'signed_in', userId }),
+      finishOnboarding: () => set({ stage: 'onboarded', otp: null }),
+      reset: () => set({ stage: 'new', userId: null, languageChosen: false, otp: null }),
+    }),
+    {
+      name: 'nel.session.v1',
+      storage: appStorage,
+      partialize: (s) => ({ stage: s.stage, userId: s.userId, languageChosen: s.languageChosen }),
+    },
+  ),
+);
+
+/** True once saved preferences and the session are read back from the phone. */
+export function useHydrated(): boolean {
+  const done = () => useSession.persist.hasHydrated() && usePrefs.persist.hasHydrated();
+  const [ok, setOk] = useState(done);
+  useEffect(() => {
+    if (done()) {
+      setOk(true);
+      return;
+    }
+    const a = useSession.persist.onFinishHydration(() => setOk(done()));
+    const b = usePrefs.persist.onFinishHydration(() => setOk(done()));
+    return () => { a(); b(); };
+  }, []);
+  return ok;
+}

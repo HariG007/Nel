@@ -1,6 +1,8 @@
 import { Redirect } from 'expo-router';
+import { useSession } from '../src/state/session';
 
-/** Phase 0 opens on My Garden. Phase 1 adds onboarding before this. */
+/** First launch goes to onboarding (PRD 3.1); everyone else lands in the app. */
 export default function Index() {
-  return <Redirect href="/garden" />;
+  const stage = useSession((s) => s.stage);
+  return <Redirect href={stage === 'onboarded' ? '/garden' : '/onboarding'} />;
 }

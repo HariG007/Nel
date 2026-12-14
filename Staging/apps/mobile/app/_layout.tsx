@@ -14,6 +14,7 @@ import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
 import { color as colors, font } from '@nel/shared';
 import { Button, ToastHost, Txt } from '../src/ui';
+import { useHydrated } from '../src/state/session';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -45,7 +46,8 @@ export default function RootLayout() {
     [font.iconFill]: require('../assets/icons/NelSymbolsFill.ttf'),
     [font.kannada]: NotoSansKannada_400Regular,
   });
-  const ready = loaded || !!error;
+  const hydrated = useHydrated(); // saved language, display settings and first-launch progress
+  const ready = (loaded || !!error) && hydrated;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
@@ -68,6 +70,7 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="grow-next" options={{ title: 'Grow next', headerBackTitle: 'Back' }} />
             <Stack.Screen name="gallery" options={{ title: 'Components' }} />

@@ -16,6 +16,7 @@
     "@expo/metro-runtime": "*",
     "@expo/vector-icons": "*",
     "@nel/shared": "*",
+    "@react-native-async-storage/async-storage": "*",
     "@tanstack/react-query": "^5.0.0",
     "expo": "latest",
     "expo-constants": "*",

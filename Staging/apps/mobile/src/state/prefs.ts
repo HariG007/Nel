@@ -1,9 +1,11 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { Locale, Scenario } from '@nel/shared';
+import { appStorage } from './storage';
 
 /**
- * App-wide preferences. Phase 0 keeps them in memory; Phase 1 saves them on the phone.
- * `scenario` drives the sample-data service so every screen state can be previewed.
+ * App-wide preferences, saved on the phone (language, Large text, Lite mode).
+ * `scenario` drives the sample-data service so every screen state can be previewed; it is not saved.
  */
 interface PrefsState {
   locale: Locale;
@@ -16,16 +18,25 @@ interface PrefsState {
   setScenario: (s: Scenario) => void;
 }
 
-export const usePrefs = create<PrefsState>((set) => ({
-  locale: 'en',
-  largeText: false,
-  lite: false,
-  scenario: 'normal',
-  setLocale: (locale) => set({ locale }),
-  setLargeText: (largeText) => set({ largeText }),
-  setLite: (lite) => set({ lite }),
-  setScenario: (scenario) => set({ scenario }),
-}));
+export const usePrefs = create<PrefsState>()(
+  persist(
+    (set) => ({
+      locale: 'en',
+      largeText: false,
+      lite: false,
+      scenario: 'normal',
+      setLocale: (locale) => set({ locale }),
+      setLargeText: (largeText) => set({ largeText }),
+      setLite: (lite) => set({ lite }),
+      setScenario: (scenario) => set({ scenario }),
+    }),
+    {
+      name: 'nel.prefs.v1',
+      storage: appStorage,
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite }),
+    },
+  ),
+);
 
 /** Toast messages, shown at the bottom above the tab bar. */
 interface ToastState {

@@ -64,6 +64,20 @@ async function tap(label, role) {
   }
 }
 
+async function fill(label, value) {
+  try {
+    await page.getByLabel(label, { exact: true }).first().fill(value, { timeout: 8000 });
+    await page.waitForTimeout(300);
+  } catch (e) {
+    errors.push(`could not fill "${label}": ${String(e.message).split('\n')[0]}`);
+  }
+}
+
+async function expectText(text, why) {
+  const n = await page.getByText(text, { exact: false }).count();
+  if (!n) errors.push(`expected to see "${text}" (${why})`);
+}
+
 async function scenario(label) {
   await tap('Profile', 'tab');
   await tap('Preview controls');
@@ -74,6 +88,29 @@ async function scenario(label) {
 
 try {
   await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
+  // First launch (S01, S02): language, phone number, code
+  await shot('onb-language');
+  await tap('தமிழ், Tamil', 'radio');
+  await expectText('உங்கள் மொழியைத் தேர்ந்தெடுங்கள்', 'screen switches to Tamil at once');
+  await shot('onb-language-tamil');
+  await tap('English', 'radio');
+  await tap('Continue', 'button');
+  await shot('onb-phone');
+  await fill('Mobile number', '5845012210');
+  await tap('Send code', 'button');
+  await expectText('Enter a 10-digit Indian mobile number', 'invalid number is refused');
+  await shot('onb-phone-invalid');
+  await fill('Mobile number', '9845012210');
+  await tap('Send code', 'button');
+  await page.waitForTimeout(800);
+  await expectText('+91 98••• ••210', 'code screen shows the masked number');
+  await shot('onb-otp');
+  await fill('6-digit code', '111111');
+  await page.waitForTimeout(900);
+  await expectText('4 tries left', 'wrong code counts down');
+  await shot('onb-otp-wrong');
+  await fill('6-digit code', '123456');
+  await page.waitForTimeout(1500);
   await shot('garden');
   await scrollShot('garden', 1);
   await tap('Care', 'tab');

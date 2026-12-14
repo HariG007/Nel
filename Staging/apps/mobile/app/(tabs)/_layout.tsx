@@ -1,7 +1,11 @@
-import { Tabs, router } from 'expo-router';
+import { Redirect, Tabs, router } from 'expo-router';
+import { useSession } from '../../src/state/session';
 import { TabBar, type TabBarProps } from '../../src/ui';
 
 export default function TabsLayout() {
+  const stage = useSession((s) => s.stage);
+  // Deep links or a reopened app never skip first launch.
+  if (stage !== 'onboarded') return <Redirect href="/onboarding" />;
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
