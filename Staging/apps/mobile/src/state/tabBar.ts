@@ -1,6 +1,8 @@
-import type { RefObject } from 'react';
+import type { ComponentRef, RefObject } from 'react';
 import type { View } from 'react-native';
 import { create } from 'zustand';
+
+export type GlassTargetRef = RefObject<ComponentRef<typeof View> | null>;
 
 /** Content has scrolled this far under the tab bar before it turns to glass. */
 export const GLASS_EDGE = 4;
@@ -12,9 +14,9 @@ export const GLASS_EDGE = 4;
  */
 interface TabBarState {
   under: Record<string, boolean>;
-  targets: Record<string, RefObject<View | null>>;
+  targets: Record<string, GlassTargetRef>;
   report: (path: string, y: number) => void;
-  setTarget: (path: string, ref: RefObject<View | null> | null) => void;
+  setTarget: (path: string, ref: GlassTargetRef | null) => void;
 }
 
 export const useTabBarState = create<TabBarState>((set, get) => ({

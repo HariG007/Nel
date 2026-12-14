@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { useTabBarState } from '../state/tabBar';
@@ -19,7 +19,7 @@ export function GlassBackdrop({ style, path }: { style?: ViewStyle; path: string
 
 /** Wraps a tab screen's content so the tab bar can blur it. An empty path (no tab bar) is a plain view. */
 export function GlassTarget({ path, style, children }: { path: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const ref = useRef<View | null>(null);
+  const ref = useRef<ComponentRef<typeof View> | null>(null);
   const setTarget = useTabBarState((s) => s.setTarget);
   useEffect(() => {
     if (!GLASS_HAS_BLUR || !path) return;
