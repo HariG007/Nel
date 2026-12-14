@@ -13,12 +13,14 @@ export const ICON_GLYPHS = {
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
   'bell-outline': { cp: 0xe7f5, fill: false }, // notifications
   'book-outline': { cp: 0xea19, fill: false }, // menu_book
+  'bug-outline': { cp: 0xe868, fill: false }, // bug_report
   'bulb-outline': { cp: 0xe90f, fill: false }, // lightbulb
   'calendar-outline': { cp: 0xe935, fill: false }, // calendar_today
   'camera': { cp: 0xe412, fill: true }, // photo_camera
   'camera-outline': { cp: 0xe412, fill: false }, // photo_camera
   'camera-switch': { cp: 0xefeb, fill: false }, // cameraswitch
   'chat-outline': { cp: 0xe0cb, fill: false }, // chat_bubble
+  'checklist-outline': { cp: 0xe6b1, fill: false }, // checklist
   'checkmark': { cp: 0xe668, fill: false }, // check
   'checkmark-circle': { cp: 0xf0be, fill: true }, // check_circle
   'chevron-back': { cp: 0xe5cb, fill: false }, // chevron_left
@@ -28,6 +30,7 @@ export const ICON_GLYPHS = {
   'cloud-offline-outline': { cp: 0xe2c1, fill: false }, // cloud_off
   'color-palette-outline': { cp: 0xe40a, fill: false }, // palette
   'compost': { cp: 0xe761, fill: false }, // compost
+  'content-cut': { cp: 0xe14e, fill: false }, // content_cut
   'delete-outline': { cp: 0xe92e, fill: false }, // delete
   'edit-outline': { cp: 0xf097, fill: false }, // edit
   'eye': { cp: 0xe8f4, fill: true }, // visibility
@@ -72,6 +75,7 @@ export const ICON_GLYPHS = {
   'plant-outline': { cp: 0xf8aa, fill: false }, // potted_plant
   'rainy-outline': { cp: 0xf176, fill: false }, // rainy
   'refresh': { cp: 0xe5d5, fill: false }, // refresh
+  'remove': { cp: 0xe15b, fill: false }, // remove
   'scissors-outline': { cp: 0xe14e, fill: false }, // content_cut
   'search': { cp: 0xef7a, fill: false }, // search
   'search-outline': { cp: 0xef7a, fill: false }, // search

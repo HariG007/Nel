@@ -173,7 +173,7 @@ try {
   // S05: what will you grow?
   await shot('onb-plants');
   await tapRx('checkbox', /^Mustard microgreens\./);
-  await tapRx('checkbox', /^Methi microgreens\./);
+  await tapRx('checkbox', /^Coriander\./);
   await tapRx('checkbox', /^Radish microgreens\./);
   await expectText('You can start 2 plants now', 'a third pick is refused kindly');
   await expectText('Continue (2)', 'button counts the picks');
@@ -183,7 +183,26 @@ try {
   await shot('onb-plants-locked');
   await tap('Got it', 'button');
   await tap('Continue (2)', 'button');
-  await page.getByText('Day 1 of').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected to see "Day 1 of" (picked plants start on Day 1)'));
+  // S06: plant guides, one per pick
+  await page.waitForTimeout(400);
+  await expectText('No fertiliser needed', 'microgreens get no feeding choice');
+  await expectText('Shallow tray with drainage holes', 'what you need list');
+  await shot('onb-guide-mustard');
+  await tap('Already growing', 'tab');
+  await tap('One day more', 'button');
+  await tap('One day more', 'button');
+  await expectText('I planted it 5 days ago', 'days-ago stepper');
+  await expectText('Your plant starts on Day 6', 'mid-cycle day');
+  await shot('onb-guide-already');
+  await tap('Next plant', 'button');
+  await page.waitForTimeout(400);
+  await expectText('How will you feed it?', 'coriander offers a feeding choice');
+  await tapRx('radio', /^Natural/);
+  await shot('onb-guide-coriander');
+  await scrollShot('onb-guide-coriander', 1);
+  await tap('Continue', 'button');
+  await page.getByText('Day 6 of').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected to see "Day 6 of" (already-growing plant starts mid-cycle)'));
+  await expectText('Day 1 of', 'the other plant starts today');
   await shot('garden');
   await scrollShot('garden', 1);
   await tap('Care', 'tab');

@@ -3,17 +3,17 @@ import { useSession, type OnboardingDraft } from '../../state/session';
 
 /**
  * First-launch flow F1 (PRD 3.1). The progress bar always shows all seven steps so people know how long it
- * takes, even while later steps are still being built (Parts 6 and 7 slot in here).
+ * takes, even while later steps are still being built (Part 7 slots in here).
  *
  *   1 Language · 2 Sign in · 3 About you and permissions · 4 Area · 5 What will you grow? · 6 Plant guide · 7 Reminders
  */
 export const TOTAL_STEPS = 7;
 
-export type OnboardingStep = 'language' | 'phone' | 'otp' | 'about' | 'permissions' | 'area' | 'plants';
+export type OnboardingStep = 'language' | 'phone' | 'otp' | 'about' | 'permissions' | 'area' | 'plants' | 'guide';
 
-export const STEP_NUMBER: Record<OnboardingStep, number> = { language: 1, phone: 2, otp: 2, about: 3, permissions: 3, area: 4, plants: 5 };
+export const STEP_NUMBER: Record<OnboardingStep, number> = { language: 1, phone: 2, otp: 2, about: 3, permissions: 3, area: 4, plants: 5, guide: 6 };
 
-type Route = '/onboarding/language' | '/onboarding/phone' | '/onboarding/about' | '/onboarding/permissions' | '/onboarding/area' | '/onboarding/plants' | '/onboarding/finish';
+type Route = '/onboarding/language' | '/onboarding/phone' | '/onboarding/about' | '/onboarding/permissions' | '/onboarding/area' | '/onboarding/plants' | '/onboarding/guide' | '/onboarding/finish';
 
 /** The first unanswered step after sign-in, so a reopened app resumes in the right place. */
 export function resumeRoute(d: OnboardingDraft): Route {
@@ -21,6 +21,7 @@ export function resumeRoute(d: OnboardingDraft): Route {
   if (!d.consents) return '/onboarding/permissions';
   if (!d.area) return '/onboarding/area';
   if (!d.picks) return '/onboarding/plants';
+  if (d.picks.some((id) => !d.plans?.[id])) return '/onboarding/guide';
   return '/onboarding/finish';
 }
 
@@ -40,9 +41,15 @@ export function afterArea(): void {
   router.push('/onboarding/plants');
 }
 
-/** Part 6 puts the plant guide here (growers only). */
-export function afterPlants(): void {
-  router.push('/onboarding/finish');
+/** Growers read one guide per picked plant; watchers go straight on. */
+export function afterPlants(picks: readonly string[]): void {
+  router.push(picks.length ? { pathname: '/onboarding/guide', params: { i: '0' } } : '/onboarding/finish');
+}
+
+/** Next plant's guide, or on to the next step after the last one. Part 7 puts reminders here. */
+export function afterGuide(index: number, total: number): void {
+  if (index + 1 < total) router.push({ pathname: '/onboarding/guide', params: { i: String(index + 1) } });
+  else router.push('/onboarding/finish');
 }
 
 /** Leaves the flow for the app. Growers land on Garden; watchers on Watch (PRD 3.3, 3.4). */

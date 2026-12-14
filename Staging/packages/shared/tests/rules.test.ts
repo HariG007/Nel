@@ -159,3 +159,17 @@ test('sample feed never exposes anything finer than a city and a distance band',
     for (const forbidden of ['lat', 'lng', 'latitude', 'longitude', 'address', 'distanceKm', 'geo']) assert.ok(!keys.includes(forbidden));
   }
 });
+
+test('what you need and feeding notes follow the plant type', async () => {
+  const { getPlant, whatYouNeed, feedingNote, fertiliserOptions } = await import('../src/domain/plants.ts');
+  assert.deepEqual(whatYouNeed(getPlant('mustard')), ['tray', 'seeds', 'medium', 'spray']);
+  assert.deepEqual(whatYouNeed(getPlant('moong')), ['moong', 'jar']);
+  assert.deepEqual(whatYouNeed(getPlant('pudina')), ['pot', 'cutting', 'medium', 'can']);
+  assert.deepEqual(whatYouNeed(getPlant('tulsi')), []);
+  assert.equal(feedingNote(getPlant('radish')), 'microgreens');
+  assert.equal(feedingNote(getPlant('moong')), 'sprouts');
+  assert.equal(feedingNote(getPlant('onion')), 'regrow');
+  assert.equal(feedingNote(getPlant('coriander')), null);
+  assert.deepEqual(fertiliserOptions(getPlant('coriander')), ['natural', 'artificial', 'later']);
+  assert.deepEqual(fertiliserOptions(getPlant('onion')), []); // in water: no choice yet
+});

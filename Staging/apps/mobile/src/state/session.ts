@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ConsentKey, PlantId } from '@nel/shared';
+import type { ConsentKey, FertiliserChoice, MidCycleStage, PlantId } from '@nel/shared';
 import { appStorage } from './storage';
 import { usePrefs } from './prefs';
 
@@ -26,9 +26,13 @@ export interface OnboardingDraft {
   area: { source: 'gps' | 'pincode' | 'city' | 'skip'; city: string | null; pincode?: string } | null;
   /** S05. null until answered; an empty list means "Just watching for now". */
   picks: PlantId[] | null;
+  /** S06, one per pick: start today or already growing, and the feeding choice where one is offered. */
+  plans: Partial<Record<PlantId, PlantPlan>>;
 }
 
-const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null };
+export interface PlantPlan { mode: 'today' | 'already'; since?: { daysAgo: number } | { stage: MidCycleStage }; fertiliser?: FertiliserChoice }
+
+const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null, plans: {} };
 
 interface SessionState {
   stage: SessionStage;

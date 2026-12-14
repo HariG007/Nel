@@ -146,3 +146,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   Preview controls > Reset sample data still brings back the richer sample garden for previews.
 - Garden nudge says "Take your first snap today to start your streak" when the streak is 0.
 - React, React Native and AsyncStorage are pinned to the SDK 58 versions so CI stops re-resolving them.
+
+## Part 6: plant guide (14 Dec 2026)
+
+- One guide per picked plant ("Plant 1 of 2"): photo, days to harvest, setup, water, light, watch-outs and
+  harvest from the PRD catalogue, marked as a draft for the farming expert. In Tamil and Kannada the care steps
+  stay in English with a note, because agronomy instructions should be translated after the expert review,
+  not before.
+- Feeding (PRD 4.4): microgreens and sprouts show "No fertiliser needed" with the reason; spring onion explains
+  the choice comes after moving to soil; coriander, palak, keerai and pudina offer Natural, Artificial or Decide
+  later (Decide later is preselected, never forced). The choice never affects streak, XP or rank.
+- What you need: a per-plant checklist that can be shared (system share sheet, WhatsApp included).
+- Partner suggestions are not shown: they stay behind a feature flag until after the pilot (PRD 22.7).
+- When did you start: Starting today, or Already growing with a days-ago stepper or a "how it looks" stage pick;
+  the screen shows the resulting Day N and that the streak still starts at Day 1 with today's snap.
+- New shared helpers `whatYouNeed` and `feedingNote`, with tests; new UI pieces DetailRows, FlowSection, Stepper.

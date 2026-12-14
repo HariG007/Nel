@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 
 /**
@@ -68,11 +68,41 @@ export function BrandMark({ tagline }: { tagline: string }) {
 }
 
 /** A soft tinted note for privacy and reassurance lines. */
-export function Note({ icon = 'shield-checkmark', children }: { icon?: 'shield-checkmark' | 'info-outline' | 'lock-closed'; children: ReactNode }) {
+export function Note({ icon = 'shield-checkmark', children }: { icon?: IconName; children: ReactNode }) {
   return (
     <View style={styles.note}>
       <Icon name={icon} size={18} tone="accentText" />
       <Txt variant="small" style={styles.flex}>{children}</Txt>
+    </View>
+  );
+}
+
+/** Label-and-text rows with an icon, in one flat white block (guides, care steps, plant facts). */
+export function DetailRows({ items }: { items: Array<{ icon: IconName; label: string; text: string }> }) {
+  return (
+    <View style={styles.rows}>
+      {items.map((it, i) => (
+        <View key={it.label} style={[styles.detail, i > 0 && styles.detailLine]} accessible accessibilityLabel={`${it.label}. ${it.text}`}>
+          <View style={styles.detailIcon}><Icon name={it.icon} size={20} /></View>
+          <View style={styles.flex}>
+            <Txt variant="smallStrong">{it.label}</Txt>
+            <Txt>{it.text}</Txt>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A section title inside a flow, with an optional action on the right. */
+export function FlowSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Txt variant="h3" accessibilityRole="header" style={styles.flex}>{title}</Txt>
+        {action}
+      </View>
+      {children}
     </View>
   );
 }
@@ -90,5 +120,11 @@ const styles = StyleSheet.create({
   foot: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.sm, backgroundColor: colors.bg },
   brand: { alignItems: 'flex-start', gap: 6, paddingTop: space.lg },
   mark: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  rows: { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: space.md },
+  detail: { flexDirection: 'row', gap: space.sm, paddingVertical: 14, alignItems: 'flex-start' },
+  detailLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  detailIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  section: { gap: 10 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.accentSoft },
 });

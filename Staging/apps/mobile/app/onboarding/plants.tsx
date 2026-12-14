@@ -67,7 +67,7 @@ export default function PlantsScreen() {
             disabled={!picked.length || !camera}
             onPress={() => {
               setDraft({ picks: picked });
-              afterPlants();
+              afterPlants(picked);
             }}
           />
           <Button
@@ -76,7 +76,7 @@ export default function PlantsScreen() {
             full
             onPress={() => {
               setDraft({ picks: [] });
-              afterPlants();
+              afterPlants([]);
             }}
           />
         </>

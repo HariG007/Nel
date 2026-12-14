@@ -45,6 +45,10 @@
       "menu_book",
       false
     ],
+    "bug-outline": [
+      "bug_report",
+      false
+    ],
     "bulb-outline": [
       "lightbulb",
       false
@@ -67,6 +71,10 @@
     ],
     "chat-outline": [
       "chat_bubble",
+      false
+    ],
+    "checklist-outline": [
+      "checklist",
       false
     ],
     "checkmark": [
@@ -103,6 +111,10 @@
     ],
     "compost": [
       "compost",
+      false
+    ],
+    "content-cut": [
+      "content_cut",
       false
     ],
     "delete-outline": [
@@ -279,6 +291,10 @@
     ],
     "refresh": [
       "refresh",
+      false
+    ],
+    "remove": [
+      "remove",
       false
     ],
     "scissors-outline": [

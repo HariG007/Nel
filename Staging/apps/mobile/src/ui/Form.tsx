@@ -153,6 +153,40 @@ export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left,
   );
 }
 
+/**
+ * Minus / value / plus. Announced as an adjustable control so screen readers can swipe up and down.
+ */
+export function Stepper({ value, min, max, onChange, label, decLabel, incLabel }: {
+  value: number; min: number; max: number; onChange: (v: number) => void; label: string; decLabel: string; incLabel: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const set = (v: number) => {
+    const next = Math.max(min, Math.min(max, v));
+    if (next !== value) { tapFeedback('light', lite); onChange(next); }
+  };
+  return (
+    <View
+      style={styles.stepper}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ min, max, now: value }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+    >
+      <Pressable onPress={() => set(value - 1)} disabled={value <= min} accessibilityRole="button" accessibilityLabel={decLabel} hitSlop={6}
+        style={({ pressed }) => [styles.stepBtn, { opacity: value <= min ? 0.35 : pressed ? 0.6 : 1 }]}>
+        <Icon name="remove" size={22} />
+      </Pressable>
+      <Txt variant="bodyStrong" align="center" style={styles.flex}>{label}</Txt>
+      <Pressable onPress={() => set(value + 1)} disabled={value >= max} accessibilityRole="button" accessibilityLabel={incLabel} hitSlop={6}
+        style={({ pressed }) => [styles.stepBtn, { opacity: value >= max ? 0.35 : pressed ? 0.6 : 1 }]}>
+        <Icon name="add" size={22} />
+      </Pressable>
+    </View>
+  );
+}
+
 /** Thin "or" divider between sign-in options. */
 export function OrDivider({ label }: { label: string }) {
   return (
@@ -179,5 +213,7 @@ const styles = StyleSheet.create({
   check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   markOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   or: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', padding: 6, borderWidth: 1, borderColor: colors.border },
+  stepBtn: { width: touchTarget, height: touchTarget, borderRadius: touchTarget / 2, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
 });

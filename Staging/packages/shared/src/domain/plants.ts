@@ -140,3 +140,31 @@ export function fertiliserOptions(p: Plant, potted = false): FertiliserChoice[] 
       return [];
   }
 }
+
+/** Things to have before sowing, for the "What you need" list (PRD 3.1, 22.7). Keys map to i18n `need.*`. */
+export type NeedKey = 'tray' | 'pot' | 'jar' | 'glass' | 'seeds' | 'moong' | 'roots' | 'cutting' | 'medium' | 'spray' | 'can';
+
+export function whatYouNeed(p: Plant): NeedKey[] {
+  switch (p.id) {
+    case 'mustard': case 'sunflower': case 'methi': case 'radish':
+      return ['tray', 'seeds', 'medium', 'spray'];
+    case 'moong':
+      return ['moong', 'jar'];
+    case 'onion':
+      return ['roots', 'glass'];
+    case 'coriander': case 'palak': case 'keerai':
+      return ['pot', 'seeds', 'medium', 'can'];
+    case 'pudina':
+      return ['pot', 'cutting', 'medium', 'can'];
+    default:
+      return []; // unlocked plants get their list with the expert guide
+  }
+}
+
+/** Why a plant gets no fertiliser choice (PRD 4.4). Keys map to i18n `fert.why.*`. */
+export function feedingNote(p: Plant): 'microgreens' | 'sprouts' | 'regrow' | 'expert' | null {
+  if (p.feeding === 'none') return p.id === 'moong' ? 'sprouts' : 'microgreens';
+  if (p.feeding === 'later') return 'regrow';
+  if (p.feeding === 'expert') return 'expert';
+  return null;
+}
