@@ -4,10 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
-import { useTabBarState } from '../state/tabBar';
+import { useChrome } from '../state/chrome';
 import { Txt } from './Text';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
+import { GlassLayers, useGlassState } from './GlassChrome';
+import { HEADER_BAR } from './GlassHeader';
 
 export interface ScreenProps {
   title?: string;
@@ -31,15 +33,17 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
   const path = usePathname();
-  const report = useTabBarState((s) => s.report);
+  const report = useChrome((s) => s.report);
+  const top = underHeader ? insets.top + HEADER_BAR : hero ? 0 : insets.top;
   return (
-    <GlassTarget path={withTabBar ? path : ''} style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <GlassTarget path={path} style={styles.flex}>
       <ScrollView
         scrollEventThrottle={16}
-        onScroll={withTabBar ? (e) => report(path, e.nativeEvent.contentOffset.y) : undefined}
-        contentContainerStyle={{ paddingTop: hero || underHeader ? 0 : insets.top, paddingBottom: withTabBar ? 128 : space.xl }}
+        onScroll={(e) => report(path, e.nativeEvent.contentOffset.y)}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: withTabBar ? 128 : space.xl }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={underHeader ? 0 : insets.top} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={underHeader ? insets.top + HEADER_BAR : insets.top} /> : undefined}
       >
         {hero ? hero(insets.top) : null}
         <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
@@ -56,7 +60,23 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
           {children}
         </View>
       </ScrollView>
-    </GlassTarget>
+      </GlassTarget>
+      {underHeader ? null : <StatusGlass path={path} height={insets.top} />}
+    </View>
+  );
+}
+
+/**
+ * The strip behind the phone's status bar on screens without a header: clear at the top of the page, glass
+ * once content scrolls under the clock.
+ */
+function StatusGlass({ path, height }: { path: string; height: number }) {
+  const state = useGlassState(path);
+  if (height <= 0) return null;
+  return (
+    <View testID={state.glass ? 'status-glass' : 'status-solid'} pointerEvents="none" style={[styles.status, { height }]}>
+      <GlassLayers path={path} state={state} solid={styles.clear} glassEdge="bottom" />
+    </View>
   );
 }
 
@@ -87,4 +107,6 @@ const styles = StyleSheet.create({
   section: { gap: space.sm, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
+  status: { position: 'absolute', top: 0, left: 0, right: 0 },
+  clear: { backgroundColor: 'transparent' },
 });

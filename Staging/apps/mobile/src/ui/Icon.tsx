@@ -1,6 +1,7 @@
 import { Text } from 'react-native';
 import { color as colors, font, type SemanticColor } from '@nel/shared';
 import { ICON_GLYPHS, type IconName } from './iconGlyphs';
+import { useGlassTone } from './GlassChrome';
 
 export type { IconName };
 
@@ -12,6 +13,7 @@ export type { IconName };
  */
 export function Icon({ name, size = 22, tone = 'text' }: { name: IconName; size?: number; tone?: SemanticColor }) {
   const glyph = ICON_GLYPHS[name];
+  const shown = useGlassTone(tone);
   return (
     <Text
       allowFontScaling={false}
@@ -26,7 +28,7 @@ export function Icon({ name, size = 22, tone = 'text' }: { name: IconName; size?
         width: size,
         height: size,
         textAlign: 'center',
-        color: colors[tone],
+        color: colors[shown],
         includeFontPadding: false,
       }}
     >

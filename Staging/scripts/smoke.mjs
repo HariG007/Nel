@@ -62,10 +62,15 @@ async function scrollShot(name, times = 1) {
   }
 }
 
-/** The tab bar is solid at the top of a tab and glass once content scrolls under it. */
-async function expectBar(state, why) {
-  const ok = await page.getByTestId(`tab-bar-${state}`).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
-  if (!ok) errors.push(`tab bar should be ${state} (${why})`);
+/** Bars (tab bar, stack header, Watch header) are solid at the top of a page and glass once content scrolls under them. */
+async function expectChrome(bar, state, why) {
+  const ok = await page.locator(`[data-testid="${bar}-${state}"]:visible`).first().waitFor({ timeout: 3000 }).then(() => true).catch(() => false);
+  if (!ok) errors.push(`${bar} should be ${state} (${why})`);
+}
+async function expectBar(state, why) { await expectChrome('tab-bar', state, why); }
+async function clipShot(name, y, h) {
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-${name}.png`, clip: { x: 0, y, width: 390, height: h } });
 }
 async function scrollTop() {
   await page.evaluate(() => {
@@ -260,11 +265,15 @@ try {
   await expectSelected('My garden');
   await tap('Growing now', 'button');
   await shot('grow-next');
+  await expectChrome('header', 'solid', 'Grow next at the top');
   await scrollShot('grow-next', 2);
+  await expectChrome('header', 'glass', 'Grow next scrolled under the header');
+  await clipShot('header-glass', 0, 140);
   await page.goBack();
   await page.waitForTimeout(500);
   await shot('home-back');
   await tap('Watch', 'tab');
+  await expectChrome('pager-header', 'solid', 'Watch at the top');
   await page.getByText('Growers to follow').first().waitFor({ timeout: 6000 }).catch(async () => {
     const txt = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1500);
     errors.push(`expected "Growers to follow" (cold-start suggestions). Page text: ${txt}`);
@@ -280,6 +289,10 @@ try {
   }
   await shot('watch-cheered');
   await scrollShot('watch', 2);
+  await expectChrome('pager-header', 'glass', 'Watch scrolled under its header');
+  await expectBar('glass', 'Watch scrolled under the tab bar');
+  await clipShot('watch-header-glass', 0, 220);
+  await clipShot('watch-tabbar-glass', 700, 144);
   await tap('Discover', 'tab');
   await expectSelected('Discover');
   await shot('watch-discover');

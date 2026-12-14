@@ -63,12 +63,13 @@ export const color = {
   onCameraMuted: 'rgba(255,255,255,0.78)',
   cameraControl: 'rgba(17,17,17,0.46)', // round buttons and pills over the live picture: dark, so white reads on bright leaves
   cameraScrim: 'rgba(17,17,17,0.56)', // behind text that sits on the picture
-  // Glass tab bar: shown only once content scrolls under it. The veil sits over the blur so labels pass AA
-  // even over a black photo (checked in foundation.test.ts); without a real blur (Android) the veil is thicker.
-  glassVeil: 'rgba(255,255,255,0.72)',
+  // Glass bars (tab bar, headers, status strip): shown only once content scrolls under them. The veil sits
+  // over the blur and is as thin as AA allows for black text over a black photo (checked in foundation.test.ts);
+  // without a real blur (old Android, or no blur target yet) it is thicker so unblurred text never shows through.
+  glassVeil: 'rgba(255,255,255,0.6)',
   glassVeilNoBlur: 'rgba(255,255,255,0.92)',
-  glassEdge: 'rgba(17,17,17,0.08)', // hairline around the glass
-  textOnGlass: palette.grey700, // inactive labels on glass: one step darker than textMuted
+  glassEdge: 'rgba(17,17,17,0.10)', // hairline around the glass
+  textOnGlass: palette.black, // grey text and icons turn black on glass, so the veil can stay thin
 } as const;
 
 export type SemanticColor = keyof typeof color;

@@ -23,3 +23,5 @@ export { FlowScreen, BrandMark, Note, DetailRows, FlowSection, NavRows } from '.
 export { Switch, SwitchRow } from './Switch';
 export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';
 export { MilestoneCard, AskPanel, QueueRow } from './Result';
+export { GlassHeader, HEADER_BAR, type GlassHeaderProps } from './GlassHeader';
+export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';

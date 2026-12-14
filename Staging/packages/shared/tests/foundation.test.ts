@@ -29,16 +29,18 @@ test('text colour pairs meet WCAG AA', () => {
   }
 });
 
-test('glass tab bar: labels pass AA and icons 3:1 even with a black photo or a white card under the glass', () => {
-  for (const under of [palette.black, palette.white, palette.green900, palette.beige100]) {
+test('glass bars: text and icons on glass pass AA over any photo, even pure black', () => {
+  for (const under of [palette.black, palette.white, palette.green900, palette.beige100, palette.red600]) {
     for (const veil of [color.glassVeil, color.glassVeilNoBlur]) {
       const bg = blendOver(veil, under);
-      assert.ok(contrastRatio(color.textOnGlass, bg) >= AA, `label on ${veil} over ${under}: ${contrastRatio(color.textOnGlass, bg).toFixed(2)}`);
-      assert.ok(contrastRatio(color.accentText, bg) >= 3, `green icon on ${veil} over ${under}`);
+      const r = contrastRatio(color.textOnGlass, bg);
+      assert.ok(r >= AA, `text on ${veil} over ${under}: ${r.toFixed(2)}`);
     }
   }
   // The selected tab keeps its opaque green tint, so its green label is the ordinary pair.
   assert.ok(contrastRatio(color.accentText, color.accentSoft) >= AA);
+  // The veil is no thicker than it needs to be, so the glass stays visibly glass.
+  assert.ok(contrastRatio(color.textOnGlass, blendOver('rgba(255,255,255,0.45)', palette.black)) < AA + 0.6);
   assert.equal(blendOver('rgba(255,255,255,0.5)', '#000000'), '#808080');
 });
 

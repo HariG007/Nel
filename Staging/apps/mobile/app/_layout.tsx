@@ -13,7 +13,7 @@ import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/70
 import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400Regular';
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
 import { color as colors, font } from '@nel/shared';
-import { Button, ToastHost, Txt } from '../src/ui';
+import { Button, GlassHeader, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { useHydrated } from '../src/state/session';
 
@@ -63,10 +63,9 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
-              headerStyle: { backgroundColor: colors.bg },
-              headerShadowVisible: false,
-              headerTintColor: colors.text,
-              headerTitleStyle: { fontFamily: font.bodySemibold },
+              // Every pushed screen gets the same glass header, floating so content can scroll under it.
+              headerTransparent: true,
+              header: (props) => <GlassHeader {...(props as unknown as GlassHeaderProps)} />,
               contentStyle: { backgroundColor: colors.bg },
             }}
           >

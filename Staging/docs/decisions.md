@@ -341,18 +341,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Each result is reported once per plant, day and answer (`reportProblem`, idempotent), with whether it helped.
   These reports feed "Struggles near you" (city level only) and the bad-seed-batch note for the admin.
 
-## Tab bar: solid at the top, glass once content scrolls under it
+## Glass bars: solid at the top, glass once content scrolls under them
 
-- At the top of a tab the bar is the solid white pill, unchanged. Once that tab's content scrolls more than 4 px,
-  the solid layer fades out (200 ms, ease-out, native driver) over a glass backdrop: Liquid Glass (expo-glass-effect)
-  on iOS 26, the system chrome blur (expo-blur) on older iOS and the web. Each tab remembers its own state, and on
-  Watch each category page does too (`state/tabBar.ts`; the store changes only when the edge is crossed).
-- A white veil (`glassVeil`, 72%) sits over the blur so inactive labels (`textOnGlass`, grey 700) pass AA and the
-  green Snap icon passes 3:1 even over a black photo; tested in foundation.test.ts. The selected tab keeps its
-  opaque green tint.
-- Android blurs a named view rather than whatever is underneath: each tab screen (`Screen`, `CategoryPager`) wraps
-  its content in `GlassTarget` (a BlurTargetView on Android 12+), and the bar blurs the current tab's target.
-  Android 11 and older draw no blur and use a thicker veil (92%), still translucent.
-- `useSystemFlag` never throws where a setting does not exist (the web has no Reduce Transparency).
-- Reduce Transparency and Lite mode keep the bar solid; Reduce Motion swaps without the fade. The glass view is
+- Every bar uses one piece (`src/ui/GlassChrome.tsx`): the floating tab bar, the stack header on every pushed
+  screen (`GlassHeader`, headerTransparent so content scrolls under it), the Watch header (now floating over its
+  pages) and the strip behind the status bar on screens without a header (Garden, Play, Profile).
+- At the top of a page each bar is its solid self (the white pill, the page colour, the beige header band, or
+  clear for the status strip). Once that page scrolls more than 4 px, the solid layer fades out (200 ms, ease-out,
+  native driver) over the glass. Each screen keeps its own state (`state/chrome.ts`, keyed by path; Watch per page).
+- Glass: Liquid Glass (expo-glass-effect) on iOS 26, the thin system material on older iOS, a CSS backdrop blur
+  with a saturation lift on the web, and on Android 12+ a GPU blur of the screen's `GlassTarget` (Android blurs a
+  named view). Android's intensity is divided by 4, so it runs at 100; the blur clips its own corners.
+- The veil over the blur is 60% white, the thinnest that keeps black text AA over a black photo; grey text and
+  icons inside a glass bar turn black (`textOnGlass`, via `OnGlassProvider`, read by Txt and Icon). The selected
+  tab keeps its opaque green tint. Without a real blur (Android 11 and older, or before the target registers)
+  the veil is 92%. Tested in foundation.test.ts.
+- Reduce Transparency and Lite mode keep every bar solid; Reduce Motion swaps without the fade. The glass view is
   never faded itself (Liquid Glass stops rendering below opacity 1); the solid layer above it is.
+- `useSystemFlag` never throws where a setting does not exist (the web has no Reduce Transparency).

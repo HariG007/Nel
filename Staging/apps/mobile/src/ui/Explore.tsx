@@ -7,12 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePathname } from 'expo-router';
 import { usePrefs } from '../state/prefs';
-import { useTabBarState } from '../state/tabBar';
+import { useChrome } from '../state/chrome';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
+import { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 
 /*
  * Explore pattern: a fixed header (search and category tabs with a sliding underline) above pages that
@@ -130,7 +131,10 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
   const target = useRef<number | null>(null);
   const n = pages.length;
   const path = usePathname();
-  const report = useTabBarState((s) => s.report);
+  const report = useChrome((s) => s.report);
+  const glassState = useGlassState(path);
+  // The header floats over the pages so they can scroll under it; pages start below its measured height.
+  const [headerH, setHeaderH] = useState(0);
   const pageY = useRef<number[]>([]);
   useEffect(() => { report(path, pageY.current[active] ?? 0); }, [active, path, report]);
 
@@ -171,11 +175,8 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
   };
 
   return (
-    <GlassTarget path={path} style={styles.page}>
-      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
-        {top ? <View style={styles.headerTop}>{top}</View> : null}
-        <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
-      </View>
+    <View style={styles.page}>
+      <GlassTarget path={path} style={styles.flex}>
       <Animated.ScrollView
         ref={pager}
         horizontal
@@ -190,13 +191,13 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
           const lw = Math.round(e.nativeEvent.layout.width);
           if (lw > 0 && lw !== w) setW(lw);
         }}
-        style={styles.flex}
+        style={[styles.flex, headerH === 0 ? styles.hidden : null]}
       >
         {pages.map((p, i) => (
           <ScrollView
             key={items[i]?.key ?? i}
             style={{ width: w }}
-            contentContainerStyle={[styles.pageContent, { paddingLeft: insets.left, paddingRight: insets.right }]}
+            contentContainerStyle={[styles.pageContent, { paddingTop: headerH + PAGE_TOP, paddingLeft: insets.left, paddingRight: insets.right }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             scrollEventThrottle={16}
@@ -206,14 +207,26 @@ export function CategoryPager({ top, items, pages, onRefresh, refreshing = false
             }}
             accessibilityElementsHidden={i !== active}
             importantForAccessibility={i === active ? 'auto' : 'no-hide-descendants'}
-            refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} /> : undefined}
+            refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={headerH} /> : undefined}
           >
             {offline ? <Inset><OfflineBanner /></Inset> : null}
             {p}
           </ScrollView>
         ))}
       </Animated.ScrollView>
-    </GlassTarget>
+      </GlassTarget>
+      <View
+        testID={glassState.glass ? 'pager-header-glass' : 'pager-header-solid'}
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== headerH) setHeaderH(h); }}
+        style={[styles.header, { paddingTop: insets.top + space.xs }]}
+      >
+        <GlassLayers path={path} state={glassState} solid={styles.headerSolid} glassEdge="bottom" />
+        <OnGlassProvider value={glassState.glass}>
+          {top ? <View style={styles.headerTop}>{top}</View> : null}
+          <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
+        </OnGlassProvider>
+      </View>
+    </View>
   );
 }
 
@@ -454,11 +467,15 @@ const BADGE = StyleSheet.create({
 
 const card = { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' as const };
 
+const PAGE_TOP = space.lg + 4;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  hidden: { opacity: 0 },
   center: { alignItems: 'center', justifyContent: 'center' },
   page: { flex: 1, backgroundColor: colors.bg },
-  header: { backgroundColor: colors.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  header: { position: 'absolute', top: 0, left: 0, right: 0 },
+  headerSolid: { backgroundColor: colors.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
   cats: { flexDirection: 'row', paddingTop: space.sm, paddingBottom: space.sm },
   cat: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 4, minHeight: 64 },
@@ -466,7 +483,7 @@ const styles = StyleSheet.create({
   catIcon: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
   catBadge: { position: 'absolute', top: -4, left: 30, paddingHorizontal: 7, height: 18, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   underline: { position: 'absolute', left: 0, bottom: 0, width: UNDERLINE_BASE, height: 2, borderRadius: 1, backgroundColor: colors.text },
-  pageContent: { paddingTop: space.lg + 4, paddingBottom: 128, gap: space.lg + 4 },
+  pageContent: { paddingTop: PAGE_TOP, paddingBottom: 128, gap: space.lg + 4 },
   pageTitle: { gap: 4 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 },
   carousel: { paddingHorizontal: space.gutter, gap: CAROUSEL_GAP, paddingBottom: 4 },
