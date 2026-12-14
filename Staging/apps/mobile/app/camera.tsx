@@ -230,7 +230,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
           onMountError={() => setBroken(true)}
         />
       ) : null}
-      {!broken && hasGhost && showGhost && target.ghostUrl ? <GhostLayer uri={target.ghostUrl} /> : null}
+      {!broken && hasGhost && showGhost && target.ghostUrl ? <GhostLayer source={{ uri: target.ghostUrl }} /> : null}
 
       <View style={[StyleSheet.absoluteFill, styles.layer, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.md }]} pointerEvents="box-none">
         <View style={styles.bar}>

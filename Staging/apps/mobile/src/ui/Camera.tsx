@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { color as colors, radius, space, touchTarget } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
@@ -63,8 +63,8 @@ export function CameraNote({ children, sub, icon }: { children: ReactNode; sub?:
 }
 
 /** Yesterday's snap, faint, filling the picture the way it was taken, so the tray can be lined up (PRD 5.1). */
-export function GhostLayer({ uri }: { uri: string }) {
-  return <Image source={{ uri }} style={[StyleSheet.absoluteFill, styles.ghost]} resizeMode="cover" accessibilityIgnoresInvertColors pointerEvents="none" />;
+export function GhostLayer({ source }: { source: ImageSourcePropType }) {
+  return <Image source={source} style={[StyleSheet.absoluteFill, styles.ghost]} resizeMode="cover" accessibilityIgnoresInvertColors pointerEvents="none" />;
 }
 
 /**

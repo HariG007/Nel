@@ -164,7 +164,7 @@ export default function Gallery() {
       <Section title="Camera pieces (dark surface)">
         <View style={styles.cam}>
           <Image source={photos.micro2} style={StyleSheet.absoluteFill} resizeMode="cover" />
-          <GhostLayer uri={Image.resolveAssetSource(photos.micro1)?.uri ?? ''} />
+          <GhostLayer source={photos.micro1} />
           <View style={[StyleSheet.absoluteFill, styles.camLayer]}>
             <View style={styles.camBar}>
               <CameraButton icon="close" label="Close" onPress={() => toast('Close')} />
