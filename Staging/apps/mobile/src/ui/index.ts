@@ -10,7 +10,7 @@ export { Sheet, ToastHost } from './Overlay';
 export { LoadingState, EmptyState, ErrorState, OfflineBanner, PermissionState } from './States';
 export { Screen, Section, Row } from './Screen';
 export { TabBar, type TabBarProps } from './TabBar';
-export { PlantPhoto, PartnerCard } from './Plant';
+export { PlantPhoto, PartnerCard, PlantPickTile } from './Plant';
 export { Avatar, GlassPill, PhotoHero, TaskCard, MetaChip, PlantRow, Panel } from './Home';
 export { SearchBar, SummaryCard, ListCard, ListRow, PhotoTile, AddTile, type Metric } from './Dashboard';
 export {

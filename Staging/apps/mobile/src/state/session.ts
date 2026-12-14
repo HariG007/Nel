@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ConsentKey } from '@nel/shared';
+import type { ConsentKey, PlantId } from '@nel/shared';
 import { appStorage } from './storage';
 import { usePrefs } from './prefs';
 
@@ -24,9 +24,11 @@ export interface OnboardingDraft {
   sharePhotos: boolean;
   /** S04. The hub label only; a typed pincode is kept in memory until first launch is sent. */
   area: { source: 'gps' | 'pincode' | 'city' | 'skip'; city: string | null; pincode?: string } | null;
+  /** S05. null until answered; an empty list means "Just watching for now". */
+  picks: PlantId[] | null;
 }
 
-const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null };
+const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null };
 
 interface SessionState {
   stage: SessionStage;

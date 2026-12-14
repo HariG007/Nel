@@ -71,7 +71,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
   let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badges: Badge[];
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
-  let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number;
+  let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
 
   function reset() {
     me = clone(sampleMe);
@@ -91,6 +91,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     lastCheckInDay = null;
     deletion = null;
     seq = 100;
+    onboarded = false;
   }
   reset();
 
@@ -193,7 +194,16 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       settings.locale = input.locale;
       settings.reminderTime = input.reminderTime;
       consents = { ...input.consents, version: CONSENT_VERSION, at: options.now().toISOString() };
-      if (input.role === 'watcher') grows.clear();
+      // A new account starts with an empty garden; the plants picked in first launch are started next.
+      // Only the first call clears it, so a retried finish never wipes plants already started.
+      if (!onboarded) {
+        grows.clear();
+        me.xp = 0; me.harvests = 0; me.credits = 0; me.badges = [];
+        me.streak = { current: 0, longest: 0, freezes: 0 };
+        me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
+        me.followers = 0;
+        onboarded = true;
+      }
       return { ok: true, data: me };
     }),
 

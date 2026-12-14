@@ -74,6 +74,15 @@ async function fill(label, value) {
   }
 }
 
+async function tapRx(role, rx) {
+  try {
+    await page.getByRole(role, { name: rx }).first().click({ timeout: 8000 });
+    await page.waitForTimeout(350);
+  } catch (e) {
+    errors.push(`could not tap ${role} ${rx}: ${String(e.message).split('\n')[0]}`);
+  }
+}
+
 async function expectText(text, why) {
   const n = await page.getByText(text, { exact: false }).count();
   if (!n) errors.push(`expected to see "${text}" (${why})`);
@@ -160,7 +169,22 @@ try {
     if (/12\.9|77\.6|Koramangala/.test(body)) errors.push('area screen shows something finer than the city');
   }
   await tap('Continue', 'button');
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(400);
+  // S05: what will you grow?
+  await shot('onb-plants');
+  await tapRx('checkbox', /^Mustard microgreens\./);
+  await tapRx('checkbox', /^Methi microgreens\./);
+  await tapRx('checkbox', /^Radish microgreens\./);
+  await expectText('You can start 2 plants now', 'a third pick is refused kindly');
+  await expectText('Continue (2)', 'button counts the picks');
+  await shot('onb-plants-picked');
+  await tapRx('button', /^Tulsi/);
+  await expectText('Unlocks at 500 XP or 1 harvest', 'locked plant explains how it unlocks');
+  await shot('onb-plants-locked');
+  await tap('Got it', 'button');
+  await tap('Continue (2)', 'button');
+  await page.waitForTimeout(2500);
+  await expectText('Day 1 of', 'picked plants start on Day 1');
   await shot('garden');
   await scrollShot('garden', 1);
   await tap('Care', 'tab');

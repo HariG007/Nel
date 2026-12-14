@@ -18,8 +18,8 @@ export default function FinishScreen() {
   const locale = usePrefs((s) => s.locale);
   const draft = useSession((s) => s.draft);
   const complete = useCompleteOnboarding();
-  const ready = !!draft.dob && !!draft.nickname && draft.termsAccepted && !!draft.consents && !!draft.area;
-  const grower = !!draft.consents?.camera;
+  const ready = !!draft.dob && !!draft.nickname && draft.termsAccepted && !!draft.consents && !!draft.area && !!draft.picks;
+  const grower = !!draft.consents?.camera && !!draft.picks?.length;
 
   /** The typed pincode when we still have it (this session), otherwise the city label. */
   const areaInput = (a: OnboardingDraft['area']): AreaInput =>
@@ -39,6 +39,7 @@ export default function FinishScreen() {
         },
         privacy: draft.sharePhotos ? 'public' : 'private',
         area: areaInput(draft.area),
+        picks: grower ? (draft.picks ?? []).map((plantId) => ({ plantId, mode: 'today' as const })) : [], // Part 6 adds Already growing
       },
       { onSuccess: () => finishOnboarding(grower ? '/garden' : '/watch') },
     );

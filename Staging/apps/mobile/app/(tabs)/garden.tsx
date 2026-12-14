@@ -118,7 +118,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
         <Inset>
           <InfoPill
             icon={toSnap.length > 0 ? 'flame' : 'shield-checkmark'}
-            text={toSnap.length > 0 ? t('home.streakNudge', { count: me.streak.current }) : t('home.streakSafe', { count: me.streak.current })}
+            text={toSnap.length > 0 ? (me.streak.current > 0 ? t('home.streakNudge', { count: me.streak.current }) : t('home.streakStart')) : t('home.streakSafe', { count: me.streak.current })}
             onPress={toSnap.length > 0 ? snap : undefined}
           />
         </Inset>

@@ -148,3 +148,23 @@ test('scenarios: empty, error, offline and suspended reach every screen', async 
   const f = await s.getFeed('today');
   assert.equal(!f.ok && f.error.kind, 'offline');
 });
+
+test('first launch: a new account starts empty, picks start on Day 1, and a retried finish keeps them', async () => {
+  const s = svc();
+  const input = { locale: 'en' as const, dob: '1995-08-05', nickname: 'Suresh', reminderTime: '07:30', role: 'grower' as const, consents: { camera: true, location: true, notifications: false, storage: false } };
+  assert.ok((await s.completeOnboarding(input)).ok);
+  const empty = await s.getGarden();
+  assert.ok(empty.ok && empty.data.length === 0);
+  const a = await s.startPlant({ plantId: 'mustard', mode: 'today' }, 'onb:mustard');
+  const b = await s.startPlant({ plantId: 'methi', mode: 'today' }, 'onb:methi');
+  assert.ok(a.ok && b.ok && a.data.day === 1 && a.data.status === 'snap_today');
+  const third = await s.startPlant({ plantId: 'radish', mode: 'today' }, 'onb:radish');
+  assert.equal(!third.ok && third.error.code, 'slots_full'); // 2 slots at the start
+  assert.ok((await s.completeOnboarding(input)).ok); // retry
+  const again = await s.startPlant({ plantId: 'mustard', mode: 'today' }, 'onb:mustard');
+  assert.ok(again.ok && a.ok && again.data.id === a.data.id);
+  const g = await s.getGarden();
+  assert.ok(g.ok && g.data.length === 2);
+  const me = await s.getMe();
+  assert.ok(me.ok && me.data.xp === 0 && me.data.streak.current === 0);
+});

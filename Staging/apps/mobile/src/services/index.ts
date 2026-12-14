@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type AreaInput, type OnboardingInput, type PrivacyMode, type Result, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type AreaInput, type OnboardingInput, type PrivacyMode, type Result, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
@@ -62,15 +62,17 @@ export function useVerifyOtp() {
   return useMutation({ mutationFn: (v: { requestId: string; code: string }) => call(scenario, () => service.verifyOtp(v.requestId, v.code)) });
 }
 
-/** Finishes first launch: area, then the answers, then the photo-sharing choice; then refreshes everything. */
+/** Finishes first launch: area, answers, photo sharing, then the picked plants; then refreshes everything. */
 export function useCompleteOnboarding() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { input: OnboardingInput; privacy: PrivacyMode; area: AreaInput }) => {
+    mutationFn: async (v: { input: OnboardingInput; privacy: PrivacyMode; area: AreaInput; picks: StartPlantInput[] }) => {
       await call(scenario, () => service.setArea(v.area));
       const me = await call(scenario, () => service.completeOnboarding(v.input));
       await call(scenario, () => service.setPrivacy(v.privacy));
+      // One key per plant, so a retried finish never starts a plant twice.
+      for (const p of v.picks) await call(scenario, () => service.startPlant(p, `onb:${p.plantId}`));
       return me;
     },
     onSuccess: () => qc.invalidateQueries(),

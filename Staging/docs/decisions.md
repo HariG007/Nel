@@ -133,3 +133,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Tapping "Use my approximate location" counts as turning Location on, even if it was off in step 3.
 - Places outside Karnataka and Tamil Nadu can still join; a note explains local boards open later.
 - expo-location is added (included in Expo Go), with a plain-language Android and iOS permission text.
+
+## Part 5: what will you grow? (14 Dec 2026)
+
+- The 10 launch plants in a two-column grid with photo, name in the chosen language, catchy line (translated
+  drafts) and days to harvest. Pick 1 or 2 (the starting slots); a third pick is refused with a kind toast.
+- The 8 locked plants are shown dimmed below with how they unlock (XP or harvests), the early-unlock credit
+  price and that Sprout+ members can grow them now. No prices for Sprout+ yet.
+- With the camera off, tiles are disabled and a card offers "Turn on camera"; "I only want to watch for now"
+  always works and lands on Watch.
+- A new account now starts with an empty garden; the picked plants start on Day 1 when first launch finishes.
+  Preview controls > Reset sample data still brings back the richer sample garden for previews.
+- Garden nudge says "Take your first snap today to start your streak" when the streak is 0.
+- React, React Native and AsyncStorage are pinned to the SDK 58 versions so CI stops re-resolving them.
