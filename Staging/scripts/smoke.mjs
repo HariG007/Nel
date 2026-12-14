@@ -324,7 +324,8 @@ try {
   // PRD 9.3: the notification ask comes after the first counted snap, once.
   await page.getByText('Get your daily reminder').first().waitFor({ timeout: 5000 }).catch(() => errors.push('notification ask should follow the first counted snap'));
   await tap('Turn on reminders', 'button');
-  await page.getByText(/Reminders are on for/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('allowing reminders should confirm the time'));
+  // Headless Chrome answers notification prompts with "denied", so either answer must lead somewhere clear.
+  await page.getByText(/Reminders are on for|Reminders will wait in your inbox/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('allowing reminders should confirm the time or explain the inbox'));
   await tap('First leaves', 'button');
   await page.getByText('Stage saved').first().waitFor({ timeout: 5000 }).catch(() => errors.push('stage tap was not saved'));
   await page.getByText('First true leaves').first().waitFor({ timeout: 5000 }).catch(() => errors.push('first leaves milestone should show after the stage tap'));
@@ -348,10 +349,10 @@ try {
   }, null, { timeout: 15000 }).catch(() => errors.push('shutter not ready offline'));
   await shot('camera-offline');
   await hold(3300);
-  await page.getByText('Saved on this phone').first().waitFor({ timeout: 12000 }).catch(() => errors.push('offline snap should be saved on the phone'));
+  await page.getByText('Saved on this phone', { exact: true }).first().waitFor({ timeout: 12000 }).catch(() => errors.push('offline snap should be saved on the phone'));
   await shot('check-in-queued');
   await tap('See the queue', 'button');
-  await page.getByText('1 snap waiting').first().waitFor({ timeout: 8000 }).catch(() => errors.push('queue should list the waiting snap'));
+  await page.getByText('1 snap waiting', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('queue should list the waiting snap'));
   await expectText('Waiting for network', 'queued row status');
   await shot('queue');
   await tap('Send now', 'button');
