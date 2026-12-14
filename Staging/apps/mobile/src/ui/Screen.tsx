@@ -19,18 +19,20 @@ export interface ScreenProps {
   refreshing?: boolean;
   /** No side padding, so carousels can run edge to edge; wrap other blocks in `Inset`. */
   flush?: boolean;
+  /** The screen sits under a stack header, which already clears the status bar. */
+  underHeader?: boolean;
 }
 
 /** Every screen uses this: beige page, safe areas, page title or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, subtitle, right, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false }: ScreenProps) {
+export function Screen({ title, subtitle, right, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: hero ? 0 : insets.top, paddingBottom: withTabBar ? 128 : space.xl }}
+        contentContainerStyle={{ paddingTop: hero || underHeader ? 0 : insets.top, paddingBottom: withTabBar ? 128 : space.xl }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={insets.top} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={underHeader ? 0 : insets.top} /> : undefined}
       >
         {hero ? hero(insets.top) : null}
         <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>

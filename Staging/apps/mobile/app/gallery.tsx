@@ -27,7 +27,7 @@ export default function Gallery() {
   const toast = useToast((s) => s.show);
 
   return (
-    <Screen withTabBar={false}>
+    <Screen underHeader withTabBar={false}>
       <Section title="Colours">
         <View style={styles.swatches}>
           {SWATCHES.map(([name, hex]) => (

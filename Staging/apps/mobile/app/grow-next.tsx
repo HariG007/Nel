@@ -23,7 +23,7 @@ export default function GrowNextScreen() {
   const cardW = useCardWidth();
   const refresh = () => { me.refetch(); garden.refetch(); };
   return (
-    <Screen flush withTabBar={false} onRefresh={refresh} refreshing={me.isRefetching}>
+    <Screen flush underHeader withTabBar={false} onRefresh={refresh} refreshing={me.isRefetching}>
       <Stack.Screen options={{ title: t('home.cat.next') }} />
       {me.isPending ? (
         <View style={styles.block}>
