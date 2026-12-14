@@ -18,6 +18,7 @@ import { planPause } from '../../domain/streak.ts';
 import { addDays, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
+import { careToday, timeline, type CareTask, type SnapRecord } from '../../domain/hub.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
@@ -73,9 +74,13 @@ function detailOf(g: Grow, today: string): GrowDetail {
     stage: g.day <= 2 ? 'sown' : g.day <= 5 ? 'sprouted' : g.day < g.totalDays - 1 ? 'first_leaves' : 'ready',
     visibility: 'public',
     movesUsed: 0,
-    feeding: { choice: g.fertiliser, lastFedOn: g.fertiliser ? addDays(today, -3) : null, nextOn: g.fertiliser ? addDays(today, 4) : null, options: fertiliserOptions(plant, true) },
+    feeding: {
+      choice: g.fertiliser, lastFedOn: g.fertiliser === 'natural' || g.fertiliser === 'artificial' ? addDays(today, -3) : null, nextOn: null,
+      options: fertiliserOptions(plant, plant.feeding !== 'later'), potted: plant.feeding !== 'later',
+    },
     cheers: { mist: 5, crisp: 3, sunshine: 4, sprout: 2 },
     watchers: 7,
+    careToday: [],
   };
 }
 
@@ -89,6 +94,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
+  let history: Map<string, Record<string, SnapRecord>>, careDone: Map<string, { day: string; tasks: Set<CareTask> }>;
 
   function reset() {
     me = clone(sampleMe);
@@ -119,6 +125,16 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     sprouted = new Set(sampleGarden.filter((g) => g.day > sproutDay(g.plantId)).map((g) => g.id));
     leaves = new Set();
     pausedDays = [];
+    careDone = new Map();
+    // Sample history: every day before today was snapped, with the plant's daily voice.
+    history = new Map([...grows.values()].map((g) => {
+      const rec: Record<string, SnapRecord> = {};
+      for (let d = 1; d < g.day; d++) {
+        const stage = expectedStage(g.plantId, d);
+        rec[addDays(g.startedOn, d - 1)] = { outcome: 'pass', photoUrl: null, caption: dailyVoice('en', stage, d, g.id), stage };
+      }
+      return [g.id, rec];
+    }));
   }
   reset();
 
@@ -171,6 +187,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     g.missedDays = st.missedDays;
     g.needsHelp = st.needsHelp;
     g.pausedUntil = st.pausedUntil;
+    const done = careDone.get(g.id);
+    g.careToday = careToday(g.plantId, g.day).map((c) => ({ ...c, done: !!done && done.day === today() && done.tasks.has(c.task) }));
+    g.days = timeline({ startedOn: g.startedOn, joinedOn: g.joinedOn, totalDays: g.totalDays, today: today(), snaps: history.get(g.id) ?? {}, pausedDays });
     return g;
   };
   const active = () => [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed').map(refresh);
@@ -318,6 +337,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         joinedOn: today(), lastSnapOn: null, harvestReady: false, optionalToday: false, missedDays: 0, needsHelp: false, pausedUntil: null,
       };
       grows.set(g.id, detailOf(g, today()));
+      history.set(g.id, {});
       if (day > sproutDay(plant.id)) sprouted.add(g.id); // joined mid-cycle: already up
       if (me.role === 'watcher') me.role = 'grower';
       return { ok: true, data: g };
@@ -327,17 +347,37 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');
       if (!g.feeding.options.includes(choice)) return fail('validation', 'This plant needs no fertiliser.', 'no_fertiliser');
+      // Switching recalculates from today with no penalty (PRD 4.4); the last-fed date stays as history.
       g.fertiliser = choice;
       g.feeding.choice = choice;
-      return { ok: true, data: asGrow(g) };
+      return { ok: true, data: asGrow(refresh(g)) };
     }),
     markFed: (growId) => run<GrowDetail>(() => {
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');
       if (!g.feeding.choice || g.feeding.choice === 'later') return fail('validation', 'Choose how you will feed it first.', 'no_choice');
       g.feeding.lastFedOn = today();
-      g.feeding.nextOn = addDays(today(), 7);
-      return { ok: true, data: g };
+      return { ok: true, data: refresh(g) };
+    }),
+    markCare: (growId, task, done) => run<GrowDetail>(() => {
+      const found = grows.get(growId);
+      if (!found) return fail('not_found', 'This plant was not found.');
+      const g = refresh(found);
+      if (!g.careToday.some((c) => c.task === task)) return fail('validation', 'That is not one of today\'s steps.', 'bad_task');
+      const cur = careDone.get(g.id);
+      const tasks = cur && cur.day === today() ? cur.tasks : new Set<CareTask>();
+      if (done) tasks.add(task); else tasks.delete(task);
+      careDone.set(g.id, { day: today(), tasks });
+      return { ok: true, data: refresh(g) };
+    }),
+    markPotted: (growId) => run<GrowDetail>(() => {
+      const found = grows.get(growId);
+      if (!found) return fail('not_found', 'This plant was not found.');
+      const plant = getPlant(found.plantId);
+      if (plant.feeding !== 'later') return fail('validation', 'Only regrown plants move to soil.', 'not_regrow');
+      found.feeding.potted = true;
+      found.feeding.options = fertiliserOptions(plant, true);
+      return { ok: true, data: refresh(found) };
     }),
 
     harvest: (growId, input, key) => run<HarvestResult>(() => once(`harvest:${key}`, () => {
@@ -428,12 +468,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!g.lastSnapOn || day > g.lastSnapOn) g.lastSnapOn = day;
       if (capture.photoUri) g.photoUrl = capture.photoUri;
       anchored.add(g.id);
-      const entry = g.days.find((d) => d.day === g.day);
+      const rec = history.get(g.id) ?? {};
+      history.set(g.id, rec);
       if (capture.stage) g.stage = capture.stage;
       const trust = trustScore(capture);
       if (trust.verdict === 'review') {
+        rec[day] = { outcome: 'review', photoUrl: capture.photoUri ?? null, caption: null, stage: capture.stage ?? null };
         refresh(g);
-        if (entry) entry.outcome = 'review';
         return { ok: true, data: { kind: 'review', streak: me.streak.current, message: 'We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.' } };
       }
 
@@ -459,7 +500,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         caption: dailyVoice(me.locale, capture.stage ?? expectedStage(g.plantId, g.day), g.day, g.id), late: capture.offline,
       };
       const soft = trust.verdict === 'soft_pass' ? SOFT_HINT[trust.reasons[0] ?? 'checks'] : null;
-      if (entry) { entry.outcome = soft ? 'soft_pass' : 'pass'; entry.stage = capture.stage ?? entry.stage; entry.caption = counted.caption; }
+      rec[day] = { outcome: soft ? 'soft_pass' : 'pass', photoUrl: capture.photoUri ?? null, caption: counted.caption, stage: capture.stage ?? null };
+      refresh(g);
       return { ok: true, data: soft ? { kind: 'soft_pass', hint: soft, ...counted } : { kind: 'pass', ...counted } };
     })),
 
@@ -470,8 +512,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (g.status !== 'done_today') return fail('validation', 'Take today\'s snap first.', 'no_snap');
       if (!STAGE_TAPS.includes(stage)) return fail('validation', 'Pick one of the stages shown.', 'bad_stage');
       g.stage = stage;
-      const entry = g.days.find((d) => d.day === g.day);
-      if (entry) entry.stage = stage;
+      const rec = history.get(g.id)?.[today()];
+      if (rec) rec.stage = stage;
+      refresh(g);
       // First true leaves is a milestone the first time the grower marks it (PRD 5.3).
       const milestone = stage === 'first_leaves' && !leaves.has(g.id) ? 'first_leaves' : null;
       if (stage === 'first_leaves') leaves.add(g.id);

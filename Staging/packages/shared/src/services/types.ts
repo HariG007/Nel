@@ -15,6 +15,7 @@ import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
+import type { CareTask } from '../domain/hub.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -136,7 +137,7 @@ export type Stage = 'sown' | 'sprouted' | 'first_leaves' | 'ready';
 export interface DayEntry {
   day: number;
   date: string; // IST day key
-  outcome: CheckInOutcome['kind'] | 'missed' | 'frozen' | 'paused' | 'upcoming';
+  outcome: CheckInOutcome['kind'] | 'missed' | 'frozen' | 'paused' | 'upcoming' | 'today' | 'not_tracked';
   photoUrl: string | null;
   caption: string | null; // the plant's daily voice
   stage: Stage | null;
@@ -147,9 +148,12 @@ export interface GrowDetail extends Grow {
   stage: Stage;
   visibility: PrivacyMode;
   movesUsed: number; // of 2 (PRD 16.2 "Move my plant (limited)")
-  feeding: { choice: FertiliserChoice | null; lastFedOn: string | null; nextOn: string | null; options: FertiliserChoice[] };
+  /** nextOn stays null until the expert sets the timing for this plant (PRD 4.4: no invented schedule). */
+  feeding: { choice: FertiliserChoice | null; lastFedOn: string | null; nextOn: string | null; options: FertiliserChoice[]; potted: boolean };
   cheers: Record<CheerReaction, number>;
   watchers: number;
+  /** Today's care steps (PRD 4.1); marking them never touches the streak. */
+  careToday: Array<{ task: CareTask; times: number; done: boolean }>;
 }
 
 /** What the camera sends. The server re-checks everything; the phone never decides the day. */
@@ -341,6 +345,10 @@ export interface NelService {
   startPlant(input: StartPlantInput, key: string): Promise<Result<Grow>>;
   setFertiliser(growId: string, choice: FertiliserChoice): Promise<Result<Grow>>;
   markFed(growId: string): Promise<Result<GrowDetail>>;
+  /** Tick or untick one of today's care steps. */
+  markCare(growId: string, task: CareTask, done: boolean): Promise<Result<GrowDetail>>;
+  /** Spring onion moved from water to soil: the feeding choice opens (PRD 4.4). */
+  markPotted(growId: string): Promise<Result<GrowDetail>>;
   harvest(growId: string, input: HarvestInput, key: string): Promise<Result<HarvestResult>>;
   failGrow(growId: string, reason: FailReason): Promise<Result<FailResult>>;
   moveGrow(growId: string): Promise<Result<GrowDetail>>;

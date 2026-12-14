@@ -145,7 +145,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
                   lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, v.line]}
                   badge={v.badge}
                   corner={v.due ? { icon: 'camera', label: `${t('garden.snapNow')}: ${getPlant(g.plantId).name[locale]}`, onPress: () => snap(g.id) } : undefined}
-                  onPress={v.due ? () => snap(g.id) : soon('The plant hub')}
+                  onPress={() => router.push({ pathname: '/plant/[id]', params: { id: g.id } })}
                 />
               );
             })}

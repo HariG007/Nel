@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
 import { Txt } from './Text';
@@ -76,7 +77,68 @@ export function DayScrubber({ total, selected, today, onSelect }: { total: numbe
   );
 }
 
+export type DayDot = 'pass' | 'soft' | 'review' | 'missed' | 'frozen' | 'paused' | 'today' | 'upcoming' | 'not_tracked';
+
+/**
+ * The plant's days as a row of dots (S21): green filled for a counted snap, green ring for a soft pass, amber
+ * for review, grey cross for missed, snowflake for a freeze, plane for a pause, dashed for today, faint for
+ * upcoming and days before the plant joined. Each dot also says its state in words for screen readers.
+ */
+export function DayStrip({ days, selected, onSelect, labelFor }: {
+  days: Array<{ day: number; dot: DayDot }>; selected: number; onSelect: (day: number) => void; labelFor: (day: number, dot: DayDot) => string;
+}) {
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    const i = days.findIndex((d) => d.day === selected);
+    if (i > 4) ref.current?.scrollTo({ x: (i - 3) * 44, animated: false });
+  }, []); // only when first shown: the grower's own scrolling wins after that
+  return (
+    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+      {days.map(({ day, dot }) => {
+        const on = day === selected;
+        const off = dot === 'upcoming' || dot === 'not_tracked';
+        return (
+          <Pressable
+            key={day}
+            onPress={() => onSelect(day)}
+            disabled={dot === 'upcoming'}
+            accessibilityRole="button"
+            accessibilityLabel={labelFor(day, dot)}
+            accessibilityState={{ selected: on, disabled: dot === 'upcoming' }}
+            style={[styles.dayHit, on && styles.dayOn]}
+          >
+            <View style={[styles.dot, DOT[dot]]}>
+              {dot === 'missed' ? <Icon name="close" size={14} tone="textMuted" /> : null}
+              {dot === 'frozen' ? <Icon name="snow" size={14} tone="accentText" /> : null}
+              {dot === 'paused' ? <Icon name="airplane" size={14} tone="textMuted" /> : null}
+              {dot === 'pass' ? <Icon name="checkmark" size={14} tone="textOnAccent" /> : null}
+              {dot === 'review' ? <Icon name="time-outline" size={14} tone="warningText" /> : null}
+            </View>
+            <Txt variant="caption" tone={on ? 'text' : off ? 'textFaint' : 'textMuted'}>{String(day)}</Txt>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const DOT = StyleSheet.create({
+  pass: { backgroundColor: colors.accent, borderColor: colors.accent },
+  soft: { backgroundColor: colors.surface, borderColor: colors.accent, borderWidth: 2 },
+  review: { backgroundColor: colors.warningSoft, borderColor: colors.warning },
+  missed: { backgroundColor: colors.bg, borderColor: colors.borderStrong },
+  frozen: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
+  paused: { backgroundColor: colors.bg, borderColor: colors.border },
+  today: { backgroundColor: colors.surface, borderColor: colors.text, borderStyle: 'dashed', borderWidth: 2 },
+  upcoming: { backgroundColor: colors.bg, borderColor: colors.border, opacity: 0.6 },
+  not_tracked: { backgroundColor: colors.bg, borderColor: colors.border, opacity: 0.4 },
+});
+
 const styles = StyleSheet.create({
+  strip: { gap: 4, paddingVertical: 4 },
+  dayHit: { width: 40, alignItems: 'center', gap: 4, paddingVertical: 6, borderRadius: radius.sm },
+  dayOn: { backgroundColor: colors.surface },
+  dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   tile: { flex: 1, minWidth: 140, gap: 4 },
   valueRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: space.xs },
   valueLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: 2 },

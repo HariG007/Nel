@@ -94,6 +94,35 @@ export function DetailRows({ items }: { items: Array<{ icon: IconName; label: st
   );
 }
 
+/**
+ * Tappable rows in the same flat white block as DetailRows: actions on a page (Plant Doctor, Harvest, Move).
+ * A disabled row stays readable and says why in its sub-line.
+ */
+export function NavRows({ items }: { items: Array<{ icon: IconName; label: string; sub?: string; onPress: () => void; disabled?: boolean; tone?: 'default' | 'danger' }> }) {
+  return (
+    <View style={styles.rows}>
+      {items.map((it, i) => (
+        <Pressable
+          key={it.label}
+          onPress={it.onPress}
+          disabled={it.disabled}
+          accessibilityRole="button"
+          accessibilityLabel={it.sub ? `${it.label}. ${it.sub}` : it.label}
+          accessibilityState={{ disabled: !!it.disabled }}
+          style={({ pressed }) => [styles.detail, styles.navRow, i > 0 && styles.detailLine, pressed && styles.pressed]}
+        >
+          <View style={styles.detailIcon}><Icon name={it.icon} size={20} tone={it.disabled ? 'textFaint' : it.tone === 'danger' ? 'danger' : 'text'} /></View>
+          <View style={styles.flex}>
+            <Txt variant="bodyStrong" tone={it.disabled ? 'textMuted' : it.tone === 'danger' ? 'danger' : 'text'}>{it.label}</Txt>
+            {it.sub ? <Txt variant="small" tone="textMuted">{it.sub}</Txt> : null}
+          </View>
+          {!it.disabled ? <Icon name="chevron-forward" size={20} tone="textFaint" /> : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** A section title inside a flow, with an optional action on the right. */
 export function FlowSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -123,6 +152,8 @@ const styles = StyleSheet.create({
   rows: { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: space.md },
   detail: { flexDirection: 'row', gap: space.sm, paddingVertical: 14, alignItems: 'flex-start' },
   detailLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  navRow: { alignItems: 'center', minHeight: 56 },
+  pressed: { opacity: 0.7 },
   detailIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

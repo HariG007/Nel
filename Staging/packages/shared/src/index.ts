@@ -15,6 +15,7 @@ export * from './domain/capture.ts';
 export * from './domain/checkin.ts';
 export * from './domain/voice.ts';
 export * from './domain/garden.ts';
+export * from './domain/hub.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';

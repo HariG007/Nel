@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 
@@ -59,6 +59,40 @@ export function useGarden() {
   const scenario = useScenario();
   // Plant states change with the clock (9 pm at-risk, midnight), so the garden refreshes every few minutes.
   return useQuery({ queryKey: ['garden', scenario], queryFn: () => call(scenario, () => service.getGarden()), refetchInterval: 5 * 60_000 });
+}
+
+/** One plant with its days, today's care and feeding (S21). */
+export function useGrow(id: string) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['grow', id, scenario], queryFn: () => call(scenario, () => service.getGrow(id)), enabled: !!id });
+}
+
+/** Plant-hub writes: they update the plant in place and refresh the garden. */
+function useGrowWrite<V>(write: (v: V) => Promise<Result<GrowDetail>>) {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => call(scenario, () => write(v)),
+    onSuccess: (g) => {
+      qc.setQueryData(['grow', g.id, scenario], g);
+      qc.invalidateQueries({ queryKey: ['garden'] });
+    },
+  });
+}
+
+export const useMarkCare = () => useGrowWrite((v: { growId: string; task: CareTask; done: boolean }) => service.markCare(v.growId, v.task, v.done));
+export const useMarkFed = () => useGrowWrite((v: { growId: string }) => service.markFed(v.growId));
+export const useMarkPotted = () => useGrowWrite((v: { growId: string }) => service.markPotted(v.growId));
+export function useSetFertiliser() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; choice: FertiliserChoice }) => call(scenario, () => service.setFertiliser(v.growId, v.choice)),
+    onSuccess: (g) => {
+      qc.invalidateQueries({ queryKey: ['grow', g.id] });
+      qc.invalidateQueries({ queryKey: ['garden'] });
+    },
+  });
 }
 
 export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
@@ -151,6 +185,7 @@ export function useCheckInMutation() {
       if (out.kind === 'queued') return;
       qc.invalidateQueries({ queryKey: ['garden'] });
       qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['grow'] });
     },
   });
 }
@@ -195,7 +230,10 @@ export function useSetStage() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { growId: string; stage: Stage }) => call(scenario, () => service.setStage(v.growId, v.stage)),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['garden'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['garden'] });
+      qc.invalidateQueries({ queryKey: ['grow'] });
+    },
   });
 }
 

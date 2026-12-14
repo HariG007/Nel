@@ -295,3 +295,28 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Sample data: the sample garden is re-anchored to today when the service starts (both plants last snapped
   yesterday), so it never drifts with the calendar.
 - Preview controls has a Preview time (Now, 7:30 am, 9:30 pm IST) to see the Morning Window and at-risk states.
+
+## Part 11: plant hub (14 Dec 2026)
+
+- S21 opens from any plant card in Garden (the camera corner still snaps straight away). It shows the latest
+  snap with Day N and stage, a status pill (snap today, done, at risk, optional, paused, harvested), "Harvest
+  window is open" when it applies, and how many people watch it. A due plant has a Snap now button.
+- Today's care comes from the PRD 4.1 guide text per plant and day (`careToday` in `@nel/shared`, tested): mist
+  twice, keep covered then uncover (sunflower, radish), light from Day 3, rinse three times (moong), change the
+  water (spring onion), water evenly (coriander, palak), pinch tips from Day 21 (pudina), and a harvest check from
+  the earliest harvest day. Ticks are saved for the day and never touch the streak. Draft until expert review.
+- Day by day: one dot per day from Day 1 to the expected last day (`timeline`, tested): counted, counted with a
+  tip, being checked, missed, freeze, paused, today, coming up, and "before you added it" for a mid-cycle join.
+  Tapping a day shows its snap, the plant's voice that day and the stage. Every dot says its state in words to
+  screen readers.
+- Feeding (PRD 4.4), five states (`feedingCard`, tested): not needed (microgreens, sprouts, with the reason);
+  regrow in water ("I moved it to soil" opens the choice); set by the expert (unreleased plants); choose
+  (Natural, Artificial, Decide later); and the plan. No feeding plan is signed off yet, so the plan never
+  invents amounts or dates: it names product types, says "follow the product label; timing after expert
+  review", shows too-little and too-much signs, safety notes and the last-fed date, with a Draft tag. Mark as
+  fed and Switch option work; switching has no penalty. The service no longer makes up a "next feed" date.
+- More for this plant: Plant Doctor, Harvest (disabled until the harvest window, saying which day it opens),
+  Move my plant (moves left), Pause and freezes, and My crop failed. These open in Parts 12 to 15.
+- The sample service now keeps a real snap history per plant, so the timeline and the hub match what was
+  snapped; sample plants have their earlier days filled with the daily voice.
+- New UI pieces: DayStrip, NavRows.

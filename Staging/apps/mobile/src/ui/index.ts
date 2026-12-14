@@ -5,7 +5,7 @@ export { Button, type ButtonVariant } from './Button';
 export { Card, type CardTone } from './Card';
 export { Pill, Chip, type PillTone } from './Pill';
 export { Segmented } from './Segmented';
-export { StatTile, ProgressBar, StreakBars, DayScrubber } from './Data';
+export { StatTile, ProgressBar, StreakBars, DayScrubber, DayStrip, type DayDot } from './Data';
 export { Sheet, ToastHost } from './Overlay';
 export { LoadingState, EmptyState, ErrorState, OfflineBanner, PermissionState, Banner } from './States';
 export { Screen, Section, Row } from './Screen';
@@ -19,7 +19,7 @@ export {
 } from './Explore';
 export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, type SproutBubble, type Reaction, type FeedPostProps } from './Feed';
 export { TextField, OtpInput, ChoiceRow, OrDivider, Stepper, type TextFieldProps } from './Form';
-export { FlowScreen, BrandMark, Note, DetailRows, FlowSection } from './Flow';
+export { FlowScreen, BrandMark, Note, DetailRows, FlowSection, NavRows } from './Flow';
 export { Switch, SwitchRow } from './Switch';
 export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';
 export { MilestoneCard, AskPanel, QueueRow } from './Result';

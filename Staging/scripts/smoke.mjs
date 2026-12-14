@@ -375,6 +375,32 @@ try {
   await shot('camera-all-done');
   await tap('Done', 'button');
 
+  // S21 plant hub: mustard (no feeding), then coriander (natural, switch to artificial).
+  await tap('Garden', 'tab');
+  await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard plant hub from the garden'));
+  await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
+  await expectText('Day by day', 'plant hub timeline');
+  await expectText('No fertiliser needed', 'mustard needs no feeding (PRD 4.4)');
+  await expectText('Snap counted', 'today\'s counted snap in the timeline');
+  await shot('hub-mustard');
+  await tapRx('checkbox', /^Mist the tray/);
+  await page.waitForTimeout(600);
+  const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);
+  if (misted !== 'true') errors.push(`ticking a care step should stay ticked, aria-checked=${misted}`);
+  await scrollShot('hub-mustard', 1);
+  await page.goBack();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the coriander plant hub'));
+  await page.getByText('Feeding plan: Natural').first().waitFor({ timeout: 10000 }).catch(() => errors.push('coriander should show its natural feeding plan'));
+  await tap('Mark as fed', 'button');
+  await page.getByText('Marked as fed today').first().waitFor({ timeout: 5000 }).catch(() => errors.push('mark as fed should confirm'));
+  await tap('Switch option', 'button');
+  await tapRx('radio', /^Artificial/);
+  await page.getByText('Feeding plan: Artificial').first().waitFor({ timeout: 8000 }).catch(() => errors.push('switching should show the artificial plan'));
+  await scrollShot('hub-coriander', 1);
+  await page.goBack();
+  await page.waitForTimeout(500);
+
   // S19 live states: the sample garden (4-day streak, both plants last snapped yesterday) at 9:30 pm IST.
   await tap('Garden', 'tab');
   await expectText('Plant slots: 2 of 2 used.', 'slots line under the garden');
