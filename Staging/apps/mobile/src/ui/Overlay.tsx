@@ -33,7 +33,7 @@ export function ToastHost() {
   const clear = useToast((s) => s.clear);
   const insets = useSafeAreaInsets();
   const path = usePathname();
-  const top = path.startsWith('/onboarding') || path.startsWith('/camera') || path.startsWith('/grow-next');
+  const top = path.startsWith('/onboarding') || path.startsWith('/camera') || path.startsWith('/check-in') || path.startsWith('/grow-next');
   if (!message) return null;
   return (
     <Pressable

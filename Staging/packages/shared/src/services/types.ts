@@ -146,12 +146,41 @@ export interface GrowDetail extends Grow {
 
 /** What the camera sends. The server re-checks everything; the phone never decides the day. */
 export interface CaptureMeta {
+  session: string; // capture-session token from getCaptureContext (PRD 13.2); expires after SESSION_MINUTES
   capturedAt: string; // device time, ISO; the server stamps its own time
   offline: boolean; // taken offline and queued (PRD 16.3, 12-hour rule)
   stage?: Stage; // quick Stage tap, ground truth for predictions (PRD 7.1)
   lightOk: boolean;
+  sharpOk: boolean | null; // null when the phone could not check
+  plantFound: boolean | null;
+  motionOk: boolean | null; // the clip moved (leaf sway, mist, hand)
+  clipOk: boolean; // false: the clip failed but the photo worked, accepted with a soft flag (PRD 16.3)
+  glare: boolean;
   anchorScore: number; // 0..1 match with the Day-1 ghost outline (PRD 13)
   locationPass: 'pass' | 'weak' | 'off';
+  /** Staging only: the local photo, so the next day's ghost outline can use it. Production uploads media separately. */
+  photoUri?: string;
+}
+
+/** One plant the camera can snap right now. */
+export interface CaptureTarget {
+  growId: string;
+  plantId: PlantId;
+  day: number;
+  totalDays: number;
+  firstSnap: boolean; // no snap yet: this one becomes the Day-1 anchor (PRD 13.2)
+  ghostUrl: string | null; // last snap, shown faintly to line up (PRD 5.1)
+  status: GrowStatus;
+}
+
+/** Opened with the camera. Server time decides the day; the session token ties the snap to this opening. */
+export interface CaptureContext {
+  session: string;
+  expiresAt: string;
+  serverTime: string;
+  morning: boolean; // 7 to 10 AM IST: double XP (PRD 5.2)
+  targets: CaptureTarget[]; // plants still to snap today
+  doneToday: number; // plants already snapped today
 }
 
 /** Result states (S31): pass, soft pass, held for review, rejected (retake), queued offline. */
@@ -291,7 +320,10 @@ export interface NelService {
   pause(days: number): Promise<Result<{ days: string[] }>>;
 
   // Camera and check-in (S30, S31, S55)
+  getCaptureContext(): Promise<Result<CaptureContext>>;
   checkIn(growId: string, capture: CaptureMeta, key: string): Promise<Result<CheckInOutcome>>;
+  /** The optional Stage tap after today's snap; can be changed again the same day (PRD 5.1, 16.5). */
+  setStage(growId: string, stage: Stage): Promise<Result<{ stage: Stage }>>;
 
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;

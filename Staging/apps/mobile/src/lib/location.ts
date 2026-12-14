@@ -33,3 +33,20 @@ export function openPhoneSettings(): void {
   if (Platform.OS === 'web') return;
   Linking.openSettings().catch(() => undefined);
 }
+
+/**
+ * Check-in location check (PRD 13.2). Never asks for permission here: if location was not allowed, the snap
+ * still counts with fewer perks ("off"). The fix is dropped on the phone; with the real service it goes over TLS
+ * to be compared with the plant's coarse anchor cell, and only pass or fail is kept.
+ */
+export async function presenceCheck(): Promise<'pass' | 'weak' | 'off'> {
+  try {
+    const perm = await Location.getForegroundPermissionsAsync();
+    if (perm.status !== 'granted') return 'off';
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 }).catch(() => null);
+    const fix = last ?? (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }), 6000));
+    return fix && fix !== 'timeout' ? 'pass' : 'weak';
+  } catch {
+    return 'weak';
+  }
+}

@@ -4,7 +4,16 @@ import { createMockService } from '../src/services/mock/mockService.ts';
 
 const NOW = new Date('2026-12-13T02:00:00.000Z'); // 7:30 am IST, inside the Morning Window
 const svc = () => createMockService({ latencyMs: 0, now: () => NOW });
-const capture = { capturedAt: NOW.toISOString(), offline: false, lightOk: true, anchorScore: 0.9, locationPass: 'pass' as const };
+const base = {
+  capturedAt: NOW.toISOString(), offline: false, lightOk: true, sharpOk: true, plantFound: true, motionOk: true, clipOk: true, glare: false,
+  anchorScore: 0.9, locationPass: 'pass' as const,
+};
+/** Opens the camera (a capture session) and returns a ready capture for it. */
+async function opened(s: ReturnType<typeof svc>) {
+  const ctx = await s.getCaptureContext();
+  assert.ok(ctx.ok);
+  return { ...base, session: ctx.ok ? ctx.data.session : '' };
+}
 
 test('sign-in: resend waits 30 s, wrong codes count down, 123456 signs in', async () => {
   const s = svc();
@@ -66,6 +75,7 @@ test('check-in: one per plant per day, morning XP, retries never double-count', 
   const before = await s.getMe();
   assert.ok(before.ok);
   if (!before.ok) return;
+  const capture = await opened(s);
   const r1 = await s.checkIn('g_1', capture, 'c1');
   assert.ok(r1.ok && r1.data.kind === 'pass' && r1.data.xp === 100 && r1.data.morning && r1.data.streak === before.data.streak.current + 1);
   const retry = await s.checkIn('g_1', capture, 'c1');
@@ -82,12 +92,73 @@ test('check-in: one per plant per day, morning XP, retries never double-count', 
 
 test('check-in results: offline queues, weak match soft-passes, no tray is a retake', async () => {
   const s = svc();
+  const capture = await opened(s);
   const q = await s.checkIn('g_1', { ...capture, offline: true }, 'q');
   assert.ok(q.ok && q.data.kind === 'queued' && q.data.expiresInHours === 12);
   const none = await s.checkIn('g_1', { ...capture, anchorScore: 0.1 }, 'n');
   assert.ok(none.ok && none.data.kind === 'rejected' && none.data.reason === 'no_plant');
+  const blurry = await s.checkIn('g_1', { ...capture, sharpOk: false }, 'b');
+  assert.ok(blurry.ok && blurry.data.kind === 'rejected' && blurry.data.reason === 'blurry');
   const soft = await s.checkIn('g_1', { ...capture, anchorScore: 0.5 }, 's');
   assert.ok(soft.ok && soft.data.kind === 'soft_pass');
+});
+
+test('camera session: lists plants due today, expires, and a failed clip still counts with a soft flag', async () => {
+  let now = NOW;
+  const s = createMockService({ latencyMs: 0, now: () => now });
+  const ctx = await s.getCaptureContext();
+  assert.ok(ctx.ok);
+  if (!ctx.ok) return;
+  assert.deepEqual(ctx.data.targets.map((t) => t.growId), ['g_1']); // g_2 is already done today
+  assert.equal(ctx.data.doneToday, 1);
+  assert.equal(ctx.data.morning, true);
+  assert.equal(ctx.data.targets[0]?.firstSnap, false);
+  const fake = await s.checkIn('g_1', { ...base, session: 'made_up' }, 'x');
+  assert.ok(!fake.ok && fake.error.code === 'session_expired');
+  now = new Date(NOW.getTime() + 11 * 60_000);
+  const late = await s.checkIn('g_1', { ...base, session: ctx.data.session }, 'y');
+  assert.ok(!late.ok && late.error.code === 'session_expired');
+  const fresh = await opened(s);
+  const clip = await s.checkIn('g_1', { ...fresh, clipOk: false, photoUri: 'file:///snap.jpg' }, 'z');
+  assert.ok(clip.ok && clip.data.kind === 'soft_pass' && /photo/.test(clip.data.hint));
+  const after = await s.getCaptureContext();
+  assert.ok(after.ok && after.data.targets.length === 0 && after.data.doneToday === 2);
+  const g = await s.getGrow('g_1');
+  assert.ok(g.ok && g.data.photoUrl === 'file:///snap.jpg'); // tomorrow's ghost outline
+});
+
+test('a new plant needs its Day-1 anchor; seeds not up yet are not a retake', async () => {
+  const s = svc();
+  const done = await s.completeOnboarding({
+    locale: 'en', nickname: 'Asha', dob: '1990-01-01', reminderTime: '07:30', role: 'grower',
+    consents: { camera: true, location: true, notifications: true, storage: true },
+  });
+  assert.ok(done.ok);
+  const g = await s.startPlant({ plantId: 'methi', mode: 'today' }, 'k1');
+  assert.ok(g.ok);
+  if (!g.ok) return;
+  const ctx = await s.getCaptureContext();
+  assert.ok(ctx.ok && ctx.data.targets.find((t) => t.growId === g.data.id)?.firstSnap === true);
+  const capture = await opened(s);
+  const day1 = await s.checkIn(g.data.id, { ...capture, plantFound: false }, 'd1');
+  assert.ok(day1.ok && (day1.data.kind === 'pass' || day1.data.kind === 'soft_pass'));
+  const again = await s.getCaptureContext();
+  assert.ok(again.ok && !again.data.targets.some((t) => t.growId === g.data.id));
+});
+
+test('stage tap: only after today\'s snap, can be changed the same day', async () => {
+  const s = svc();
+  const early = await s.setStage('g_1', 'sprouted');
+  assert.ok(!early.ok && early.error.code === 'no_snap');
+  const capture = await opened(s);
+  await s.checkIn('g_1', capture, 'c');
+  const a = await s.setStage('g_1', 'sprouted');
+  const b = await s.setStage('g_1', 'first_leaves');
+  assert.ok(a.ok && b.ok && b.data.stage === 'first_leaves');
+  const bad = await s.setStage('g_1', 'sown');
+  assert.ok(!bad.ok && bad.error.code === 'bad_stage');
+  const g = await s.getGrow('g_1');
+  assert.ok(g.ok && g.data.stage === 'first_leaves' && g.data.days.find((d) => d.day === g.data.day)?.stage === 'first_leaves');
 });
 
 test('cheers: one per grower per day, idempotent by key', async () => {

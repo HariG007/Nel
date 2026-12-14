@@ -57,6 +57,12 @@ export const color = {
   frost: 'rgba(255,255,255,0.72)', // frosted card over a plant photo
   scrim: 'rgba(17,17,17,0.34)', // round buttons and locks sitting on a photo
   header: palette.beige50, // fixed header band above paged content
+  // Camera (S30): the only dark surface in the app, so the live picture reads true.
+  cameraBg: palette.black,
+  onCamera: palette.white,
+  onCameraMuted: 'rgba(255,255,255,0.78)',
+  cameraControl: 'rgba(255,255,255,0.16)', // round buttons and pills over the live picture
+  cameraScrim: 'rgba(17,17,17,0.56)', // behind text that sits on the picture
 } as const;
 
 export type SemanticColor = keyof typeof color;

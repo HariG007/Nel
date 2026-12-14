@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type AreaInput, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, istDayKey, type AreaInput, type CaptureContext, type CaptureMeta, type Stage, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
+import { useCheckIn } from '../state/checkin';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
 export const service = createMockService({ latencyMs: 450 });
@@ -90,6 +91,60 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['me'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
     },
+  });
+}
+
+// ── Camera and check-in (S30, S31) ──────────────────────────────────────────
+
+export type CameraContext = CaptureContext & { offline: boolean };
+
+/**
+ * Opens a capture session each time the camera opens (never cached). Offline, the last session from the same
+ * IST day is reused and the snap is marked offline, so it can still be taken and queued (PRD 13.2, 16.3).
+ */
+export function useCaptureContext() {
+  const scenario = useScenario();
+  return useQuery({
+    queryKey: ['capture', scenario],
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    queryFn: async (): Promise<CameraContext> => {
+      try {
+        const ctx = await call(scenario, () => service.getCaptureContext());
+        if (ctx.serverTime) useCheckIn.getState().keepContext(ctx);
+        return { ...ctx, offline: false };
+      } catch (e) {
+        const kept = useCheckIn.getState().context;
+        if (e instanceof ServiceFailure && e.kind === 'offline' && kept && istDayKey(new Date(kept.serverTime)) === istDayKey(new Date())) {
+          return { ...kept, offline: true };
+        }
+        throw e;
+      }
+    },
+  });
+}
+
+export function useCheckInMutation() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; capture: CaptureMeta; key: string }) => call(scenario, () => service.checkIn(v.growId, v.capture, v.key)),
+    onSuccess: (out) => {
+      if (out.kind === 'queued') return;
+      qc.invalidateQueries({ queryKey: ['garden'] });
+      qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+/** The optional Stage tap after a snap (PRD 5.1). */
+export function useSetStage() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; stage: Stage }) => call(scenario, () => service.setStage(v.growId, v.stage)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['garden'] }),
   });
 }
 

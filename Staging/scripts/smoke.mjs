@@ -2,7 +2,8 @@
 // Taps through every tab and staging tool, flips preview states, takes screenshots and fails on any crash.
 // Run from a folder where `playwright` is installed: BASE=http://localhost:8081 SHOTS=/tmp/shots node smoke.mjs
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE ?? 'http://localhost:8081';
 const OUT = process.env.SHOTS ?? 'shots';
@@ -10,9 +11,15 @@ mkdirSync(OUT, { recursive: true });
 
 const errors = [];
 const notes = [];
-const browser = await chromium.launch();
+// The camera sees a looping clip of real microgreens (scripts/fixtures/tray.mjpeg), so the capture checks run on
+// realistic frames: good light, in focus, plant-coloured, a little sway between frames.
+const FEED = fileURLToPath(new URL('./tray.mjpeg', import.meta.url));
+const browser = await chromium.launch({
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(existsSync(FEED) ? [`--use-file-for-fake-video-capture=${FEED}`] : [])],
+});
+if (!existsSync(FEED)) notes.push('camera fixture missing: using the browser test pattern');
 // A Koramangala fix, so the area step can be checked end to end (it must come out as just "Bengaluru").
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, geolocation: { latitude: 12.9352, longitude: 77.6245 }, permissions: ['geolocation'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, geolocation: { latitude: 12.9352, longitude: 77.6245 }, permissions: ['geolocation', 'camera'] });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 page.on('console', (m) => { if (m.type() === 'error') notes.push(`console.error: ${m.text().slice(0, 300)}`); });
@@ -266,11 +273,73 @@ try {
   await shot('gallery');
   await scrollShot('gallery', 8);
   await page.goBack();
+  // S30 camera and S31 result: two plants due (mustard Day 6, coriander Day 1), both first snaps.
   await tap('Snap', 'button');
+  await page.getByText('Hold for 3 seconds').first().waitFor({ timeout: 12000 }).catch(() => errors.push('camera did not open (no "Hold for 3 seconds")'));
+  await page.waitForTimeout(1500); // let the live preview start
+  await expectText('Live camera only. Gallery is off.', 'live-only rule on the camera');
+  await expectText('Day-1 anchor', 'first snap is the Day-1 anchor');
   await shot('camera');
-  await tap('Camera denied');
-  await shot('camera-denied');
-  await tap('Close');
+  await tapRx('button', /^Plant to snap/);
+  await shot('camera-pick');
+  await page.getByRole('radio', { name: /Mustard/ }).first().click({ timeout: 5000 }).catch(() => errors.push('could not pick mustard in the plant sheet'));
+  await page.waitForTimeout(500);
+  await expectText('Day 6 of', 'mustard is on Day 6');
+  const shutter = page.getByRole('button', { name: 'Hold to take your snap', exact: true }).first();
+  async function hold(ms) {
+    const box = await shutter.boundingBox();
+    if (!box) { errors.push('shutter not found'); return; }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+  }
+  await page.waitForFunction(() => {
+    const b = [...document.querySelectorAll('[aria-label="Hold to take your snap"]')][0];
+    return b && b.getAttribute('aria-disabled') !== 'true';
+  }, null, { timeout: 15000 }).catch(() => errors.push('shutter never became ready (camera did not start)'));
+  await hold(700);
+  await page.getByText('Hold the button for the full 3 seconds.').first().waitFor({ timeout: 4000 }).catch(() => errors.push('a short hold should say "hold for the full 3 seconds"'));
+  await page.waitForTimeout(3600); // let the toast clear
+  {
+    // A full hold, with a picture taken halfway through (the shutter turns green and the bar fills).
+    const box = await shutter.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(500);
+      n += 1;
+      await page.screenshot({ path: `${OUT}/${String(n).padStart(2, '0')}-camera-holding.png` });
+      await page.waitForTimeout(3200);
+      await page.mouse.up();
+    }
+  }
+  await page.getByText(/Live capture verified|Snap counted/).first().waitFor({ timeout: 15000 }).catch(async () => {
+    errors.push(`check-in result did not show. Page: ${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`);
+  });
+  await expectText('Day 6 counted', 'result shows the day that counted');
+  await expectText('What stage is it?', 'optional stage tap after a snap');
+  await shot('check-in');
+  await tap('First leaves', 'button');
+  await page.getByText('Stage saved').first().waitFor({ timeout: 5000 }).catch(() => errors.push('stage tap was not saved'));
+  await shot('check-in-stage');
+  await tapRx('button', /^Snap .* next$/);
+  await page.getByText('Hold for 3 seconds').first().waitFor({ timeout: 12000 }).catch(() => errors.push('camera did not open for the next plant'));
+  await expectText('Day 1 of', 'next plant is coriander on Day 1');
+  await page.waitForFunction(() => {
+    const b = [...document.querySelectorAll('[aria-label="Hold to take your snap"]')][0];
+    return b && b.getAttribute('aria-disabled') !== 'true';
+  }, null, { timeout: 15000 }).catch(() => errors.push('shutter not ready for the second plant'));
+  await hold(3300);
+  await page.getByText(/Live capture verified|Snap counted/).first().waitFor({ timeout: 15000 }).catch(() => errors.push('second check-in did not show a result'));
+  await expectText('Day 1 counted', 'coriander Day 1 counted');
+  await shot('check-in-2');
+  await tap('Done', 'button');
+  await page.waitForTimeout(800);
+  await tap('Snap', 'button');
+  await page.getByText('All snapped for today').first().waitFor({ timeout: 10000 }).catch(() => errors.push('camera should say all snapped for today'));
+  await shot('camera-all-done');
+  await tap('Done', 'button');
   for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
     await scenario(s);
     await tap('Garden', 'tab');

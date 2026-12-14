@@ -15,12 +15,13 @@ import {
 import { fertiliserOptions, getPlant, PLANTS, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { planPause } from '../../domain/streak.ts';
-import { addDays, istDayKey } from '../../domain/time.ts';
+import { addDays, isMorningWindow, istDayKey } from '../../domain/time.ts';
+import { SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, Badge, BoardRow, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, Badge, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
-  ServiceErrorKind, Session, Settings,
+  ServiceErrorKind, Session, Settings, Stage,
 } from '../types.ts';
 import {
   sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
@@ -72,6 +73,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badges: Badge[];
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
+  let sessions: Map<string, number>, anchored: Set<string>;
 
   function reset() {
     me = clone(sampleMe);
@@ -92,6 +94,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     deletion = null;
     seq = 100;
     onboarded = false;
+    sessions = new Map();
+    anchored = new Set(sampleGarden.map((g) => g.id)); // sample plants already have their Day-1 anchor
   }
   reset();
 
@@ -331,34 +335,79 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Camera and check-in ────────────────────────────────────────────────
-    checkIn: (growId, capture, key) => run<CheckInOutcome>(() => once(`checkin:${key}`, () => {
+    getCaptureContext: () => run<CaptureContext>(() => {
+      const now = options.now();
+      const session = id('cs');
+      sessions.set(session, now.getTime() + SESSION_MINUTES * 60_000);
+      const mine = [...grows.values()];
+      const targets: CaptureTarget[] = mine
+        .filter((g) => g.status === 'snap_today' || g.status === 'at_risk' || g.status === 'ready_to_harvest')
+        .map((g) => ({ growId: g.id, plantId: g.plantId, day: g.day, totalDays: g.totalDays, firstSnap: !anchored.has(g.id), ghostUrl: g.photoUrl, status: g.status }));
+      return {
+        session, expiresAt: new Date(now.getTime() + SESSION_MINUTES * 60_000).toISOString(), serverTime: now.toISOString(),
+        morning: isMorningWindow(now), targets, doneToday: mine.filter((g) => g.status === 'done_today').length,
+      };
+    }, { session: 'empty', expiresAt: '', serverTime: '', morning: false, targets: [], doneToday: 0 }),
+
+    checkIn: async (growId, capture, key) => {
+      // A snap taken offline is kept on the phone and accepted for 12 hours (PRD 13.2); it syncs later (S55).
+      if (capture.offline) {
+        await sleep(options.latencyMs);
+        return once(`checkin:${key}`, () => ({ ok: true, data: { kind: 'queued', expiresInHours: 12 } as CheckInOutcome }));
+      }
+      return run<CheckInOutcome>(() => once(`checkin:${key}`, () => {
+        const g = grows.get(growId);
+        if (!g) return fail('not_found', 'This plant was not found.');
+        const exp = sessions.get(capture.session);
+        if (exp === undefined || exp < options.now().getTime()) return fail('validation', 'This camera session ran out. Take the snap again.', 'session_expired');
+        if (g.status === 'done_today') return { ok: true, data: { kind: 'rejected', reason: 'already_today', hint: 'You already snapped this plant today. See you tomorrow.' } };
+        if (!capture.lightOk) return { ok: true, data: { kind: 'rejected', reason: 'too_dark', hint: 'Too dark. Move near a window or turn on a light.' } };
+        if (capture.sharpOk === false) return { ok: true, data: { kind: 'rejected', reason: 'blurry', hint: 'Too blurry. Hold still and tap the plant to focus.' } };
+        if ((capture.plantFound === false && g.day > 2) || capture.anchorScore < 0.3) {
+          return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: 'We could not find your tray. Line it up with the outline.' } };
+        }
+        const now = options.now();
+        const first = lastCheckInDay !== today();
+        if (first) {
+          me.streak.current += 1;
+          me.streak.longest = Math.max(me.streak.longest, me.streak.current);
+          lastCheckInDay = today();
+        }
+        g.status = 'done_today';
+        if (capture.photoUri) g.photoUrl = capture.photoUri;
+        anchored.add(g.id);
+        const soft = capture.anchorScore < 0.6 ? 'Counted. Next time, line the tray up with the outline.'
+          : capture.locationPass !== 'pass' ? 'Counted. Your area could not be checked this time.'
+          : !capture.clipOk ? 'Counted with your photo. The short clip did not save this time.'
+          : capture.motionOk === false ? 'Counted. Hold the phone by hand so the clip shows a little movement.'
+          : capture.glare ? 'Counted. Tilt the phone a little to avoid glare on the container.'
+          : null;
+        const entry = g.days.find((d) => d.day === g.day);
+        if (entry) { entry.outcome = soft ? 'soft_pass' : 'pass'; entry.stage = capture.stage ?? entry.stage; }
+        if (capture.stage) g.stage = capture.stage;
+        if (soft) {
+          const xp = first ? XP.checkIn : 0;
+          me.xp += xp;
+          return { ok: true, data: { kind: 'soft_pass', xp, streak: me.streak.current, hint: soft } };
+        }
+        const xp = first ? checkInXp(now) : 0;
+        const bonusXp = first ? streakBonusXp(me.streak.current) : 0;
+        me.xp += xp + bonusXp;
+        const milestone = g.day === 3 ? 'First sprout' : me.streak.current === 7 ? 'Week Warrior' : me.streak.current === 5 ? 'Day 5 streak' : null;
+        return { ok: true, data: { kind: 'pass', xp, streak: me.streak.current, bonusXp, morning: xp === XP.checkInMorning, milestone } };
+      }));
+    },
+
+    setStage: (growId, stage) => run<{ stage: Stage }>(() => {
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');
-      if (g.status === 'done_today') return { ok: true, data: { kind: 'rejected', reason: 'already_today', hint: 'You already snapped this plant today. See you tomorrow.' } };
-      if (capture.offline) return { ok: true, data: { kind: 'queued', expiresInHours: 12 } };
-      if (!capture.lightOk) return { ok: true, data: { kind: 'rejected', reason: 'too_dark', hint: 'Too dark. Move near a window or turn on a light.' } };
-      if (capture.anchorScore < 0.3) return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: 'We could not find your tray. Line it up with the outline.' } };
-      const now = options.now();
-      const first = lastCheckInDay !== today();
-      if (first) {
-        me.streak.current += 1;
-        me.streak.longest = Math.max(me.streak.longest, me.streak.current);
-        lastCheckInDay = today();
-      }
-      g.status = 'done_today';
+      if (g.status !== 'done_today') return fail('validation', 'Take today\'s snap first.', 'no_snap');
+      if (!STAGE_TAPS.includes(stage)) return fail('validation', 'Pick one of the stages shown.', 'bad_stage');
+      g.stage = stage;
       const entry = g.days.find((d) => d.day === g.day);
-      if (entry) { entry.outcome = 'pass'; entry.stage = capture.stage ?? entry.stage; }
-      if (capture.anchorScore < 0.6 || capture.locationPass !== 'pass') {
-        const xp = first ? XP.checkIn : 0;
-        me.xp += xp;
-        return { ok: true, data: { kind: 'soft_pass', xp, streak: me.streak.current, hint: 'Counted. Next time, line the tray up with the outline.' } };
-      }
-      const xp = first ? checkInXp(now) : 0;
-      const bonusXp = first ? streakBonusXp(me.streak.current) : 0;
-      me.xp += xp + bonusXp;
-      const milestone = g.day === 3 ? 'First sprout' : me.streak.current === 7 ? 'Week Warrior' : me.streak.current === 5 ? 'Day 5 streak' : null;
-      return { ok: true, data: { kind: 'pass', xp, streak: me.streak.current, bonusXp, morning: xp === XP.checkInMorning, milestone } };
-    })),
+      if (entry) entry.stage = stage;
+      return { ok: true, data: { stage } };
+    }),
 
     // ── Watch ──────────────────────────────────────────────────────────────
     getFeed: (tab) => run<FeedItem[]>(() => {

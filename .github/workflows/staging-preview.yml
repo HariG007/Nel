@@ -78,7 +78,7 @@ jobs:
           echo "== expo export web" | tee -a "$LOG"
           npx expo export --platform web --output-dir dist-web 2>&1 | (grep -v 'node_modules\|assets/' || true) | tee -a "$LOG"
           (cd dist-web && python3 -m http.server 8081 >/dev/null 2>&1 &)
-          mkdir -p /tmp/smoke && cp ../../scripts/smoke.mjs /tmp/smoke/
+          mkdir -p /tmp/smoke && cp ../../scripts/smoke.mjs ../../scripts/fixtures/tray.mjpeg /tmp/smoke/
           cd /tmp/smoke
           npm init -y >/dev/null
           npm install --no-audit --no-fund playwright@latest >/dev/null 2>&1

@@ -21,6 +21,14 @@
         {
           "locationWhenInUsePermission": "Nel uses your approximate area to show growers near you and to check that daily snaps come from your area. Watchers only ever see your city."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nel uses the live camera for your daily plant snap. Gallery photos are not accepted.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
       ]
     ],
     "extra": {

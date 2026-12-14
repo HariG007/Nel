@@ -76,7 +76,8 @@ export default function RootLayout() {
             <Stack.Screen name="grow-next" options={{ title: 'Grow next', headerBackTitle: 'Back' }} />
             <Stack.Screen name="gallery" options={{ title: 'Components' }} />
             <Stack.Screen name="dev" options={{ title: 'Preview controls' }} />
-            <Stack.Screen name="camera" options={{ title: 'Snap', presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="camera" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+            <Stack.Screen name="check-in" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
           </Stack>
           <ToastHost />
         </View>
