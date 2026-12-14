@@ -40,7 +40,7 @@ export default function LanguageScreen() {
     >
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {LOCALES.map((l) => (
-          <ChoiceRow key={l} label={NAMES[l].label} sub={NAMES[l].sub} selected={locale === l} onPress={() => setLocale(l)} />
+          <ChoiceRow key={l} label={NAMES[l].label} sub={NAMES[l].sub} script={l} selected={locale === l} onPress={() => setLocale(l)} />
         ))}
       </View>
     </FlowScreen>

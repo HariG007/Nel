@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
-import { bodyFontFor, color as colors, radius, space, touchTarget } from '@nel/shared';
+import { bodyFontFor, color as colors, radius, space, touchTarget, type Locale } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
@@ -126,8 +126,10 @@ export function OtpInput({ value, onChange, onComplete, label, error, length = 6
 }
 
 /** A big selectable row (radio or checkbox). The whole row is the touch target. */
-export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left, testLabel }: {
+export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left, testLabel, script }: {
   label: string; sub?: string; selected: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; left?: ReactNode; testLabel?: string;
+  /** Draw the label in this script's font whatever the app language (language names in their own script). */
+  script?: Locale;
 }) {
   const lite = usePrefs((s) => s.lite);
   return (
@@ -141,7 +143,7 @@ export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left,
     >
       {left}
       <View style={styles.flex}>
-        <Txt variant="bodyStrong">{label}</Txt>
+        <Txt variant="bodyStrong" style={script && script !== 'en' ? { fontFamily: bodyFontFor(script), fontWeight: '600', lineHeight: 28 } : undefined}>{label}</Txt>
         {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
       </View>
       <View style={[role === 'radio' ? styles.radio : styles.check, selected && styles.markOn]}>
