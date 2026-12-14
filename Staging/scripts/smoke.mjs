@@ -235,7 +235,10 @@ try {
   await page.waitForTimeout(500);
   await shot('home-back');
   await tap('Watch', 'tab');
-  await expectText('Growers to follow', 'cold-start suggestions for a new account');
+  await page.getByText('Growers to follow').first().waitFor({ timeout: 6000 }).catch(async () => {
+    const txt = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1500);
+    errors.push(`expected "Growers to follow" (cold-start suggestions). Page text: ${txt}`);
+  });
   await tap('Follow: Karthik', 'button');
   await page.waitForTimeout(800);
   await expectText('Following', 'follow button turns to Following');
