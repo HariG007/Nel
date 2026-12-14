@@ -16,6 +16,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
+import type { Problem, Symptom } from '../domain/doctor.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -347,6 +348,11 @@ export interface NelService {
   markFed(growId: string): Promise<Result<GrowDetail>>;
   /** Tick or untick one of today's care steps. */
   markCare(growId: string, task: CareTask, done: boolean): Promise<Result<GrowDetail>>;
+  /**
+   * A Plant Doctor result (S22). Feeds "Struggles near you" (city level only) and the admin's bad-seed-batch
+   * note (PRD 4.5.4, 16.5). `helped` is null until the grower says.
+   */
+  reportProblem(growId: string, report: { symptom: Symptom; problem: Problem; helped: boolean | null }, key: string): Promise<Result<{ id: string }>>;
   /** Spring onion moved from water to soil: the feeding choice opens (PRD 4.4). */
   markPotted(growId: string): Promise<Result<GrowDetail>>;
   harvest(growId: string, input: HarvestInput, key: string): Promise<Result<HarvestResult>>;

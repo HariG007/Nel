@@ -81,6 +81,7 @@ export default function RootLayout() {
             <Stack.Screen name="check-in" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
             <Stack.Screen name="queue" options={{ title: 'Waiting to send', headerBackTitle: 'Back' }} />
             <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="doctor/[id]" options={{ headerShown: false }} />
           </Stack>
           <ToastHost />
           <QueueSync />

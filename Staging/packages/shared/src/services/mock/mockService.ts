@@ -19,6 +19,8 @@ import { addDays, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
 import { careToday, timeline, type CareTask, type SnapRecord } from '../../domain/hub.ts';
+import type { Problem, Symptom } from '../../domain/doctor.ts';
+import type { PlantId } from '../../domain/plants.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
@@ -94,6 +96,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
+  let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null }>;
   let history: Map<string, Record<string, SnapRecord>>, careDone: Map<string, { day: string; tasks: Set<CareTask> }>;
 
   function reset() {
@@ -126,6 +129,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     leaves = new Set();
     pausedDays = [];
     careDone = new Map();
+    reports = [];
     // Sample history: every day before today was snapped, with the plant's daily voice.
     history = new Map([...grows.values()].map((g) => {
       const rec: Record<string, SnapRecord> = {};
@@ -369,6 +373,15 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (done) tasks.add(task); else tasks.delete(task);
       careDone.set(g.id, { day: today(), tasks });
       return { ok: true, data: refresh(g) };
+    }),
+    // Idempotent by key: the same report sent again (or with "helped" added later) updates one record.
+    reportProblem: (growId, report, key) => run<{ id: string }>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      const existing = reports.find((r) => r.id === key);
+      if (existing) { existing.helped = report.helped; return { ok: true, data: { id: existing.id } }; }
+      reports.push({ id: key, growId, plantId: g.plantId, city: me.city ?? 'Unknown', day: today(), ...report });
+      return { ok: true, data: { id: key } };
     }),
     markPotted: (growId) => run<GrowDetail>(() => {
       const found = grows.get(growId);

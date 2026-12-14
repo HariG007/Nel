@@ -11,7 +11,7 @@ import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { shortDay } from '../../src/lib/dates';
 import {
-  Button, ChoiceRow, DayStrip, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Row, Screen, Txt,
+  Banner, Button, ChoiceRow, DayStrip, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Row, Screen, Txt,
   type DayDot, type IconName,
 } from '../../src/ui';
 
@@ -106,7 +106,15 @@ function Hub({ g }: { g: GrowDetail }) {
         {g.watchers > 0 ? <Pill label={t('hub.watchers', { n: g.watchers })} icon="eye-outline" /> : null}
       </Row>
 
-      {g.needsHelp && due ? <Note icon="medkit-outline">{t('garden.line.help', { n: g.missedDays, days: 7 })}</Note> : null}
+      {g.needsHelp && due ? (
+        <Banner
+          icon="medkit-outline"
+          title={t('garden.badge.help')}
+          body={t('garden.line.help', { n: g.missedDays, days: 7 })}
+          onPress={() => router.push({ pathname: '/doctor/[id]', params: { id: g.id } })}
+          actionLabel={t('hub.doctor')}
+        />
+      ) : null}
       {g.status === 'paused' ? <Note icon="airplane">{t('garden.line.paused')}</Note> : null}
       {due ? (
         <Button label={t('garden.snapNow')} icon="camera" size="lg" full onPress={() => router.push({ pathname: '/camera', params: { growId: g.id } })} />
@@ -146,7 +154,7 @@ function Hub({ g }: { g: GrowDetail }) {
       <FlowSection title={t('hub.more')}>
         <NavRows
           items={[
-            { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: soon('Plant Doctor') },
+            { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
             {
               icon: 'scissors-outline', label: t('hub.harvest'),
               sub: g.harvestReady ? t('hub.harvest.open') : t('hub.harvest.opens', { n: plant.cycle.min }),

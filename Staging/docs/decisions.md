@@ -320,3 +320,23 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The sample service now keeps a real snap history per plant, so the timeline and the hub match what was
   snapped; sample plants have their earlier days filled with the daily voice.
 - New UI pieces: DayStrip, NavRows.
+
+## Part 12: Plant Doctor (14 Dec 2026)
+
+- S22 is a three-step decision tree (`doctor.ts` in `@nel/shared`, tested): what do you see, then one or two
+  yes/no questions, then the likely cause and what to do. It opens from the plant hub (and from the "Needs
+  help" banner there after 3 unchecked days).
+- Symptoms depend on the plant and its day: the PRD's five areas (yellowing, stretching, fuzz, pests, wilting)
+  plus not sprouting (only in the first days), sour sprouts (moong), slimy roots (spring onion), seed hulls
+  (sunflower), leaf miner lines (palak), stem weevil (keerai), burnt tips (fed plants) and early flowering
+  (coriander, palak). Short microgreen trays do not offer insect pests.
+- 22 results, each with a level (nothing wrong, keep an eye, act now, throw it away), what it likely is, steps,
+  "throw it away if" where food safety applies, next-time prevention and its source (TNAU or university
+  extension pages where they exist; otherwise the PRD 4.1 guide text, marked draft). The root-hair check never
+  fails a crop (PRD 16.5). Sour or slimy sprouts are always thrown away. No chemical sprays anywhere (tested).
+- Advice text is English and draft until the agri expert signs it off, like the plant guides; the screen is
+  translated and says so in Tamil and Kannada.
+- "This helped" or "Still a problem": still a problem offers Ask a grower (Part 27a) and, where the result
+  allows it, My crop failed with a no-penalty restart (Part 14).
+- Each result is reported once per plant, day and answer (`reportProblem`, idempotent), with whether it helped.
+  These reports feed "Struggles near you" (city level only) and the bad-seed-batch note for the admin.

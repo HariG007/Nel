@@ -35,7 +35,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 9 | Check-in results (pass, soft pass, review, retake, queued) with streak, XP and milestones; offline queue | 5.1, 5.2, 5.3, 16.3, 16.4 | S31, S55 | Done |
 | 10 | Garden home wired to live state (due, done, at risk, paused, ready to harvest) | 11, 5.2 | S19 | Done |
 | 11 | Plant hub: day timeline, today's task, Feeding plan (mark as fed, switch) | 4.4, 11 | S21 | Done |
-| 12 | Plant Doctor: symptom picker with fixes | 5.5, 16.5 | S22 | |
+| 12 | Plant Doctor: symptom picker with fixes | 5.5, 16.5 | S22 | Done |
 | 12a | Plant insights strip and sheets: market price with trend (Agmarknet), weather care (IMD), pests and problems (TNAU), home-made inputs, one sponsored fertiliser card | 4.5 | S21, S58 | |
 | 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | |
 | 14 | Crop failed (kind, Brave Sower, 48-hour restart) and Move my plant (2 moves) | 5.5, 16.2 | S24, S25 | |
