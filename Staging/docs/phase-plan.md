@@ -36,6 +36,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 10 | Garden home wired to live state (due, done, at risk, paused, ready to harvest) | 11, 5.2 | S19 | |
 | 11 | Plant hub: day timeline, today's task, Feeding plan (mark as fed, switch) | 4.4, 11 | S21 | |
 | 12 | Plant Doctor: symptom picker with fixes | 5.5, 16.5 | S22 | |
+| 12a | Plant insights strip and sheets: market price with trend (Agmarknet), weather care (IMD), pests and problems (TNAU), home-made inputs, one sponsored fertiliser card | 4.5 | S21, S58 | |
 | 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | |
 | 14 | Crop failed (kind, Brave Sower, 48-hour restart) and Move my plant (2 moves) | 5.5, 16.2 | S24, S25 | |
 | 15 | Pause for travel and Streak Freezes | 2.4, 5.2 | S26 | |
@@ -51,6 +52,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 25 | Leaderboards: scopes, ties, Rising Stars, Hall of Fame, opt-out | 10.3 | S47 | |
 | 26 | Credits wallet: ledger, spend, freeze gift rules | 10.2, 16.8 | S48 | |
 | 27 | Inbox (digest items) and notification settings | 9 | S49 | |
+| 27a | Grower chat: requests, 200-character messages, quick-question chips, struggle tags, attach today's snap, That helped, block and report, 30-day deletion | 7.13 | S59, S60 | |
 | 28 | Settings, privacy modes, download data, delete account (7-day grace) | 15.4, 16.1 | S50, S51 | |
 | 29 | Help, legal, forced update and maintenance screens | 20.5, 21 | S52 to S54 | |
 | 30 | Polls and Notify me | 7.6 | S34 | |

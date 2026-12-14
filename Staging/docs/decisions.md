@@ -255,3 +255,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   on current phones). The PRD's "encrypted queue" with our own key needs expo-secure-store and a development
   build; noted for Phase 8 hardening. On web only the queue's text is saved, not the photo.
 - The preview's Offline scenario stands in for the network; NetInfo replaces it with the real service.
+
+## PRD addition: plant insights and grower chat (14 Dec 2026)
+
+- PRD 4.5 (new): each plant hub gets four insight cards (market price, weather care, pests and problems,
+  feeding) that open bottom sheets. Chosen over accordions: the hub stays short, today's task stays in view, one
+  topic at a time, and it holds up at Large text. Sources: Agmarknet mandi prices via data.gov.in (city level,
+  nightly job), IMD city forecast (Open-Meteo paid plan as fallback; its free API is non-commercial), TNAU and
+  university extension pest guides, TNAU and Vikaspedia recipes (Panchagavya, neem kernel extract). Chemical
+  doses are never shown for home-grown greens. Sponsored brand fertilisers: one labelled card, only matching the
+  expert-approved product type, partners checked against the Fertiliser (Control) Order 1985.
+- PRD 7.13 (new): private chat between growers of the same plant (mutual follow, or same city plus an accepted
+  request). 200-character messages, quick-question chips, struggle tags, "attach today's snap" reuses the
+  stored check-in photo (no new media), contact details masked, 30-day deletion. About 90 MB a month at
+  10,000 active growers.
+- Build parts added: 12a (plant insights) and 27a (grower chat).
