@@ -266,12 +266,18 @@ export interface MediaCardProps {
   meta?: { icon: IconName; value: string; label: string };
   badge?: { label: string; tone?: BadgeTone; icon?: IconName };
   corner?: { icon: IconName; label: string; onPress: () => void };
+  /**
+   * A quiet last row. With onPress it is a subtle text button (green, "Snap now") that acts without opening
+   * the card; without it, a muted status line ("Done today"). Cards in one carousel should all have one, so
+   * they stay the same height.
+   */
+  footer?: { label: string; icon?: IconName; onPress?: () => void; a11yLabel?: string };
   locked?: boolean;
   onPress: () => void;
 }
 
 /** Photo card for carousels: badge top left, round action top right, then title, details and a small stat. */
-export function MediaCard({ source, width, title, lines, meta, badge, corner, locked, onPress }: MediaCardProps) {
+export function MediaCard({ source, width, title, lines, meta, badge, corner, footer, locked, onPress }: MediaCardProps) {
   const lite = usePrefs((s) => s.lite);
   const photoH = Math.round(width * 0.66);
   const label = [title, ...lines, meta ? meta.label : '', badge?.label ?? ''].filter(Boolean).join('. ');
@@ -320,6 +326,25 @@ export function MediaCard({ source, width, title, lines, meta, badge, corner, lo
               </View>
             ) : null}
           </View>
+        ) : null}
+        {footer ? (
+          footer.onPress ? (
+            <Pressable
+              onPress={footer.onPress}
+              hitSlop={{ top: 8, bottom: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={footer.a11yLabel ?? footer.label}
+              style={({ pressed }) => [styles.footer, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              {footer.icon ? <Icon name={footer.icon} size={16} tone="accentText" /> : null}
+              <Txt variant="smallStrong" tone="accentText" numberOfLines={1}>{footer.label}</Txt>
+            </Pressable>
+          ) : (
+            <View style={styles.footer}>
+              {footer.icon ? <Icon name={footer.icon} size={16} tone="textMuted" /> : null}
+              <Txt variant="small" tone="textMuted" numberOfLines={1}>{footer.label}</Txt>
+            </View>
+          )
         ) : null}
       </View>
     </Pressable>
@@ -440,6 +465,7 @@ const styles = StyleSheet.create({
   corner: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
   mediaBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 2 },
   mediaFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32, marginTop: 6, paddingRight: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   addCard: { borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', gap: 6, padding: space.md, minHeight: 200 },
   addDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 4, ...shadow.raised },

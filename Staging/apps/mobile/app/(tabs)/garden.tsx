@@ -95,7 +95,14 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
       : g.optionalToday ? t('garden.line.optional')
       : g.harvestReady ? t('garden.line.ready')
       : g.nextTask;
-    return { due, badge, line };
+    const name = getPlant(g.plantId).name[locale];
+    // Card opens the plant page; the footer snaps straight away when a snap is due, else says where it stands.
+    const footer =
+      due ? { label: t('garden.snapNow'), icon: 'camera' as const, onPress: () => snap(g.id), a11yLabel: `${t('garden.snapNow')}: ${name}` }
+      : g.status === 'done_today' ? { label: t('home.doneToday'), icon: 'checkmark' as const }
+      : g.status === 'paused' ? { label: t('garden.badge.paused', { date: shortDay(g.pausedUntil ?? '', locale) }), icon: 'airplane' as const }
+      : { label: t('garden.snapNow'), icon: 'camera' as const, onPress: () => snap(g.id), a11yLabel: `${t('garden.snapNow')}: ${name}` };
+    return { due, badge, line, footer };
   };
 
   return (
@@ -144,7 +151,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
                   title={getPlant(g.plantId).name[locale]}
                   lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, v.line]}
                   badge={v.badge}
-                  corner={v.due ? { icon: 'camera', label: `${t('garden.snapNow')}: ${getPlant(g.plantId).name[locale]}`, onPress: () => snap(g.id) } : undefined}
+                  footer={v.footer}
                   onPress={() => router.push({ pathname: '/plant/[id]', params: { id: g.id } })}
                 />
               );

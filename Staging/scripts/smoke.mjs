@@ -227,6 +227,7 @@ try {
   await tap('I will do it later today', 'button');
   await page.getByText('Day 6 of').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected to see "Day 6 of" (already-growing plant starts mid-cycle)'));
   await expectText('Day 1 of', 'the other plant starts today');
+  if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
   await scrollShot('garden', 1);
   await tap('Care', 'tab');
@@ -377,6 +378,7 @@ try {
 
   // S21 plant hub: mustard (no feeding), then coriander (natural, switch to artificial).
   await tap('Garden', 'tab');
+  if (await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count()) errors.push('a snapped plant should not offer Snap now on its card');
   await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard plant hub from the garden'));
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
   await expectText('Day by day', 'plant hub timeline');
