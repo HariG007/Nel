@@ -1,0 +1,31 @@
+/**
+ * Watch helpers on top of the cheer limits in limits.ts (PRD 6.1, 6.3, 6.4).
+ * Counting rules (one per grower per day, daily cap, 3 for the watcher streak) stay in limits.ts.
+ */
+import { istDayKey, istMinuteOfDay } from './time.ts';
+import { LIMITS, type Cheer } from './limits.ts';
+
+/** Preset sticker reactions. No free-text comments at launch. */
+export const CHEER_REACTIONS = ['mist', 'crisp', 'sunshine', 'sprout'] as const;
+export type CheerReaction = (typeof CHEER_REACTIONS)[number];
+
+/** Distinct growers cheered on the IST day of `now`, toward the watcher-streak day. */
+export function watcherProgress(cheers: readonly Cheer[], now: Date): { growers: number; target: number; done: boolean } {
+  const today = istDayKey(now);
+  const growers = new Set(cheers.filter((c) => istDayKey(c.at) === today).map((c) => c.growerId)).size;
+  const target = LIMITS.cheersCountingForStreak;
+  return { growers: Math.min(growers, target), target, done: growers >= target };
+}
+
+/** Your own plants never take your cheers (PRD 6.4 anti-gaming). */
+export function isOwnPost(growerId: string, myId: string): boolean {
+  return growerId === myId;
+}
+
+/** Server time on the Live capture badge, in IST: "7:40 am". */
+export function formatIstClock(at: Date): string {
+  const m = istMinuteOfDay(at);
+  const h24 = Math.floor(m / 60);
+  const h = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h}:${String(m % 60).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`;
+}

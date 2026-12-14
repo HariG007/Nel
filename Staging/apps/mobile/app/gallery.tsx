@@ -5,7 +5,7 @@ import { useToast } from '../src/state/prefs';
 import { photos } from '../src/lib/photos';
 import { ServiceFailure } from '../src/services';
 import {
-  Icon, ICON_GLYPHS, type IconName,
+  Icon, ICON_GLYPHS, type IconName, FeedPost, SproutStrip, Divider,
   MediaCard, InfoPill, ActionCard, ComingSoonCard, SectionHeader, AddCard,
   Button, Card, Chip, DayScrubber, EmptyState, ErrorState, LoadingState, OfflineBanner, PartnerCard, PermissionState,
   Pill, PlantPhoto, ProgressBar, Row, Screen, Section, Segmented, Sheet, StatTile, StreakBars, Txt,
@@ -122,6 +122,19 @@ export default function Gallery() {
             </View>
           ))}
         </View>
+      </Section>
+
+      <Section title="Feed pieces (flat)">
+        <SproutStrip label="Sprouts" items={[{ id: 'a', name: 'Karthik', source: photos.micro1 }, { id: 'b', name: 'Arjun', source: photos.coriander, seen: true }]} onOpen={() => toast('Sprout')} />
+        <Divider inset={false} />
+        <FeedPost
+          grower="Karthik" place="Bengaluru · Within 10 km" live="Live · 7:40 am" source={photos.micro1} photoLabel="Karthik's mustard"
+          title="Mustard microgreens" dayLabel="Day 5 of 8" progress={5 / 8} progressLabel="3 days to harvest"
+          caption="Day 5: I'm stretching toward the light!" cheersLabel="18 cheers"
+          reactions={[{ key: 'mist', label: 'Mist it', icon: 'water-outline', iconOn: 'water' }, { key: 'sun', label: 'Sunshine', icon: 'sunny-outline', iconOn: 'sunny' }]}
+          picked="mist" onReact={() => toast('Cheer')} guessLabel="Guess harvest" onGuess={() => toast('Guess')}
+          growLabel="Grow this too" onGrow={() => toast('Grow')} onOpenGrower={() => toast('Grower')}
+        />
       </Section>
 
       <Section title="Explore pieces">

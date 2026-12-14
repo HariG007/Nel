@@ -73,3 +73,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - gluestack-ui, React Native Reusables and Untitled UI React (all MIT) are copied into `reference/` as
   read-only source. We rebuild their patterns in `src/ui` on Nel tokens instead of installing them, because
   they need NativeWind and their own theme. Appetite UI is paid and Untitled UI PRO is commercial: not used.
+
+## Watch revamp: flat and minimal (14 Dec 2026)
+
+- Watch follows PRD 6.1 to 6.4 in a flat style: no cards and no shadows anywhere on the screen. Posts sit on the
+  page, separated by hairlines; photos carry the colour.
+- Header: title, a find-growers button, and today's watcher-streak progress (cheer 3 different growers, PRD 6.4).
+- Text tabs (Today, Following, Nearby, Discover) with the same sliding underline and swipe pager as Home.
+- Today starts with round "Today's Sprouts" bubbles (green ring = not watched yet). Discover has plant-type chips.
+- Each post: grower, city and distance band, Live badge with IST server time, photo with Day N, the four preset
+  sticker cheers (Mist it, Crisp, Sunshine, Sprout power), Guess harvest, the plant's daily voice, a thin harvest
+  progress line and Grow this too.
+- Cheer rules reuse `checkCheer` (one per grower per day, 30 a day) and new tested helpers in `domain/watch.ts`
+  (watcher progress, own-post check, IST clock). Cheers are kept on the screen until the cheer API exists.

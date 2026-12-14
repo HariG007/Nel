@@ -89,7 +89,18 @@ try {
   await expectSelected('My garden');
   await tap('Watch', 'tab');
   await shot('watch');
+  await tap('Mist it', 'button');
+  {
+    const sel = await page.getByRole('button', { name: 'Mist it', exact: true }).first().getAttribute('aria-selected').catch(() => null);
+    if (sel !== 'true') errors.push(`cheer "Mist it" should be selected after tapping, aria-selected=${sel}`);
+  }
+  await shot('watch-cheered');
   await scrollShot('watch', 2);
+  await tap('Discover', 'tab');
+  await expectSelected('Discover');
+  await shot('watch-discover');
+  await tap('Nearby', 'tab');
+  await shot('watch-nearby');
   await tap('Play', 'tab');
   await shot('play');
   await tap('Profile', 'tab');

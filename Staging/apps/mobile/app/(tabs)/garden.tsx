@@ -2,30 +2,18 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   MAX_PAUSE_DAYS, PLANTS, canStartPlant, getPlant, plantSlots, space, typicalDays,
-  type FeedItem, type Grow, type Me, type MessageKey, type Plant, type PlantId,
+  type Grow, type Me, type Plant,
 } from '@nel/shared';
 import { useFeed, useGarden, useMe, failureOf } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
+import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
+import { DISTANCE_BAND as BAND } from '../../src/lib/place';
 import {
   ActionCard, AddCard, Card, Carousel, CategoryPager, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset,
   MediaCard, MediaSkeleton, PageTitle, SearchBar, SectionHeader, useCardWidth, type Category,
 } from '../../src/ui';
-
-/** Short category shown on plant cards. */
-const CATEGORY: Record<PlantId, MessageKey> = {
-  mustard: 'cat.microgreens', sunflower: 'cat.microgreens', methi: 'cat.microgreens', radish: 'cat.microgreens', wheatgrass: 'cat.microgreens',
-  moong: 'cat.sprouts', onion: 'cat.regrow', coriander: 'cat.herb', pudina: 'cat.herb', tulsi: 'cat.herb', curry: 'cat.herb', lemongrass: 'cat.herb',
-  palak: 'cat.greens', keerai: 'cat.greens', chilli: 'cat.fruiting', ctomato: 'cat.fruiting', okra: 'cat.fruiting', brinjal: 'cat.fruiting',
-};
-
-/** Watchers only ever see a city and one of these bands, never a finer location. */
-const BAND: Record<FeedItem['distanceBand'], MessageKey> = {
-  same_city: 'band.same_city',
-  within_10km: 'band.within_10km',
-  within_25km: 'band.within_25km',
-};
 
 const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';

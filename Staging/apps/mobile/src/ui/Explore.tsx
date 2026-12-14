@@ -21,7 +21,8 @@ const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left:
 const CAROUSEL_GAP = 14;
 const UNDERLINE_BASE = 100; // the underline is drawn 100 wide and scaled, so its motion stays on the native thread
 
-export interface Category { key: string; label: string; icon: IconName; iconOn: IconName; badge?: string }
+/** A category tab. Without icons it renders as a compact text tab (Watch); with icons, icon over label (Home). */
+export interface Category { key: string; label: string; icon?: IconName; iconOn?: IconName; badge?: string }
 
 /** Card width for carousels: about 72 % of the screen so the next card peeks in. */
 export function useCardWidth(): number {
@@ -65,16 +66,18 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
             accessibilityLabel={c.label}
             accessibilityState={{ selected: on }}
             aria-selected={on}
-            style={({ pressed }) => [styles.cat, { opacity: pressed ? 0.6 : 1 }]}
+            style={({ pressed }) => [styles.cat, !c.icon && styles.catText, { opacity: pressed ? 0.6 : 1 }]}
           >
-            <View style={styles.catIcon}>
-              <Icon name={on ? c.iconOn : c.icon} size={26} tone={on ? 'text' : 'textMuted'} />
-              {c.badge ? (
-                <View style={styles.catBadge}>
-                  <Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{c.badge}</Txt>
-                </View>
-              ) : null}
-            </View>
+            {c.icon ? (
+              <View style={styles.catIcon}>
+                <Icon name={on ? c.iconOn ?? c.icon : c.icon} size={26} tone={on ? 'text' : 'textMuted'} />
+                {c.badge ? (
+                  <View style={styles.catBadge}>
+                    <Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{c.badge}</Txt>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             <Txt
               variant={on ? 'bodyStrong' : 'body'}
               tone={on ? 'text' : 'textMuted'}
@@ -422,6 +425,7 @@ const styles = StyleSheet.create({
   headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
   cats: { flexDirection: 'row', paddingTop: space.sm, paddingBottom: space.sm },
   cat: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 4, minHeight: 64 },
+  catText: { minHeight: 0, paddingTop: 4 },
   catIcon: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
   catBadge: { position: 'absolute', top: -4, left: 30, paddingHorizontal: 7, height: 18, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   underline: { position: 'absolute', left: 0, bottom: 0, width: UNDERLINE_BASE, height: 2, borderRadius: 1, backgroundColor: colors.text },

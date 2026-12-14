@@ -8,6 +8,7 @@ export * from './domain/entitlement.ts';
 export * from './domain/streak.ts';
 export * from './domain/credits.ts';
 export * from './domain/limits.ts';
+export * from './domain/watch.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';

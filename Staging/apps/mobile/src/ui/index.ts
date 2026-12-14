@@ -17,3 +17,4 @@ export {
   CategoryTabs, CategoryPager, Inset, PageTitle, SectionHeader, Carousel, MediaCard, AddCard, MediaSkeleton,
   InfoPill, ActionCard, ComingSoonCard, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
 } from './Explore';
+export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, type SproutBubble, type Reaction, type FeedPostProps } from './Feed';
