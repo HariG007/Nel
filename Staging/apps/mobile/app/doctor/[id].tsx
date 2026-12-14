@@ -8,7 +8,7 @@ import {
 import { failureOf, service, useGrow } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
-import { Button, ChoiceRow, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Txt, type IconName } from '../../src/ui';
+import { Button, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Txt, type IconName } from '../../src/ui';
 
 const SYMPTOM_ICON: Record<Symptom, IconName> = {
   fuzz: 'snow-outline', yellow: 'leaf-outline', leggy: 'arrow-up-outline', wilting: 'arrow-down-outline', not_sprouting: 'seedling-outline',
@@ -88,17 +88,13 @@ function Doctor({ growId, plantId, day }: { growId: string; plantId: Parameters<
   if (phase.kind === 'pick') {
     return (
       <FlowScreen step={stepInfo} onBack={back} backLabel={t('common.back')} title={t('doctor.pick.title')} body={t('doctor.pick.body', { plant })}>
-        <View style={styles.list}>
-          {symptomsFor(plantId, day).map((s) => (
-            <ChoiceRow
-              key={s}
-              label={t(`doctor.sym.${s}` as MessageKey)}
-              selected={false}
-              left={<Icon name={SYMPTOM_ICON[s]} size={20} tone="accentText" />}
-              onPress={() => go(s, firstStep(s, plantId, day), [])}
-            />
-          ))}
-        </View>
+        <NavRows
+          items={symptomsFor(plantId, day).map((sym) => ({
+            icon: SYMPTOM_ICON[sym],
+            label: t(`doctor.sym.${sym}` as MessageKey),
+            onPress: () => go(sym, firstStep(sym, plantId, day), []),
+          }))}
+        />
       </FlowScreen>
     );
   }
@@ -198,7 +194,6 @@ function Doctor({ growId, plantId, day }: { growId: string; plantId: Parameters<
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { gap: space.xs },
   steps: { gap: space.sm },
   stepRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },

@@ -394,7 +394,7 @@ try {
   await tapRx('button', /^Plant Doctor\./);
   await page.getByText('What do you see?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Plant Doctor should open on What do you see?'));
   await shot('doctor-pick');
-  await tap('White fuzz', 'radio');
+  await tap('White fuzz', 'button');
   await page.getByText(/only on the roots/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('fuzz should ask whether it is only on the roots'));
   await tap('Yes', 'button');
   await page.getByText('Root hairs, not mold').first().waitFor({ timeout: 5000 }).catch(() => errors.push('roots-only fuzz should be root hairs'));
@@ -403,7 +403,7 @@ try {
   await tap('Still a problem', 'button');
   await expectText('Ask a grower', 'more help after Still a problem');
   await tap('Start again', 'button');
-  await tap('Yellow leaves', 'radio');
+  await tap('Yellow leaves', 'button');
   await tap('No', 'button');
   await tap('Yes', 'button');
   await page.getByText('Too much water').first().waitFor({ timeout: 5000 }).catch(() => errors.push('yellow leaves on soggy soil should be too much water'));
