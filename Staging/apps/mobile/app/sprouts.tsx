@@ -221,9 +221,11 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         scrollEventThrottle={32}
         onScrollBeginDrag={() => setHold(true)}
         onScrollEndDrag={() => setHold(false)}
-        windowSize={3}
-        initialNumToRender={2}
-        maxToRenderPerBatch={2}
+        // At most 11 pages. The web keeps every page mounted: its paging is CSS scroll snapping, which snaps back
+        // to the nearest mounted page if the target is not rendered yet.
+        windowSize={NATIVE ? 3 : 25}
+        initialNumToRender={NATIVE ? 2 : n + 1}
+        maxToRenderPerBatch={NATIVE ? 2 : n + 1}
         extraData={[index, playing, paused, picks, playback.loop]}
         accessibilityLabel={t('watch.sprouts')}
       />
