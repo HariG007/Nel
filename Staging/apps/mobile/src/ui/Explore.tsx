@@ -142,7 +142,10 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
   const activeRef = useRef(0);
   const target = useRef<number | null>(null);
   const n = pages.length;
-  const path = usePathname();
+  // The path this pager was opened at: usePathname follows the whole app, and a tab kept mounted must never
+  // report its scroll for the page now on screen.
+  const livePath = usePathname();
+  const path = useRef(livePath).current;
   const report = useChrome((s) => s.report);
   const glassState = useGlassState(path);
   // The header floats over the pages so they can scroll under it; pages start below its measured height

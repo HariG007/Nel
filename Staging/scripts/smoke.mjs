@@ -51,6 +51,17 @@ async function barTitles() {
     return !!hit && el.contains(hit);
   }).map((el) => el.innerText.trim()));
 }
+/** scrollTop of the main visible vertical scroll view. */
+async function mainScrollTop() {
+  return page.evaluate(() => {
+    const els = [...document.querySelectorAll('div')].filter((x) => {
+      const r = x.getBoundingClientRect();
+      return x.scrollHeight > x.clientHeight + 40 && getComputedStyle(x).overflowY !== 'visible' && r.left > -5 && r.left < 60 && r.width > 300;
+    });
+    const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    return el ? Math.round(el.scrollTop) : -1;
+  });
+}
 async function expectBarTitle(text, shown, why) {
   let ok = false;
   for (let i = 0; i < 8 && !ok; i++) {
@@ -1094,6 +1105,11 @@ try {
   await tap('Large text');
   await page.goBack();
   await tap('தோட்டம்', 'tab');
+  // A tab left scrolled keeps its glass bar and collapsed title after visiting other tabs and pages.
+  if ((await mainScrollTop()) > 120) {
+    await expectChrome('appbar', 'glass', 'garden left scrolled, back from other tabs');
+    await expectBarTitle('என் தோட்டம்', true, 'garden left scrolled keeps its small title');
+  }
   await shot('garden-tamil-large');
   await tap('பார்க்க', 'tab');
   await shot('watch-tamil-large');
