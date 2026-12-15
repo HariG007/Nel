@@ -893,7 +893,7 @@ export const en = {
   'unlock.plusLine': 'Open with Sprout+',
   'unlock.close': 'Close',
   'next.fullTitle': 'All your plant slots are in use',
-  'next.fullBody': 'Harvest a plant to free a slot. You can still read every guide.',
+  'next.fullBody': 'Harvest a plant to free a slot.',
   'next.myGarden': 'My garden',
   'start.title': 'Start a plant',
   'start.cta': 'Start {plant}',

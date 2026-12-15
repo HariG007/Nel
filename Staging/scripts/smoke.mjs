@@ -230,7 +230,7 @@ try {
   await expectText('Continue (2)', 'button counts the picks');
   await shot('onb-plants-picked');
   await tapRx('button', /^Tulsi/);
-  await expectText('Unlocks at 500 XP or 1 harvest', 'locked plant explains how it unlocks');
+  await expectText('Unlocks at 500 XP or your first harvest', 'locked plant explains how it unlocks');
   await shot('onb-plants-locked');
   await tap('Got it', 'button');
   await tap('Continue (2)', 'button');
@@ -699,6 +699,7 @@ try {
 
   // S20 Grow next, the locked sheet and S56 Sprout+ (PRD 2.4, 4.3, 10.2, 22.8). The first harvest opened slot 3 and Tier 1.
   await tap('Garden', 'tab');
+  await tap('My garden', 'tab');
   await tapRx('button', /^Start a plant\./);
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should open from the Start a plant card'));
   if (!(await page.locator(':text-matches("Plant slots: \\d of 3 used", "i"):visible').count())) errors.push('the first harvest should open a third plant slot');
@@ -785,7 +786,7 @@ try {
   await shot('grow-next-plus');
   await tapRx('button', /^Okra \(bhendi\)\./);
   await page.getByText('Opened by Sprout+.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('a Sprout+ plant should say it keeps growing if Sprout+ ends'));
-  await expectText('All 2 slots are in use.', 'full slots on the guide');
+  await expectText('Harvest a plant to free a slot.', 'full slots on the guide');
   {
     const off = await page.getByRole('button', { name: 'Start Okra (bhendi)', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
     if (off !== 'true') errors.push(`Start should wait for a free slot (aria-disabled=${off})`);

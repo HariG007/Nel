@@ -61,7 +61,7 @@ export function PlantGuideBody({ plant, value, onChange }: { plant: Plant; value
 
       {steps.length ? <DetailRows items={steps} /> : null}
 
-      <FlowSection title={options.length ? t('fert.title') : t('fert.none')}>
+      <FlowSection title={options.length ? t('fert.title') : note === 'expert' ? t('home.care.feed.title') : t('fert.none')}>
         {options.length ? (
           <View style={styles.list} accessibilityRole="radiogroup">
             {options.map((o) => (

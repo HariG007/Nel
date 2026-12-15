@@ -96,7 +96,7 @@ export default function StartPlant() {
         <PlantGuideBody plant={plant} value={choice} onChange={setChoice} />
         {reminder ? <Txt variant="small" tone="textMuted">{t('start.reminder', { time: formatClock(reminder) })}</Txt> : null}
         {full ? (
-          <Banner icon="seedling-outline" title={t('next.fullTitle')} body={t('start.full', { total: c.slots.total })} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
+          <Banner icon="seedling-outline" title={t('next.fullTitle')} body={t('next.fullBody')} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
         ) : null}
         <Button
           label={t('start.cta', { plant: name })}

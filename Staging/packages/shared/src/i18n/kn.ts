@@ -895,7 +895,7 @@ export const kn: Messages = {
   'unlock.plusLine': 'Sprout+ ಮೂಲಕ ತೆರೆದಿದೆ',
   'unlock.close': 'ಮುಚ್ಚಿ',
   'next.fullTitle': 'ನಿಮ್ಮ ಎಲ್ಲ ಗಿಡದ ಸ್ಥಳಗಳು ತುಂಬಿವೆ',
-  'next.fullBody': 'ಒಂದು ಸ್ಥಳ ಖಾಲಿ ಮಾಡಲು ಒಂದು ಗಿಡವನ್ನು ಕೊಯ್ಲು ಮಾಡಿ. ಎಲ್ಲ ಮಾರ್ಗದರ್ಶಿಗಳನ್ನೂ ಓದಬಹುದು.',
+  'next.fullBody': 'ಒಂದು ಸ್ಥಳ ಖಾಲಿ ಮಾಡಲು ಒಂದು ಗಿಡವನ್ನು ಕೊಯ್ಲು ಮಾಡಿ.',
   'next.myGarden': 'ನನ್ನ ತೋಟ',
   'start.title': 'ಗಿಡ ಆರಂಭಿಸಿ',
   'start.cta': '{plant} ಆರಂಭಿಸಿ',
