@@ -151,14 +151,14 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
     );
   }
 
-  // Suggested growers by language, then city.
-  const suggestions =
-    tab === 'today' && me && coldStart
-      ? [...new Map<string, FeedItem>(data.map((f) => [f.growerId, f])).values()]
-          .filter((f) => f.growerId !== me.id)
-          .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || Number(b.city === me.city) - Number(a.city === me.city))
-          .slice(0, 4)
-      : [];
+  // Suggested growers by language, then city (PRD 3.3); always one Welcome Crew grower among them (PRD 6.1).
+  const ranked = tab === 'today' && me && coldStart
+    ? [...new Map<string, FeedItem>(data.map((f) => [f.growerId, f])).values()]
+        .filter((f) => f.growerId !== me.id)
+        .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || Number(b.city === me.city) - Number(a.city === me.city))
+    : [];
+  const crew = ranked.find((f) => f.welcomeCrew);
+  const suggestions = crew && !ranked.slice(0, 4).includes(crew) ? [...ranked.slice(0, 3), crew] : ranked.slice(0, 4);
   const toggleFollow = (id: string) => {
     const on = (follows[id] ?? 'none') === 'none';
     follow.mutate({ id, on }, { onSuccess: (st) => setFollows((m) => ({ ...m, [id]: st })) });
