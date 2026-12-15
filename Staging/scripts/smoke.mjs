@@ -643,7 +643,7 @@ try {
   await tapRx('button', /^Move my plant/);
   await page.getByText('Growing somewhere else?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Move my plant should open'));
   await expectText('2 of 2 moves left for this crop.', 'two moves per crop');
-  await tap('A different area', 'radio');
+  await tapRx('radio', /^A different area/);
   await shot('move');
   await tap('Save the move', 'button');
   await page.getByText('Moved. Your next snap sets the new spot.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the move should save'));
