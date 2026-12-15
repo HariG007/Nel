@@ -766,7 +766,7 @@ export const en = {
   'share.cardInvite': 'Grow yours on Nel',
   'share.failed': 'Sharing is not available here. Try WhatsApp.',
   'share.done': 'Shared',
-  'dev.harvestDay': 'Mustard to harvest day',
+  'dev.harvestDay': 'Plant to harvest day',
   'harvest.row.xp': 'XP',
   'harvest.row.credits': 'Sprout Credits',
   'harvest.row.slots': 'Plant slots',

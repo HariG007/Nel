@@ -60,13 +60,18 @@ export default function DevPanel() {
             icon="scissors-outline"
             selected={false}
             onPress={() => {
-              service.devSetDay('g_1', getPlant('mustard').cycle.min);
-              qc.invalidateQueries().catch(() => undefined);
-              useToast.getState().show('Mustard is on its harvest day');
+              // Your own garden (onboarding makes new plants): mustard if you grow it, else the first plant.
+              service.getGarden().then((r) => {
+                const g = r.ok ? r.data.find((x) => x.plantId === 'mustard') ?? r.data[0] : undefined;
+                if (!g) { useToast.getState().show('No growing plant to move'); return; }
+                service.devSetDay(g.id, getPlant(g.plantId).cycle.min);
+                qc.invalidateQueries().catch(() => undefined);
+                useToast.getState().show(`${getPlant(g.plantId).name.en} is on its harvest day`);
+              }).catch(() => undefined);
             }}
           />
         </Row>
-        <Txt variant="small" tone="textMuted">Moves the sample mustard to Day 7, keeping today's snap, so the harvest flow can be tried.</Txt>
+        <Txt variant="small" tone="textMuted">Moves your mustard (or your first plant) to its earliest harvest day, keeping today's snap, so the harvest flow can be tried.</Txt>
       </Section>
       <Section title="Feature flags">
         <Row wrap>

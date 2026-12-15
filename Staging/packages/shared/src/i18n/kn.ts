@@ -768,7 +768,7 @@ export const kn: Messages = {
   'share.cardInvite': 'Nelನಲ್ಲಿ ನೀವೂ ಬೆಳೆಸಿ',
   'share.failed': 'ಇಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ. WhatsApp ಪ್ರಯತ್ನಿಸಿ.',
   'share.done': 'ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ',
-  'dev.harvestDay': 'ಸಾಸಿವೆಯನ್ನು ಕೊಯ್ಲು ದಿನಕ್ಕೆ ಸರಿಸಿ',
+  'dev.harvestDay': 'ಗಿಡವನ್ನು ಕೊಯ್ಲು ದಿನಕ್ಕೆ ಸರಿಸಿ',
   'harvest.row.xp': 'XP',
   'harvest.row.credits': 'Sprout Credits',
   'harvest.row.slots': 'ಗಿಡದ ಸ್ಥಳಗಳು',

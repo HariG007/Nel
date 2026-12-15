@@ -768,7 +768,7 @@ export const ta: Messages = {
   'share.cardInvite': 'Nel-இல் நீங்களும் வளர்க்கலாம்',
   'share.failed': 'இங்கே பகிர முடியவில்லை. WhatsApp முயலுங்கள்.',
   'share.done': 'பகிரப்பட்டது',
-  'dev.harvestDay': 'கடுகை அறுவடை நாளுக்கு நகர்த்து',
+  'dev.harvestDay': 'செடியை அறுவடை நாளுக்கு நகர்த்து',
   'harvest.row.xp': 'XP',
   'harvest.row.credits': 'Sprout Credits',
   'harvest.row.slots': 'செடி இடங்கள்',

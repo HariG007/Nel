@@ -580,12 +580,12 @@ try {
   // S23 Harvest, S40 Share (PRD 5.4, 7.10, 7.11): mustard jumps to its harvest day (today's snap stays the final photo).
   await tap('Profile', 'tab');
   await tap('Preview controls');
-  await tap('Mustard to harvest day');
+  await tap('Plant to harvest day');
   await page.goBack();
   await page.waitForTimeout(400);
   await tap('Garden', 'tab');
   await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard hub for harvest'));
-  await tapRx('button', /^Ready to harvest\./);
+  await tapRx('button', /^Harvest window is open/);
   await page.getByText('Mustard microgreens is ready to harvest').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvest screen should open from the ready banner'));
   await expectText("Today's snap is your final photo.", 'the counted snap is the final photo');
   await expectText('How to cut and store', 'cut and store tips');
@@ -599,7 +599,7 @@ try {
   await page.getByText('You grew Mustard microgreens!').first().waitFor({ timeout: 10000 }).catch(() => errors.push('harvest should open the reveal'));
   await expectText('First Harvest badge', 'first harvest badge');
   await expectText('Harvest certificate', 'certificate card');
-  await expectText('+20 Sprout Credits', 'first-harvest credits');
+  await expectText('+50 Sprout Credits', 'first-harvest credits');
   await shot('harvest-reveal');
   await scrollShot('harvest-reveal', 1);
   // How I used it: a real photo through the file picker, then one line.

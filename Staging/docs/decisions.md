@@ -454,5 +454,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   video reel and Instagram Stories need native video and image export, so they wait for the app build.
 - The check-in result offers Harvest now when the counted snap lands on a harvest day; the plant page's banner and
   Harvest row open the flow; a harvested plant shows "See your harvest".
-- Preview controls: "Mustard to harvest day" moves the sample mustard to Day 7, keeping today's snap.
+- Preview controls: "Plant to harvest day" moves your mustard (or your first plant) to its earliest harvest day,
+  keeping today's snap.
 - The followers' Harvest reveal (7.2) and the prediction score arrive with Part 22.
