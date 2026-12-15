@@ -4,7 +4,7 @@ import type { ConsentKey, MessageKey } from '@nel/shared';
 import { useSession, type ConsentChoice } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { afterPermissions, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
-import { Button, FlowScreen, Note, SwitchRow, type IconName } from '../../src/ui';
+import { Button, FlowScreen, ListGroup, Note, SwitchRow, type IconName } from '../../src/ui';
 
 const ROWS: Array<{ key: ConsentKey; icon: IconName }> = [
   { key: 'camera', icon: 'camera-outline' },
@@ -44,7 +44,7 @@ export default function PermissionsScreen() {
         />
       }
     >
-      <View style={styles.list}>
+      <ListGroup>
         {ROWS.map((r) => (
           <SwitchRow
             key={r.key}
@@ -56,7 +56,7 @@ export default function PermissionsScreen() {
             onChange={(v) => setC({ ...c, [r.key]: v })}
           />
         ))}
-      </View>
+      </ListGroup>
       {!c.camera ? <Note icon="info-outline">{t('onb.perm.noCamera')}</Note> : null}
       <SwitchRow icon="eye-outline" label={t('onb.perm.share')} body={t('onb.perm.shareBody')} value={share} onChange={setShare} />
       <Note icon="lock-closed">{t('onb.perm.later')}</Note>

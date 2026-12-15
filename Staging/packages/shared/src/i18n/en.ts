@@ -1162,6 +1162,23 @@ export const en = {
   'guess.accuracy': 'Your guesses so far: {right} of {made} right',
   'watch.streakDay': 'Watcher streak: {count} days. Lovely!',
   'watch.streakDayOne': 'Watcher streak started. See you tomorrow!',
+  // App shell: top bar and side drawer
+  'nav.menu': 'Menu',
+  'nav.back': 'Back',
+  'nav.closeMenu': 'Close menu',
+  'drawer.inbox': 'Inbox',
+  'drawer.credits': 'Sprout Credits',
+  'drawer.leaderboards': 'Leaderboards',
+  'drawer.plus': 'Sprout+',
+  'drawer.plusOn': 'Active',
+  'drawer.streak': 'Streak and freezes',
+  'drawer.settings': 'Settings',
+  'drawer.help': 'Help',
+  'drawer.preview': 'Preview controls',
+  'drawer.gallery': 'Component gallery',
+  'drawer.soon': 'Soon',
+  'drawer.staging': 'Staging',
+  'drawer.level': 'Level {n} · {xp} XP',
 } as const;
 
 export type MessageKey = keyof typeof en;

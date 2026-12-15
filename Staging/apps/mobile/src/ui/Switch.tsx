@@ -5,6 +5,7 @@ import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
+import { useOnSurface } from './Shell';
 
 /*
  * On/off switch and the settings row around it. Pattern from React Native Reusables' Switch (MIT):
@@ -36,6 +37,7 @@ export function SwitchRow({ icon, label, body, tag, value, onChange, disabled }:
   icon?: IconName; label: string; body?: string; tag?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean;
 }) {
   const lite = usePrefs((s) => s.lite);
+  const onSurface = useOnSurface();
   return (
     <Pressable
       onPress={() => {
@@ -48,9 +50,9 @@ export function SwitchRow({ icon, label, body, tag, value, onChange, disabled }:
       aria-checked={value}
       accessibilityLabel={label}
       accessibilityHint={body}
-      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.row, onSurface && styles.rowOnSurface, { opacity: pressed ? 0.85 : 1 }]}
     >
-      {icon ? <View style={styles.icon}><Icon name={icon} size={22} /></View> : null}
+      {icon ? <View style={[styles.icon, onSurface && styles.iconOnSurface]}><Icon name={icon} size={22} /></View> : null}
       <View style={styles.text}>
         <View style={styles.titleRow}>
           <Txt variant="bodyStrong">{label}</Txt>
@@ -66,8 +68,10 @@ export function SwitchRow({ icon, label, body, tag, value, onChange, disabled }:
 const styles = StyleSheet.create({
   track: { width: W, height: H, borderRadius: H / 2, padding: 3, justifyContent: 'center' },
   thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: colors.surface },
-  row: { minHeight: Math.max(72, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
+  row: { minHeight: Math.max(72, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous' },
+  rowOnSurface: { backgroundColor: colors.bg },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  iconOnSurface: { backgroundColor: colors.surface },
   text: { flex: 1, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.accentSoft },

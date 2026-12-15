@@ -52,7 +52,9 @@ export const ICON_GLYPHS = {
   'home': { cp: 0xe9b2, fill: true }, // home
   'home-outline': { cp: 0xe9b2, fill: false }, // home
   'image-outline': { cp: 0xe3f4, fill: false }, // image
+  'inbox-outline': { cp: 0xe156, fill: false }, // inbox
   'info-outline': { cp: 0xe88e, fill: false }, // info
+  'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
   'leaf': { cp: 0xea35, fill: true }, // eco
   'leaf-outline': { cp: 0xea35, fill: false }, // eco
   'location': { cp: 0xf1db, fill: true }, // location_on
@@ -63,6 +65,7 @@ export const ICON_GLYPHS = {
   'logout': { cp: 0xe9ba, fill: false }, // logout
   'medkit': { cp: 0xf109, fill: true }, // medical_services
   'medkit-outline': { cp: 0xf109, fill: false }, // medical_services
+  'menu': { cp: 0xe5d2, fill: false }, // menu
   'more': { cp: 0xe5d3, fill: false }, // more_horiz
   'movie-outline': { cp: 0xe404, fill: false }, // movie
   'options-outline': { cp: 0xe429, fill: false }, // tune

@@ -13,8 +13,7 @@ import { shortDay } from '../../src/lib/dates';
 import { glowFrames } from '../../src/features/harvest/frames';
 import {
   Button, Card, DetailRows, ErrorState, FlowSection, GlowUp, Icon, LoadingState, MilestoneCard, NavRows, Note, Pill, Screen, Sheet,
-  StatTile, TextField, Txt,
-} from '../../src/ui';
+  StatTile, TextField, Txt, LargeTitle } from '../../src/ui';
 
 /**
  * S23 after Harvest now (PRD 5.4): the glow-up, the stats, the rewards (harvest XP, credits, First Harvest badge,
@@ -51,7 +50,7 @@ function Reveal({ h }: { h: HarvestResult }) {
     <Screen withTabBar={false} underHeader>
       {frames.length ? <GlowUp frames={frames} /> : null}
       <View style={styles.intro}>
-        <Txt variant="h1" accessibilityRole="header">{t('harvest.done.title', { plant: name })}</Txt>
+        <LargeTitle text={t('harvest.done.title', { plant: name })} />
         <Txt tone="textMuted">{t('harvest.done.body', { days: h.days })}</Txt>
         <View style={styles.pillRow}><Pill label={`${t('harvest.stat.amount')}: ${t(`harvest.amount.${h.amount}` as MessageKey)}`} tone="accent" icon="content-cut" /></View>
       </View>

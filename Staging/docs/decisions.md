@@ -614,3 +614,25 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   profile (Part 24).
 - `GuessSheet` opens from Guess on posts, in the player (which holds while it is open) and on the plant page.
   `ChoicePills` is now shared by weather stakes and guesses. "Guess harvest" became "Guess".
+
+## App shell (between Parts 21 and 22): round top bar, collapsing titles, grouped lists, side drawer
+
+- One top bar for every screen (`src/ui/Shell.tsx`): 48 px round buttons on a 64 px bar (menu on the tab
+  screens, back on pushed pages, ⋯ and other actions on the right). It keeps the glass: the page colour at the
+  top, glass once content scrolls under it.
+- Large titles: every page opens with its title large; once most of it has slid under the bar, the bar shows the
+  small title (fades in over 160 ms; at once in Lite mode or with Reduce Motion). `LargeTitle` / `TitleAnchor`
+  register where the heading sits, wherever it is (first in the page, under a photo, in the grower's header); a
+  page without one keeps the small title in the bar all the time. On Watch the large title rides in the line
+  that already tucks away on scroll, so the feed never moves.
+- Grouped lists (`ListGroup`, `GroupRow`): rows 3 px apart (`space.hair`), outer corners `radius.group` (24),
+  inner corners `radius.xs` (6). `NavRows`, `DetailRows` and switch lists use them; inside a white sheet the rows
+  sit on the page colour so the group still reads. Flat rows inside a card stay flat (`bare`).
+- Side drawer (menu button, tab screens only; the five tabs stay): who you are (nickname, city, level; never
+  finer than the city), then Inbox, Sprout Credits, Leaderboards; Sprout+ and Streak and freezes; Settings and
+  Help; and in staging Preview controls and the component gallery. Places not built yet are listed, disabled,
+  with "Soon". It closes on the scrim, the close button, Android Back, or any navigation. Slides 280 ms on the
+  native driver; fades with Reduce Motion; instant in Lite mode. Width is at most 340 px or 86% of the screen.
+- Screens keep the path they opened at for their scroll, glass and title state (usePathname follows the whole
+  app, so a tab kept mounted under a pushed page used to report for that page).
+- Onboarding and the camera keep their full-screen look; onboarding's back button is now the same round button.

@@ -79,6 +79,7 @@ export type SemanticColor = keyof typeof color;
 /** 8 px grid (4 px half-steps allowed). */
 export const space = {
   none: 0,
+  hair: 3, // gap between rows of one grouped list
   xxs: 4,
   xs: 8,
   sm: 12,
@@ -90,10 +91,12 @@ export const space = {
 } as const;
 
 export const radius = {
+  xs: 6, // inner corners of rows in a grouped list
   sm: 12,
   md: 16, // inputs, media cards and action cards
   lg: 28, // cards
   xl: 28, // bottom sheets
+  group: 24, // outer corners of a grouped list
   pill: 999,
 } as const;
 

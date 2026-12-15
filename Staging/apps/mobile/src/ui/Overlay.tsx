@@ -6,6 +6,7 @@ import { color as colors, radius, shadow, space, zIndex } from '@nel/shared';
 import { usePrefs, useToast } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { Txt } from './Text';
+import { HEADER_BAR, OnSurfaceProvider } from './Shell';
 
 /** The iOS sheet curve for the panel; a strong ease-out for the scrim. Both run on the native driver. */
 const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
@@ -69,7 +70,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
         >
           <View style={styles.handle} />
           <Txt variant="h2">{title}</Txt>
-          {children}
+          <OnSurfaceProvider>{children}</OnSurfaceProvider>
         </Animated.View>
       </View>
     </Modal>
@@ -92,7 +93,7 @@ export function ToastHost() {
       onPress={clear}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      style={[styles.toast, top ? { top: insets.top + 56 } : { bottom: 104 + insets.bottom }]}
+      style={[styles.toast, top ? { top: insets.top + HEADER_BAR + space.xxs } : { bottom: 104 + insets.bottom }]}
     >
       <Txt variant="small" tone="textOnPrimary">{message}</Txt>
     </Pressable>

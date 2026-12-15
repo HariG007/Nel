@@ -9,7 +9,7 @@ import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { unlockPath } from '../../src/features/unlock/text';
 import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
-import { Banner, Button, EmptyState, ErrorState, LoadingState, Note, PlantPhoto, Screen, Txt } from '../../src/ui';
+import { Banner, Button, EmptyState, ErrorState, LoadingState, Note, PlantPhoto, Screen, Txt, LargeTitle } from '../../src/ui';
 
 const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) => p.id === v);
 
@@ -32,7 +32,7 @@ export default function StartPlant() {
   const key = useRef(`start:${param ?? ''}:${Date.now().toString(36)}`);
 
   const header = <Stack.Screen options={{ title: t('start.title') }} />;
-  const wrap = (body: ReactNode) => <>{header}<Screen withTabBar={false} underHeader>{body}</Screen></>;
+  const wrap = (body: ReactNode) => <>{header}<Screen withTabBar={false} underHeader title={t('start.title')}>{body}</Screen></>;
 
   if (!isPlant(param)) return <Redirect href="/grow-next" />;
   if (catalog.isPending || (!catalog.isFetchedAfterMount && catalog.isFetching)) return wrap(<LoadingState rows={4} />);
@@ -90,7 +90,7 @@ export default function StartPlant() {
       <Screen withTabBar={false} underHeader>
         <PlantPhoto source={plantPhoto(plant.id)} height={180} label={name} />
         <View style={styles.title}>
-          <Txt variant="h1" accessibilityRole="header">{name}</Txt>
+          <LargeTitle text={name} />
           <Txt tone="textMuted">{`${t('guide.about', { count: typicalDays(plant) })} · ${t(PLANT_CATEGORY[plant.id])}`}</Txt>
         </View>
         {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}

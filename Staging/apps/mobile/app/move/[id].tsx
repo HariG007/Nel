@@ -5,7 +5,7 @@ import { canMove, istDayKey, space, type MoveKind } from '@nel/shared';
 import { failureOf, useGrow, useMoveGrow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { useToast } from '../../src/state/prefs';
-import { Button, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, Note, Screen, Txt } from '../../src/ui';
+import { Button, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, Note, Screen, Txt, LargeTitle } from '../../src/ui';
 
 /**
  * S25 Move my plant (PRD 13, 16.2): twice per crop, 7 days apart. The next snap sets the new spot (no outline to
@@ -22,15 +22,15 @@ export default function MovePlant() {
   const g = grow.data;
 
   const header = <Stack.Screen options={{ title: t('move.title') }} />;
-  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={3} /></Screen></>;
+  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('move.title')}><LoadingState rows={3} /></Screen></>;
   if (grow.isError || !g) {
-    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader title={t('move.title')}><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
   }
   const check = canMove(g, istDayKey(new Date()));
   const back = { label: t('queue.back'), onPress: () => (router.canGoBack() ? router.back() : router.replace('/garden')) };
   if (!check.ok) {
     const body = check.reason === 'used' ? t('move.used') : check.reason === 'cooldown' ? t('move.cooldown', { n: check.daysLeft }) : t('harvest.ended.body');
-    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="location-outline" title={t('move.title')} body={body} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader title={t('move.title')}><EmptyState icon="location-outline" title={t('move.title')} body={body} action={back} /></Screen></>;
   }
 
   const save = () => {
@@ -51,7 +51,7 @@ export default function MovePlant() {
       {header}
       <Screen withTabBar={false} underHeader>
         <View style={styles.intro}>
-          <Txt variant="h1" accessibilityRole="header">{t('move.heading')}</Txt>
+          <LargeTitle text={t('move.heading')} />
           <Txt tone="textMuted">{t('move.body')}</Txt>
         </View>
         <FlowSection title={t('move.where')}>

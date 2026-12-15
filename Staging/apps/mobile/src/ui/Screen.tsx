@@ -1,20 +1,28 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useChrome } from '../state/chrome';
+import { useDrawer } from '../state/drawer';
+import { useT } from '../lib/i18n';
 import { Txt } from './Text';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, useGlassState } from './GlassChrome';
-import { HEADER_BAR } from './GlassHeader';
+import { HEADER_BAR, LargeTitle, RoundButton, TitleScope, TopBar } from './Shell';
 
 export interface ScreenProps {
+  /** The large page title; it collapses into the top bar's small title on scroll. */
   title?: string;
   subtitle?: string;
+  /** Beside the large title. */
   right?: ReactNode;
+  /** A tab screen: its own top bar with the menu button (opens the side drawer) and the small title. */
+  nav?: 'menu';
+  /** Round buttons on the right of a tab screen's top bar. */
+  actions?: ReactNode;
   /** Full-bleed header (for example a photo hero). It receives the top safe-area inset itself. */
   hero?: (topInset: number) => ReactNode;
   children: ReactNode;
@@ -29,12 +37,21 @@ export interface ScreenProps {
 }
 
 /** Every screen uses this: beige page, safe areas, page title or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, subtitle, right, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
+export function Screen({ title, subtitle, right, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
+  const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
-  const path = usePathname();
+  // The path this screen was opened at. usePathname follows the whole app, so a tab screen kept mounted under a
+  // pushed page would otherwise report its scroll, glass and title for that page.
+  const livePath = usePathname();
+  const path = useRef(livePath).current;
   const report = useChrome((s) => s.report);
-  const top = underHeader ? insets.top + HEADER_BAR : hero ? 0 : insets.top;
+  const openDrawer = useDrawer((s) => s.show);
+  const base = useRef<ComponentRef<typeof View>>(null);
+  const barred = underHeader || nav === 'menu';
+  const top = barred ? insets.top + HEADER_BAR : hero ? 0 : insets.top;
+  // A screen opens scrolled to the top: clear what an earlier visit to the same path left behind.
+  useEffect(() => { report(path, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <GlassTarget path={path} style={styles.flex}>
@@ -43,25 +60,35 @@ export function Screen({ title, subtitle, right, hero, children, withTabBar = tr
         onScroll={(e) => report(path, e.nativeEvent.contentOffset.y)}
         contentContainerStyle={{ paddingTop: top, paddingBottom: withTabBar ? 128 : space.xl }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={underHeader ? insets.top + HEADER_BAR : insets.top} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
       >
-        {hero ? hero(insets.top) : null}
-        <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
-          {title ? (
-            <View style={[styles.header, flush ? styles.inset : null]}>
-              <View style={styles.flex}>
-                <Txt variant="h1" accessibilityRole="header">{title}</Txt>
-                {subtitle ? <Txt tone="textMuted">{subtitle}</Txt> : null}
-              </View>
-              {right}
+        <View ref={base}>
+          <TitleScope path={path} base={base}>
+            {hero ? hero(insets.top) : null}
+            <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
+              {title ? (
+                <View style={[styles.titleWrap, flush ? styles.inset : null]}>
+                  <LargeTitle text={title} subtitle={subtitle} right={right} />
+                </View>
+              ) : null}
+              {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
+              {children}
             </View>
-          ) : null}
-          {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
-          {children}
+          </TitleScope>
         </View>
       </ScrollView>
       </GlassTarget>
-      {underHeader ? null : <StatusGlass path={path} height={insets.top} />}
+      {nav === 'menu' ? (
+        <View style={styles.bar}>
+          <TopBar
+            path={path}
+            testID="appbar"
+            title={title}
+            leading={<RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />}
+            actions={actions}
+          />
+        </View>
+      ) : underHeader ? null : <StatusGlass path={path} height={insets.top} />}
     </View>
   );
 }
@@ -103,10 +130,11 @@ const styles = StyleSheet.create({
   afterHero: { marginTop: -space.lg },
   flush: { paddingHorizontal: 0, gap: space.lg },
   inset: { paddingHorizontal: space.gutter },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginBottom: space.xs },
   section: { gap: space.sm, marginTop: space.xs },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
+  titleWrap: { marginBottom: space.xs },
+  bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   clear: { backgroundColor: 'transparent' },
 });

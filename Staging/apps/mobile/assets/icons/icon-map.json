@@ -201,8 +201,16 @@
       "image",
       false
     ],
+    "inbox-outline": [
+      "inbox",
+      false
+    ],
     "info-outline": [
       "info",
+      false
+    ],
+    "leaderboard-outline": [
+      "leaderboard",
       false
     ],
     "leaf": [
@@ -243,6 +251,10 @@
     ],
     "medkit-outline": [
       "medical_services",
+      false
+    ],
+    "menu": [
+      "menu",
       false
     ],
     "more": [

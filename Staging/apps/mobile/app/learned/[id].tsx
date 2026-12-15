@@ -5,7 +5,7 @@ import { failureOf, useFailure, useStartPlant } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { clockText, shortDay } from '../../src/lib/dates';
-import { Button, DetailRows, ErrorState, FlowSection, LoadingState, MilestoneCard, NavRows, Note, Screen, Txt } from '../../src/ui';
+import { Button, DetailRows, ErrorState, FlowSection, LoadingState, MilestoneCard, NavRows, Note, Screen, Txt, LargeTitle } from '../../src/ui';
 
 /**
  * The learning log of a failed crop (PRD 5.5, 7.2's Learning reveal): thanks for logging it honestly, the Brave
@@ -56,7 +56,7 @@ function Log({ f }: { f: FailResult }) {
   return (
     <Screen withTabBar={false} underHeader>
       <View style={styles.intro}>
-        <Txt variant="h1" accessibilityRole="header">{t('learn.title')}</Txt>
+        <LargeTitle text={t('learn.title')} />
         <Txt tone="textMuted">{f.checkIns === 1 ? t('learn.bodyOne', { plant: name }) : t('learn.body', { plant: name, n: f.checkIns })}</Txt>
       </View>
       {f.badge ? <MilestoneCard icon="trophy" title={t('learn.badge.title')} body={t('learn.badge.body')} foot={t('learn.credits', { n: f.credits })} /> : null}

@@ -4,7 +4,7 @@ import { checkReminderTime, DEFAULT_QUIET, formatClock, inMorningWindow, inQuiet
 import { useSession, type ReminderPlan } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { afterReminders, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
-import { Button, Chip, FlowScreen, FlowSection, Note, SwitchRow, Txt } from '../../src/ui';
+import { Button, Chip, FlowScreen, FlowSection, ListGroup, Note, SwitchRow, Txt } from '../../src/ui';
 
 const TIMES = ['06:30', '07:00', '07:30', '08:00', '09:00', '12:30', '18:00', '20:00'] as const;
 const QUIETS: QuietHours[] = [DEFAULT_QUIET, { start: '21:00', end: '07:00' }, { start: '23:00', end: '06:00' }];
@@ -85,9 +85,11 @@ export default function RemindersScreen() {
       </FlowSection>
 
       <View style={styles.list}>
-        {grower ? <SwitchRow icon="water-outline" label={t('rem.care')} body={t('rem.careBody')} value={care} onChange={setCare} /> : null}
-        <SwitchRow icon="people-outline" label={t('rem.digest')} body={t('rem.digestBody')} value={digest} onChange={setDigest} />
-        {grower ? <SwitchRow icon="sunny-outline" label={t('rem.evening')} body={t('rem.eveningBody')} value={evening} onChange={setEvening} /> : null}
+        <ListGroup>
+          {grower ? <SwitchRow icon="water-outline" label={t('rem.care')} body={t('rem.careBody')} value={care} onChange={setCare} /> : null}
+          <SwitchRow icon="people-outline" label={t('rem.digest')} body={t('rem.digestBody')} value={digest} onChange={setDigest} />
+          {grower ? <SwitchRow icon="sunny-outline" label={t('rem.evening')} body={t('rem.eveningBody')} value={evening} onChange={setEvening} /> : null}
+        </ListGroup>
       </View>
 
       {notifOn ? <Txt variant="small" tone="textMuted">{t('rem.askLater')}</Txt> : null}

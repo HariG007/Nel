@@ -16,6 +16,7 @@ import { color as colors, font } from '@nel/shared';
 import { Button, GlassHeader, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { useHydrated } from '../src/state/session';
+import { useT } from '../src/lib/i18n';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -35,6 +36,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
+  const t = useT();
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }));
   // If fonts fail to load the app still starts with system fonts.
   const [loaded, error] = useFonts({
@@ -73,26 +75,26 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="first-snap" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="grow-next" options={{ title: 'Grow next', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="grow-next" options={{ title: t('home.cat.next') }} />
             <Stack.Screen name="gallery" options={{ title: 'Components' }} />
-            <Stack.Screen name="dev" options={{ title: 'Preview controls' }} />
+            <Stack.Screen name="dev" options={{ title: t('drawer.preview') }} />
             <Stack.Screen name="camera" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="check-in" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
-            <Stack.Screen name="queue" options={{ title: 'Waiting to send', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="queue" options={{ title: t('res.badge.queued') }} />
+            <Stack.Screen name="plant/[id]" options={{ title: '' }} />
             <Stack.Screen name="doctor/[id]" options={{ headerShown: false }} />
-            <Stack.Screen name="harvest/[id]" options={{ title: 'Harvest', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="harvested/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="share/[id]" options={{ title: 'Share', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="failed/[id]" options={{ title: 'My crop failed', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="learned/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="move/[id]" options={{ title: 'Move my plant', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="streak" options={{ title: 'Streak and freezes', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="start/[plant]" options={{ title: 'Start a plant', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="plus" options={{ title: 'Sprout+', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="harvest/[id]" options={{ title: t('harvest.title') }} />
+            <Stack.Screen name="harvested/[id]" options={{ title: '' }} />
+            <Stack.Screen name="share/[id]" options={{ title: t('fact.share') }} />
+            <Stack.Screen name="failed/[id]" options={{ title: t('hub.failed.action') }} />
+            <Stack.Screen name="learned/[id]" options={{ title: '' }} />
+            <Stack.Screen name="move/[id]" options={{ title: t('move.title') }} />
+            <Stack.Screen name="streak" options={{ title: t('streak.title') }} />
+            <Stack.Screen name="start/[plant]" options={{ title: t('start.title') }} />
+            <Stack.Screen name="plus" options={{ title: t('drawer.plus') }} />
             <Stack.Screen name="sprouts" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
-            <Stack.Screen name="grower/[id]" options={{ title: 'Grower', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="grow/[id]" options={{ title: 'Plant', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="grower/[id]" options={{ title: t('grower.title') }} />
+            <Stack.Screen name="grow/[id]" options={{ title: t('pp.title') }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
             <Stack.Screen
               name="insight/[id]"

@@ -5,7 +5,7 @@ import { EmptyState, Screen } from '../../src/ui';
 export default function PlayScreen() {
   const t = useT();
   return (
-    <Screen title={t('tab.play')}>
+    <Screen nav="menu" title={t('tab.play')}>
       <EmptyState icon="game-controller-outline" title="Games arrive after launch" body="Spot the Difference, Virtual Garden, Seed Merge and Water Splash come in a later phase." />
     </Screen>
   );

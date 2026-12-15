@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   color as colors, getPlant, istDayKey, radius, space,
@@ -16,7 +16,7 @@ import { shortDay } from '../../src/lib/dates';
 import {
   Banner, Button, ChoiceRow, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
   LoadingState, NavRows, Pill, Row, Screen, Sheet, Txt,
-  type IconName,
+  type IconName, RoundButton,
 } from '../../src/ui';
 
 
@@ -47,11 +47,7 @@ export default function PlantHub() {
         options={{
           title: name,
           headerRight: g && !ended
-            ? () => (
-                <Pressable onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel={t('hub.menu')} hitSlop={8} style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.6 : 1 }]}>
-                  <Icon name="more" size={26} />
-                </Pressable>
-              )
+            ? () => <RoundButton icon="more" label={t('hub.menu')} onPress={() => setMenu(true)} />
             : undefined,
         }}
       />
@@ -68,7 +64,7 @@ export default function PlantHub() {
         </Sheet>
       ) : null}
       {g ? <VoiceSheet g={g} visible={voice} onClose={() => setVoiceOpen(false)} /> : null}
-      <Screen withTabBar={false} underHeader>
+      <Screen withTabBar={false} underHeader title={name || undefined}>
         {grow.isPending ? (
           <LoadingState rows={4} />
         ) : grow.isError ? (
@@ -257,5 +253,4 @@ const styles = StyleSheet.create({
   photo: { aspectRatio: 16 / 10, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.accentSoft },
   photoFoot: { position: 'absolute', left: space.sm, bottom: space.sm, backgroundColor: colors.cameraScrim, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
   care: { gap: space.xs },
-  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

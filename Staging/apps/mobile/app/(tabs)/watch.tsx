@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@nel/shared';
 import { useFeed, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
+import { useDrawer } from '../../src/state/drawer';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
@@ -17,7 +18,7 @@ import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { DISTANCE_BAND } from '../../src/lib/place';
 import {
-  CategoryPager, Chip, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
+  CategoryPager, Chip, RoundButton, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
 
@@ -38,6 +39,7 @@ export default function WatchScreen() {
   const { picks, progress: served } = useCheersToday();
   const progress = served ?? watcherProgress([], new Date());
   const react = useCheerAction();
+  const openDrawer = useDrawer((s) => s.show);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -62,33 +64,25 @@ export default function WatchScreen() {
 
   return (
     <CategoryPager
-      top={
-        <View style={styles.top}>
-          <View style={styles.titleRow}>
-            <Txt variant="h1" accessibilityRole="header" style={styles.flex}>{t('tab.watch')}</Txt>
-            <Pressable
-              onPress={later('Grower search and suggestions')}
-              accessibilityRole="button"
-              accessibilityLabel={t('watch.findGrowers')}
-              hitSlop={8}
-              style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
-            >
-              <Icon name="person-add-outline" size={22} />
-            </Pressable>
-          </View>
-        </View>
-      }
+      bar={{
+        title: t('tab.watch'),
+        leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />,
+        actions: <RoundButton icon="person-add-outline" label={t('watch.findGrowers')} onPress={later('Grower search and suggestions')} />,
+      }}
       sub={
-        // The watcher-streak nudge (PRD 6.4): one quiet line; the full sentence is for screen readers.
-        <View style={styles.streak} accessible accessibilityLabel={progress.done ? t('watch.streakDone') : t('watch.streak', { count: progress.growers, target: progress.target })}>
-          <Icon name={progress.done ? 'flame' : 'flame-outline'} size={14} tone={progress.done ? 'accentText' : 'textMuted'} />
-          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.flex}>
-            {progress.done ? t('watch.streakDone') : t('watch.streakShort', { target: progress.target })}
-          </Txt>
-          <View style={styles.dots}>
-            {Array.from({ length: progress.target }, (_, i) => (
-              <View key={i} style={[styles.dot, i < progress.growers && styles.dotOn]} />
-            ))}
+        <View style={styles.lead}>
+          <Txt variant="h1" accessibilityRole="header">{t('tab.watch')}</Txt>
+          {/* The watcher-streak nudge (PRD 6.4): one quiet line; the full sentence is for screen readers. */}
+          <View style={styles.streak} accessible accessibilityLabel={progress.done ? t('watch.streakDone') : t('watch.streak', { count: progress.growers, target: progress.target })}>
+            <Icon name={progress.done ? 'flame' : 'flame-outline'} size={14} tone={progress.done ? 'accentText' : 'textMuted'} />
+            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.flex}>
+              {progress.done ? t('watch.streakDone') : t('watch.streakShort', { target: progress.target })}
+            </Txt>
+            <View style={styles.dots}>
+              {Array.from({ length: progress.target }, (_, i) => (
+                <View key={i} style={[styles.dot, i < progress.growers && styles.dotOn]} />
+              ))}
+            </View>
           </View>
         </View>
       }
@@ -261,9 +255,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  top: {},
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  lead: { gap: space.xxs },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 20 },
   dots: { flexDirection: 'row', gap: 3 },
   dot: { width: 12, height: 3, borderRadius: 2, backgroundColor: colors.border },

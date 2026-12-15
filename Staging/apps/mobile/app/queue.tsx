@@ -26,7 +26,7 @@ export default function QueueScreen() {
 
   if (items.length === 0) {
     return (
-      <Screen withTabBar={false} underHeader>
+      <Screen withTabBar={false} underHeader title={t('res.badge.queued')}>
         <EmptyState icon="checkmark-circle" title={t('queue.empty.title')} body={t('queue.empty.body')} action={{ label: t('queue.back'), onPress: () => router.replace('/garden') }} />
       </Screen>
     );
@@ -60,7 +60,7 @@ export default function QueueScreen() {
   };
 
   return (
-    <Screen withTabBar={false} underHeader>
+    <Screen withTabBar={false} underHeader title={t('res.badge.queued')}>
       <View style={styles.head}>
         <Txt variant="h2" accessibilityRole="header">{waiting.length === 1 ? t('queue.headOne') : t('queue.head', { n: waiting.length })}</Txt>
         <Txt tone="textMuted">{t('queue.body')}</Txt>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   followAction, getPlant, introCards, profileAccess, REPORT_REASONS, shownCheerers, space, wallSummary,
@@ -13,7 +13,7 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import {
   Button, CheerWall, ChoiceRow, EmptyState, ErrorState, FlowSection, Icon, IntroCards, ListRow, LoadingState, NavRows, Note, Pill,
-  ProfileGate, ProfileHeader, Screen, Sheet, StatTile, SwitchRow, Txt,
+  ProfileGate, ProfileHeader, Screen, Sheet, StatTile, SwitchRow, Txt, RoundButton,
 } from '../../src/ui';
 
 type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report';
@@ -36,11 +36,7 @@ export default function GrowerScreen() {
         options={{
           title: g?.nickname ?? t('grower.title'),
           headerRight: g && !g.blocked
-            ? () => (
-                <Pressable onPress={() => setDialog('menu')} accessibilityRole="button" accessibilityLabel={t('grower.menu')} hitSlop={8} style={({ pressed }) => [styles.menuBtn, { opacity: pressed ? 0.6 : 1 }]}>
-                  <Icon name="more" size={26} />
-                </Pressable>
-              )
+            ? () => <RoundButton icon="more" label={t('grower.menu')} onPress={() => setDialog('menu')} />
             : undefined,
         }}
       />
@@ -261,7 +257,6 @@ function ReportSheet({ visible, g, onClose, onBlock }: { visible: boolean; g: Gr
 }
 
 const styles = StyleSheet.create({
-  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   list: { gap: space.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

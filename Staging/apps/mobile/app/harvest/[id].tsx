@@ -6,7 +6,7 @@ import { failureOf, useGrow, useHarvest } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { plantPhoto } from '../../src/lib/photos';
-import { Button, ChoiceRow, DetailRows, EmptyState, ErrorState, FlowSection, LoadingState, Note, Pill, Screen, Txt } from '../../src/ui';
+import { Button, ChoiceRow, DetailRows, EmptyState, ErrorState, FlowSection, LoadingState, Note, Pill, Screen, Txt, LargeTitle } from '../../src/ui';
 
 /**
  * S23 Harvest (PRD 5.4): today's counted snap is the final photo, then how to cut and store, how much came off,
@@ -32,21 +32,21 @@ export default function Harvest() {
   }, [g?.status, g?.id]);
 
   const header = <Stack.Screen options={{ title: t('harvest.title') }} />;
-  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
+  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><LoadingState rows={4} /></Screen></>;
   if (grow.isError || !g) {
-    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
   }
   const plant = getPlant(g.plantId);
   const name = plant.name[locale];
   const back = { label: t('queue.back'), onPress: () => (router.canGoBack() ? router.back() : router.replace('/garden')) };
   if (gate === 'ended') {
-    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="book-outline" title={t('harvest.ended.title')} body={t('harvest.ended.body')} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><EmptyState icon="book-outline" title={t('harvest.ended.title')} body={t('harvest.ended.body')} action={back} /></Screen></>;
   }
   if (gate === 'too_early') {
-    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="seedling-outline" title={t('harvest.tooEarly.title')} body={t('harvest.tooEarly.body', { n: plant.cycle.min })} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><EmptyState icon="seedling-outline" title={t('harvest.tooEarly.title')} body={t('harvest.tooEarly.body', { n: plant.cycle.min })} action={back} /></Screen></>;
   }
   if (gate === 'paused') {
-    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="airplane" title={t('harvest.paused.title')} body={t('harvest.paused.body')} action={{ label: t('hub.resume'), onPress: () => router.push('/streak') }} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><EmptyState icon="airplane" title={t('harvest.paused.title')} body={t('harvest.paused.body')} action={{ label: t('hub.resume'), onPress: () => router.push('/streak') }} /></Screen></>;
   }
 
   const snapped = gate === 'ok';
@@ -65,7 +65,7 @@ export default function Harvest() {
       {header}
       <Screen withTabBar={false} underHeader>
         <View style={styles.intro}>
-          <Txt variant="h1" accessibilityRole="header">{t('harvest.ready', { plant: name })}</Txt>
+          <LargeTitle text={t('harvest.ready', { plant: name })} />
           <Txt tone="textMuted">{t('harvest.readyBody', { n: g.day, total: g.totalDays })}</Txt>
         </View>
 

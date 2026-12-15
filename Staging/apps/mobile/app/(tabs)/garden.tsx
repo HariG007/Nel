@@ -38,7 +38,7 @@ export default function GardenScreen() {
   const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); };
 
   return (
-    <Screen flush onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
+    <Screen flush nav="menu" title={t('tab.garden')} onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
       <Inset gap={space.md}>
         <View style={styles.searchRow}>
           <SearchBar placeholder={t('home.search')} onPress={soon('Search')} />

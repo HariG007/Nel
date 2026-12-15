@@ -15,6 +15,7 @@ import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
+import { BarRow } from './Shell';
 
 /*
  * Explore pattern: a fixed header (search and category tabs with a sliding underline) above pages that
@@ -111,7 +112,12 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
  * underline with the finger. Lite mode jumps between pages without animation. Every page scrolls on its
  * own, pulls to refresh and shows the offline banner.
  */
-export function CategoryPager({ top, sub, items, pages, onRefresh, refreshing = false }: {
+export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false }: {
+  /**
+   * The app's top bar row (menu button, small title, round actions). The small title shows while the sub line
+   * (which then carries the large title) is tucked away.
+   */
+  bar?: { title: string; leading: ReactNode; actions?: ReactNode };
   top?: ReactNode;
   /**
    * One quiet line under the title (the watcher-streak nudge). Shown at the top of a page; it tucks away while
@@ -324,10 +330,11 @@ export function CategoryPager({ top, sub, items, pages, onRefresh, refreshing = 
             pendingH.current = h;
           }
         }}
-        style={[styles.header, { paddingTop: insets.top + space.xs }]}
+        style={[styles.header, { paddingTop: bar ? insets.top : insets.top + space.xs, paddingLeft: insets.left, paddingRight: insets.right }]}
       >
         <GlassLayers path={path} state={glassState} solid={styles.headerSolid} glassEdge="bottom" />
         <OnGlassProvider value={glassState.glass}>
+          {bar ? <BarRow leading={bar.leading} title={bar.title} showTitle={!sub || !subOpen} actions={bar.actions} /> : null}
           {top ? <View style={styles.headerTop}>{top}</View> : null}
           {sub ? (
             <Animated.View
@@ -598,7 +605,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   page: { flex: 1, backgroundColor: colors.bg },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
-  headerSolid: { backgroundColor: colors.header, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  headerSolid: { backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
   subWrap: { overflow: 'hidden' },
   sub: { paddingHorizontal: space.gutter, paddingBottom: space.xs },

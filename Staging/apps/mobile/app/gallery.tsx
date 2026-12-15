@@ -11,6 +11,7 @@ import {
   Pill, PlantPhoto, ProgressBar, Row, Screen, Section, Segmented, Sheet, StatTile, StreakBars, Txt,
   Avatar, GlassPill, MetaChip, Panel, PhotoHero, PlantRow, TaskCard,
   CameraButton, CameraNote, CameraPill, GhostLayer, GuideFrame, ShutterButton,
+  RoundButton, ListGroup, GroupRow, GroupLabel, SwitchRow,
 } from '../src/ui';
 
 const SWATCHES: Array<[string, string]> = [
@@ -25,10 +26,29 @@ export default function Gallery() {
   const [day, setDay] = useState(4);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sw, setSw] = useState(true);
   const toast = useToast((s) => s.show);
 
   return (
-    <Screen underHeader withTabBar={false}>
+    <Screen underHeader withTabBar={false} title="Components">
+      <Section title="App shell">
+        <Txt variant="small" tone="textMuted">Round top-bar buttons, then a grouped list: rows 3 px apart, round outer corners, near-square inner ones.</Txt>
+        <Row gap={8}>
+          <RoundButton icon="menu" label="Menu (sample)" onPress={() => toast('Menu')} />
+          <RoundButton icon="arrow-back" label="Back (sample)" onPress={() => toast('Back')} />
+          <RoundButton icon="more" label="More (sample)" onPress={() => toast('More')} dot />
+          <RoundButton icon="close" label="Close (sample)" onPress={() => toast('Close')} disabled />
+        </Row>
+        <GroupLabel text="Grouped list" />
+        <ListGroup>
+          <GroupRow icon="sparkles-outline" label="Opens a page" onPress={() => toast('Opened')} />
+          <GroupRow icon="wallet-outline" label="With a value" value="120" onPress={() => toast('Opened')} />
+          <GroupRow icon="inbox-outline" label="Not built yet" disabled trailing={<Pill label="Soon" />} />
+          <SwitchRow icon="data-saver" label="A switch row" body="One plain-language line." value={sw} onChange={setSw} />
+          <GroupRow icon="delete-outline" label="Destructive" sub="Says what happens" tone="danger" onPress={() => toast('Danger')} />
+        </ListGroup>
+      </Section>
+
       <Section title="Colours">
         <View style={styles.swatches}>
           {SWATCHES.map(([name, hex]) => (

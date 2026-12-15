@@ -42,6 +42,24 @@ async function swipeTo(pages) {
 }
 
 /** Tap the control with this exact label that is really on top at its centre (the player covers the Watch tab). */
+/** Text of the small titles showing in top bars (a large title collapsed into its bar, or a page without one). */
+async function barTitles() {
+  return page.evaluate(() => [...document.querySelectorAll('[data-testid="bar-title"]')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    const hit = document.elementFromPoint(r.left + Math.min(10, r.width / 2), r.top + r.height / 2);
+    return !!hit && el.contains(hit);
+  }).map((el) => el.innerText.trim()));
+}
+async function expectBarTitle(text, shown, why) {
+  let ok = false;
+  for (let i = 0; i < 8 && !ok; i++) {
+    if (i) await page.waitForTimeout(250);
+    ok = (await barTitles()).includes(text) === shown;
+  }
+  if (!ok) errors.push(`the bar's small title "${text}" should be ${shown ? 'shown' : 'hidden'} (${why}); bars show ${JSON.stringify(await barTitles())}`);
+}
+
 async function tapTop(label) {
   // Retry for a few seconds: the control may still be re-rendering after the last action.
   let at = null;
@@ -328,12 +346,38 @@ try {
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
   await expectBar('solid', 'garden at the top');
+  await expectChrome('appbar', 'solid', 'garden top bar at the top');
+  await expectBarTitle('My Garden', false, 'the large title is in view at the top');
   await scrollShot('garden', 1);
   await expectBar('glass', 'garden scrolled under the bar');
+  await expectChrome('appbar', 'glass', 'garden scrolled under its top bar');
+  await expectBarTitle('My Garden', true, 'the large title collapsed into the bar');
+  await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
   await scrollTop();
   await expectBar('solid', 'garden back at the top');
+  await expectBarTitle('My Garden', false, 'back at the top the large title shows again');
+  // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
+  await tapTop('Menu');
+  await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
+  for (const l of ['Inbox, Soon', 'Leaderboards, Soon', 'Settings, Soon', 'Help, Soon']) {
+    if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
+  }
+  if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
+  await shot('drawer');
+  await tapTop('Close menu');
+  await page.waitForTimeout(500);
+  if (await page.locator('[data-testid="side-panel"]').count()) errors.push('Close menu should close the drawer');
+  await tapTop('Menu');
+  await tapTop('Streak and freezes');
+  await page.waitForTimeout(600);
+  if (await page.locator('[data-testid="side-panel"]').count()) errors.push('opening a page from the drawer should close it');
+  await expectChrome('header', 'solid', 'the drawer opens Streak and freezes under the stack header');
+  await expectBarTitle('Streak and freezes', false, 'an inner page shows its large title first');
+  await shot('drawer-streak');
+  await page.goBack();
+  await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-solid.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
   await tap('Care', 'tab');
   await expectSelected('Care');
@@ -344,14 +388,17 @@ try {
   await tap('Growing now', 'button');
   await shot('grow-next');
   await expectChrome('header', 'solid', 'Grow next at the top');
+  await expectBarTitle('Grow next', false, 'Grow next shows its large title at the top');
   await scrollShot('grow-next', 2);
   await expectChrome('header', 'glass', 'Grow next scrolled under the header');
+  await expectBarTitle('Grow next', true, 'the large title collapsed into the header');
   await clipShot('header-glass', 0, 140);
   await page.goBack();
   await page.waitForTimeout(500);
   await shot('home-back');
   await tap('Watch', 'tab');
   await expectChrome('pager-header', 'solid', 'Watch at the top');
+  await expectBarTitle('Watch', false, 'Watch shows its large title at the top');
   await page.waitForTimeout(300);
   if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should show at the top of the feed');
   await expectText('Cheer 3 growers today', 'the short watcher-streak nudge');
@@ -389,6 +436,7 @@ try {
   await page.waitForTimeout(300);
   await scrollShot('watch', 2);
   await expectChrome('pager-header', 'glass', 'Watch scrolled under its header');
+  await expectBarTitle('Watch', true, 'the Watch title tucks into the bar while scrolling down');
   await expectBar('glass', 'Watch scrolled under the tab bar');
   await clipShot('watch-header-glass', 0, 220);
   await clipShot('watch-tabbar-glass', 700, 144);

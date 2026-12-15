@@ -60,6 +60,9 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 32 | Play tab: water-splash mini game and Phase 2 teasers | 8 | S41 | |
 | 33 | PRD 16 edge-case sweep, accessibility, Tamil and Kannada review, performance pass | 16, 18 | all | |
 
+Between Parts 21 and 22: the app shell (round top bar, collapsing large titles, grouped lists, side drawer) for
+every tab, pushed page and sheet. Done; see decisions.md.
+
 After part 33: Phase 6 backend (Supabase, R2, OTP, push), Phase 7 admin website, Phase 8 hardening and release,
 each broken into parts the same way.
 
