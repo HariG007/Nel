@@ -136,7 +136,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }));
     feed = clone(sampleFeed);
     growers = new Map(clone(sampleGrowers).map((g) => [g.id, g]));
-    predictions = [...clone(samplePredictions), clone(sampleResolvedPrediction)];
+    // Today's questions close at IST midnight tonight (23:59 IST is 18:29 UTC).
+    predictions = [...clone(samplePredictions).map((p) => ({ ...p, closesAt: `${today()}T18:29:59.000Z` })), clone(sampleResolvedPrediction)];
     polls = clone(samplePolls);
     inbox = clone(sampleInbox);
     ledger = clone(sampleLedger);
@@ -977,7 +978,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!p || !g || g.blocked) return fail('not_found', 'This guess has closed.');
       const check = canPredictOn({
         growerId: p.growerId, meId: me.id, following: g.follow === 'following', alreadyPicked: p.myChoice !== null,
-        usedToday: guessedToday(), cap: LIMITS.predictionsPerDay, closed: p.resolved !== null || new Date(p.closesAt).getTime() < options.now().getTime() - 86_400_000,
+        usedToday: guessedToday(), cap: LIMITS.predictionsPerDay, closed: p.resolved !== null || new Date(p.closesAt).getTime() < options.now().getTime(),
       });
       if (!check.ok) {
         const msg = { own: "You can't guess on your own plant.", follow_first: `Follow ${g.nickname} to guess on their plants.`, one_per_plant: 'You already guessed on this plant.', daily_cap: `Up to ${LIMITS.predictionsPerDay} guesses a day.`, closed: 'This guess has closed.' }[check.reason];

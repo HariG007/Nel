@@ -58,3 +58,14 @@ test('accuracy: resolved guesses only, voided ones left out', () => {
   assert.deepEqual(predictionAccuracy([]), { made: 0, right: 0, pct: null });
   assert.deepEqual(predictionAccuracy([{ choice: 'yes', answer: 'yes' }, { choice: '6', answer: '7' }, { choice: 'no', answer: 'void' }, { choice: 'yes', answer: null }]), { made: 2, right: 1, pct: 50 });
 });
+
+test('service: today’s guesses stay open until IST midnight, whatever the date', async () => {
+  const { createMockService } = await import('../src/services/mock/mockService.ts');
+  let now = new Date('2027-01-05T15:00:00.000Z'); // 8:30 pm IST
+  const s = createMockService({ latencyMs: 0, now: () => now });
+  const ok = await s.predict('pr_f_1', 'yes', 'k1');
+  assert.ok(ok.ok, 'open in the evening');
+  now = new Date('2027-01-05T18:45:00.000Z'); // 12:15 am IST the next day
+  const late = await s.predict('pr_f_2', 'yes', 'k2');
+  assert.equal(!late.ok && late.error.code, 'closed');
+});
