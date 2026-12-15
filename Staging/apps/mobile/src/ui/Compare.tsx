@@ -70,7 +70,10 @@ export function CompareSlider({ before, after, label, valueText, onSettle }: {
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: spoken, text: valueText(spoken) }}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={spoken}
+      aria-valuetext={valueText(spoken)}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       onStartShouldSetResponder={() => true}
