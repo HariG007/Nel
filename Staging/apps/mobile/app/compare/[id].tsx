@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ScrollView, Share, StyleSheet } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, Share, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
@@ -140,11 +140,28 @@ function Compare({ growId, plantId, days, owner, hidden }: { growId: string; pla
   );
 }
 
-/** One row of days with a snap; it scrolls sideways on long crops. */
+/** One row of days with a snap; it scrolls sideways on long crops and keeps the picked day in view. */
 function DayChips({ snaps, selected, label, onPick }: { snaps: number[]; selected: number; label: (n: number) => string; onPick: (day: number) => void }) {
+  const row = useRef<ComponentRef<typeof ScrollView>>(null);
+  const xs = useRef<Record<number, number>>({});
+  const reveal = (day: number) => {
+    const x = xs.current[day];
+    if (x !== undefined) row.current?.scrollTo({ x: Math.max(0, x - space.xl), animated: false });
+  };
+  useEffect(() => { reveal(selected); }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-      {snaps.map((d) => <Chip key={d} label={label(d)} selected={d === selected} onPress={() => onPick(d)} />)}
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+      {snaps.map((d) => (
+        <View
+          key={d}
+          onLayout={(e) => {
+            xs.current[d] = e.nativeEvent.layout.x;
+            if (d === selected) reveal(d);
+          }}
+        >
+          <Chip label={label(d)} selected={d === selected} onPress={() => onPick(d)} />
+        </View>
+      ))}
     </ScrollView>
   );
 }

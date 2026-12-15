@@ -12,7 +12,7 @@ import { DISTANCE_BAND } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import {
-  Avatar, Button, CheerWall, DetailRows, EmptyState, ErrorState, FlowSection, GlowUp, Icon, LargeTitle, LoadingState, Note, Row,
+  Avatar, Button, CheerWall, DetailRows, EmptyState, ErrorState, FlowSection, GlowUp, Icon, LargeTitle, LoadingState, Note, Pill, Row,
   Screen, StatTile, Txt, type GlowFrame,
 } from '../../src/ui';
 
@@ -80,6 +80,9 @@ function Reveal({ r }: { r: HarvestReveal }) {
       <View style={styles.intro}>
         <LargeTitle text={failed ? t('reveal.failed', { name: g.nickname, plant }) : t('reveal.ready', { name: g.nickname, plant })} />
         <Txt tone="textMuted">{failed ? t('reveal.failedBody') : t('reveal.readyBody', { n: r.days })}</Txt>
+        {r.amount ? (
+          <View style={styles.pillRow}><Pill label={`${t('harvest.stat.amount')}: ${t(`harvest.amount.${r.amount}` as MessageKey)}`} tone="accent" icon="content-cut" /></View>
+        ) : null}
       </View>
 
       <Pressable
@@ -96,13 +99,10 @@ function Reveal({ r }: { r: HarvestReveal }) {
         <Icon name="chevron-forward" size={18} tone="textMuted" />
       </Pressable>
 
-      <Row gap={space.sm}>
+      <Row gap={space.xs}>
         <StatTile label={t('harvest.stat.days')} value={String(r.days)} />
         <StatTile label={t('harvest.stat.checkIns')} value={String(r.checkIns)} />
-      </Row>
-      <Row gap={space.sm}>
         <StatTile label={t('harvest.stat.streak')} value={String(r.streak)} />
-        {r.amount ? <StatTile label={t('harvest.stat.amount')} value={t(`harvest.amount.${r.amount}` as MessageKey)} tone="tinted" /> : null}
       </Row>
 
       {failed && r.learning ? (
@@ -171,5 +171,6 @@ function result(t: T, x: RevealGuessRow): string {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   intro: { gap: space.xxs },
+  pillRow: { flexDirection: 'row', marginTop: space.xxs },
   grower: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
 });
