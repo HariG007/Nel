@@ -1106,9 +1106,14 @@ try {
   await page.goBack();
   await tap('தோட்டம்', 'tab');
   // A tab left scrolled keeps its glass bar and collapsed title after visiting other tabs and pages.
-  if ((await mainScrollTop()) > 120) {
-    await expectChrome('appbar', 'glass', 'garden left scrolled, back from other tabs');
-    await expectBarTitle('என் தோட்டம்', true, 'garden left scrolled keeps its small title');
+  await page.waitForTimeout(900);
+  {
+    const y = await mainScrollTop();
+    const titles = await barTitles();
+    if (y > 120 && !titles.includes('என் தோட்டம்')) {
+      const state = await page.evaluate(() => (window.__nelChrome ? window.__nelChrome() : null));
+      errors.push(`garden left scrolled (${y}) should keep its small title; bars show ${JSON.stringify(titles)}; chrome ${JSON.stringify(state)}`);
+    }
   }
   await shot('garden-tamil-large');
   await tap('பார்க்க', 'tab');

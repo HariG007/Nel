@@ -67,3 +67,11 @@ export const useChrome = create<ChromeState>((set, get) => ({
     set({ targets });
   },
 }));
+
+// The web preview exposes the bar state so the smoke test can explain a wrong bar (read only by scripts/smoke.mjs).
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  (window as unknown as { __nelChrome?: () => object }).__nelChrome = () => {
+    const s = useChrome.getState();
+    return { under: s.under, collapsed: s.collapsed, titleEdge: Object.fromEntries(Object.entries(s.titleEdge).map(([k, v]) => [k, v.edge])), lastY };
+  };
+}
