@@ -90,9 +90,9 @@ export function ImpactBlock() {
     <ImpactStrip
       label={t('impact.a11y', { count: d.helped, growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) })}
       items={[
-        { value: n(d.helped), label: t('impact.helped') },
-        { value: n(d.growingNow), label: t('impact.growing') },
-        { value: n(d.harvestsThisMonth), label: t('impact.harvests') },
+        { value: n(d.helped), label: t('impact.helped'), icon: 'heart-outline' },
+        { value: n(d.growingNow), label: t('impact.growing'), icon: 'seedling-outline' },
+        { value: n(d.harvestsThisMonth), label: t('impact.harvests'), icon: 'scissors-outline' },
       ]}
       note={d.helped === 0 ? t('impact.zero') : undefined}
     />

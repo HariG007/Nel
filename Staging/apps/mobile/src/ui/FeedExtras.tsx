@@ -86,15 +86,19 @@ export function ChoicePills({ options, chosen, winner, disabled, onPick }: {
   );
 }
 
-/** The impact counter (PRD 6.10): the watcher's own number first, then two community counters. */
-export function ImpactStrip({ items, label, note }: { items: Array<{ value: string; label: string }>; label: string; note?: string }) {
+/**
+ * Three counters in one flat white card (no shadow): a small icon, the number and a short label, each column
+ * centred with equal space and a hairline between. The first counter is the personal one, in green.
+ */
+export function ImpactStrip({ items, label, note }: { items: Array<{ value: string; label: string; icon?: IconName }>; label: string; note?: string }) {
   return (
     <View style={styles.impactWrap}>
       <View style={styles.impact} accessible accessibilityLabel={label}>
         {items.map((it, i) => (
           <View key={it.label} style={[styles.stat, i > 0 && styles.statRule]}>
-            <Txt variant="h2" tone={i === 0 ? 'accentText' : 'text'} numberOfLines={1}>{it.value}</Txt>
-            <Txt variant="caption" tone="textMuted" numberOfLines={3}>{it.label}</Txt>
+            {it.icon ? <Icon name={it.icon} size={16} tone={i === 0 ? 'accentText' : 'textMuted'} /> : null}
+            <Txt variant="h2" tone={i === 0 ? 'accentText' : 'text'} numberOfLines={1} align="center">{it.value}</Txt>
+            <Txt variant="caption" tone="textMuted" numberOfLines={3} align="center">{it.label}</Txt>
           </View>
         ))}
       </View>
@@ -137,9 +141,9 @@ const styles = StyleSheet.create({
   optionOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   optionWon: { borderColor: colors.accent, borderWidth: 2 },
   impactWrap: { paddingHorizontal: space.gutter, gap: space.xs, paddingBottom: space.md },
-  impact: { flexDirection: 'row' },
-  stat: { flex: 1, gap: 2, paddingRight: space.sm },
-  statRule: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, paddingLeft: space.sm },
+  impact: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous', paddingVertical: space.md },
+  stat: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: space.xs },
+  statRule: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
   invite: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
   inviteBtn: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

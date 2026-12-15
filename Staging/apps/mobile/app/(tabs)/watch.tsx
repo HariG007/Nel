@@ -219,7 +219,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
         const picked = picks[f.growId];
         return (
           <View key={f.id}>
-            {i > 0 || tab === 'today' || tab === 'discover' ? <Divider /> : null}
+            {/* Today opens on the impact card, so its first post needs no line above it. */}
+            {i > 0 || tab === 'discover' ? <Divider /> : null}
             <FeedPost
               grower={f.growerNickname}
               place={`${f.city} · ${t(DISTANCE_BAND[f.distanceBand])}`}
