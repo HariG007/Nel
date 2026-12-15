@@ -460,3 +460,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Preview service fix: each call keeps the scenario and preview clock it started with. Before, a call waiting out its
   simulated latency could be computed with a clock another call had just switched (Reset then 9:30 pm), leaving an
   evening "at risk" garden cached for the daytime view. Tested in service.test.ts.
+
+## Part 14: Crop failed (S24) and Move my plant (S25)
+
+- Rules in `domain/failure.ts` (tested). Reasons: mold, did not sprout, pests, too much water, forgot to water, too
+  hot, something else. The learning log reuses Plant Doctor's draft advice for the matching problem ("what probably
+  happened" and "next time"), so the two never disagree; pests map per plant (keerai caterpillar, palak leaf miner).
+- Ending a crop cannot be undone, so S24 asks first and points back to Plant Doctor and Plant SOS (7.4, a later part).
+  `failGrow` is idempotent per plant; the first log stands. Rewards: +10 credits for honest logging, the Brave Sower
+  badge once. The crop moves to Past crops as a learning log and frees its slot.
+- Restart: one tap, the same plant or an easier one (quick and forgiving, draft table). The 48-hour window runs from
+  the moment of logging (`restartBy`); a restart inside it is recorded (`restartOf`) so the server's streak engine
+  treats the two days as protected (`failureGraceDays`). The log shows the deadline, or that the window has passed.
+- Move my plant: twice per crop, 7 days apart (PRD 13), same area or a new area. The next snap is a fresh anchor:
+  no ghost outline to match, and its area check carries no penalty, then becomes the new reference. Only pass or
+  fail is ever kept. Both live in the plant page's ⋯ menu; Plant Doctor's "My crop failed" opens S24 too.

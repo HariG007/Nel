@@ -17,6 +17,7 @@ import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progressi
 import { planPause } from '../../domain/streak.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
+import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
 import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
@@ -79,6 +80,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
     stage: g.day <= 2 ? 'sown' : g.day <= 5 ? 'sprouted' : g.day < g.totalDays - 1 ? 'first_leaves' : 'ready',
     visibility: 'public',
     movesUsed: 0,
+    lastMovedOn: null,
     feeding: {
       choice: g.fertiliser, lastFedOn: g.fertiliser === 'natural' || g.fertiliser === 'artificial' ? addDays(today, -3) : null, nextOn: null,
       options: fertiliserOptions(plant, plant.feeding !== 'later'), potted: plant.feeding !== 'later',
@@ -102,6 +104,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null }>;
   let harvests: Map<string, HarvestResult>;
   let endedOn: Map<string, string>;
+  let failures: Map<string, FailResult>;
+  /** Plants moved since their last snap: that snap sets the new spot (no ghost, no location penalty). */
+  let moved: Set<string>;
+  /** Plants started as a restart within 48 hours of a failed crop (the streak is kept). */
+  let restarts: Map<string, string>;
   let history: Map<string, Record<string, SnapRecord>>, careDone: Map<string, { day: string; tasks: Set<CareTask> }>;
 
   function reset() {
@@ -137,6 +144,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     reports = [];
     harvests = new Map();
     endedOn = new Map();
+    failures = new Map();
+    moved = new Set();
+    restarts = new Map();
     // Sample history: every day before today was snapped, with the plant's daily voice.
     history = new Map([...grows.values()].map((g) => {
       const rec: Record<string, SnapRecord> = {};
@@ -383,6 +393,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       };
       grows.set(g.id, detailOf(g, today()));
       history.set(g.id, {});
+      const failed = input.restartOf ? failures.get(input.restartOf) : undefined;
+      if (failed && restartKeepsStreak(new Date(failed.failedAt), options.now())) restarts.set(g.id, failed.growId);
       if (day > sproutDay(plant.id)) sprouted.add(g.id); // joined mid-cycle: already up
       if (me.role === 'watcher') me.role = 'grower';
       return { ok: true, data: g };
@@ -511,24 +523,55 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: h.dish };
     })),
 
-    failGrow: (growId, _reason) => run<FailResult>(() => {
-      const g = grows.get(growId);
-      if (!g) return fail('not_found', 'This plant was not found.');
+    failGrow: (growId, reason, key) => run<FailResult>(() => once(`fail:${key}`, () => {
+      const found = grows.get(growId);
+      if (!found) return fail('not_found', 'This plant was not found.');
+      const done = failures.get(growId);
+      if (done) return { ok: true, data: done };
+      if (found.status === 'harvested') return fail('validation', 'This plant was harvested.', 'ended');
+      if (!FAIL_REASONS.includes(reason)) return fail('validation', 'Pick what went wrong.', 'bad_reason');
+      const g = refresh(found);
+      const at = options.now();
       g.status = 'failed';
       endedOn.set(g.id, today());
       const firstHonest = !me.badges.includes('brave_sower');
       grant(CREDIT_EARN.honest_failure!, 'honest_failure', `fail:${g.id}`);
       if (firstHonest) earn('brave_sower');
-      return { ok: true, data: { credits: CREDIT_EARN.honest_failure!, badge: firstHonest ? 'brave_sower' : null, restartKeepsStreakUntil: addDays(today(), 2) } };
+      const rec = history.get(g.id) ?? {};
+      const log = learningLog(reason, g.plantId);
+      const result: FailResult = {
+        growId: g.id, plantId: g.plantId, reason, failedOn: today(), failedAt: at.toISOString(), restartBy: restartBy(at).toISOString(),
+        credits: CREDIT_EARN.honest_failure!, badge: firstHonest ? 'brave_sower' : null, days: g.day,
+        checkIns: Object.values(rec).filter((r) => r.outcome === 'pass' || r.outcome === 'soft_pass').length,
+        streak: me.streak.current, learning: { happened: log.happened, nextTime: log.nextTime }, easier: easierPlant(g.plantId),
+      };
+      failures.set(g.id, result);
+      return { ok: true, data: result };
+    })),
+
+    getFailure: (growId) => run<FailResult>(() => {
+      const f = failures.get(growId);
+      return f ? { ok: true, data: f } : fail('not_found', 'This learning log was not found.');
     }),
 
-    moveGrow: (growId) => run<GrowDetail>(() => {
-      const g = grows.get(growId);
-      if (!g) return fail('not_found', 'This plant was not found.');
-      if (g.movesUsed >= 2) return fail('validation', 'You have moved this plant twice already.', 'moves_used');
+    moveGrow: (growId, input, key) => run<GrowDetail>(() => once(`move:${key}`, () => {
+      const found = grows.get(growId);
+      if (!found) return fail('not_found', 'This plant was not found.');
+      const g = refresh(found);
+      const check = canMove(g, today());
+      if (!check.ok) {
+        if (check.reason === 'used') return fail('validation', 'You have moved this plant twice already.', 'moves_used');
+        if (check.reason === 'cooldown') return fail('validation', `You can move it again in ${check.daysLeft} days.`, 'move_cooldown');
+        return fail('validation', 'This crop has ended.', 'ended');
+      }
+      if (input.kind !== 'spot' && input.kind !== 'area') return fail('validation', 'Pick where it is growing now.', 'bad_kind');
       g.movesUsed += 1;
-      return { ok: true, data: g };
-    }),
+      g.lastMovedOn = today();
+      // The next snap is a fresh anchor: no ghost outline to match, and the area check sets the new spot.
+      anchored.delete(g.id);
+      moved.add(g.id);
+      return { ok: true, data: refresh(g) };
+    })),
 
     pause: (days) => run<{ days: string[] }>(() => {
       const plan = planPause({ alreadyUsed: me.pauseUsed, days, startDay: addDays(today(), 1), today: today() });
@@ -588,7 +631,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const rec = history.get(g.id) ?? {};
       history.set(g.id, rec);
       if (capture.stage) g.stage = capture.stage;
-      const trust = trustScore(capture);
+      const trust = trustScore(moved.has(g.id) ? { ...capture, locationPass: 'off' } : capture);
+      moved.delete(g.id);
       if (trust.verdict === 'review') {
         rec[day] = { outcome: 'review', photoUrl: capture.photoUri ?? null, caption: null, stage: capture.stage ?? null };
         refresh(g);

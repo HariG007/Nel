@@ -202,7 +202,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
                   ? t('harvest.past.harvested', { date: shortDay(p.endedOn, locale), days: p.days })
                   : t('harvest.past.failed', { date: shortDay(p.endedOn, locale) })}
                 done={p.status === 'harvested'}
-                onPress={() => router.push(p.status === 'harvested' ? { pathname: '/harvested/[id]', params: { id: p.growId } } : { pathname: '/plant/[id]', params: { id: p.growId } })}
+                onPress={() => router.push({ pathname: p.status === 'harvested' ? '/harvested/[id]' : '/learned/[id]', params: { id: p.growId } })}
               />
             ))}
           </Inset>

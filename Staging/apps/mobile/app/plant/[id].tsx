@@ -62,9 +62,9 @@ export default function PlantHub() {
         <Sheet visible={menu} onClose={() => setMenu(false)} title={name}>
           <NavRows
             items={[
-              { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); soon('Move my plant')(); } },
+              { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); router.push({ pathname: '/move/[id]', params: { id: g.id } }); } },
               { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); soon('Pause and freezes')(); } },
-              { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: () => { setMenu(false); soon('Crop failed')(); }, tone: 'danger' },
+              { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: () => { setMenu(false); router.push({ pathname: '/failed/[id]', params: { id: g.id } }); }, tone: 'danger' },
             ]}
           />
         </Sheet>
@@ -145,6 +145,9 @@ function Hub({ g }: { g: GrowDetail }) {
       ) : null}
       {g.status === 'paused' ? <Note icon="airplane">{t('garden.line.paused')}</Note> : null}
       {g.status === 'harvested' ? <HarvestStrip growId={g.id} /> : null}
+      {g.status === 'failed' ? (
+        <Banner icon="book-outline" title={t('learn.see')} body={t('hub.failed')} onPress={() => router.push({ pathname: '/learned/[id]', params: { id: g.id } })} actionLabel={t('learn.see')} />
+      ) : null}
       {g.harvestReady && !ended ? (
         <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={openHarvest} actionLabel={t('hub.harvest')} />
       ) : null}

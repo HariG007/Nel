@@ -61,8 +61,8 @@ test('starting plants respects slots, locks and fertiliser rules, and is idempot
   const g = await s.getGarden();
   assert.ok(g.ok);
   if (!g.ok) return;
-  const fail = await s.failGrow(g.data[0]!.id, 'mold');
-  assert.ok(fail.ok && fail.data.badge === 'brave_sower' && fail.data.restartKeepsStreakUntil === '2026-12-15');
+  const fail = await s.failGrow(g.data[0]!.id, 'mold', 'f1');
+  assert.ok(fail.ok && fail.data.badge === 'brave_sower' && fail.data.restartBy === new Date(NOW.getTime() + 48 * 3_600_000).toISOString());
   const noFeed = await s.startPlant({ plantId: 'radish', mode: 'today', fertiliser: 'artificial' }, 'k3');
   assert.equal(!noFeed.ok && noFeed.error.code, 'no_fertiliser');
   const a = await s.startPlant({ plantId: 'palak', mode: 'already', since: { stage: 'baby' } }, 'k4');

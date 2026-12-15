@@ -20,6 +20,7 @@ import type { Problem, Source, Symptom } from '../domain/doctor.ts';
 import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Recipe, WeatherCondition } from '../domain/insights.ts';
 import type { FeedingCardState } from '../domain/hub.ts';
 import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
+import type { FailReason, MoveKind } from '../domain/failure.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -113,6 +114,8 @@ export interface StartPlantInput {
   since?: { daysAgo: number } | { stage: MidCycleStage };
   fertiliser?: FertiliserChoice;
   inspiredBy?: string; // Grow this too: the original grower's id (PRD 6.6)
+  /** A restart after a failed crop (PRD 5.5): within 48 hours it keeps the streak. */
+  restartOf?: string;
 }
 
 export type GrowStatus = 'snap_today' | 'done_today' | 'at_risk' | 'paused' | 'harvested' | 'failed';
@@ -152,6 +155,7 @@ export interface GrowDetail extends Grow {
   stage: Stage;
   visibility: PrivacyMode;
   movesUsed: number; // of 2 (PRD 16.2 "Move my plant (limited)")
+  lastMovedOn: string | null; // 7 days between moves (PRD 13)
   /** nextOn stays null until the expert sets the timing for this plant (PRD 4.4: no invented schedule). */
   feeding: { choice: FertiliserChoice | null; lastFedOn: string | null; nextOn: string | null; options: FertiliserChoice[]; potted: boolean };
   cheers: Record<CheerReaction, number>;
@@ -254,8 +258,23 @@ export interface HarvestResult {
   /** The admin can turn the recipe challenge off (PRD 7.11). */
   dishOpen: boolean;
 }
-export type FailReason = 'mold' | 'no_sprout' | 'pests' | 'heat' | 'overwatered' | 'other';
-export interface FailResult { credits: number; badge: string | null; restartKeepsStreakUntil: string } // 48 h (PRD 5.5)
+/** Crop failed (PRD 5.5, S24): kept as a learning log, with a 48-hour window to restart and keep the streak. */
+export interface FailResult {
+  growId: string;
+  plantId: PlantId;
+  reason: FailReason;
+  failedOn: string; // IST day key
+  failedAt: string; // ISO
+  /** Restart before this instant (ISO, 48 hours on) and the streak is kept. */
+  restartBy: string;
+  credits: number;
+  badge: string | null;
+  days: number;
+  checkIns: number;
+  streak: number;
+  learning: { happened: string; nextTime: string };
+  easier: PlantId;
+}
 
 // ── Watch and social ────────────────────────────────────────────────────────
 
@@ -392,8 +411,11 @@ export interface NelService {
   addDish(growId: string, dish: { caption: string; photoUri: string }, key: string): Promise<Result<Dish>>;
   /** Harvested and failed crops, newest first, for My Garden (PRD 5.4: saved with the full timeline). */
   getPastCrops(): Promise<Result<PastCrop[]>>;
-  failGrow(growId: string, reason: FailReason): Promise<Result<FailResult>>;
-  moveGrow(growId: string): Promise<Result<GrowDetail>>;
+  failGrow(growId: string, reason: FailReason, key: string): Promise<Result<FailResult>>;
+  /** The learning log of a failed crop. */
+  getFailure(growId: string): Promise<Result<FailResult>>;
+  /** Move my plant (PRD 13, 16.2): the next snap sets the new spot and, for a new area, re-checks it once. */
+  moveGrow(growId: string, input: { kind: MoveKind }, key: string): Promise<Result<GrowDetail>>;
   pause(days: number): Promise<Result<{ days: string[] }>>;
 
   // Camera and check-in (S30, S31, S55)

@@ -173,7 +173,7 @@ function Doctor({ growId, plantId, day }: { growId: string; plantId: Parameters<
             items={[
               { icon: 'people-outline', label: t('doctor.ask'), sub: t('doctor.ask.sub'), onPress: soon('Ask a grower') },
               { icon: 'bug-outline', label: t('ins.pests.link'), onPress: () => router.push({ pathname: '/insight/[id]', params: { id: growId, topic: 'pests' } }) },
-              ...(a.offerRestart ? [{ icon: 'book-outline' as const, label: t('hub.failed.action'), sub: t('doctor.failed.sub'), onPress: soon('Crop failed'), tone: 'danger' as const }] : []),
+              ...(a.offerRestart ? [{ icon: 'book-outline' as const, label: t('hub.failed.action'), sub: t('doctor.failed.sub'), onPress: () => router.push({ pathname: '/failed/[id]', params: { id: growId } }), tone: 'danger' as const }] : []),
             ]}
           />
         </FlowSection>

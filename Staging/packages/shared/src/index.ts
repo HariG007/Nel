@@ -19,6 +19,7 @@ export * from './domain/hub.ts';
 export * from './domain/doctor.ts';
 export * from './domain/insights.ts';
 export * from './domain/harvest.ts';
+export * from './domain/failure.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type HarvestAmount, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -124,6 +124,50 @@ export function useAddDish() {
     mutationFn: (v: { growId: string; caption: string; photoUri: string; key: string }) =>
       call(scenario, () => service.addDish(v.growId, { caption: v.caption, photoUri: v.photoUri }, v.key)),
     onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ['harvest', v.growId] }); },
+  });
+}
+
+/** Crop failed (PRD 5.5, S24): one key per plant, so a retry never logs twice. */
+export function useFailGrow() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; reason: FailReason }) => call(scenario, () => service.failGrow(v.growId, v.reason, `${v.growId}:fail`)),
+    onSuccess: (r) => {
+      qc.setQueryData(['failure', r.growId, scenario], r);
+      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}
+
+/** The learning log of a failed crop. */
+export function useFailure(growId: string) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['failure', growId, scenario], queryFn: () => call(scenario, () => service.getFailure(growId)), enabled: !!growId });
+}
+
+/** Move my plant (PRD 13, 16.2, S25). */
+export function useMoveGrow() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; kind: MoveKind; key: string }) => call(scenario, () => service.moveGrow(v.growId, { kind: v.kind }, v.key)),
+    onSuccess: (g) => {
+      qc.setQueryData(['grow', g.id, scenario], g);
+      for (const key of ['garden', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}
+
+/** Start a plant (one-tap restart after a failed crop, and later Grow next). */
+export function useStartPlant() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { input: StartPlantInput; key: string }) => call(scenario, () => service.startPlant(v.input, v.key)),
+    onSuccess: () => {
+      for (const key of ['garden', 'me', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+    },
   });
 }
 

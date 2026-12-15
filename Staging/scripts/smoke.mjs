@@ -636,6 +636,48 @@ try {
   await tap('Back to my garden', 'button');
   await page.getByText('Past crops').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvested crop should be under Past crops'));
   await scrollShot('garden-past', 1);
+
+  // S25 Move my plant, then S24 Crop failed and the learning log (PRD 5.5, 13, 16.2) on coriander.
+  await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the coriander hub for Part 14'));
+  await tap('More options', 'button');
+  await tapRx('button', /^Move my plant/);
+  await page.getByText('Growing somewhere else?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Move my plant should open'));
+  await expectText('2 of 2 moves left for this crop.', 'two moves per crop');
+  await tap('A different area', 'radio');
+  await shot('move');
+  await tap('Save the move', 'button');
+  await page.getByText('Moved. Your next snap sets the new spot.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the move should save'));
+  await tap('More options', 'button');
+  await tapRx('button', /^Move my plant/);
+  await page.getByText('You can move it again in 7 days.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a second move should wait 7 days'));
+  await page.goBack();
+  await page.waitForTimeout(500);
+  await tap('More options', 'button');
+  await tapRx('button', /^My crop failed/);
+  await page.getByText('Every grower loses a crop sometimes').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Crop failed should open kindly'));
+  {
+    const off = await page.getByRole('button', { name: 'Mark as failed', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
+    if (off !== 'true') errors.push(`Mark as failed should wait for a reason (aria-disabled=${off})`);
+  }
+  await tap('I forgot to water', 'radio');
+  await tap('Mark as failed', 'button');
+  await page.getByText('End this crop?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('ending a crop should ask first'));
+  await shot('failed-confirm');
+  await tap('Yes, end it', 'button');
+  await page.getByText('Thank you for logging it honestly').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning log should open'));
+  await expectText('Brave Sower badge', 'Brave Sower the first time');
+  await expectText('Try next time', 'a tip for next time');
+  await expectText('to keep your', 'the 48-hour restart window');
+  await shot('learning-log');
+  await tapRx('button', /^Try an easier one: Methi microgreens/);
+  await page.getByText('Started. Take your first snap today.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the one-tap restart should start methi'));
+  await shot('restarted');
+  for (let i = 0; i < 3 && !(await page.locator('[role="tab"][aria-label="Garden"]:visible').count()); i++) {
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
+  await tap('Garden', 'tab');
+  await page.getByText(/learning log/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the failed crop should be a learning log under Past crops'));
   await tap('Profile', 'tab');
   await tap('Preview controls');
   await tap('Reset');
