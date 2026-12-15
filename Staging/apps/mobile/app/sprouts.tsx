@@ -86,7 +86,11 @@ function Shell({ children, onClose, label }: { children: ReactNode; onClose: () 
 
 function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number; onClose: () => void }) {
   const t = useT();
-  const { width, height } = useWindowDimensions();
+  const win = useWindowDimensions();
+  // Pages are exactly as wide as the player itself (the window can be wider than the visible page on the web and
+  // in split screen); a page that is off by a few pixels breaks paging.
+  const [box, setBox] = useState({ width: win.width, height: win.height });
+  const { width, height } = box;
   const insets = useSafeAreaInsets();
   const lite = usePrefs((s) => s.lite);
   const dataSaver = usePrefs((s) => s.dataSaver);
@@ -204,7 +208,16 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   };
 
   return (
-    <View style={styles.player}>
+    <View
+      style={styles.player}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        if (w > 0 && h > 0 && (Math.abs(w - width) > 0.5 || Math.abs(h - height) > 0.5)) {
+          setBox({ width: w, height: h });
+          list.current?.scrollToOffset({ offset: indexRef.current * w, animated: false });
+        }
+      }}
+    >
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="light" />
       <FlatList
@@ -332,7 +345,7 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  player: { flex: 1, backgroundColor: colors.cameraBg },
+  player: { flex: 1, backgroundColor: colors.cameraBg, overflow: 'hidden' },
   chrome: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, gap: space.xs },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs },
   note: { alignSelf: 'stretch', marginTop: 72 },

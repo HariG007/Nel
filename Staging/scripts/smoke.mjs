@@ -78,7 +78,7 @@ async function sproutSwipe(pages) {
     const before = el.scrollLeft;
     el.scrollTo({ left: p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p, behavior: 'instant' });
     window.__pager = el;
-    return `pager ${el.clientWidth}/${el.scrollWidth} from ${before} to ${el.scrollLeft}`;
+    return `pager ${el.clientWidth}/${el.scrollWidth}, page ${Math.round(slide.getBoundingClientRect().width)}, window ${innerWidth}, from ${before} to ${el.scrollLeft}`;
   }, pages);
   await page.waitForTimeout(700);
   const after = await page.evaluate(() => window.__pager?.scrollLeft);
