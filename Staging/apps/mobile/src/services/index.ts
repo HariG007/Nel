@@ -377,6 +377,17 @@ export function usePredict() {
   });
 }
 
+/** Harvest and Learning reveals for plants you followed or guessed on (PRD 7.2). */
+export function useReveals() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['reveals', scenario], queryFn: () => call(scenario, () => service.getReveals()) });
+}
+
+export function useReveal(growId: string | undefined) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['reveal', growId, scenario], enabled: !!growId, queryFn: () => call(scenario, () => service.getReveal(growId ?? '')) });
+}
+
 export function useImpact() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['impact', scenario], queryFn: () => call(scenario, () => service.getImpact()) });
@@ -441,7 +452,7 @@ export function useGrower(id: string | undefined) {
 }
 
 /** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
-const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState'];
+const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState', 'reveals', 'reveal'];
 
 export function useBlock() {
   const scenario = useScenario();

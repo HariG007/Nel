@@ -32,12 +32,14 @@ import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../doma
 import type {
   AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
-  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay,
+  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem,
 } from '../types.ts';
 import {
   sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
+  sampleReveals, type RevealSeed,
 } from './data.ts';
+import { failedAnswer, revealFor, revealOpen, revealScore } from '../../domain/reveal.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
 import { FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS } from '../../domain/profile.ts';
 import { canPredictOn, predictionAccuracy } from '../../domain/predictions.ts';
@@ -100,6 +102,12 @@ function detailOf(g: Grow, today: string): GrowDetail {
 export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
+  /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
+  const visibleReveal = (r: RevealSeed): boolean => {
+    const g = growers.get(r.growerId);
+    return !!g && revealOpen(daysBetween(r.endedOn, today()))
+      && revealFor({ meId: me.id, growerId: r.growerId, following: g.follow === 'following', guessed: r.guesses.length > 0, blocked: g.blocked });
+  };
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
   let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badges: Badge[];
@@ -108,6 +116,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
   let stakes: WeatherStake[];
+  let reveals: RevealSeed[];
   let watcherDays: Set<string>;
   let guesses: Array<{ id: string; day: string }>;
   let voices: Map<string, { on: boolean; custom: { day: string; text: string } | null }>;
@@ -144,6 +153,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     badges = clone(sampleBadges);
     cheers = [];
     stakes = sampleStakes(options.now());
+    reveals = sampleReveals(options.now());
     userReports = [];
     voices = new Map();
     watcherDays = new Set();
@@ -890,6 +900,36 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
           vitality: item.vitality,
           photosHidden: grower.photosHidden,
           inspired: (item.cheers % 7) + inspirations.filter((x) => x.inspirerId === grower.id && x.plantId === item.plantId).length,
+        },
+      };
+    }),
+    getReveals: () => run<RevealItem[]>(() => reveals
+      .filter((r) => visibleReveal(r))
+      .sort((a, b) => (a.endedOn < b.endedOn ? 1 : a.endedOn > b.endedOn ? -1 : 0))
+      .map((r) => ({ growId: r.growId, growerNickname: growers.get(r.growerId)?.nickname ?? '', plantId: r.plantId, outcome: r.outcome, endedOn: r.endedOn })), []),
+    getReveal: (growId) => run<HarvestReveal>(() => {
+      const r = reveals.find((x) => x.growId === growId);
+      const grower = r ? growers.get(r.growerId) : undefined;
+      // Deleted, blocked or no longer shared: one neutral message, never why (PRD 16.6).
+      if (!r || !grower || grower.blocked) return fail('not_found', 'This plant is no longer shared.', 'reveal_gone');
+      if (grower.privacy !== 'public' && grower.follow !== 'following') return fail('forbidden', 'Only approved followers see this plant.', 'followers_only');
+      const started = addDays(r.endedOn, -(r.days - 1));
+      const reel = sampleDays(started, r.days, r.days, { todayDone: true })
+        .filter((d) => r.outcome === 'harvested' || d.day <= r.checkIns)
+        .map((d) => ({ day: d.day, photoUrl: null, caption: d.stage ? plantVoice({ locale: me.locale, stage: d.stage, day: d.day, seed: growId }) : null, stage: d.stage }));
+      const guesses = r.guesses.map((g) => {
+        const answer = r.outcome === 'failed' ? failedAnswer(g.answer) : (g.answer ?? 'none');
+        return { id: g.id, kind: g.kind, byDay: g.byDay, choice: g.choice, answer, points: revealScore([{ choice: g.choice, answer }]).points };
+      });
+      return {
+        ok: true,
+        data: {
+          growId: r.growId, growerNickname: grower.nickname, plantId: r.plantId, outcome: r.outcome, endedOn: r.endedOn,
+          grower: { id: grower.id, nickname: grower.nickname, city: grower.city, band: grower.band },
+          days: r.days, checkIns: r.checkIns, streak: r.streak, amount: r.amount,
+          reel, photosHidden: grower.photosHidden,
+          learning: r.outcome === 'failed' && r.reason ? (({ happened, nextTime }) => ({ happened, nextTime }))(learningLog(r.reason, r.plantId)) : null,
+          guesses, cheers: { ...r.cheers }, watchers: r.watchers, following: grower.follow === 'following',
         },
       };
     }),

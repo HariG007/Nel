@@ -27,3 +27,5 @@ export * from './domain/predictions.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';
+export * from './domain/compare.ts';
+export * from './domain/reveal.ts';

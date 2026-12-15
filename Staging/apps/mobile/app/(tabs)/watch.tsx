@@ -12,7 +12,7 @@ import { useDrawer } from '../../src/state/drawer';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
-import { FactBlock, ImpactBlock, InviteBlock, StakeBlock } from '../../src/features/watch/Extras';
+import { FactBlock, ImpactBlock, InviteBlock, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
@@ -165,6 +165,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
           <InfoPill icon="seedling" text={`${t('sugg.growThis')}. ${t('sugg.growBody')}`} onPress={() => router.push('/grow-next')} />
         </Inset>
       ) : null}
+
+      {tab === 'today' ? <RevealBlock /> : null}
 
       {suggestions.length ? (
         <View style={styles.sprouts}>

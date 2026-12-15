@@ -8,7 +8,7 @@ import { failureOf, usePlantPage } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND } from '../../src/lib/place';
-import { usePrefs, useToast } from '../../src/state/prefs';
+import { usePrefs } from '../../src/state/prefs';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { DayTimeline } from '../../src/features/days/DayTimeline';
@@ -131,7 +131,7 @@ function Page({ p }: { p: PlantPage }) {
           <Button label={t('watch.guess')} variant="secondary" full onPress={() => setGuess(true)} />
         </View>
         <View style={styles.flex}>
-          <Button label={t('pp.compare')} variant="secondary" full onPress={() => useToast.getState().show(t('pp.compareSoon'))} />
+          <Button label={t('pp.compare')} variant="secondary" full onPress={() => router.push({ pathname: '/compare/[id]', params: { id: p.grow.id } })} />
         </View>
       </View>
       {!ended ? (

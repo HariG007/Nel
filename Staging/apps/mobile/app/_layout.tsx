@@ -96,6 +96,8 @@ export default function RootLayout() {
             <Stack.Screen name="sprouts" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             <Stack.Screen name="grower/[id]" options={{ title: t('grower.title') }} />
             <Stack.Screen name="grow/[id]" options={{ title: t('pp.title') }} />
+            <Stack.Screen name="compare/[id]" options={{ title: t('compare.title') }} />
+            <Stack.Screen name="reveal/[id]" options={{ title: t('reveal.title') }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
             <Stack.Screen
               name="insight/[id]"

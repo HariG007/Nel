@@ -8,6 +8,8 @@ import type {
   Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
 import type { IntroStory } from '../../domain/profile.ts';
+import type { PlantId } from '../../domain/plants.ts';
+import type { FailReason } from '../../domain/failure.ts';
 
 export const SAMPLE_TODAY = '2026-12-13';
 
@@ -250,6 +252,28 @@ export function sampleStakes(now: Date): WeatherStake[] {
     mk('st_meena', 'f_2', 'heat', 39, 5, { survive: 41, struggle: 17 }, null, null),
     mk('st_divya', 'f_3', 'humid', 88, 30, { survive: 26, struggle: 9 }, 'survive', null),
     mk('st_ravi', 'f_9', 'heavy_rain', 72, 50, { survive: 33, struggle: 21 }, 'struggle', 'survive'),
+  ];
+}
+
+/** Plants that ended this week for the reveal (PRD 7.2): Karthik's radish came in (you guessed Day 6, right);
+ * Meena's sunflower failed to mold on Day 4 (your first-leaves guess was still open, so it is void); Ravi's moong
+ * came in but you neither follow him nor guessed, so you get no reveal. */
+export interface RevealSeed {
+  growId: string; growerId: string; plantId: PlantId; outcome: 'harvested' | 'failed'; endedOn: string;
+  days: number; checkIns: number; streak: number; amount: 'little' | 'bowl' | 'lots' | null; reason: FailReason | null;
+  guesses: Array<{ id: string; kind: 'sprout' | 'leaves' | 'harvest'; byDay: number; choice: string; answer: string | null }>;
+  cheers: Record<CheerReaction, number>; watchers: number;
+}
+
+export function sampleReveals(now: Date): RevealSeed[] {
+  const today = istDayKey(now);
+  return [
+    { growId: 'pg_old_karthik', growerId: 'u_karthik', plantId: 'radish', outcome: 'harvested', endedOn: addDays(today, -1), days: 6, checkIns: 6, streak: 9, amount: 'bowl', reason: null,
+      guesses: [{ id: 'pr_old_karthik', kind: 'harvest', byDay: 7, choice: '6', answer: '6' }], cheers: { mist: 17, crisp: 9, sunshine: 11, sprout: 5 }, watchers: 17 },
+    { growId: 'pg_old_meena', growerId: 'u_meena', plantId: 'sunflower', outcome: 'failed', endedOn: addDays(today, -2), days: 4, checkIns: 3, streak: 5, amount: null, reason: 'mold',
+      guesses: [{ id: 'pr_old_meena', kind: 'leaves', byDay: 6, choice: 'yes', answer: null }], cheers: { mist: 8, crisp: 2, sunshine: 4, sprout: 3 }, watchers: 9 },
+    { growId: 'pg_old_ravi', growerId: 'u_ravi', plantId: 'moong', outcome: 'harvested', endedOn: addDays(today, -1), days: 3, checkIns: 3, streak: 6, amount: 'lots', reason: null,
+      guesses: [], cheers: { mist: 6, crisp: 4, sunshine: 3, sprout: 2 }, watchers: 8 },
   ];
 }
 

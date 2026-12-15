@@ -25,6 +25,7 @@ import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Rec
 import type { FeedingCardState } from '../domain/hub.ts';
 import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
 import type { FailReason, MoveKind } from '../domain/failure.ts';
+import type { RevealOutcome } from '../domain/reveal.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -424,6 +425,45 @@ export interface Prediction {
   resolved: { answer: string; correct: boolean | null; points: number } | null;
 }
 
+/** One of your guesses on a plant that ended, as the reveal shows it (PRD 7.2). */
+export interface RevealGuessRow {
+  id: string;
+  kind: PredictionKind;
+  byDay: number;
+  choice: string;
+  /** What it resolved to: a day, yes or no, 'none' (never ready) or 'void' (the crop failed first). */
+  answer: string;
+  points: number;
+}
+
+/** A plant you followed or guessed on that ended in the last week: a Harvest reveal, or a Learning reveal. */
+export interface RevealItem {
+  growId: string;
+  growerNickname: string;
+  plantId: PlantId;
+  outcome: RevealOutcome;
+  endedOn: DayKey;
+}
+
+/** The reveal page (PRD 7.2, S18): the glow-up, final stats, your prediction score and the Wall of cheers. */
+export interface HarvestReveal extends RevealItem {
+  grower: Pick<GrowerProfile, 'id' | 'nickname' | 'city' | 'band'>;
+  days: number;
+  checkIns: number;
+  streak: number;
+  /** How much came in; null on a failed crop. */
+  amount: HarvestAmount | null;
+  /** The days for the glow-up (photos where the grower kept them). */
+  reel: ReelDay[];
+  photosHidden: boolean;
+  /** Learning reveal: what probably happened and what to try next time; null on a harvest. */
+  learning: { happened: string; nextTime: string } | null;
+  guesses: RevealGuessRow[];
+  cheers: Record<CheerReaction, number>;
+  watchers: number;
+  following: boolean;
+}
+
 /** Today's guesses on plants you can see (`following` says which you may guess on), how many you used, your accuracy. */
 export interface PredictionDay {
   items: Prediction[];
@@ -557,6 +597,10 @@ export interface NelService {
   getStakes(): Promise<Result<WeatherStake[]>>;
   pickStake(stakeId: string, pick: StakePick, key: string): Promise<Result<WeatherStake>>;
   getImpact(): Promise<Result<Impact>>;
+  /** Harvest and Learning reveals for plants you followed or guessed on, newest first (PRD 7.2). */
+  getReveals(): Promise<Result<RevealItem[]>>;
+  /** One reveal; a plant deleted, blocked or no longer shared answers not_found with a neutral message (PRD 16.6). */
+  getReveal(growId: string): Promise<Result<HarvestReveal>>;
   predict(predictionId: string, choice: string, key: string): Promise<Result<Prediction>>;
   /** Report a profile or a post (PRD 16.6). One report per reporter and target; a repeat keeps the first. */
   report(targetId: string, reason: ReportReason, key: string): Promise<Result<{ id: string }>>;

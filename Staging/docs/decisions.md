@@ -666,3 +666,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Watch impact card: icon and number share one line (number at h3), labels cut to one or two words ("you
   helped", "growing now", "harvested"); screen readers still hear the full sentence with "this month". Kept as a
   card rather than chips: three chips do not fit one row in Tamil, Kannada or Large text, the columns do.
+
+## Part 22: Day compare (S17) and Harvest reveal (S18)
+
+- Compare (PRD 6.5, `domain/compare.ts`, tested): only days with a counted snap can be picked; Day 1 against the
+  latest snap by default; the earlier day always stays before the later one (picking past it moves the other
+  side). Drag or tap anywhere on the photo; the divider moves on transforms only (no re-render per frame), and
+  screen readers step it 10% at a time (adjustable role). A Timelapse tab plays the snaps between the two days
+  (at most 12, ends kept) with the glow-up player. Share sends the pair as text with a link (an image card needs
+  a native capture module: dev build). Opens from any grower's plant page and from your own plant hub. Photos
+  kept private: no pictures here either; data saver off wifi and Lite mode load photos on a tap. No gesture
+  library: the core responder system is enough for one horizontal drag inside a vertical page.
+- Reveal (PRD 7.2, `domain/reveal.ts`, tested): reaches followers and anyone who guessed, never the grower or
+  someone blocked, for 7 days after the plant ends. The page has the glow-up, days, check-ins, streak and amount,
+  your guesses with their result and the total, the Wall of cheers, Grow this too and Share. A failed crop becomes
+  the Learning reveal (what probably happened, what to try, from the same draft advice as Plant Doctor); guesses
+  still open are void and keep their 2 points. Deleted, blocked or no longer shared: one neutral message.
+- Until the Inbox (Part 27) carries the "Harvest reveal" notification, Watch Today lists the week's reveals at the
+  top, one row each.

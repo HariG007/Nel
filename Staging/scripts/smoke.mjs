@@ -470,6 +470,24 @@ try {
   await page.waitForTimeout(800);
   await expectText('Following', 'follow button turns to Following');
   await shot('watch');
+  // S18 Harvest reveal (PRD 7.2): plants you followed or guessed on that ended this week.
+  await expectText('Reveals', 'reveal rows on Today');
+  await tapRx('button', /^Karthik’s Radish microgreens is ready\./);
+  await page.getByText('1 of 1 right · +12 points').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvest reveal should show the prediction score'));
+  await expectText('You were right: +12 points.', 'the guess result on the reveal');
+  await expectText('Wall of cheers', 'the wall on the reveal');
+  await expectBarTitle('Harvest reveal', true, 'the reveal title');
+  await shot('reveal');
+  await scrollShot('reveal', 2);
+  await page.goBack();
+  await page.waitForTimeout(600);
+  await tapRx('button', /^What Meena’s Sunflower microgreens taught\./);
+  await page.getByText('The crop ended first. You keep +2 for taking part.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should keep the 2 points of an open guess'));
+  await expectText('What probably happened', 'the learning reveal explains');
+  await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
+  await shot('reveal-learning');
+  await page.goBack();
+  await page.waitForTimeout(600);
   await tap('Mist it', 'button');
   {
     const sel = await page.getByRole('button', { name: 'Mist it', exact: true }).first().getAttribute('aria-selected').catch(() => null);
@@ -587,6 +605,37 @@ try {
   await expectText('Day by day', 'the day list');
   await shot('plant-page');
   await scrollShot('plant-page', 2);
+  // S17 Day compare (PRD 6.5): Day 1 against the latest snap; dragging moves the divider; pick days; timelapse.
+  await page.locator('[aria-label="Compare days"]:visible').first().scrollIntoViewIfNeeded().catch(() => undefined);
+  await tapTop('Compare days');
+  {
+    const slider = page.locator('[role="slider"]:visible').first();
+    await slider.waitFor({ timeout: 8000 }).catch(() => errors.push('Compare days should open the slider'));
+    const first = await slider.getAttribute('aria-label').catch(() => null);
+    if (first !== 'Compare Day 1 with Day 6') errors.push(`compare should start with Day 1 against the latest snap: ${first}`);
+    await shot('compare');
+    const box = await slider.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const now = Number(await slider.getAttribute('aria-valuenow').catch(() => '50'));
+      if (!(now >= 15 && now <= 25)) errors.push(`dragging should move the divider to about 20%, got ${now}`);
+      await shot('compare-dragged');
+    }
+    await page.getByRole('button', { name: 'Day 3', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not pick the earlier day'));
+    await page.waitForTimeout(300);
+    if ((await slider.getAttribute('aria-label').catch(() => null)) !== 'Compare Day 3 with Day 6') errors.push('picking an earlier day should change the pair');
+    await page.getByRole('button', { name: 'Day 2', exact: true }).nth(1).click({ timeout: 5000 }).catch(() => errors.push('could not pick the later day'));
+    await page.waitForTimeout(300);
+    if ((await slider.getAttribute('aria-label').catch(() => null)) !== 'Compare Day 1 with Day 2') errors.push('a later day before the earlier one should move the earlier day back');
+    await tap('Timelapse', 'tab');
+    await shot('compare-timelapse');
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
   await page.locator('[aria-label="Grow this too"]:visible').last().scrollIntoViewIfNeeded().catch(() => undefined);
   await page.waitForTimeout(300);
   await tapTop('Grow this too');

@@ -179,6 +179,7 @@ function Hub({ g }: { g: GrowDetail }) {
         <NavRows
           items={[
             { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
+            { icon: 'photo-library-outline', label: t('compare.title'), sub: t('compare.menuSub'), onPress: () => router.push({ pathname: '/compare/[id]', params: { id: g.id, mine: '1' } }) },
             {
               icon: 'scissors-outline',
               label: g.status === 'harvested' ? t('harvest.see') : t('hub.harvest'),

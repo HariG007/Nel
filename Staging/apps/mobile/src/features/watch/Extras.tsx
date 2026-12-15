@@ -1,14 +1,15 @@
 import { useRef } from 'react';
-import { Share } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 import { createURL } from 'expo-linking';
+import { router } from 'expo-router';
 import {
-  CREDIT_EARN, formatIstClock, getPlant, istDayKey, STAKE_RESOLVE_HOURS, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
+  CREDIT_EARN, formatIstClock, space, getPlant, istDayKey, STAKE_RESOLVE_HOURS, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
 } from '@nel/shared';
-import { failureOf, useFactOfDay, useImpact, usePickStake } from '../../services';
+import { failureOf, useFactOfDay, useImpact, usePickStake, useReveals } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs, useToast } from '../../state/prefs';
-import { Divider, FactCard, ImpactStrip, InviteRow, StakeCard, type IconName } from '../../ui';
+import { Divider, FactCard, GroupRow, ImpactStrip, InviteRow, ListGroup, StakeCard, Txt, type IconName } from '../../ui';
 
 const n = (v: number) => v.toLocaleString('en-IN');
 
@@ -100,6 +101,38 @@ export function ImpactBlock() {
   );
 }
 
+/**
+ * Harvest and Learning reveals (PRD 7.2) for plants you followed or guessed on, from the last week: one row each,
+ * opening the reveal. Until the Inbox lands this is where the "Harvest reveal" notification leads.
+ */
+export function RevealBlock() {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const reveals = useReveals();
+  const items = reveals.data ?? [];
+  if (!items.length) return null;
+  return (
+    <View style={styles.reveals}>
+      <Txt variant="h3" accessibilityRole="header">{t('reveal.section')}</Txt>
+      <ListGroup>
+        {items.map((r) => {
+          const plant = getPlant(r.plantId).name[locale];
+          const failed = r.outcome === 'failed';
+          return (
+            <GroupRow
+              key={r.growId}
+              icon={failed ? 'book-outline' : 'scissors-outline'}
+              label={failed ? t('reveal.rowFailed', { name: r.growerNickname, plant }) : t('reveal.rowReady', { name: r.growerNickname, plant })}
+              sub={failed ? t('reveal.learnTitle') : t('reveal.title')}
+              onPress={() => router.push({ pathname: '/reveal/[id]', params: { id: r.growId } })}
+            />
+          );
+        })}
+      </ListGroup>
+    </View>
+  );
+}
+
 /** Invite a friend (cold start, PRD 6.1). The friend lands on Start a plant; the inviter earns credits at their Day 3. */
 export function InviteBlock() {
   const t = useT();
@@ -113,3 +146,7 @@ export function InviteBlock() {
     />
   );
 }
+
+const styles = StyleSheet.create({
+  reveals: { paddingHorizontal: space.gutter, gap: space.sm },
+});
