@@ -1,7 +1,7 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePathname } from 'expo-router';
+import { useFocusEffect, usePathname } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useChrome } from '../state/chrome';
@@ -50,14 +50,30 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
   const base = useRef<ComponentRef<typeof View>>(null);
   const barred = underHeader || nav === 'menu';
   const top = barred ? insets.top + HEADER_BAR : hero ? 0 : insets.top;
+  const scroller = useRef<ScrollView>(null);
+  const y = useRef(0);
   // A screen opens scrolled to the top: clear what an earlier visit to the same path left behind.
   useEffect(() => { report(path, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Coming back to a screen (a tab, or Back from a pushed page), its bars follow where it really is: content that
+  // changed while it was hidden can move the scroll without a scroll event.
+  useFocusEffect(
+    useCallback(() => {
+      const node = Platform.OS === 'web' ? (scroller.current as unknown as { getScrollableNode?: () => { scrollTop?: number } | null } | null)?.getScrollableNode?.() : null;
+      const now = typeof node?.scrollTop === 'number' ? node.scrollTop : y.current;
+      y.current = now;
+      report(path, now);
+    }, [path, report]),
+  );
   return (
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <GlassTarget path={path} style={styles.flex}>
       <ScrollView
         scrollEventThrottle={16}
-        onScroll={(e) => report(path, e.nativeEvent.contentOffset.y)}
+        ref={scroller}
+        onScroll={(e) => {
+          y.current = e.nativeEvent.contentOffset.y;
+          report(path, y.current);
+        }}
         contentContainerStyle={{ paddingTop: top, paddingBottom: withTabBar ? 128 : space.xl }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
