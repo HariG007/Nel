@@ -62,6 +62,19 @@ async function mainScrollTop() {
     return el ? Math.round(el.scrollTop) : -1;
   });
 }
+/** The page frame under a top bar: starts at the bar's bottom, round top corners, content clipped inside it. */
+async function expectFrame(why) {
+  const f = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-testid="page-frame"]')].find((d) => d.getBoundingClientRect().width > 0);
+    if (!el) return null;
+    const box = el.parentElement;
+    const r = box.getBoundingClientRect();
+    const cs = getComputedStyle(box);
+    return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(innerWidth - r.right), radius: cs.borderTopLeftRadius, overflow: cs.overflow };
+  });
+  if (!f) { errors.push(`expected the page frame (${why})`); return; }
+  if (f.top !== 64 || f.left !== 16 || f.right !== 16 || f.radius !== '24px' || f.overflow !== 'hidden') errors.push(`the page frame should start under the bar, inset 16 px, with 24 px round top corners (${why}): ${JSON.stringify(f)}`);
+}
 async function expectBarTitle(text, shown, why) {
   let ok = false;
   for (let i = 0; i < 8 && !ok; i++) {
@@ -361,7 +374,7 @@ try {
   await expectBarTitle('My Garden', false, 'the large title is in view at the top');
   await scrollShot('garden', 1);
   await expectBar('glass', 'garden scrolled under the bar');
-  await expectChrome('appbar', 'glass', 'garden scrolled under its top bar');
+  await expectFrame('garden scrolled inside its frame');
   await expectBarTitle('My Garden', true, 'the large title collapsed into the bar');
   await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
@@ -401,9 +414,10 @@ try {
   await expectChrome('header', 'solid', 'Grow next at the top');
   await expectBarTitle('Grow next', false, 'Grow next shows its large title at the top');
   await scrollShot('grow-next', 2);
-  await expectChrome('header', 'glass', 'Grow next scrolled under the header');
+  await expectChrome('header', 'solid', 'Grow next: the header stays calm, the content scrolls in its frame');
+  await expectFrame('Grow next scrolled inside its frame');
   await expectBarTitle('Grow next', true, 'the large title collapsed into the header');
-  await clipShot('header-glass', 0, 140);
+  await clipShot('header-frame', 0, 140);
   await page.goBack();
   await page.waitForTimeout(500);
   await shot('home-back');

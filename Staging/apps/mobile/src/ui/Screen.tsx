@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } fro
 import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePathname } from 'expo-router';
-import { color as colors, space } from '@nel/shared';
+import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useChrome } from '../state/chrome';
 import { useDrawer } from '../state/drawer';
@@ -49,7 +49,8 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
   const openDrawer = useDrawer((s) => s.show);
   const base = useRef<ComponentRef<typeof View>>(null);
   const barred = underHeader || nav === 'menu';
-  const top = barred ? insets.top + HEADER_BAR : hero ? 0 : insets.top;
+  // Pages with a top bar start inside the frame below it; the rest clear the status bar themselves.
+  const top = barred ? 0 : hero ? 0 : insets.top;
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const y = useRef(0);
   // A screen opens scrolled to the top: clear what an earlier visit to the same path left behind.
@@ -64,36 +65,48 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
       report(path, now);
     }, [path, report]),
   );
+  const scroll = (
+    <ScrollView
+      scrollEventThrottle={16}
+      ref={scroller}
+      onScroll={(e) => {
+        y.current = e.nativeEvent.contentOffset.y;
+        report(path, y.current);
+      }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: withTabBar ? 128 : space.xl }}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={!barred}
+      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
+    >
+      <View ref={base}>
+        <TitleScope path={path} base={base}>
+          {hero ? hero(insets.top) : null}
+          <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
+            {title ? (
+              <View style={[styles.titleWrap, flush ? styles.inset : null]}>
+                <LargeTitle text={title} subtitle={subtitle} right={right} />
+              </View>
+            ) : null}
+            {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
+            {children}
+          </View>
+        </TitleScope>
+      </View>
+    </ScrollView>
+  );
   return (
-    <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <GlassTarget path={path} style={styles.flex}>
-      <ScrollView
-        scrollEventThrottle={16}
-        ref={scroller}
-        onScroll={(e) => {
-          y.current = e.nativeEvent.contentOffset.y;
-          report(path, y.current);
-        }}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: withTabBar ? 128 : space.xl }}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
-      >
-        <View ref={base}>
-          <TitleScope path={path} base={base}>
-            {hero ? hero(insets.top) : null}
-            <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
-              {title ? (
-                <View style={[styles.titleWrap, flush ? styles.inset : null]}>
-                  <LargeTitle text={title} subtitle={subtitle} right={right} />
-                </View>
-              ) : null}
-              {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
-              {children}
-            </View>
-          </TitleScope>
-        </View>
-      </ScrollView>
-      </GlassTarget>
+    <View style={[styles.page, barred ? null : { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      {barred ? (
+        // The page frame (Claude-style shell): under the top bar the content sits in a frame with round top corners,
+        // inset by the screen gutter, and scrolls inside it, so nothing ever slides under the bar or its title.
+        // The scroll view is as wide as the screen and pulled out by the gutter, so every layout keeps its place;
+        // the frame clips what crosses its edges (carousels slide out of the frame, not off the screen).
+        <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left + space.gutter, right: insets.right + space.gutter }]}>
+          <View testID="page-frame" style={styles.frameFill}>{scroll}</View>
+        </GlassTarget>
+      ) : (
+        <GlassTarget path={path} style={styles.flex}>{scroll}</GlassTarget>
+      )}
       {nav === 'menu' ? (
         <View style={styles.bar}>
           <TopBar
@@ -152,5 +165,7 @@ const styles = StyleSheet.create({
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
   titleWrap: { marginBottom: space.xs },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
+  frame: { position: 'absolute', bottom: 0, borderTopLeftRadius: radius.group, borderTopRightRadius: radius.group, borderCurve: 'continuous', overflow: 'hidden' },
+  frameFill: { flex: 1, marginHorizontal: -space.gutter },
   clear: { backgroundColor: 'transparent' },
 });

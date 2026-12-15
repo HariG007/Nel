@@ -618,8 +618,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 ## App shell (between Parts 21 and 22): round top bar, collapsing titles, grouped lists, side drawer
 
 - One top bar for every screen (`src/ui/Shell.tsx`): 48 px round buttons on a 64 px bar (menu on the tab
-  screens, back on pushed pages, ⋯ and other actions on the right). It keeps the glass: the page colour at the
-  top, glass once content scrolls under it.
+  screens, back on pushed pages, ⋯ and other actions on the right), in the page colour.
+- The page frame (Claude-style): under the bar, content sits in a frame inset by the 16 px gutter with 24 px
+  round top corners and scrolls inside it, so cards are cut by a rounded edge and nothing slides under the bar
+  (text no longer shows through it behind the small title). The scroll view keeps the full screen width, pulled
+  out by the gutter, so no layout moved; carousels now slide out at the frame's edge. The bottom tab bar keeps
+  its glass. Watch keeps its floating glass header: its tabs and streak line tuck away on scroll, and a frame
+  that followed them would make the feed jump.
 - Large titles: every page opens with its title large; once most of it has slid under the bar, the bar shows the
   small title (fades in over 160 ms; at once in Lite mode or with Reduce Motion). `LargeTitle` / `TitleAnchor`
   register where the heading sits, wherever it is (first in the page, under a photo, in the grower's header); a

@@ -7,7 +7,6 @@ import { useChrome } from '../state/chrome';
 import { useSystemFlag } from '../lib/a11y';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
-import { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 
 /**
  * The app shell: one top bar for every screen (round buttons, a small title that appears once the large title
@@ -102,29 +101,26 @@ export function useSmallTitle(path: string): { show: boolean; hasLarge: boolean 
 }
 
 /**
- * A complete floating top bar: the page colour at the top of the page, glass once content scrolls under it.
- * Used by the stack header (back button) and by the tab screens (menu button).
+ * A complete top bar in the page colour, used by the stack header (back button) and the tab screens (menu
+ * button). Content never scrolls under it: it scrolls inside the page frame below (Screen), so the bar stays
+ * calm and only its small title changes.
  */
 export function TopBar({ path, testID, leading, title, actions }: {
   path: string;
-  /** Prefix for the bar's test id: `${testID}-glass` or `${testID}-solid`. */
+  /** Test id of the bar: `${testID}-solid`. */
   testID: string;
   leading?: ReactNode;
   title?: string;
   actions?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const state = useGlassState(path);
   const small = useSmallTitle(path);
   return (
     <View
-      testID={state.glass ? `${testID}-glass` : `${testID}-solid`}
-      style={{ height: insets.top + HEADER_BAR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}
+      testID={`${testID}-solid`}
+      style={[styles.solid, { height: insets.top + HEADER_BAR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
     >
-      <GlassLayers path={path} state={state} solid={styles.solid} glassEdge="bottom" />
-      <OnGlassProvider value={state.glass}>
-        <BarRow leading={leading} title={title} showTitle={small.show} titleIsHeading={!small.hasLarge} actions={actions} />
-      </OnGlassProvider>
+      <BarRow leading={leading} title={title} showTitle={small.show} titleIsHeading={!small.hasLarge} actions={actions} />
     </View>
   );
 }
