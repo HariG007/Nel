@@ -77,10 +77,12 @@ async function sproutSwipe(pages) {
     if (!el) return 'no pager found';
     const before = el.scrollLeft;
     el.scrollTo({ left: p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p, behavior: 'instant' });
+    window.__pager = el;
     return `pager ${el.clientWidth}/${el.scrollWidth} from ${before} to ${el.scrollLeft}`;
   }, pages);
   await page.waitForTimeout(700);
-  return info;
+  const after = await page.evaluate(() => window.__pager?.scrollLeft);
+  return `${info}, then ${after}`;
 }
 
 async function expectSelected(label) {
@@ -404,6 +406,9 @@ try {
   await tapTop('Sunshine');
   await page.getByText(/^You cheered /).first().waitFor({ timeout: 4000 }).catch(() => errors.push('cheering in the player should count'));
   {
+    // Swipe while paused, so the 3-second clock cannot move the pager at the same moment.
+    await tapTop('Pause');
+    await page.waitForTimeout(800);
     const was = await sproutAt();
     const info = await sproutSwipe(1);
     if ((await sproutAt()) !== was + 1) errors.push(`a swipe should show the next sprout (was ${was}, now ${await sproutAt()}; ${info})`);
