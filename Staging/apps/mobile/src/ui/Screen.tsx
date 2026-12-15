@@ -50,7 +50,7 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
   const base = useRef<ComponentRef<typeof View>>(null);
   const barred = underHeader || nav === 'menu';
   const top = barred ? insets.top + HEADER_BAR : hero ? 0 : insets.top;
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const y = useRef(0);
   // A screen opens scrolled to the top: clear what an earlier visit to the same path left behind.
   useEffect(() => { report(path, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
