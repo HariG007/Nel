@@ -34,7 +34,7 @@ export default function StartPlant() {
   const wrap = (body: ReactNode) => <>{header}<Screen withTabBar={false} underHeader>{body}</Screen></>;
 
   if (!isPlant(param)) return <Redirect href="/grow-next" />;
-  if (catalog.isPending) return wrap(<LoadingState rows={4} />);
+  if (catalog.isPending || (!catalog.isFetchedAfterMount && catalog.isFetching)) return wrap(<LoadingState rows={4} />);
   if (catalog.isError) return wrap(<ErrorState failure={failureOf(catalog.error)} onRetry={() => catalog.refetch()} />);
 
   const c = catalog.data;

@@ -29,7 +29,8 @@ export default function GrowNextScreen() {
   return (
     <Screen flush underHeader withTabBar={false} onRefresh={() => catalog.refetch()} refreshing={catalog.isRefetching}>
       <Stack.Screen options={{ title: t('home.cat.next') }} />
-      {catalog.isPending ? (
+      {/* Entitlement is the server's: wait for this visit's answer rather than flash an older one. */}
+      {catalog.isPending || (!catalog.isFetchedAfterMount && catalog.isFetching) ? (
         <View style={styles.block}>
           <Carousel itemWidth={cardW} label={t('state.loading')}>
             <MediaSkeleton width={cardW} />
