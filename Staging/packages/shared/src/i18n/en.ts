@@ -748,7 +748,7 @@ export const en = {
   'harvest.dish.add': 'Add how you used it',
   'harvest.share': 'Share your glow-up',
   'harvest.next': 'Grow {plant} next',
-  'harvest.nextBody': 'A good next plant after {plant}.',
+  'harvest.nextBody': 'A good next plant after {plant}',
   'harvest.toGarden': 'Back to my garden',
   'harvest.see': 'See your harvest',
   'harvest.past': 'Past crops',

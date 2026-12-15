@@ -12,7 +12,7 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { shortDay } from '../../src/lib/dates';
 import { glowFrames } from '../../src/features/harvest/frames';
 import {
-  Button, Card, DetailRows, ErrorState, FlowSection, GlowUp, Icon, LoadingState, MilestoneCard, NavRows, Note, Screen, Sheet,
+  Button, Card, DetailRows, ErrorState, FlowSection, GlowUp, Icon, LoadingState, MilestoneCard, NavRows, Note, Pill, Screen, Sheet,
   StatTile, TextField, Txt,
 } from '../../src/ui';
 
@@ -53,13 +53,14 @@ function Reveal({ h }: { h: HarvestResult }) {
       <View style={styles.intro}>
         <Txt variant="h1" accessibilityRole="header">{t('harvest.done.title', { plant: name })}</Txt>
         <Txt tone="textMuted">{t('harvest.done.body', { days: h.days })}</Txt>
+        <View style={styles.pillRow}><Pill label={`${t('harvest.stat.amount')}: ${t(`harvest.amount.${h.amount}` as MessageKey)}`} tone="accent" icon="content-cut" /></View>
       </View>
 
       <View style={styles.stats}>
         <StatTile label={t('harvest.stat.days')} value={String(h.days)} />
         <StatTile label={t('harvest.stat.checkIns')} value={String(h.checkIns)} />
         <StatTile label={t('harvest.stat.streak')} value={String(h.streak)} />
-        <StatTile label={t('harvest.stat.amount')} value={t(`harvest.amount.${h.amount}` as MessageKey)} />
+        <StatTile label={t('harvest.row.xp')} value={`+${h.xp}`} />
       </View>
 
       <Button label={t('harvest.share')} icon="share-outline" size="lg" full onPress={() => router.push({ pathname: '/share/[id]', params: { id: h.growId } })} />
@@ -70,7 +71,6 @@ function Reveal({ h }: { h: HarvestResult }) {
         ) : null}
         <DetailRows
           items={[
-            ...(h.firstHarvest ? [] : [{ icon: 'sparkles' as const, label: t('harvest.row.xp'), text: t('harvest.xp', { n: h.xp }) }]),
             { icon: 'wallet-outline', label: t('harvest.row.credits'), text: t('harvest.credits', { n: h.credits }) },
             ...(h.slotUnlocked && slots
               ? [{ icon: 'plant-outline' as const, label: t('harvest.row.slots'), text: t('harvest.slot.open', { n: slots }) }]
@@ -92,9 +92,7 @@ function Reveal({ h }: { h: HarvestResult }) {
 
       {h.dishOpen ? <Dish h={h} /> : null}
 
-      <FlowSection title={t('harvest.nextBody', { plant: name })}>
-        <NavRows items={[{ icon: 'seedling', label: t('harvest.next', { plant: next }), onPress: () => router.push('/grow-next') }]} />
-      </FlowSection>
+      <NavRows items={[{ icon: 'seedling', label: t('harvest.next', { plant: next }), sub: t('harvest.nextBody', { plant: name }), onPress: () => router.push('/grow-next') }]} />
 
       <Button label={t('harvest.toGarden')} variant="secondary" size="lg" full onPress={toGarden} />
     </Screen>
@@ -203,6 +201,7 @@ function Dish({ h }: { h: HarvestResult }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   intro: { gap: space.xxs },
+  pillRow: { flexDirection: 'row', marginTop: space.xxs },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   cert: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   dishDone: { flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },

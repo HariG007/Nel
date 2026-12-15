@@ -750,7 +750,7 @@ export const kn: Messages = {
   'harvest.dish.add': 'ಹೇಗೆ ಬಳಸಿದಿರಿ ಎಂದು ಸೇರಿಸಿ',
   'harvest.share': 'ಬೆಳವಣಿಗೆಯ ನೋಟ ಹಂಚಿಕೊಳ್ಳಿ',
   'harvest.next': 'ಮುಂದೆ {plant} ಬೆಳೆಸಿ',
-  'harvest.nextBody': '{plant} ನಂತರ ಒಳ್ಳೆಯ ಮುಂದಿನ ಗಿಡ.',
+  'harvest.nextBody': '{plant} ನಂತರ ಒಳ್ಳೆಯ ಮುಂದಿನ ಗಿಡ',
   'harvest.toGarden': 'ನನ್ನ ತೋಟಕ್ಕೆ ಹಿಂತಿರುಗಿ',
   'harvest.see': 'ನಿಮ್ಮ ಕೊಯ್ಲು ನೋಡಿ',
   'harvest.past': 'ಹಿಂದಿನ ಬೆಳೆಗಳು',

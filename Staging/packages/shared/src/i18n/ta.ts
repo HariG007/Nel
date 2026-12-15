@@ -750,7 +750,7 @@ export const ta: Messages = {
   'harvest.dish.add': 'எப்படிப் பயன்படுத்தினீர்கள் என்று சேருங்கள்',
   'harvest.share': 'வளர்ச்சிக் காட்சியைப் பகிர்',
   'harvest.next': 'அடுத்து {plant} வளர்க்கவும்',
-  'harvest.nextBody': '{plant}-க்குப் பின் நல்ல அடுத்த செடி.',
+  'harvest.nextBody': '{plant}-க்குப் பின் நல்ல அடுத்த செடி',
   'harvest.toGarden': 'என் தோட்டத்துக்குத் திரும்பு',
   'harvest.see': 'உங்கள் அறுவடையைப் பாருங்கள்',
   'harvest.past': 'முந்தைய பயிர்கள்',
