@@ -372,6 +372,21 @@ try {
   await expectText('Day 1 of', 'the other plant starts today');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
+  // Every icon draws from the current icon font: a glyph drawn in any other font shows as a stray character.
+  {
+    const bad = await page.evaluate(() => [...document.querySelectorAll('div, span')].filter((el) => {
+      if (el.children.length) return false;
+      const ch = el.textContent ?? '';
+      if (ch.length !== 1 || ch.codePointAt(0) < 0xe000 || ch.codePointAt(0) > 0xf8ff) return false;
+      return !/NelSymbols(Fill)?_[0-9a-f]{8}/.test(getComputedStyle(el).fontFamily);
+    }).length);
+    if (bad) errors.push(`${bad} icons are not drawn from the icon font`);
+    const menu = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('[aria-label="Menu"]')].find((x) => x.getBoundingClientRect().width > 0);
+      return b ? { text: b.innerText.trim(), ok: document.fonts.check('24px ' + getComputedStyle(b.querySelector('div,span') ?? b).fontFamily) } : null;
+    });
+    if (!menu || menu.text !== String.fromCodePoint(0xe5d2)) errors.push(`the menu button should draw the menu icon: ${JSON.stringify(menu)}`);
+  }
   await expectBar('solid', 'garden at the top');
   await expectChrome('appbar', 'solid', 'garden top bar at the top');
   await expectBarTitle('My Garden', true, 'the title lives in the top bar from the start');

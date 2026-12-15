@@ -17,6 +17,7 @@ import { Button, GlassHeader, ToastHost, Txt, type GlassHeaderProps } from '../s
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { useHydrated } from '../src/state/session';
 import { useT } from '../src/lib/i18n';
+import { ICON_FONT } from '../src/ui/iconGlyphs';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -45,8 +46,8 @@ export default function RootLayout() {
     [font.bodyMedium]: PlusJakartaSans_500Medium,
     [font.bodySemibold]: PlusJakartaSans_600SemiBold,
     [font.tamil]: NotoSansTamil_400Regular,
-    [font.icon]: require('../assets/icons/NelSymbols.ttf'),
-    [font.iconFill]: require('../assets/icons/NelSymbolsFill.ttf'),
+    [ICON_FONT.outline]: require('../assets/icons/NelSymbols.ttf'),
+    [ICON_FONT.fill]: require('../assets/icons/NelSymbolsFill.ttf'),
     [font.kannada]: NotoSansKannada_400Regular,
   });
   const hydrated = useHydrated(); // saved language, display settings and first-launch progress

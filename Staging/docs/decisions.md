@@ -643,3 +643,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Screens keep the path they opened at for their scroll, glass and title state (usePathname follows the whole
   app, so a tab kept mounted under a pushed page used to report for that page).
 - Onboarding and the camera keep their full-screen look; onboarding's back button is now the same round button.
+
+## Icon fonts are versioned
+
+- Expo Go keeps loaded fonts by family name across updates, so a phone that had the older NelSymbols drew the
+  new icons (menu, inbox, leaderboard) from it, where those code points show as stray characters. The icon
+  font families now carry a key of the glyph set (`NelSymbols_<key>`, `NelSymbolsFill_<key>`, written to
+  `ICON_FONT` in iconGlyphs.ts by build-icons.py), so any change to the set loads as a new font.
+- `<Icon>` draws nothing (keeps its space) until its font has loaded, so a code point never shows in a system
+  font. CI runs `build-icons.py --check` (every icon present in both fonts under those names), and the smoke test
+  checks that every icon is drawn from the current icon font and that the menu button shows the menu icon.

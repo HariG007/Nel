@@ -1,6 +1,7 @@
-import { Text } from 'react-native';
-import { color as colors, font, type SemanticColor } from '@nel/shared';
-import { ICON_GLYPHS, type IconName } from './iconGlyphs';
+import { Text, View } from 'react-native';
+import { isLoaded } from 'expo-font';
+import { color as colors, type SemanticColor } from '@nel/shared';
+import { ICON_FONT, ICON_GLYPHS, type IconName } from './iconGlyphs';
 import { useGlassTone } from './GlassChrome';
 
 export type { IconName };
@@ -14,6 +15,10 @@ export type { IconName };
 export function Icon({ name, size = 22, tone = 'text' }: { name: IconName; size?: number; tone?: SemanticColor }) {
   const glyph = ICON_GLYPHS[name];
   const shown = useGlassTone(tone);
+  const family = glyph.fill ? ICON_FONT.fill : ICON_FONT.outline;
+  // Until the icon font is in (or if it never loads), keep the space empty: a code point drawn in a system font
+  // shows up as a stray character.
+  if (!isLoaded(family)) return <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no" />;
   return (
     <Text
       allowFontScaling={false}
@@ -22,7 +27,7 @@ export function Icon({ name, size = 22, tone = 'text' }: { name: IconName; size?
       aria-hidden
       selectable={false}
       style={{
-        fontFamily: glyph.fill ? font.iconFill : font.icon,
+        fontFamily: family,
         fontSize: size,
         lineHeight: size,
         width: size,

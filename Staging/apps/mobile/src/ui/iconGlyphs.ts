@@ -114,3 +114,6 @@ export const ICON_GLYPHS = {
 } as const;
 
 export type IconName = keyof typeof ICON_GLYPHS;
+
+/** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
+export const ICON_FONT = { outline: 'NelSymbols_2de7ad66', fill: 'NelSymbolsFill_2de7ad66' } as const;
