@@ -457,3 +457,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Preview controls: "Plant to harvest day" moves your mustard (or your first plant) to its earliest harvest day,
   keeping today's snap.
 - The followers' Harvest reveal (7.2) and the prediction score arrive with Part 22.
+- Preview service fix: each call keeps the scenario and preview clock it started with. Before, a call waiting out its
+  simulated latency could be computed with a clock another call had just switched (Reset then 9:30 pm), leaving an
+  evening "at risk" garden cached for the daytime view. Tested in service.test.ts.

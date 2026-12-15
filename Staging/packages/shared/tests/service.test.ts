@@ -296,3 +296,21 @@ test('first launch: a new account starts empty, picks start on Day 1, and a retr
   const me = await s.getMe();
   assert.ok(me.ok && me.data.xp === 0 && me.data.streak.current === 0);
 });
+
+test('preview service: a call keeps the clock and scenario it started with, even if another call changes them', async () => {
+  const evening = new Date('2026-12-15T16:00:00.000Z'); // 9:30 pm IST
+  const morning = new Date('2026-12-15T03:30:00.000Z'); // 9:00 am IST
+  const s = createMockService({ latencyMs: 20, now: () => morning });
+  const first = s.getGarden(); // starts in the morning
+  s.options.now = () => evening; // a second call switches the clock while the first one waits
+  const second = s.getGarden();
+  const [a, b] = await Promise.all([first, second]);
+  assert.ok(a.ok && b.ok);
+  assert.ok(!a.data.some((g) => g.status === 'at_risk'), 'the morning call never sees the evening clock');
+  assert.ok(b.data.some((g) => g.status === 'at_risk'), 'the evening call does');
+  s.options.scenario = 'normal';
+  const c = s.getGarden();
+  s.options.scenario = 'offline';
+  const d = await c;
+  assert.ok(d.ok, 'a call started online stays online');
+});

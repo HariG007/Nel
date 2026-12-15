@@ -153,11 +153,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
   async function run<T>(make: () => Result<T> | T, empty?: T): Promise<Result<T>> {
-    await sleep(options.scenario === 'slow' ? Math.max(options.latencyMs, 2500) : options.latencyMs);
+    // Each call keeps the scenario and clock it started with: another call may change them while this one waits.
     const s = options.scenario;
+    const now = options.now;
+    await sleep(s === 'slow' ? Math.max(options.latencyMs, 2500) : options.latencyMs);
     if (s === 'error' || s === 'offline' || s === 'suspended') return { ok: false, error: ERR[s] };
     if (s === 'empty' && empty !== undefined) return { ok: true, data: clone(empty) };
-    const out = make();
+    const laterNow = options.now;
+    options.now = now;
+    let out: Result<T> | T;
+    try {
+      out = make();
+    } finally {
+      options.now = laterNow;
+    }
     if (out && typeof out === 'object' && 'ok' in out && typeof (out as { ok: unknown }).ok === 'boolean') {
       const r = out as Result<T>;
       return r.ok ? { ok: true, data: clone(r.data) } : r;
