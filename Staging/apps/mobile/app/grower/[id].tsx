@@ -175,10 +175,10 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
             {wall.total ? (
               <>
                 <CheerWall
-                  label={t('grower.wallBody', { count: wall.total, watchers: g.cheerers })}
+                  label={t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) })}
                   stickers={wall.stickers.map((s) => ({ key: s.reaction, icon: REACTION_ICONS[s.reaction as CheerReaction][1], label: t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }))}
                 />
-                <Txt variant="small" tone="textMuted">{t('grower.wallBody', { count: wall.total, watchers: g.cheerers })}</Txt>
+                <Txt variant="small" tone="textMuted">{t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) })}</Txt>
                 {top.length ? <Txt variant="small" tone="textMuted">{t('grower.topCheerers', { names: top.join(', ') })}</Txt> : null}
               </>
             ) : (

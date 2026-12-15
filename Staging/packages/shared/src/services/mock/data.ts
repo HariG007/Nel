@@ -146,8 +146,9 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   badges: i === 2 ? ['sprout_scout', 'week_warrior', 'first_harvest'] : ['sprout_scout'],
   plants: [{ id: x.growId, plantId: x.plantId, day: x.day, totalDays: x.totalDays, status: 'done_today' }],
   harvests: [4, 1, 9, 0, 2, 1, 0, 6, 3][i] ?? 0,
-  wallOfCheers: { ...zeroCheers(), mist: 6 + i, crisp: 4, sunshine: 3 + i, sprout: 2 },
-  cheerers: [31, 12, 44, 5, 15, 9, 3, 27, 18][i] ?? 0,
+  wallOfCheers: { ...zeroCheers(), mist: 20 + 3 * i, crisp: 12 + i, sunshine: 15 + 2 * i, sprout: 8 + i },
+  // Distinct watchers: always fewer than the cheers they gave.
+  cheerers: Math.round((55 + 7 * i) * 0.6),
   // Karthik and Divya opted in to showing their top cheerers (PRD 6.3).
   topCheerers: x.growerNickname === 'Karthik' ? ['Divya', 'Arjun', 'Meena', 'Lakshmi'] : x.growerNickname === 'Divya' ? ['Karthik', 'Priya'] : null,
   // Ravi keeps his plant photos to himself.
