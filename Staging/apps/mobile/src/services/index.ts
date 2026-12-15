@@ -59,7 +59,8 @@ export function useMe() {
 /** Start a plant (S20): every plant with its state, slots, credits and the Sprout+ state. The server decides. */
 export function useCatalog() {
   const scenario = useScenario();
-  return useQuery({ queryKey: ['catalog', scenario], queryFn: () => call(scenario, () => service.getCatalog()) });
+  // Always fresh when Grow next opens: XP, harvests, credits and slots change from many places.
+  return useQuery({ queryKey: ['catalog', scenario], queryFn: () => call(scenario, () => service.getCatalog()), staleTime: 0 });
 }
 
 /** Everything a plant unlock or a Sprout+ change touches. */
@@ -148,7 +149,7 @@ export function useHarvest() {
     mutationFn: (v: { growId: string; amount: HarvestAmount }) => call(scenario, () => service.harvest(v.growId, { amount: v.amount }, `${v.growId}:harvest`)),
     onSuccess: (r) => {
       qc.setQueryData(['harvest', r.growId, scenario], r);
-      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'plantInsights', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'plantInsights', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -172,7 +173,7 @@ export function useFailGrow() {
     mutationFn: (v: { growId: string; reason: FailReason }) => call(scenario, () => service.failGrow(v.growId, v.reason, `${v.growId}:fail`)),
     onSuccess: (r) => {
       qc.setQueryData(['failure', r.growId, scenario], r);
-      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -220,7 +221,7 @@ function useStreakWrite<V, R>(write: (v: V) => Promise<Result<R>>) {
   return useMutation({
     mutationFn: (v: V) => call(scenario, () => write(v)),
     onSuccess: () => {
-      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -317,6 +318,7 @@ export function useSetFollow() {
     mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.setFollow(v.id, v.on)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
     },
   });
@@ -364,6 +366,7 @@ export function useCheckInMutation() {
       if (out.kind === 'queued') return;
       qc.invalidateQueries({ queryKey: ['garden'] });
       qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['grow'] });
     },
   });
