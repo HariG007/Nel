@@ -91,8 +91,18 @@ jobs:
         working-directory: Staging/apps/mobile
         run: |
           echo "== eas update" | tee -a "$LOG"
-          npx --yes eas-cli@latest update --branch staging --platform android --non-interactive \
-            --message "${COMMIT_MSG:-staging preview}" --json > update.json 2> >( (grep -v 'node_modules\|assets/' || true) | tee -a "$LOG" >&2)
+          # The registry can briefly serve a release whose dependencies are not published yet: retry, with a clean npx cache.
+          ok=0
+          for attempt in 1 2 3; do
+            if npx --yes eas-cli@latest update --branch staging --platform android --non-interactive \
+              --message "${COMMIT_MSG:-staging preview}" --json > update.json 2> >( (grep -v 'node_modules\|assets/' || true) | tee -a "$LOG" >&2); then
+              ok=1; break
+            fi
+            echo "eas update attempt $attempt failed; retrying in 45 s" | tee -a "$LOG"
+            rm -rf ~/.npm/_npx
+            sleep 45
+          done
+          [ "$ok" = 1 ] || exit 1
           cat update.json | tee -a "$LOG"
           cp update.json "$GITHUB_WORKSPACE/update.json"
 
