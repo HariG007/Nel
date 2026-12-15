@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
   headerShell: { backgroundColor: colors.shell },
   lip: {
     marginHorizontal: -StyleSheet.hairlineWidth, paddingTop: space.md, backgroundColor: colors.bg,
-    borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderCurve: 'continuous',
+    borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, borderColor: colors.panelEdge,
   },
   lipLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },

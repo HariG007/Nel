@@ -621,16 +621,17 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   screens, back on pushed pages, ⋯ and other actions on the right).
 - The shell and the page panel (Claude chat style): the status area and top bar sit on the shell colour
   (`color.shell`, #E7E3DA, one subtle step darker than the page); under the bar the page sits on a full-width
-  panel in the page colour with 28 px round top corners and a white hairline along its curved edge, and scrolls
+  panel in the page colour with round top corners and a white hairline along its curved edge, and scrolls
   inside it, so nothing slides under the bar (no text showing through behind the small title). Tested: text on
   the shell meets AA and the shell stays a subtle step (1.05 to 1.25 contrast) from the page. Watch puts its title
   line and tabs on the panel's rounded top, so the feed continues the same panel; its header no longer turns to
   glass. The bottom tab bar keeps its glass.
-- Large titles: every page opens with its title large; once most of it has slid under the bar, the bar shows the
-  small title (fades in over 160 ms; at once in Lite mode or with Reduce Motion). `LargeTitle` / `TitleAnchor`
-  register where the heading sits, wherever it is (first in the page, under a photo, in the grower's header); a
-  page without one keeps the small title in the bar all the time. On Watch the large title rides in the line
-  that already tucks away on scroll, so the feed never moves.
+- Titles: every page's title sits in the top bar from the start (what was the "scrolled" state is now the only
+  state); there is no large title that collapses. Pages keep their own content headings (a harvest, a choice to
+  confirm) under the bar; Sprout+ dropped its heading, which only repeated the bar. Watch is the one exception: it
+  keeps its large "Watch" title with the streak line, which tuck away on scroll while the bar's small title
+  appears.
+- The page panel's top corners are 36 px (`radius.panel`), on every screen and on Watch's tabs.
 - Grouped lists (`ListGroup`, `GroupRow`): rows 3 px apart (`space.hair`), outer corners `radius.group` (24),
   inner corners `radius.xs` (6). `NavRows`, `DetailRows` and switch lists use them; inside a white sheet the rows
   sit on the page colour so the group still reads. Flat rows inside a card stay flat (`bare`).

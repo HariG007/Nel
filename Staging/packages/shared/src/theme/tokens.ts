@@ -100,6 +100,7 @@ export const radius = {
   lg: 28, // cards
   xl: 28, // bottom sheets
   group: 24, // outer corners of a grouped list
+  panel: 36, // top corners of the page panel under the top bar
   pill: 999,
 } as const;
 

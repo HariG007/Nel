@@ -24,7 +24,7 @@ export { Switch, SwitchRow } from './Switch';
 export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';
 export { MilestoneCard, AskPanel, QueueRow } from './Result';
 export { GlassHeader, type GlassHeaderProps } from './GlassHeader';
-export { HEADER_BAR, ROUND_BUTTON, RoundButton, BarRow, TopBar, TitleAnchor, LargeTitle, ListGroup, GroupRow, GroupLabel, OnSurfaceProvider, useSmallTitle } from './Shell';
+export { HEADER_BAR, ROUND_BUTTON, RoundButton, BarRow, TopBar, LargeTitle, ListGroup, GroupRow, GroupLabel, OnSurfaceProvider } from './Shell';
 export { SidePanel } from './SidePanel';
 export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } from './Insights';

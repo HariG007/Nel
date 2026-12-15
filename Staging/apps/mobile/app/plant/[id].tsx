@@ -64,7 +64,7 @@ export default function PlantHub() {
         </Sheet>
       ) : null}
       {g ? <VoiceSheet g={g} visible={voice} onClose={() => setVoiceOpen(false)} /> : null}
-      <Screen withTabBar={false} underHeader title={name || undefined}>
+      <Screen withTabBar={false} underHeader>
         {grow.isPending ? (
           <LoadingState rows={4} />
         ) : grow.isError ? (

@@ -32,7 +32,7 @@ export default function PlantPageScreen() {
   return (
     <>
       <Stack.Screen options={{ title: p ? getPlant(p.grow.plantId).name[locale] : t('pp.title') }} />
-      <Screen withTabBar={false} underHeader title={p ? getPlant(p.grow.plantId).name[locale] : undefined} onRefresh={() => page.refetch()} refreshing={page.isRefetching}>
+      <Screen withTabBar={false} underHeader onRefresh={() => page.refetch()} refreshing={page.isRefetching}>
         {page.isPending ? (
           <LoadingState rows={4} />
         ) : page.isError ? (

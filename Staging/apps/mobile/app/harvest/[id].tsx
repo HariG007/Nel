@@ -32,21 +32,21 @@ export default function Harvest() {
   }, [g?.status, g?.id]);
 
   const header = <Stack.Screen options={{ title: t('harvest.title') }} />;
-  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><LoadingState rows={4} /></Screen></>;
+  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
   if (grow.isError || !g) {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
   }
   const plant = getPlant(g.plantId);
   const name = plant.name[locale];
   const back = { label: t('queue.back'), onPress: () => (router.canGoBack() ? router.back() : router.replace('/garden')) };
   if (gate === 'ended') {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><EmptyState icon="book-outline" title={t('harvest.ended.title')} body={t('harvest.ended.body')} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="book-outline" title={t('harvest.ended.title')} body={t('harvest.ended.body')} action={back} /></Screen></>;
   }
   if (gate === 'too_early') {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><EmptyState icon="seedling-outline" title={t('harvest.tooEarly.title')} body={t('harvest.tooEarly.body', { n: plant.cycle.min })} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="seedling-outline" title={t('harvest.tooEarly.title')} body={t('harvest.tooEarly.body', { n: plant.cycle.min })} action={back} /></Screen></>;
   }
   if (gate === 'paused') {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('harvest.title')}><EmptyState icon="airplane" title={t('harvest.paused.title')} body={t('harvest.paused.body')} action={{ label: t('hub.resume'), onPress: () => router.push('/streak') }} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="airplane" title={t('harvest.paused.title')} body={t('harvest.paused.body')} action={{ label: t('hub.resume'), onPress: () => router.push('/streak') }} /></Screen></>;
   }
 
   const snapped = gate === 'ok';

@@ -11,14 +11,11 @@ import { Txt } from './Text';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, useGlassState } from './GlassChrome';
-import { HEADER_BAR, LargeTitle, RoundButton, TitleScope, TopBar } from './Shell';
+import { HEADER_BAR, RoundButton, TopBar } from './Shell';
 
 export interface ScreenProps {
-  /** The large page title; it collapses into the top bar's small title on scroll. */
+  /** A tab screen's title, shown in its top bar (inner pages take theirs from the stack header). */
   title?: string;
-  subtitle?: string;
-  /** Beside the large title. */
-  right?: ReactNode;
   /** A tab screen: its own top bar with the menu button (opens the side drawer) and the small title. */
   nav?: 'menu';
   /** Round buttons on the right of a tab screen's top bar. */
@@ -36,8 +33,8 @@ export interface ScreenProps {
   underHeader?: boolean;
 }
 
-/** Every screen uses this: beige page, safe areas, page title or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, subtitle, right, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
+/** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
@@ -47,7 +44,6 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
   const path = useRef(livePath).current;
   const report = useChrome((s) => s.report);
   const openDrawer = useDrawer((s) => s.show);
-  const base = useRef<ComponentRef<typeof View>>(null);
   const barred = underHeader || nav === 'menu';
   // Pages with a top bar start inside the frame below it; the rest clear the status bar themselves.
   const top = barred ? 0 : hero ? 0 : insets.top;
@@ -78,19 +74,10 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
       showsVerticalScrollIndicator={!barred}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
     >
-      <View ref={base}>
-        <TitleScope path={path} base={base}>
-          {hero ? hero(insets.top) : null}
-          <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
-            {title ? (
-              <View style={[styles.titleWrap, flush ? styles.inset : null]}>
-                <LargeTitle text={title} subtitle={subtitle} right={right} />
-              </View>
-            ) : null}
-            {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
-            {children}
-          </View>
-        </TitleScope>
+      {hero ? hero(insets.top) : null}
+      <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
+        {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
+        {children}
       </View>
     </ScrollView>
   );
@@ -109,7 +96,6 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
       {nav === 'menu' ? (
         <View style={styles.bar}>
           <TopBar
-            path={path}
             testID="appbar"
             title={title}
             leading={<RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />}
@@ -165,12 +151,11 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
-  titleWrap: { marginBottom: space.xs },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   shell: { backgroundColor: colors.shell },
   frame: {
     position: 'absolute', bottom: -EDGE, backgroundColor: colors.bg, overflow: 'hidden',
-    borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderCurve: 'continuous',
+    borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, borderCurve: 'continuous',
     borderWidth: EDGE, borderColor: colors.panelEdge,
   },
   frameFill: { flex: 1 },

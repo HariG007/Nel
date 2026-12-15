@@ -30,7 +30,7 @@ export default function Gallery() {
   const toast = useToast((s) => s.show);
 
   return (
-    <Screen underHeader withTabBar={false} title="Components">
+    <Screen underHeader withTabBar={false}>
       <Section title="App shell">
         <Txt variant="small" tone="textMuted">Round top-bar buttons, then a grouped list: rows 3 px apart, round outer corners, near-square inner ones.</Txt>
         <Row gap={8}>

@@ -17,9 +17,9 @@ export default function StreakScreen() {
   const t = useT();
   const info = useStreakInfo();
   const header = <Stack.Screen options={{ title: t('streak.title') }} />;
-  if (info.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('streak.title')}><LoadingState rows={4} /></Screen></>;
+  if (info.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
   if (info.isError || !info.data) {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('streak.title')}><ErrorState failure={failureOf(info.error)} onRetry={() => info.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(info.error)} onRetry={() => info.refetch()} /></Screen></>;
   }
   return <>{header}<Body s={info.data} /></>;
 }
@@ -27,7 +27,7 @@ export default function StreakScreen() {
 function Body({ s }: { s: StreakInfo }) {
   const t = useT();
   return (
-    <Screen withTabBar={false} underHeader title={t('streak.title')}>
+    <Screen withTabBar={false} underHeader>
       <View style={styles.stats}>
         <StatTile label={t('streak.current')} value={String(s.streak.current)} tone="tinted" />
         <StatTile label={t('streak.longest')} value={String(s.streak.longest)} />

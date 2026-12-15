@@ -22,15 +22,15 @@ export default function MovePlant() {
   const g = grow.data;
 
   const header = <Stack.Screen options={{ title: t('move.title') }} />;
-  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('move.title')}><LoadingState rows={3} /></Screen></>;
+  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={3} /></Screen></>;
   if (grow.isError || !g) {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('move.title')}><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
   }
   const check = canMove(g, istDayKey(new Date()));
   const back = { label: t('queue.back'), onPress: () => (router.canGoBack() ? router.back() : router.replace('/garden')) };
   if (!check.ok) {
     const body = check.reason === 'used' ? t('move.used') : check.reason === 'cooldown' ? t('move.cooldown', { n: check.daysLeft }) : t('harvest.ended.body');
-    return <>{header}<Screen withTabBar={false} underHeader title={t('move.title')}><EmptyState icon="location-outline" title={t('move.title')} body={body} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="location-outline" title={t('move.title')} body={body} action={back} /></Screen></>;
   }
 
   const save = () => {

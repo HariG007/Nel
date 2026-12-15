@@ -32,7 +32,7 @@ export default function StartPlant() {
   const key = useRef(`start:${param ?? ''}:${Date.now().toString(36)}`);
 
   const header = <Stack.Screen options={{ title: t('start.title') }} />;
-  const wrap = (body: ReactNode) => <>{header}<Screen withTabBar={false} underHeader title={t('start.title')}>{body}</Screen></>;
+  const wrap = (body: ReactNode) => <>{header}<Screen withTabBar={false} underHeader>{body}</Screen></>;
 
   if (!isPlant(param)) return <Redirect href="/grow-next" />;
   if (catalog.isPending || (!catalog.isFetchedAfterMount && catalog.isFetching)) return wrap(<LoadingState rows={4} />);

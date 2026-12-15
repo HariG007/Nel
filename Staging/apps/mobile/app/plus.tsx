@@ -8,7 +8,7 @@ import { failureOf, useMe, usePurchase, useRestorePurchases } from '../src/servi
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { shortDay } from '../src/lib/dates';
-import { Banner, Button, DetailRows, ErrorState, FlowSection, LoadingState, Note, Screen, Segmented, Txt, type IconName, LargeTitle } from '../src/ui';
+import { Banner, Button, DetailRows, ErrorState, FlowSection, LoadingState, Note, Screen, Segmented, Txt, type IconName } from '../src/ui';
 
 const PLAY_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions';
 
@@ -45,8 +45,8 @@ export default function PlusScreen() {
   const key = useRef(`buy:${Date.now().toString(36)}`);
 
   const header = <Stack.Screen options={{ title: t('plus.name') }} />;
-  if (me.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('plus.name')}><LoadingState rows={4} /></Screen></>;
-  if (me.isError) return <>{header}<Screen withTabBar={false} underHeader title={t('plus.name')}><ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /></Screen></>;
+  if (me.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
+  if (me.isError) return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /></Screen></>;
 
   const sub = me.data.sub;
   const on = hasSproutPlus(sub);
@@ -87,7 +87,6 @@ export default function PlusScreen() {
       {header}
       <Screen withTabBar={false} underHeader>
         <View style={styles.lead}>
-          <LargeTitle text={t('plus.name')} />
           <Txt tone="textMuted">{t('plus.lead')}</Txt>
         </View>
         <Note icon="shield-checkmark">{t('plus.fair')}</Note>

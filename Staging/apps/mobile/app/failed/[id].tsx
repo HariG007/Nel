@@ -31,12 +31,12 @@ export default function CropFailed() {
   }, [g?.status, g?.id]);
 
   const header = <Stack.Screen options={{ title: t('hub.failed.action') }} />;
-  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('hub.failed.action')}><LoadingState rows={4} /></Screen></>;
+  if (grow.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
   if (grow.isError || !g) {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('hub.failed.action')}><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} /></Screen></>;
   }
   if (g.status === 'harvested') {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('hub.failed.action')}><EmptyState icon="trophy" title={t('harvest.ended.title')} body={t('harvest.ended.body')} action={{ label: t('queue.back'), onPress: () => router.back() }} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="trophy" title={t('harvest.ended.title')} body={t('harvest.ended.body')} action={{ label: t('queue.back'), onPress: () => router.back() }} /></Screen></>;
   }
   const name = getPlant(g.plantId).name[locale];
 

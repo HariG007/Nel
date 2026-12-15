@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { router, usePathname } from 'expo-router';
+import { router } from 'expo-router';
 import { color as colors } from '@nel/shared';
 import { useT } from '../lib/i18n';
 import { HEADER_BAR, RoundButton, TopBar } from './Shell';
@@ -13,16 +13,13 @@ export interface GlassHeaderProps {
 }
 
 /**
- * Stack header for every pushed screen: a round back button, the small title (shown once the page's large
- * title has scrolled under the bar, or always on a page without one) and round actions on the right. It floats
- * over the screen (headerTransparent): the page colour at the top, glass once scrolled (GlassChrome).
+ * Stack header for every pushed screen: a round back button, the page title and round actions on the right, on
+ * the shell colour. It floats over the screen (headerTransparent); the page scrolls in its panel below.
  */
 export function GlassHeader({ options, back }: GlassHeaderProps) {
   const t = useT();
-  const path = usePathname();
   return (
     <TopBar
-      path={path}
       testID="header"
       title={options.title ?? ''}
       leading={back ? (

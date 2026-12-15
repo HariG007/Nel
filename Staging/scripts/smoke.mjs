@@ -62,7 +62,7 @@ async function mainScrollTop() {
     return el ? Math.round(el.scrollTop) : -1;
   });
 }
-/** The page panel under a top bar: starts at the bar's bottom, full width, 28 px round top corners, one subtle step
+/** The page panel under a top bar: starts at the bar's bottom, full width, 36 px round top corners, one subtle step
  * lighter than the shell behind it, content clipped inside it. */
 async function expectFrame(why) {
   const f = await page.evaluate(() => {
@@ -74,9 +74,9 @@ async function expectFrame(why) {
     return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(innerWidth - r.right), radius: cs.borderTopLeftRadius, overflow: cs.overflow, panel: cs.backgroundColor, shell: getComputedStyle(box.parentElement).backgroundColor };
   });
   if (!f) { errors.push(`expected the page panel (${why})`); return; }
-  const ok = f.top === 64 && f.left <= 0 && f.right <= 0 && f.radius === '28px' && f.overflow === 'hidden'
+  const ok = f.top === 64 && f.left <= 0 && f.right <= 0 && f.radius === '36px' && f.overflow === 'hidden'
     && f.panel === 'rgb(241, 239, 234)' && f.shell === 'rgb(231, 227, 218)';
-  if (!ok) errors.push(`the page panel should start under the bar, full width, 28 px round top corners, on the shell colour (${why}): ${JSON.stringify(f)}`);
+  if (!ok) errors.push(`the page panel should start under the bar, full width, 36 px round top corners, on the shell colour (${why}): ${JSON.stringify(f)}`);
 }
 async function expectBarTitle(text, shown, why) {
   let ok = false;
@@ -374,17 +374,18 @@ try {
   await shot('garden');
   await expectBar('solid', 'garden at the top');
   await expectChrome('appbar', 'solid', 'garden top bar at the top');
-  await expectBarTitle('My Garden', false, 'the large title is in view at the top');
+  await expectBarTitle('My Garden', true, 'the title lives in the top bar from the start');
   await scrollShot('garden', 1);
   await expectBar('glass', 'garden scrolled under the bar');
   await expectFrame('garden scrolled inside its frame');
-  await expectBarTitle('My Garden', true, 'the large title collapsed into the bar');
+  await expectBarTitle('My Garden', true, 'the title stays in the bar while scrolling');
   await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
   await scrollTop();
   await expectBar('solid', 'garden back at the top');
-  await expectBarTitle('My Garden', false, 'back at the top the large title shows again');
+  await expectBarTitle('My Garden', true, 'back at the top the title is still in the bar');
+  if (await page.locator('[data-testid="page-frame"] [role="heading"]:visible', { hasText: /^My Garden$/ }).count()) errors.push('Garden should have no large title in the page any more');
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
@@ -401,7 +402,7 @@ try {
   await page.waitForTimeout(600);
   if (await page.locator('[data-testid="side-panel"]').count()) errors.push('opening a page from the drawer should close it');
   await expectChrome('header', 'solid', 'the drawer opens Streak and freezes under the stack header');
-  await expectBarTitle('Streak and freezes', false, 'an inner page shows its large title first');
+  await expectBarTitle('Streak and freezes', true, 'an inner page shows its title in the bar from the start');
   await shot('drawer-streak');
   await page.goBack();
   await page.waitForTimeout(500);
@@ -415,11 +416,11 @@ try {
   await tap('Growing now', 'button');
   await shot('grow-next');
   await expectChrome('header', 'solid', 'Grow next at the top');
-  await expectBarTitle('Grow next', false, 'Grow next shows its large title at the top');
+  await expectBarTitle('Grow next', true, 'Grow next shows its title in the bar from the start');
   await scrollShot('grow-next', 2);
   await expectChrome('header', 'solid', 'Grow next: the header stays calm, the content scrolls in its frame');
   await expectFrame('Grow next scrolled inside its frame');
-  await expectBarTitle('Grow next', true, 'the large title collapsed into the header');
+  await expectBarTitle('Grow next', true, 'the title stays in the header while scrolling');
   await clipShot('header-frame', 0, 140);
   await page.goBack();
   await page.waitForTimeout(500);

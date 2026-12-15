@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
-import { TitleAnchor } from './Shell';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
@@ -18,7 +17,7 @@ export function ProfileHeader({ name, place, bio, children }: { name: string; pl
       <View style={styles.who}>
         <Avatar name={name} size={64} />
         <View style={styles.flex}>
-          <TitleAnchor><Txt variant="h2" numberOfLines={2} accessibilityRole="header">{name}</Txt></TitleAnchor>
+          <Txt variant="h2" numberOfLines={2} accessibilityRole="header">{name}</Txt>
           <View style={styles.place}>
             <Icon name="location-outline" size={14} tone="textMuted" />
             <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{place}</Txt>

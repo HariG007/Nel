@@ -14,47 +14,22 @@ export type GlassTargetRef = RefObject<ComponentRef<typeof View> | null>;
  */
 interface ChromeState {
   under: Record<string, boolean>;
-  /**
-   * Screens with a large title register the scroll offset at which it has slid under the top bar; past it the
-   * bar shows the small title. A screen without one leaves no entry, and its bar shows the small title always.
-   */
-  titleEdge: Record<string, { edge: number; owner: object }>;
-  collapsed: Record<string, boolean>;
   targets: Record<string, GlassTargetRef>;
   report: (path: string, y: number) => void;
-  setTitleEdge: (path: string, edge: number, owner: object) => void;
-  dropTitleEdge: (path: string, owner: object) => void;
   setTarget: (path: string, ref: GlassTargetRef) => void;
   dropTarget: (path: string, ref: GlassTargetRef) => void;
 }
 
-/** The last scroll offset each screen reported; read when a title registers, never rendered. */
+/** The last scroll offset each screen reported, for the smoke test's report; never rendered. */
 const lastY: Record<string, number> = {};
 
 export const useChrome = create<ChromeState>((set, get) => ({
   under: {},
-  titleEdge: {},
-  collapsed: {},
   targets: {},
   report: (path, y) => {
     lastY[path] = y;
     const v = y > GLASS_EDGE;
     if ((get().under[path] ?? false) !== v) set({ under: { ...get().under, [path]: v } });
-    const t = get().titleEdge[path];
-    const c = t ? y > t.edge : false;
-    if ((get().collapsed[path] ?? false) !== c) set({ collapsed: { ...get().collapsed, [path]: c } });
-  },
-  setTitleEdge: (path, edge, owner) => {
-    const now = get().titleEdge[path];
-    if (now && now.owner === owner && now.edge === edge) return;
-    set({ titleEdge: { ...get().titleEdge, [path]: { edge, owner } } });
-    get().report(path, lastY[path] ?? 0);
-  },
-  dropTitleEdge: (path, owner) => {
-    if (get().titleEdge[path]?.owner !== owner) return;
-    const titleEdge = { ...get().titleEdge };
-    delete titleEdge[path];
-    set({ titleEdge, collapsed: { ...get().collapsed, [path]: false } });
   },
   setTarget: (path, ref) => {
     if (get().targets[path] !== ref) set({ targets: { ...get().targets, [path]: ref } });
@@ -72,6 +47,6 @@ export const useChrome = create<ChromeState>((set, get) => ({
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   (window as unknown as { __nelChrome?: () => object }).__nelChrome = () => {
     const s = useChrome.getState();
-    return { under: s.under, collapsed: s.collapsed, titleEdge: Object.fromEntries(Object.entries(s.titleEdge).map(([k, v]) => [k, v.edge])), lastY };
+    return { under: s.under, lastY };
   };
 }

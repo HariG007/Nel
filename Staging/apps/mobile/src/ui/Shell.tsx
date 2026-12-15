@@ -1,16 +1,15 @@
-import { Children, createContext, isValidElement, useContext, useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
-import { useChrome } from '../state/chrome';
 import { useSystemFlag } from '../lib/a11y';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 
 /**
- * The app shell: one top bar for every screen (round buttons, a small title that appears once the large title
- * has scrolled under the bar), large page titles, and grouped lists (rounded groups whose rows sit 3 px apart).
+ * The app shell: one top bar for every screen (round buttons, the page title, round actions) and grouped lists
+ * (rounded groups whose rows sit 3 px apart).
  */
 
 /** Round buttons in the top bar. */
@@ -71,14 +70,14 @@ function SmallTitle({ text, heading }: { text: string; heading: boolean }) {
 }
 
 /**
- * The row inside a top bar: a round button on the left, the small title next to it, round actions on the right.
- * `showTitle` is false while the page's large title is still in view.
+ * The row inside a top bar: a round button on the left, the title next to it, round actions on the right.
+ * `showTitle` is false only on Watch while its large title line is in view.
  */
 export function BarRow({ leading, title, showTitle, titleIsHeading = false, actions }: {
   leading?: ReactNode;
   title?: string;
   showTitle: boolean;
-  /** True when the page has no large title, so the small one is the page's heading. */
+  /** True when the bar's title is the page's heading (everywhere except Watch, whose large title is). */
   titleIsHeading?: boolean;
   actions?: ReactNode;
 }) {
@@ -93,79 +92,38 @@ export function BarRow({ leading, title, showTitle, titleIsHeading = false, acti
   );
 }
 
-/** Whether the bar for this path shows its small title: always without a large title, else once it collapsed. */
-export function useSmallTitle(path: string): { show: boolean; hasLarge: boolean } {
-  const hasLarge = useChrome((s) => s.titleEdge[path] !== undefined);
-  const collapsed = useChrome((s) => s.collapsed[path] ?? false);
-  return { show: !hasLarge || collapsed, hasLarge };
-}
-
 /**
  * A complete top bar on the shell colour, used by the stack header (back button) and the tab screens (menu
- * button). Content never scrolls under it: it scrolls inside the page frame below (Screen), so the bar stays
- * calm and only its small title changes.
+ * button). The page title lives here from the start (no large title that collapses into it; only Watch keeps
+ * one, in its own header). Content scrolls inside the page panel below (Screen), never under the bar.
  */
-export function TopBar({ path, testID, leading, title, actions }: {
-  path: string;
-  /** Test id of the bar: `${testID}-solid`. */
+export function TopBar({ testID, leading, title, actions }: {  /** Test id of the bar: `${testID}-solid`. */
   testID: string;
   leading?: ReactNode;
   title?: string;
   actions?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const small = useSmallTitle(path);
   return (
     <View
       testID={`${testID}-solid`}
       style={[styles.solid, { height: insets.top + HEADER_BAR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
     >
-      <BarRow leading={leading} title={title} showTitle={small.show} titleIsHeading={!small.hasLarge} actions={actions} />
+      <BarRow leading={leading} title={title} showTitle titleIsHeading actions={actions} />
     </View>
   );
 }
 
-/** Lets a large title anywhere inside a Screen find its position in the scrolling content. */
-interface TitleScopeValue { path: string; base: RefObject<ComponentRef<typeof View> | null> }
-const TitleScopeCtx = createContext<TitleScopeValue | null>(null);
-
-export function TitleScope({ path, base, children }: TitleScopeValue & { children: ReactNode }) {
-  return <TitleScopeCtx.Provider value={{ path, base }}>{children}</TitleScopeCtx.Provider>;
-}
-
-/**
- * Wraps a page's main heading wherever it sits (first in the page, under a photo, inside a header card) and
- * registers the scroll offset at which most of it has slid under the bar. Outside a Screen it does nothing.
- */
-export function TitleAnchor({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const scope = useContext(TitleScopeCtx);
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  const owner = useRef({}).current;
-  const setEdge = useChrome((s) => s.setTitleEdge);
-  const dropEdge = useChrome((s) => s.dropTitleEdge);
-  const path = scope?.path;
-  useEffect(() => () => { if (path) dropEdge(path, owner); }, [path, dropEdge, owner]);
-  const measure = () => {
-    const node = ref.current;
-    const base = scope?.base.current;
-    if (!scope || !node || !base) return;
-    try {
-      node.measureLayout(base, (_x, y, _w, h) => setEdge(scope.path, Math.max(0, Math.round(y + h * 0.6)), owner), () => undefined);
-    } catch { /* not laid out yet; the next layout measures again */ }
-  };
-  return <View ref={ref} onLayout={measure} style={style}>{children}</View>;
-}
-
-/** The large page title (Claude-style): collapses into the bar's small title on scroll. */
+/** A page's own heading inside its content (a harvest, a choice to confirm), under the bar's title. */
 export function LargeTitle({ text, subtitle, right }: { text: string; subtitle?: string; right?: ReactNode }) {
   return (
-    <TitleAnchor style={styles.large}>
+    <View style={styles.large}>
       <View style={styles.flex}>
         <Txt variant="h1" accessibilityRole="header">{text}</Txt>
         {subtitle ? <Txt tone="textMuted">{subtitle}</Txt> : null}
       </View>
       {right}
-    </TitleAnchor>
+    </View>
   );
 }
 

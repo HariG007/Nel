@@ -27,7 +27,7 @@ export default function GrowNextScreen() {
   const catalog = useCatalog();
   const cardW = useCardWidth();
   return (
-    <Screen flush underHeader withTabBar={false} title={t('home.cat.next')} onRefresh={() => catalog.refetch()} refreshing={catalog.isRefetching}>
+    <Screen flush underHeader withTabBar={false} onRefresh={() => catalog.refetch()} refreshing={catalog.isRefetching}>
       <Stack.Screen options={{ title: t('home.cat.next') }} />
       {/* Entitlement is the server's: wait for this visit's answer rather than flash an older one. */}
       {catalog.isPending || (!catalog.isFetchedAfterMount && catalog.isFetching) ? (

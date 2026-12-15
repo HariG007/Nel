@@ -19,9 +19,9 @@ export default function ShareHarvest() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const h = useHarvestResult(id ?? '');
   const header = <Stack.Screen options={{ title: t('share.title') }} />;
-  if (h.isPending) return <>{header}<Screen withTabBar={false} underHeader title={t('share.title')}><LoadingState rows={4} /></Screen></>;
+  if (h.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
   if (h.isError || !h.data) {
-    return <>{header}<Screen withTabBar={false} underHeader title={t('share.title')}><ErrorState failure={failureOf(h.error)} onRetry={() => h.refetch()} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(h.error)} onRetry={() => h.refetch()} /></Screen></>;
   }
   return <>{header}<ShareBody h={h.data} /></>;
 }
@@ -55,7 +55,7 @@ function ShareBody({ h }: { h: HarvestResult }) {
   };
 
   return (
-    <Screen withTabBar={false} underHeader title={t('share.title')}>
+    <Screen withTabBar={false} underHeader>
       <View style={styles.card} accessible accessibilityRole="image" accessibilityLabel={`${name}. ${t('share.cardGrown', { days: h.days })}. ${t('share.cardStreak', { n: h.streak })}.${nickname ? ` ${nickname}.` : ''} ${t('share.cardInvite')}`}>
         {last && !lite ? <Image source={last.source} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
         {first && last && first !== last && !lite ? (

@@ -29,7 +29,7 @@ export default function DevPanel() {
   const partners = usePartners();
   const me = useMe();
   return (
-    <Screen underHeader withTabBar={false} title={t('drawer.preview')}>
+    <Screen underHeader withTabBar={false}>
       <Txt tone="textMuted">Changes apply to every screen right away. Go back and look at My Garden, Watch and Profile.</Txt>
       <Section title="Sample data state">
         <Row wrap gap={8}>
