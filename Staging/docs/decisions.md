@@ -475,3 +475,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Move my plant: twice per crop, 7 days apart (PRD 13), same area or a new area. The next snap is a fresh anchor:
   no ghost outline to match, and its area check carries no penalty, then becomes the new reference. Only pass or
   fail is ever kept. Both live in the plant page's ⋯ menu; Plant Doctor's "My crop failed" opens S24 too.
+
+## Part 15: Pause for travel and Streak Freezes (S26)
+
+- One screen, "Streak and freezes" (`app/streak.tsx`), opened from the Care tab (Pause for travel, Streak Freezes), the
+  plant page's ⋯ menu, a paused plant's banner and a paused plant's harvest screen.
+- Freezes (PRD 5.2, 16.4): used on their own on a missed day (the server's streak engine, `evaluate` in streak.ts),
+  one per day. Held at most 2, one earned for every 7 streak days, and one can be bought for 30 Sprout Credits
+  (PRD 10.2). The cap and the earn rule are drafts from the wireframe. Gifts (7.3) arrive with the rescue part.
+- Pause (PRD 2.4, 5.2): 1 to 3 days from today or tomorrow, set before travel, for the whole garden: those days
+  neither count nor break the streak, and the plants show as paused. It is allowed while no growing crop has used its
+  pause, then every growing crop is marked as paused once. "End pause early" gives back today and the days after; the
+  pause stays used for those crops, and a new crop can pause again.
+- The water-sitter (5.2) is not built yet; it needs a second account flow.

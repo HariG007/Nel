@@ -13,11 +13,9 @@ import { plantPhoto } from '../../src/lib/photos';
 import { shortDay } from '../../src/lib/dates';
 import {
   Banner, Button, ChoiceRow, DayStrip, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
-  LoadingState, NavRows, Note, Pill, Row, Screen, Sheet, Txt,
+  LoadingState, NavRows, Pill, Row, Screen, Sheet, Txt,
   type DayDot, type IconName,
 } from '../../src/ui';
-
-const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
 
 const DOT: Record<DayEntry['outcome'], DayDot> = {
   pass: 'pass', soft_pass: 'soft', review: 'review', rejected: 'missed', queued: 'review', missed: 'missed', frozen: 'frozen',
@@ -63,7 +61,7 @@ export default function PlantHub() {
           <NavRows
             items={[
               { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); router.push({ pathname: '/move/[id]', params: { id: g.id } }); } },
-              { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); soon('Pause and freezes')(); } },
+              { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); router.push('/streak'); } },
               { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: () => { setMenu(false); router.push({ pathname: '/failed/[id]', params: { id: g.id } }); }, tone: 'danger' },
             ]}
           />
@@ -143,7 +141,9 @@ function Hub({ g }: { g: GrowDetail }) {
           actionLabel={t('hub.doctor')}
         />
       ) : null}
-      {g.status === 'paused' ? <Note icon="airplane">{t('garden.line.paused')}</Note> : null}
+      {g.status === 'paused' ? (
+        <Banner icon="airplane" title={t('garden.badge.paused', { date: shortDay(g.pausedUntil ?? today, locale) })} body={t('garden.line.paused')} onPress={() => router.push('/streak')} actionLabel={t('hub.resume')} />
+      ) : null}
       {g.status === 'harvested' ? <HarvestStrip growId={g.id} /> : null}
       {g.status === 'failed' ? (
         <Banner icon="book-outline" title={t('learn.see')} body={t('hub.failed')} onPress={() => router.push({ pathname: '/learned/[id]', params: { id: g.id } })} actionLabel={t('learn.see')} />

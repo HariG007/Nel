@@ -39,7 +39,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 12a | Plant insights strip and sheets: market price with trend (Agmarknet), weather care (IMD), pests and problems (TNAU), home-made inputs, one sponsored fertiliser card | 4.5 | S21, S58 | Done |
 | 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | Done |
 | 14 | Crop failed (kind, Brave Sower, 48-hour restart) and Move my plant (2 moves) | 5.5, 16.2 | S24, S25 | Done |
-| 15 | Pause for travel and Streak Freezes | 2.4, 5.2 | S26 | |
+| 15 | Pause for travel and Streak Freezes | 2.4, 5.2 | S26 | Done |
 | 16 | Grow next wired to slots, unlocks, credits and Sprout+ locked sheet | 4.3, 10.2, 22.8 | S20 | |
 | 17 | Today's Sprouts player: 30-second auto-advance, pause, swipe, data-saver stills | 6.1 | S09 | |
 | 18 | Feed extras: plant fact of the day, weather stakes, impact counter, cold start | 6.7, 6.9, 6.10 | S09 | |

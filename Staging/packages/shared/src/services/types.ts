@@ -155,6 +155,7 @@ export interface GrowDetail extends Grow {
   stage: Stage;
   visibility: PrivacyMode;
   movesUsed: number; // of 2 (PRD 16.2 "Move my plant (limited)")
+  pauseUsed: boolean; // each crop can be paused once (PRD 5.2)
   lastMovedOn: string | null; // 7 days between moves (PRD 13)
   /** nextOn stays null until the expert sets the timing for this plant (PRD 4.4: no invented schedule). */
   feeding: { choice: FertiliserChoice | null; lastFedOn: string | null; nextOn: string | null; options: FertiliserChoice[]; potted: boolean };
@@ -416,7 +417,14 @@ export interface NelService {
   getFailure(growId: string): Promise<Result<FailResult>>;
   /** Move my plant (PRD 13, 16.2): the next snap sets the new spot and, for a new area, re-checks it once. */
   moveGrow(growId: string, input: { kind: MoveKind }, key: string): Promise<Result<GrowDetail>>;
-  pause(days: number): Promise<Result<{ days: string[] }>>;
+  /** Pause for travel (PRD 2.4, 5.2): 1 to 3 days from today or tomorrow, once per crop, for the whole garden. */
+  pause(input: { days: number; start: 'today' | 'tomorrow' }, key: string): Promise<Result<PauseState>>;
+  /** End a pause early: today and the days after it count again. */
+  resumePause(key: string): Promise<Result<PauseState>>;
+  /** Buy one Streak Freeze for Sprout Credits (PRD 10.2). */
+  buyFreeze(key: string): Promise<Result<StreakInfo>>;
+  /** Streak, Freezes and pause, for S26. */
+  getStreakInfo(): Promise<Result<StreakInfo>>;
 
   // Camera and check-in (S30, S31, S55)
   getCaptureContext(): Promise<Result<CaptureContext>>;
@@ -500,4 +508,26 @@ export interface InsightFeeding {
   recipes: Recipe[];
   /** A sponsored card that matches the choice, if a partner has one; the app decides whether to show it. */
   partner: PartnerCard | null;
+}
+
+/** The pause for travel (S26): the days it covers from today on, and whether a new one can be set. */
+export interface PauseState {
+  /** Paused days from today on, in order. Empty when no pause is set or it has ended. */
+  days: string[];
+  /** ok, used (a growing crop already paused once), or no_plants. */
+  available: 'ok' | 'used' | 'no_plants';
+}
+
+export interface StreakInfo {
+  streak: Streak;
+  credits: number;
+  freezeCap: number;
+  freezePrice: number;
+  /** One Freeze is earned for every this many streak days (draft). */
+  earnEvery: number;
+  /** Days a Freeze covered recently, newest first. */
+  frozenDays: string[];
+  /** A gifted Freeze can be received once in this many days (PRD 2.4). */
+  giftEveryDays: number;
+  pause: PauseState;
 }

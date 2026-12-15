@@ -46,7 +46,7 @@ export default function Harvest() {
     return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="seedling-outline" title={t('harvest.tooEarly.title')} body={t('harvest.tooEarly.body', { n: plant.cycle.min })} action={back} /></Screen></>;
   }
   if (gate === 'paused') {
-    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="airplane" title={t('harvest.paused.title')} body={t('harvest.paused.body')} action={back} /></Screen></>;
+    return <>{header}<Screen withTabBar={false} underHeader><EmptyState icon="airplane" title={t('harvest.paused.title')} body={t('harvest.paused.body')} action={{ label: t('hub.resume'), onPress: () => router.push('/streak') }} /></Screen></>;
   }
 
   const snapped = gate === 'ok';

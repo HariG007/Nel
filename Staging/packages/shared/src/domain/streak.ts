@@ -157,6 +157,33 @@ export function planPause(opts: { alreadyUsed: boolean; days: number; startDay: 
   return { ok: true, days: dayRange(opts.startDay, addDays(opts.startDay, opts.days - 1)) };
 }
 
+/** Pause covers the whole garden and the streak, so it is allowed only while no growing crop has used its pause. */
+export function canPause(active: ReadonlyArray<{ pauseUsed: boolean }>): 'ok' | 'used' | 'no_plants' {
+  if (active.length === 0) return 'no_plants';
+  return active.some((g) => g.pauseUsed) ? 'used' : 'ok';
+}
+
+/** Ending a pause early gives back today and the days after it; days already behind stay protected. */
+export function pauseAfterResume(paused: readonly DayKey[], today: DayKey): DayKey[] {
+  return paused.filter((d) => daysBetween(d, today) > 0);
+}
+
+/** Streak Freezes (PRD 5.2, 16.4): used on their own on a missed day; held at most this many (draft). */
+export const FREEZE_CAP = 2;
+/** One Freeze earned for every 7 days of streak (draft rule from the wireframe). */
+export const FREEZE_EARN_EVERY = 7;
+
+/** Whether a check-in that moves the streak from `prev` to `next` earns a Freeze. */
+export function freezeEarned(prev: number, next: number, freezes: number): boolean {
+  return next > prev && next % FREEZE_EARN_EVERY === 0 && freezes < FREEZE_CAP;
+}
+
+export function canBuyFreeze(x: { freezes: number; credits: number; price: number }): 'ok' | 'cap' | 'credits' {
+  if (x.freezes >= FREEZE_CAP) return 'cap';
+  if (x.credits < x.price) return 'credits';
+  return 'ok';
+}
+
 /** After a failed crop, a restart within 48 hours keeps the streak (PRD 5.5): the next 2 days are protected. */
 export function failureGraceDays(failedOn: DayKey): DayKey[] {
   return [addDays(failedOn, 1), addDays(failedOn, 2)];

@@ -14,7 +14,8 @@ import {
 } from '../../domain/onboarding.ts';
 import { fertiliserOptions, getPlant, PLANTS, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
-import { planPause } from '../../domain/streak.ts';
+import { canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, pauseAfterResume, planPause } from '../../domain/streak.ts';
+import { CREDIT_PRICE } from '../../domain/credits.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
@@ -29,7 +30,7 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Badge, Dish, PastCrop, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage,
 } from '../types.ts';
@@ -81,6 +82,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
     visibility: 'public',
     movesUsed: 0,
     lastMovedOn: null,
+    pauseUsed: false,
     feeding: {
       choice: g.fertiliser, lastFedOn: g.fertiliser === 'natural' || g.fertiliser === 'artificial' ? addDays(today, -3) : null, nextOn: null,
       options: fertiliserOptions(plant, plant.feeding !== 'later'), potted: plant.feeding !== 'later',
@@ -229,6 +231,15 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     optionalToday: g.optionalToday, missedDays: g.missedDays, needsHelp: g.needsHelp, pausedUntil: g.pausedUntil,
   });
   const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks, sub: me.sub });
+
+  const pauseState = (): PauseState => ({
+    days: pausedDays.filter((d) => d >= today()).sort(),
+    available: canPause(active()),
+  });
+  const streakInfo = (): StreakInfo => ({
+    streak: { ...me.streak }, credits: me.credits, freezeCap: FREEZE_CAP, freezePrice: CREDIT_PRICE.freeze,
+    earnEvery: FREEZE_EARN_EVERY, frozenDays: [], giftEveryDays: 30, pause: pauseState(),
+  });
 
   /** Preview only: move a plant to Day `day`, keeping today's snap and filling the days before as counted. */
   const devSetDay = (growId: string, day: number) => {
@@ -573,13 +584,36 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: refresh(g) };
     })),
 
-    pause: (days) => run<{ days: string[] }>(() => {
-      const plan = planPause({ alreadyUsed: me.pauseUsed, days, startDay: addDays(today(), 1), today: today() });
-      if (!plan.ok) return fail('validation', plan.reason === 'used' ? 'You have used the pause for this crop.' : 'Pause for 1 to 3 days.', `pause_${plan.reason}`);
+    pause: (input, key) => run<PauseState>(() => once(`pause:${key}`, () => {
+      const growing = active();
+      const can = canPause(growing);
+      if (can === 'no_plants') return fail('validation', 'Start a plant first.', 'pause_no_plants');
+      if (can === 'used') return fail('validation', 'Each crop can be paused once, and one of yours already was.', 'pause_used');
+      const startDay = input.start === 'today' ? today() : addDays(today(), 1);
+      const plan = planPause({ alreadyUsed: false, days: input.days, startDay, today: today() });
+      if (!plan.ok) return fail('validation', plan.reason === 'too_long' ? 'Pause for 1 to 3 days.' : 'Pick 1 to 3 days from today or tomorrow.', `pause_${plan.reason}`);
+      pausedDays = [...new Set([...pausedDays, ...plan.days])].sort();
+      for (const g of growing) g.pauseUsed = true;
       me.pauseUsed = true;
-      pausedDays = [...pausedDays, ...plan.days];
-      return { ok: true, data: { days: plan.days } };
-    }),
+      return { ok: true, data: pauseState() };
+    })),
+
+    resumePause: (key) => run<PauseState>(() => once(`resume:${key}`, () => {
+      pausedDays = pauseAfterResume(pausedDays, today());
+      active();
+      return { ok: true, data: pauseState() };
+    })),
+
+    buyFreeze: (key) => run<StreakInfo>(() => once(`freeze:${key}`, () => {
+      const check = canBuyFreeze({ freezes: me.streak.freezes, credits: me.credits, price: CREDIT_PRICE.freeze });
+      if (check === 'cap') return fail('validation', `You can hold ${FREEZE_CAP} Freezes at a time.`, 'freeze_cap');
+      if (check === 'credits') return fail('validation', `A Freeze costs ${CREDIT_PRICE.freeze} Sprout Credits.`, 'not_enough_credits');
+      grant(-CREDIT_PRICE.freeze, 'spend_freeze', `freeze:${key}`);
+      me.streak.freezes += 1;
+      return { ok: true, data: streakInfo() };
+    })),
+
+    getStreakInfo: () => run<StreakInfo>(() => streakInfo()),
 
     // ── Camera and check-in ────────────────────────────────────────────────
     getCaptureContext: () => run<CaptureContext>(() => {
@@ -641,8 +675,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
       const first = lastCheckInDay !== day; // the first counted snap of that IST day moves the streak
       if (first) {
+        const prev = me.streak.current;
         me.streak.current += 1;
         me.streak.longest = Math.max(me.streak.longest, me.streak.current);
+        if (freezeEarned(prev, me.streak.current, me.streak.freezes)) me.streak.freezes += 1;
         if (!lastCheckInDay || day > lastCheckInDay) lastCheckInDay = day;
       }
       refresh(g);

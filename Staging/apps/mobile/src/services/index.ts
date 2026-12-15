@@ -171,6 +171,34 @@ export function useStartPlant() {
   });
 }
 
+/** Streak, Freezes and pause for S26. */
+export function useStreakInfo() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['streakInfo', scenario], queryFn: () => call(scenario, () => service.getStreakInfo()) });
+}
+
+function useStreakWrite<V, R>(write: (v: V) => Promise<Result<R>>) {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: V) => call(scenario, () => write(v)),
+    onSuccess: () => {
+      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}
+
+/** Pause for travel (PRD 2.4, 5.2). */
+export function usePause() {
+  return useStreakWrite((v: { days: number; start: 'today' | 'tomorrow'; key: string }) => service.pause({ days: v.days, start: v.start }, v.key));
+}
+export function useResumePause() {
+  return useStreakWrite((v: { key: string }) => service.resumePause(v.key));
+}
+export function useBuyFreeze() {
+  return useStreakWrite((v: { key: string }) => service.buyFreeze(v.key));
+}
+
 /** Harvested and failed crops for My Garden. */
 export function usePastCrops() {
   const scenario = useScenario();

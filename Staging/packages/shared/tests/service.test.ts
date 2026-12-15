@@ -253,10 +253,10 @@ test('follow: followers-only growers get a request; blocking hides them from the
 
 test('pause: 1 to 3 days, once per crop; deletion has a 7-day grace', async () => {
   const s = svc();
-  assert.equal((await s.pause(4)).ok, false);
-  const p = await s.pause(2);
-  assert.ok(p.ok && p.data.days.join() === '2026-12-14,2026-12-15');
-  const again = await s.pause(1);
+  assert.equal((await s.pause({ days: 4, start: 'tomorrow' }, 'p0')).ok, false);
+  const p = await s.pause({ days: 2, start: 'tomorrow' }, 'p1');
+  assert.ok(p.ok && p.data.days.join() === '2026-12-14,2026-12-15' && p.data.available === 'used');
+  const again = await s.pause({ days: 1, start: 'tomorrow' }, 'p2');
   assert.equal(!again.ok && again.error.code, 'pause_used');
   const del = await s.requestData('delete');
   assert.ok(del.ok && del.data.dueOn === '2026-12-20');

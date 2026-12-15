@@ -678,6 +678,25 @@ try {
   }
   await tap('Garden', 'tab');
   await page.getByText(/learning log/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the failed crop should be a learning log under Past crops'));
+
+  // S26 Streak and freezes (PRD 2.4, 5.2): buy a Freeze with credits, pause the garden, end the pause early.
+  await tap('Care', 'tab');
+  await tapRx('button', /^Pause for travel/);
+  await page.getByText('Streak Freezes').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care'));
+  await expectText('0 of 2 held', 'no Freeze yet for a new grower');
+  await tap('Get a Freeze for 30 credits', 'button');
+  await page.getByText('1 of 2 held').first().waitFor({ timeout: 8000 }).catch(() => errors.push('buying a Freeze should add one'));
+  await tap('Today', 'button');
+  await tap('2 days', 'button');
+  await shot('streak');
+  await tap('Pause my garden', 'button');
+  await page.getByText('Your garden is paused:', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause should save'));
+  await scrollShot('streak-paused', 1);
+  await tap('End pause early', 'button');
+  await page.getByText('Each crop can be paused once', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('ending the pause should leave it used for these crops'));
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('My garden', 'tab');
   await tap('Profile', 'tab');
   await tap('Preview controls');
   await tap('Reset');
