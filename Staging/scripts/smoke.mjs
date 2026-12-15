@@ -702,9 +702,9 @@ try {
   await tap('My garden', 'tab');
   await tapRx('button', /^Start a plant\./);
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should open from the Start a plant card'));
-  if (!(await page.locator(':text-matches("Plant slots: \\d of 3 used", "i"):visible').count())) errors.push('the first harvest should open a third plant slot');
+  if (!(await page.locator(':text-matches("Plant slots: [0-9] of 3 used"):visible').count())) errors.push('the first harvest should open a third plant slot');
   {
-    const label = await page.getByRole('button', { name: /^Tulsi \(holy basil\)\./ }).first().getAttribute('aria-label').catch(() => '');
+    const label = await page.locator('[role="button"][aria-label^="Tulsi (holy basil)."]:visible').first().getAttribute('aria-label').catch(() => '');
     if (!label || /Locked$/.test(label)) errors.push(`tulsi should be open after the first harvest (${label})`);
   }
   await tapRx('button', /^Okra \(bhendi\)\./);
