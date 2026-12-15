@@ -108,3 +108,16 @@ export function istToLocalClock(hhmm: string, tzOffsetMin: number): { hour: numb
   const local = (((utc - tzOffsetMin) % 1440) + 1440) % 1440;
   return { hour: Math.floor(local / 60), minute: local % 60 };
 }
+
+/** Short month names for labels like "harvests in Dec" (Tamil and Kannada drafts, reviewed with the rest). */
+const MONTHS_SHORT: Record<'en' | 'ta' | 'kn', readonly string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  ta: ['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச'],
+  kn: ['ಜನ', 'ಫೆಬ್ರ', 'ಮಾರ್ಚ್', 'ಏಪ್ರಿ', 'ಮೇ', 'ಜೂನ್', 'ಜುಲೈ', 'ಆಗ', 'ಸೆಪ್ಟೆಂ', 'ಅಕ್ಟೋ', 'ನವೆಂ', 'ಡಿಸೆಂ'],
+};
+
+/** The IST calendar month of `at`, as a short name ("Dec"): monthly counts reset on IST month boundaries. */
+export function istMonthShort(at: Date, locale: 'en' | 'ta' | 'kn'): string {
+  const month = Number(istDayKey(at).slice(5, 7)) - 1;
+  return MONTHS_SHORT[locale][month] ?? '';
+}

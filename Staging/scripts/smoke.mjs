@@ -498,7 +498,7 @@ try {
   // Feed extras (PRD 6.1 cold start, 6.7, 6.9, 6.10).
   await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
   await expectText('Invite a friend to grow', 'the cold-start invite');
-  await expectText('plants your cheers helped this month', 'the impact counter');
+  await page.getByText(/^you helped in [A-Z][a-z]{2}$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the impact card should say "you helped in <month>"'));
   {
     const survive = page.getByRole('radio', { name: 'Survive', exact: true }).first();
     await survive.scrollIntoViewIfNeeded().catch(() => errors.push('a weather stake should show in the feed'));
