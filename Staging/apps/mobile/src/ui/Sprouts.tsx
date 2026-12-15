@@ -66,8 +66,8 @@ export function SproutLoop({ frames, active, playing, loop, durationMs, dayLabel
   const f = frames[Math.min(i, n - 1)];
   if (!f) return <View style={[StyleSheet.absoluteFill, styles.empty]} />;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.empty]} pointerEvents="none">
-      <Animated.Image source={f.source} resizeMode="cover" accessibilityIgnoresInvertColors style={[StyleSheet.absoluteFill, { transform: [{ scale: zoom }] }]} />
+    <View style={[StyleSheet.absoluteFill, styles.empty, styles.clip]} pointerEvents="none">
+      <Animated.Image source={f.source} resizeMode="cover" accessibilityIgnoresInvertColors style={[styles.fill, { transform: [{ scale: zoom }] }]} />
       {n > 1 && loop ? (
         <View style={styles.dayChip}><Txt variant="smallStrong" tone="onCamera" fixed>{dayLabel(f.day)}</Txt></View>
       ) : null}
@@ -157,6 +157,9 @@ const styles = StyleSheet.create({
   barFill: { backgroundColor: colors.onCamera },
   full: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   empty: { backgroundColor: colors.cameraBg },
+  clip: { overflow: 'hidden' },
+  // Explicit size: on the web an image's own pixel width would otherwise widen the page.
+  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   dayChip: {
     position: 'absolute', right: space.md, top: '40%', backgroundColor: colors.cameraControl, borderRadius: radius.pill,
     paddingHorizontal: space.sm, paddingVertical: 4,

@@ -305,7 +305,7 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
   const place = `${s.city} · ${t(DISTANCE_BAND[s.distanceBand])}`;
 
   return (
-    <View style={{ width, height }}>
+    <View style={{ width, height, overflow: 'hidden' }}>
       <SproutLoop frames={frames} active={active} playing={playing} loop={loop} durationMs={SPROUT_LOOP_MS} dayLabel={(d) => t('harvest.glow.day', { n: d })} />
       <CameraFade side="top" height={insets.top + 132} />
       <CameraFade side="bottom" height={Math.min(height * 0.55, 420)} />

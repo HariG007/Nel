@@ -76,7 +76,8 @@ async function sproutSwipe(pages) {
     while (el && !(el.scrollWidth > el.clientWidth + 10 && getComputedStyle(el).overflowX !== 'visible')) el = el.parentElement;
     if (!el) return 'no pager found';
     const before = el.scrollLeft;
-    el.scrollTo({ left: p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p, behavior: 'instant' });
+    // Where a finger would leave it after a swipe.
+    el.scrollLeft = p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p;
     window.__pager = el;
     return `pager ${el.clientWidth}/${el.scrollWidth}, page ${Math.round(slide.getBoundingClientRect().width)}, window ${innerWidth}, from ${before} to ${el.scrollLeft}`;
   }, pages);
