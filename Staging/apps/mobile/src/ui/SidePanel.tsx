@@ -18,8 +18,12 @@ const PANEL_SHARE = 0.86;
  * be interrupted. Tapping the scrim or the Android back button closes it. Reduce Motion fades the panel
  * instead of sliding it; Lite mode shows and hides it at once.
  */
-export function SidePanel({ visible, onClose, closeLabel, children, footer }: {
+export function SidePanel({ visible, onClose, closeLabel, children, footer, progress, onShownChange }: {
   visible: boolean;
+  /** Drive this value (0 closed, 1 open) instead of the panel's own, so the scene behind can follow it. */
+  progress?: Animated.Value;
+  /** True from the start of opening until closing has finished. */
+  onShownChange?: (shown: boolean) => void;
   onClose: () => void;
   closeLabel: string;
   children: ReactNode;
@@ -32,11 +36,15 @@ export function SidePanel({ visible, onClose, closeLabel, children, footer }: {
   const { width: winW } = useWindowDimensions();
   const width = Math.min(PANEL_MAX, Math.round(winW * PANEL_SHARE));
   const [mounted, setMounted] = useState(visible);
-  const v = useRef(new Animated.Value(0)).current;
+  const own = useRef(new Animated.Value(0)).current;
+  const v = progress ?? own;
 
   useEffect(() => {
     if (visible) setMounted(true);
   }, [visible]);
+  useEffect(() => {
+    onShownChange?.(mounted);
+  }, [mounted, onShownChange]);
 
   useEffect(() => {
     if (!mounted) return;

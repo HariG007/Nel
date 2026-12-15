@@ -653,3 +653,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - `<Icon>` draws nothing (keeps its space) until its font has loaded, so a code point never shows in a system
   font. CI runs `build-icons.py --check` (every icon present in both fonts under those names), and the smoke test
   checks that every icon is drawn from the current icon font and that the menu button shows the menu icon.
+
+## Watch tabs on glass; the app zooms out behind the drawer
+
+- Watch: the panel's rounded top holding the title line and the tabs is the page colour at the top and turns to
+  glass once posts scroll under it (it stays put, sticky); its corners are drawn in the shell colour
+  (`PanelCorners`) so the curve holds over the glass. The line under the tabs is now `borderStrong` at 0.75 dp,
+  so it reads on the page colour and on glass.
+- Side drawer: while it opens, the whole app scene (page, bars, tab bar) zooms to 92% and slides right by 8% of
+  the screen width with 36 px round corners over a deeper beige backdrop (`color.backdrop`), following the panel
+  on the native driver; closing plays it back. Reduce Motion and Lite mode keep the scene still.

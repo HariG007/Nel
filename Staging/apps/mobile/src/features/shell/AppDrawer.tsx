@@ -4,7 +4,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import Constants from 'expo-constants';
 import { hasSproutPlus, levelFor, space } from '@nel/shared';
 import { useMe } from '../../services';
-import { useDrawer } from '../../state/drawer';
+import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
 import { Avatar, GroupLabel, GroupRow, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
 
@@ -19,6 +19,7 @@ export function AppDrawer() {
   const t = useT();
   const open = useDrawer((s) => s.open);
   const hide = useDrawer((s) => s.hide);
+  const setShown = useDrawer((s) => s.setShown);
   const me = useMe();
   const m = me.data;
   const lv = m ? levelFor(m.xp) : null;
@@ -65,6 +66,8 @@ export function AppDrawer() {
       visible={open}
       onClose={hide}
       closeLabel={t('nav.closeMenu')}
+      progress={drawerProgress}
+      onShownChange={setShown}
       footer={<Txt variant="caption" tone="textFaint">Nel staging {Constants.expoConfig?.version ?? ''}</Txt>}
     >
       <View style={styles.head}>

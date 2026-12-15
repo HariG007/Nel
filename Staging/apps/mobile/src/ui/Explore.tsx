@@ -15,7 +15,7 @@ import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
-import { BarRow } from './Shell';
+import { BarRow, PanelCorners } from './Shell';
 
 /*
  * Explore pattern: a fixed header (search and category tabs with a sliding underline) above pages that
@@ -319,7 +319,7 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
       </Animated.ScrollView>
       </GlassTarget>
       <View
-        testID={glassState.glass && !bar ? 'pager-header-glass' : 'pager-header-solid'}
+        testID={glassState.glass ? 'pager-header-glass' : 'pager-header-solid'}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h <= 0) return;
@@ -333,14 +333,24 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
             pendingH.current = h;
           }
         }}
-        style={[styles.header, bar ? styles.headerShell : null, { paddingTop: bar ? insets.top : insets.top + space.xs, paddingLeft: insets.left, paddingRight: insets.right }]}
+        style={[styles.header, bar ? null : { paddingTop: insets.top + space.xs, paddingLeft: insets.left, paddingRight: insets.right }]}
       >
         {bar ? null : <GlassLayers path={path} state={glassState} solid={styles.headerSolid} glassEdge="bottom" />}
-        <OnGlassProvider value={bar ? false : glassState.glass}>
-          {bar ? <BarRow leading={bar.leading} title={bar.title} showTitle={!sub || !subOpen} actions={bar.actions} /> : null}
-          {/* With the app bar, the title line and tabs sit on the page panel's rounded top (the shell shows around it),
-              and the feed continues the same panel below. */}
-          <View style={bar ? styles.lip : null}>
+        {bar ? (
+          <View style={[styles.headerShell, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+            <BarRow leading={bar.leading} title={bar.title} showTitle={!sub || !subOpen} actions={bar.actions} />
+          </View>
+        ) : null}
+        <OnGlassProvider value={glassState.glass}>
+          {/* With the app bar, the title line and tabs sit on the page panel's rounded top: the page colour at the top
+              of the feed, glass once posts scroll under it (it stays put, sticky), with shell-coloured corners. */}
+          <View style={bar ? [styles.lip, { paddingLeft: insets.left, paddingRight: insets.right }] : null}>
+            {bar ? (
+              <>
+                <GlassLayers path={path} state={glassState} solid={styles.lipSolid} glassEdge="none" />
+                <PanelCorners />
+              </>
+            ) : null}
             {top ? <View style={styles.headerTop}>{top}</View> : null}
             {sub ? (
               <Animated.View
@@ -600,6 +610,7 @@ const BADGE = StyleSheet.create({
 const card = { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' as const };
 
 const PAGE_TOP = space.lg + 4;
+const LIP_LINE = Math.max(StyleSheet.hairlineWidth, 0.75);
 /** The sub line: at the top within this many px, hide or peek after this much travel one way, peek for 2 s. */
 const SUB_TOP = 8;
 const SUB_TRAVEL = 12;
@@ -615,12 +626,10 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   headerSolid: { backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   headerShell: { backgroundColor: colors.shell },
-  lip: {
-    marginHorizontal: -StyleSheet.hairlineWidth, paddingTop: space.md, backgroundColor: colors.bg,
-    borderTopLeftRadius: radius.panel, borderTopRightRadius: radius.panel, borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, borderColor: colors.panelEdge,
-  },
-  lipLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  lip: { marginHorizontal: -StyleSheet.hairlineWidth, paddingTop: space.md },
+  lipSolid: { backgroundColor: colors.bg },
+  // The line under the tabs: subtle, but it must read on the page colour and on glass.
+  lipLine: { height: LIP_LINE, backgroundColor: colors.borderStrong },
   headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
   subWrap: { overflow: 'hidden' },
   sub: { paddingHorizontal: space.gutter, paddingBottom: space.xs },

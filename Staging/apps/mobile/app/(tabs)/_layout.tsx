@@ -2,6 +2,7 @@ import { Redirect, Tabs, router } from 'expo-router';
 import { useSession } from '../../src/state/session';
 import { TabBar, type TabBarProps } from '../../src/ui';
 import { AppDrawer } from '../../src/features/shell/AppDrawer';
+import { DrawerScene } from '../../src/features/shell/DrawerScene';
 
 export default function TabsLayout() {
   const stage = useSession((s) => s.stage);
@@ -9,6 +10,7 @@ export default function TabsLayout() {
   if (stage !== 'onboarded') return <Redirect href="/onboarding" />;
   return (
     <>
+    <DrawerScene>
     <Tabs
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <TabBar state={(props as unknown as Pick<TabBarProps, 'state'>).state} onSnap={() => router.push('/camera')} />}
@@ -19,6 +21,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="play" />
       <Tabs.Screen name="profile" />
     </Tabs>
+    </DrawerScene>
     <AppDrawer />
     </>
   );

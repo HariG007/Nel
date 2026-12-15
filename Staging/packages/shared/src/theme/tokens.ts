@@ -36,6 +36,7 @@ export const color = {
   bg: palette.beige100,
   shell: palette.beige150, // behind the page panel: status area and top bar
   panelEdge: palette.white, // hairline highlight along the page panel's rounded top edge
+  backdrop: palette.beige300, // behind the app scene while it zooms out for the side drawer
   bgRaised: palette.beige50,
   surface: palette.white,
   surfaceMuted: palette.beige50,

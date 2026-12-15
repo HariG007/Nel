@@ -408,10 +408,26 @@ try {
     if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
   }
   if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
+  await page.waitForTimeout(400);
+  {
+    // Behind the open drawer the app scene zooms out and slides right with round corners.
+    const scene = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="app-scene"]');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const m = cs.transform.match(/^matrix\(([^,]+),[^,]+,[^,]+,[^,]+,([^,]+),/);
+      return { scale: m ? Number(m[1]) : 1, x: m ? Number(m[2]) : 0, radius: cs.borderTopLeftRadius };
+    });
+    if (!scene || scene.scale > 0.93 || scene.scale < 0.91 || scene.x < 20 || scene.radius !== '36px') errors.push(`the app should zoom out behind the open drawer: ${JSON.stringify(scene)}`);
+  }
   await shot('drawer');
   await tapTop('Close menu');
   await page.waitForTimeout(500);
   if (await page.locator('[data-testid="side-panel"]').count()) errors.push('Close menu should close the drawer');
+  {
+    const t = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="app-scene"]')).transform);
+    if (t !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t)) errors.push(`the app should be back to full size after closing the drawer: ${t}`);
+  }
   await tapTop('Menu');
   await tapTop('Streak and freezes');
   await page.waitForTimeout(600);
@@ -479,7 +495,7 @@ try {
   await scrollTop();
   await page.waitForTimeout(300);
   await scrollShot('watch', 2);
-  await expectChrome('pager-header', 'solid', 'Watch header stays on the shell with the panel lip while scrolling');
+  await expectChrome('pager-header', 'glass', 'Watch tabs turn to glass once posts scroll under them');
   await expectBarTitle('Watch', true, 'the Watch title tucks into the bar while scrolling down');
   await expectBar('glass', 'Watch scrolled under the tab bar');
   await clipShot('watch-header-panel', 0, 220);

@@ -127,6 +127,26 @@ export function LargeTitle({ text, subtitle, right }: { text: string; subtitle?:
   );
 }
 
+/**
+ * The page panel's rounded top drawn as two concave corner pieces in the shell colour, for a panel top that is
+ * itself see-through (Watch's glass tabs): the corners stay shell-coloured while the middle shows what scrolls
+ * under it. Also draws the panel's white hairline along the curve. Sits behind the panel top's content.
+ */
+export function PanelCorners({ radius: r = radius.panel }: { radius?: number }) {
+  const ring = { width: 4 * r, height: 4 * r, borderRadius: 2 * r, borderWidth: r, borderColor: colors.shell };
+  return (
+    <>
+      <View pointerEvents="none" style={[styles.corner, { width: r, height: r, left: 0 }]}>
+        <View style={[styles.ringAbs, ring, { left: -r, top: -r }]} />
+      </View>
+      <View pointerEvents="none" style={[styles.corner, { width: r, height: r, right: 0 }]}>
+        <View style={[styles.ringAbs, ring, { right: -r, top: -r }]} />
+      </View>
+      <View pointerEvents="none" style={[styles.panelEdge, { height: r + 1, borderTopLeftRadius: r, borderTopRightRadius: r }]} />
+    </>
+  );
+}
+
 /** Rows inside a white sheet sit on the page colour, so the group still reads as a group. */
 const OnSurfaceCtx = createContext(false);
 export function OnSurfaceProvider({ children }: { children: ReactNode }) {
@@ -225,6 +245,13 @@ const styles = StyleSheet.create({
   roundPressed: { backgroundColor: colors.surfaceMuted, transform: [{ scale: 0.96 }] },
   roundDisabled: { opacity: 0.6 },
   dot: { position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.surface },
+  corner: { position: 'absolute', top: 0, overflow: 'hidden' },
+  ringAbs: { position: 'absolute' },
+  panelEdge: {
+    position: 'absolute', top: 0, left: 0, right: 0, borderCurve: 'continuous',
+    borderTopWidth: StyleSheet.hairlineWidth, borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.panelEdge,
+  },
   large: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   group: { gap: space.hair },
   cell: { backgroundColor: colors.surface, borderRadius: radius.xs, borderCurve: 'continuous', overflow: 'hidden' },
