@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { istDayKey, istStartOfDay, addDays, daysBetween, dayRange, isMorningWindow, isQuietHours, isDayKey, parseClock, istMinuteOfDay, istMonthShort } from '../src/domain/time.ts';
+import { istDayKey, istStartOfDay, addDays, daysBetween, dayRange, isMorningWindow, isQuietHours, isDayKey, parseClock, istMinuteOfDay } from '../src/domain/time.ts';
 
 test('IST day boundary is 18:30 UTC', () => {
   assert.equal(istDayKey(new Date('2026-12-13T18:29:59.999Z')), '2026-12-13');
@@ -48,11 +48,3 @@ test('quiet hours cross midnight', () => {
   assert.equal(isQuietHours(new Date('2026-12-14T07:30:00Z'), '13:00', '13:00'), false); // off
 });
 
-test('short month follows the IST calendar month', () => {
-  assert.equal(istMonthShort(new Date('2026-12-15T10:00:00Z'), 'en'), 'Dec');
-  // 31 Dec 19:00 UTC is already 1 Jan in IST.
-  assert.equal(istMonthShort(new Date('2026-12-31T19:00:00Z'), 'en'), 'Jan');
-  assert.equal(istMonthShort(new Date('2026-12-31T18:29:59Z'), 'en'), 'Dec');
-  assert.equal(istMonthShort(new Date('2026-12-15T10:00:00Z'), 'ta'), 'டிச');
-  assert.equal(istMonthShort(new Date('2026-12-15T10:00:00Z'), 'kn'), 'ಡಿಸೆಂ');
-});

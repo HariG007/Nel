@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Share } from 'react-native';
 import { createURL } from 'expo-linking';
 import {
-  CREDIT_EARN, formatIstClock, getPlant, istDayKey, istMonthShort, STAKE_RESOLVE_HOURS, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
+  CREDIT_EARN, formatIstClock, getPlant, istDayKey, STAKE_RESOLVE_HOURS, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
 } from '@nel/shared';
 import { failureOf, useFactOfDay, useImpact, usePickStake } from '../../services';
 import { useT } from '../../lib/i18n';
@@ -84,18 +84,16 @@ export function StakeBlock({ stake: s }: { stake: WeatherStake }) {
 export function ImpactBlock() {
   const t = useT();
   const impact = useImpact();
-  const locale = usePrefs((s) => s.locale);
   const d = impact.data;
   if (!d) return null;
-  // Short labels; the month name keeps "this month" (IST calendar month), the full sentence is read aloud.
-  const month = istMonthShort(new Date(), locale);
+  // One- or two-word labels on screen; the full sentence ("this month" included) is what screen readers hear.
   return (
     <ImpactStrip
       label={t('impact.a11y', { count: d.helped, growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) })}
       items={[
-        { value: n(d.helped), label: t('impact.helped', { month }), icon: 'heart-outline' },
+        { value: n(d.helped), label: t('impact.helped'), icon: 'heart-outline' },
         { value: n(d.growingNow), label: t('impact.growing'), icon: 'seedling-outline' },
-        { value: n(d.harvestsThisMonth), label: t('impact.harvests', { month }), icon: 'scissors-outline' },
+        { value: n(d.harvestsThisMonth), label: t('impact.harvests'), icon: 'scissors-outline' },
       ]}
       note={d.helped === 0 ? t('impact.zero') : undefined}
     />

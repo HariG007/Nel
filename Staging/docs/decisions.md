@@ -663,3 +663,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Side drawer: while it opens, the whole app scene (page, bars, tab bar) zooms to 92% and slides right by 8% of
   the screen width with 36 px round corners over a deeper beige backdrop (`color.backdrop`), following the panel
   on the native driver; closing plays it back. Reduce Motion and Lite mode keep the scene still.
+- Watch impact card: icon and number share one line (number at h3), labels cut to one or two words ("you
+  helped", "growing now", "harvested"); screen readers still hear the full sentence with "this month". Kept as a
+  card rather than chips: three chips do not fit one row in Tamil, Kannada or Large text, the columns do.
