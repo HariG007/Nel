@@ -61,9 +61,9 @@ export function StakeCard({ icon, head, question, options, chosen, winner, disab
               aria-checked={on}
               style={({ pressed }) => [styles.option, on && styles.optionOn, won && styles.optionWon, { opacity: pressed ? 0.7 : disabled && !on && !won ? 0.55 : 1 }]}
             >
-              {won ? <Icon name="checkmark-circle" size={18} tone={on ? 'textOnAccent' : 'accentText'} /> : null}
-              <Txt variant="bodyStrong" tone={on ? 'textOnAccent' : 'text'} numberOfLines={1} style={styles.shrink}>{o.label}</Txt>
-              {o.pct ? <Txt variant="small" tone={on ? 'textOnAccent' : 'textMuted'} fixed>{o.pct}</Txt> : null}
+              {won ? <Icon name="checkmark-circle" size={18} tone={on ? 'textOnPrimary' : 'accentText'} /> : null}
+              <Txt variant="bodyStrong" tone={on ? 'textOnPrimary' : 'text'} numberOfLines={1} style={styles.shrink}>{o.label}</Txt>
+              {o.pct ? <Txt variant="small" tone={on ? 'textOnPrimary' : 'textMuted'} fixed>{o.pct}</Txt> : null}
             </Pressable>
           );
         })}
