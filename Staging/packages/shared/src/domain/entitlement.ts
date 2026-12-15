@@ -1,6 +1,6 @@
 /** Sprout+ subscription states and who may start which plant (PRD 4.3, 22.8). */
 
-import { getPlant, tierRule, type PlantId } from './plants.ts';
+import { getPlant, PLANTS, tierRule, type PlantId } from './plants.ts';
 
 export type SubState = 'free' | 'trial' | 'active' | 'grace' | 'hold' | 'expired' | 'pending' | 'refunded' | 'billing_unavailable';
 
@@ -58,3 +58,41 @@ export function subStatusCopy(s: SubState): { title: string; body: string; cta: 
     case 'billing_unavailable': return { title: 'Billing is not available on this phone', body: 'Everything free still works.', cta: 'See help' };
   }
 }
+
+/** Progress toward a tier's free unlock (PRD 4.3): XP, and harvests where the tier allows them. */
+export function tierProgress(tier: 1 | 2 | 3 | 4, xp: number, harvests: number): {
+  xp: { have: number; need: number };
+  harvests: { have: number; need: number } | null;
+  /** The closer of the two paths, 0 to 1. */
+  ratio: number;
+} {
+  const r = tierRule(tier);
+  const xpRatio = Math.min(1, xp / r.xp);
+  const hRatio = r.harvests ? Math.min(1, harvests / r.harvests) : 0;
+  return {
+    xp: { have: Math.min(xp, r.xp), need: r.xp },
+    harvests: r.harvests ? { have: Math.min(harvests, r.harvests), need: r.harvests } : null,
+    ratio: Math.max(xpRatio, hRatio),
+  };
+}
+
+/** Plants of a tier: an early unlock with credits opens the whole tier for good (PRD 10.2). */
+export function tierPlants(tier: 1 | 2 | 3 | 4): PlantId[] {
+  return PLANTS.filter((p) => p.tier === tier).map((p) => p.id);
+}
+
+export function canUnlockWithCredits(id: PlantId, u: Unlocks & { credits: number }): 'ok' | 'open' | 'launch' | 'credits' {
+  const p = getPlant(id);
+  if (p.tier === 0) return 'launch';
+  if (canStartPlant(id, { ...u, sub: 'free' }).allowed) return 'open';
+  return u.credits >= tierRule(p.tier).credits ? 'ok' : 'credits';
+}
+
+/** Sprout+ plans to test (PRD 22.8.1): prices, trial and benefits are hypotheses until the founder fixes them. */
+export const PLUS_PLANS = [
+  { id: 'monthly', price: 49, period: 'month' },
+  { id: 'yearly', price: 399, period: 'year' },
+] as const;
+export type PlusPlanId = (typeof PLUS_PLANS)[number]['id'];
+export const PLUS_TRIAL_DAYS = 7;
+export const PLUS_DRAFT = true;

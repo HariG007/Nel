@@ -63,6 +63,7 @@ export const ICON_GLYPHS = {
   'medkit': { cp: 0xf109, fill: true }, // medical_services
   'medkit-outline': { cp: 0xf109, fill: false }, // medical_services
   'more': { cp: 0xe5d3, fill: false }, // more_horiz
+  'movie-outline': { cp: 0xe404, fill: false }, // movie
   'options-outline': { cp: 0xe429, fill: false }, // tune
   'pause-circle-outline': { cp: 0xe1a2, fill: false }, // pause_circle
   'people': { cp: 0xea21, fill: true }, // group
@@ -97,6 +98,7 @@ export const ICON_GLYPHS = {
   'text-outline': { cp: 0xe262, fill: false }, // text_fields
   'thermometer-outline': { cp: 0xf076, fill: false }, // thermostat
   'time-outline': { cp: 0xefd6, fill: false }, // schedule
+  'trending-up': { cp: 0xe8e5, fill: false }, // trending_up
   'trophy': { cp: 0xea23, fill: true }, // trophy
   'trophy-outline': { cp: 0xea23, fill: false }, // trophy
   'wallet-outline': { cp: 0xe850, fill: false }, // account_balance_wallet

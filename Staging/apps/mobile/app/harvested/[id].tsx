@@ -92,7 +92,7 @@ function Reveal({ h }: { h: HarvestResult }) {
 
       {h.dishOpen ? <Dish h={h} /> : null}
 
-      <NavRows items={[{ icon: 'seedling', label: t('harvest.next', { plant: next }), sub: t('harvest.nextBody', { plant: name }), onPress: () => router.push('/grow-next') }]} />
+      <NavRows items={[{ icon: 'seedling', label: t('harvest.next', { plant: next }), sub: t('harvest.nextBody', { plant: name }), onPress: () => router.push({ pathname: '/grow-next', params: { plant: h.next } }) }]} />
 
       <Button label={t('harvest.toGarden')} variant="secondary" size="lg" full onPress={toGarden} />
     </Screen>

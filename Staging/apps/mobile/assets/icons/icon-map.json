@@ -245,6 +245,10 @@
       "more_horiz",
       false
     ],
+    "movie-outline": [
+      "movie",
+      false
+    ],
     "options-outline": [
       "tune",
       false
@@ -379,6 +383,10 @@
     ],
     "time-outline": [
       "schedule",
+      false
+    ],
+    "trending-up": [
+      "trending_up",
       false
     ],
     "trophy": [

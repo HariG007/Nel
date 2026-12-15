@@ -1,0 +1,117 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { formatClock, PLANTS, space, typicalDays, type PlantId } from '@nel/shared';
+import { failureOf, useCatalog, useGarden, useSettings, useStartPlant } from '../../src/services';
+import { useT } from '../../src/lib/i18n';
+import { usePrefs, useToast } from '../../src/state/prefs';
+import { plantPhoto } from '../../src/lib/photos';
+import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
+import { unlockPath } from '../../src/features/unlock/text';
+import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
+import { Banner, Button, EmptyState, ErrorState, LoadingState, Note, PlantPhoto, Screen, Txt } from '../../src/ui';
+
+const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) => p.id === v);
+
+/**
+ * S20 Start a plant, for growers already in the app (PRD 2.4, 4.3): the same guide as onboarding (S06), one plant at
+ * a time, then Start. The plant slot limit applies and the server decides. Reminders are not asked again.
+ */
+export default function StartPlant() {
+  const t = useT();
+  const { plant: param } = useLocalSearchParams<{ plant?: string }>();
+  const catalog = useCatalog();
+  const garden = useGarden();
+  const settings = useSettings();
+  const start = useStartPlant();
+  const locale = usePrefs((s) => s.locale);
+  const toast = useToast((s) => s.show);
+  const [choice, setChoice] = useState<GuideChoice>(DEFAULT_CHOICE);
+  // One key per visit: a retry after a dropped connection never starts the plant twice.
+  const key = useRef(`start:${param ?? ''}:${Date.now().toString(36)}`);
+
+  const header = <Stack.Screen options={{ title: t('start.title') }} />;
+  const wrap = (body: ReactNode) => <>{header}<Screen withTabBar={false} underHeader>{body}</Screen></>;
+
+  if (!isPlant(param)) return <Redirect href="/grow-next" />;
+  if (catalog.isPending) return wrap(<LoadingState rows={4} />);
+  if (catalog.isError) return wrap(<ErrorState failure={failureOf(catalog.error)} onRetry={() => catalog.refetch()} />);
+
+  const c = catalog.data;
+  const entry = c.entries.find((e) => e.plant.id === param);
+  if (!entry) return <Redirect href="/grow-next" />;
+  const plant = entry.plant;
+  const name = plant.name[locale];
+
+  if (entry.state === 'locked') {
+    return wrap(
+      <EmptyState
+        icon="lock-closed"
+        title={t('start.locked', { plant: name })}
+        body={entry.unlock ? t('home.next.unlockAt', { path: unlockPath(t, entry.unlock.tier) }) : ''}
+        action={{ label: t('start.seeUnlock'), onPress: () => router.replace({ pathname: '/grow-next', params: { plant: plant.id } }) }}
+      />,
+    );
+  }
+
+  if (entry.state === 'growing') {
+    const grow = garden.data?.find((g) => g.plantId === plant.id);
+    return wrap(
+      <EmptyState
+        icon="seedling-outline"
+        title={t('start.growing', { plant: name })}
+        body={t('home.next.subtitle')}
+        action={grow ? { label: t('start.openPlant', { plant: name }), onPress: () => router.replace({ pathname: '/plant/[id]', params: { id: grow.id } }) } : undefined}
+      />,
+    );
+  }
+
+  const full = c.slots.used >= c.slots.total;
+  const reminder = settings.data?.reminderTime;
+
+  const submit = () => {
+    start.mutate({ input: { plantId: plant.id, ...planOf(plant, choice) }, key: key.current }, {
+      onSuccess: (grow) => {
+        toast(t('start.done', { plant: name }));
+        router.replace({ pathname: '/plant/[id]', params: { id: grow.id } });
+      },
+      onError: (e) => {
+        const f = failureOf(e);
+        catalog.refetch();
+        toast(f.code === 'slots_full' ? t('start.full', { total: c.slots.total }) : f.code === 'plant_locked' ? t('start.locked', { plant: name }) : f.message);
+      },
+    });
+  };
+
+  return (
+    <>
+      {header}
+      <Screen withTabBar={false} underHeader>
+        <PlantPhoto source={plantPhoto(plant.id)} height={180} label={name} />
+        <View style={styles.title}>
+          <Txt variant="h1" accessibilityRole="header">{name}</Txt>
+          <Txt tone="textMuted">{`${t('guide.about', { count: typicalDays(plant) })} · ${t(PLANT_CATEGORY[plant.id])}`}</Txt>
+        </View>
+        {entry.via === 'sprout_plus' ? <Note icon="sparkles-outline">{t('start.plusNote')}</Note> : null}
+        <PlantGuideBody plant={plant} value={choice} onChange={setChoice} />
+        {reminder ? <Txt variant="small" tone="textMuted">{t('start.reminder', { time: formatClock(reminder) })}</Txt> : null}
+        {full ? (
+          <Banner icon="seedling-outline" title={t('next.fullTitle')} body={t('start.full', { total: c.slots.total })} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
+        ) : null}
+        <Button
+          label={t('start.cta', { plant: name })}
+          icon="seedling"
+          size="lg"
+          full
+          disabled={full}
+          loading={start.isPending}
+          onPress={submit}
+        />
+      </Screen>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { gap: space.xs },
+});

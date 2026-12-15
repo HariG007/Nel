@@ -488,3 +488,26 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   pause, then every growing crop is marked as paused once. "End pause early" gives back today and the days after; the
   pause stays used for those crops, and a new crop can pause again.
 - The water-sitter (5.2) is not built yet; it needs a second account flow.
+
+## Part 16: Grow next, plant slots, unlocks, credits and Sprout+ (S20, S56)
+
+- The server decides what can start: `getCatalog` returns every plant as open, growing or locked, why it is open
+  (launch, earned, Sprout+), the free-path progress for Tier 1 to 4 (`tierProgress`), the credit price, plant slots
+  (`plantSlots`, `nextSlot`), credits and the Sprout+ state. The app never works entitlement out on its own.
+- Locked plant sheet (PRD 4.3, 22.8.2): the free path and the grower's progress first; then "Unlock for N credits"
+  (PRD 10.2), which opens the whole tier for good after a confirm step that shows the balance before and after;
+  then a secondary "Unlock with Sprout+". Idempotent (one key per sheet opening), one ledger entry, and a tier
+  already open is refused (`already_open`), so credits are never spent twice.
+- Start a plant (`/start/[plant]`): the onboarding guide, now one shared component (`PlantGuideBody`), one plant at
+  a time, then Start. Reminders are not asked again (the current time is shown). Full slots: a banner and a
+  disabled Start. A Sprout+ plant says it keeps growing to harvest if Sprout+ ends (PRD 4.3); a lapse closes
+  Sprout+ plants only for new starts.
+- `/grow-next?plant=` opens that plant (its guide, or its locked sheet) once, then drops the param. The next-plant
+  row after a harvest and the share invite use it.
+- Sprout+ plans (S56, PRD 22.8): price in rupees, period, trial, renewal date and how to cancel come before any button;
+  "Maybe later" is the same size as Subscribe; Restore purchases is always there. Every state (trial, active, grace,
+  hold, expired, refunded, pending, billing unavailable) has one message and one next step. The free trial is for a
+  first subscription only. ₹49 a month, ₹399 a year and 7 days free are drafts (`PLUS_PLANS`, `PLUS_DRAFT`).
+  The preview starts the trial without Google Play; the dev build hands the purchase to Google Play Billing and the
+  server sets the entitlement from Play's notifications. Preview controls can set any state.
+- Onboarding's locked tiles now say the free path in the app language (`unlockPath`).

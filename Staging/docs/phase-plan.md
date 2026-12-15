@@ -40,7 +40,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | Done |
 | 14 | Crop failed (kind, Brave Sower, 48-hour restart) and Move my plant (2 moves) | 5.5, 16.2 | S24, S25 | Done |
 | 15 | Pause for travel and Streak Freezes | 2.4, 5.2 | S26 | Done |
-| 16 | Grow next wired to slots, unlocks, credits and Sprout+ locked sheet | 4.3, 10.2, 22.8 | S20 | |
+| 16 | Grow next wired to slots, unlocks, credits and Sprout+ locked sheet | 4.3, 10.2, 22.8 | S20 | Done (also S56 plans with every subscription state) |
 | 17 | Today's Sprouts player: 30-second auto-advance, pause, swipe, data-saver stills | 6.1 | S09 | |
 | 18 | Feed extras: plant fact of the day, weather stakes, impact counter, cold start | 6.7, 6.9, 6.10 | S09 | |
 | 19 | Grower profile: follow or request, intro story, Wall of cheers, report and block | 6.2, 6.3, 7.9, 16.6 | S13 | |
@@ -56,7 +56,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 28 | Settings, privacy modes, download data, delete account (7-day grace) | 15.4, 16.1 | S50, S51 | |
 | 29 | Help, legal, forced update and maintenance screens | 20.5, 21 | S52 to S54 | |
 | 30 | Polls and Notify me | 7.6 | S34 | |
-| 31 | Sprout+ plans (all subscription states) and My insights | 22.8 | S56, S57 | |
+| 31 | Sprout+ plans (all subscription states) and My insights | 22.8 | S56, S57 | Plans done in Part 16; left: My insights, the weekly Garden card rule, Google Play Billing in the dev build |
 | 32 | Play tab: water-splash mini game and Phase 2 teasers | 8 | S41 | |
 | 33 | PRD 16 edge-case sweep, accessibility, Tamil and Kannada review, performance pass | 16, 18 | all | |
 

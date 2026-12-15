@@ -7,6 +7,7 @@ import { useT } from '../../src/lib/i18n';
 import { tapFeedback } from '../../src/lib/haptics';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
+import { unlockPath } from '../../src/features/unlock/text';
 import { afterPlants, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
 import { Button, Card, FlowScreen, Note, PlantPickTile, Sheet, Txt } from '../../src/ui';
 
@@ -123,7 +124,7 @@ export default function PlantsScreen() {
                 source={plantPhoto(p.id)}
                 name={p.name[locale]}
                 line={line(p)}
-                meta={c.allowed ? meta(p) : t('home.next.unlockAt', { path: c.freePath })}
+                meta={c.allowed || p.tier === 0 ? meta(p) : t('home.next.unlockAt', { path: unlockPath(t, p.tier) })}
                 selected={false}
                 locked
                 onPress={() => setLockedSheet(p)}
@@ -137,7 +138,7 @@ export default function PlantsScreen() {
       <Sheet visible={!!lockedSheet} onClose={() => setLockedSheet(null)} title={lockedSheet ? lockedSheet.name[locale] : ''}>
         {lockInfo && !lockInfo.allowed ? (
           <View style={styles.sheet}>
-            <Txt>{t('home.next.unlockAt', { path: lockInfo.freePath })}</Txt>
+            <Txt>{t('home.next.unlockAt', { path: lockedSheet && lockedSheet.tier > 0 ? unlockPath(t, lockedSheet.tier as 1 | 2 | 3 | 4) : '' })}</Txt>
             <Txt tone="textMuted">{t('onb.pick.credits', { count: lockInfo.creditCost })}</Txt>
             <Txt tone="textMuted">{t('onb.pick.plus')}</Txt>
           </View>

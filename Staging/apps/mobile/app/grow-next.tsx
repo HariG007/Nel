@@ -1,78 +1,124 @@
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack } from 'expo-router';
-import { PLANTS, canStartPlant, typicalDays, type Grow, type Me, type Plant } from '@nel/shared';
-import { useGarden, useMe, failureOf } from '../src/services';
-import { usePrefs, useToast } from '../src/state/prefs';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { typicalDays, type Catalog, type CatalogEntry, type Plant } from '@nel/shared';
+import { failureOf, useCatalog } from '../src/services';
+import { usePrefs } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { plantPhoto } from '../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../src/lib/plantCategory';
+import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
+import { unlockProgress } from '../src/features/unlock/text';
 import {
-  Carousel, ComingSoonCard, ErrorState, InfoPill, Inset, MediaCard, MediaSkeleton, Screen, SectionHeader, Txt, useCardWidth,
+  Banner, Carousel, ErrorState, InfoPill, Inset, MediaCard, MediaSkeleton, Screen, SectionHeader, Txt, useCardWidth,
 } from '../src/ui';
 
-const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
+/** Open plants first by how they opened (launch, earned, Sprout+), then by speed. */
+const VIA_ORDER = { launch: 0, earned: 1, sprout_plus: 2 } as const;
 
 /**
- * Grow next: the deep-dive page behind "Growing now" on Home (and the Start a plant card).
- * Launch plants you can start, sorted by speed, then plants that unlock as you grow.
+ * S20 Grow next: the deep-dive behind "Growing now" on Home and the Start a plant card. Plants you can start (each
+ * opens its guide), your plant slots, and plants that unlock as you grow (PRD 2.4, 4.3). A locked plant opens a sheet
+ * with the free path first, an early unlock with credits, then Sprout+ (PRD 10.2, 22.8.2). `?plant=` (from a share
+ * link or the next-plant suggestion after a harvest or a failed crop) opens that plant straight away.
  */
 export default function GrowNextScreen() {
   const t = useT();
-  const me = useMe();
-  const garden = useGarden();
+  const catalog = useCatalog();
   const cardW = useCardWidth();
-  const refresh = () => { me.refetch(); garden.refetch(); };
   return (
-    <Screen flush underHeader withTabBar={false} onRefresh={refresh} refreshing={me.isRefetching}>
+    <Screen flush underHeader withTabBar={false} onRefresh={() => catalog.refetch()} refreshing={catalog.isRefetching}>
       <Stack.Screen options={{ title: t('home.cat.next') }} />
-      {me.isPending ? (
+      {catalog.isPending ? (
         <View style={styles.block}>
           <Carousel itemWidth={cardW} label={t('state.loading')}>
             <MediaSkeleton width={cardW} />
             <MediaSkeleton width={cardW} />
           </Carousel>
         </View>
-      ) : me.isError ? (
-        <Inset><ErrorState failure={failureOf(me.error)} onRetry={refresh} /></Inset>
+      ) : catalog.isError ? (
+        <Inset><ErrorState failure={failureOf(catalog.error)} onRetry={() => catalog.refetch()} /></Inset>
       ) : (
-        <GrowNextContent me={me.data} grows={garden.data ?? []} />
+        <GrowNextContent catalog={catalog.data} />
       )}
     </Screen>
   );
 }
 
-function GrowNextContent({ me, grows }: { me: Me | undefined; grows: Grow[] }) {
+function GrowNextContent({ catalog }: { catalog: Catalog }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const cardW = useCardWidth();
-  const growing = new Set(grows.map((g) => g.plantId));
-  const unlocks = { xp: me?.xp ?? 0, harvests: me?.harvests ?? 0, permanent: me?.permanentUnlocks ?? [], sub: me?.sub ?? 'free' };
-  const checks = PLANTS.map((p) => ({ p, check: canStartPlant(p.id, unlocks) }));
-  const open = checks.filter((c) => c.check.allowed && !growing.has(c.p.id)).map((c) => c.p).sort((a, b) => typicalDays(a) - typicalDays(b));
-  const locked = checks.filter((c) => !c.check.allowed);
+  const { plant: wanted } = useLocalSearchParams<{ plant?: string }>();
+  const [sheet, setSheet] = useState<CatalogEntry | null>(null);
+
+  const open = catalog.entries
+    .filter((e) => e.state === 'open')
+    .sort((a, b) => VIA_ORDER[a.via ?? 'launch'] - VIA_ORDER[b.via ?? 'launch'] || typicalDays(a.plant) - typicalDays(b.plant));
+  const locked = catalog.entries.filter((e) => e.state === 'locked').sort((a, b) => a.plant.tier - b.plant.tier);
+  const { used, total, next } = catalog.slots;
+  const full = used >= total;
   const detail = (p: Plant) => `${t('home.next.days', { count: typicalDays(p) })} · ${t(CATEGORY[p.id])}`;
+  const startOf = (e: CatalogEntry) => router.push({ pathname: '/start/[plant]', params: { plant: e.plant.id } });
+
+  // A deep link or a next-plant row: open that plant once, then drop the param so Back and refreshes don't repeat it.
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wanted || handled.current === wanted) return;
+    handled.current = wanted;
+    const e = catalog.entries.find((x) => x.plant.id === wanted);
+    router.setParams({ plant: undefined });
+    if (!e) return;
+    if (e.state === 'locked') setSheet(e);
+    else if (e.state === 'open') startOf(e);
+  }, [wanted, catalog.entries]);
+
+  // Keep an open sheet in step with fresh data (credits spent elsewhere, or the plant opened meanwhile).
+  const shown = sheet ? catalog.entries.find((e) => e.plant.id === sheet.plant.id) ?? null : null;
+  const live = shown?.state === 'locked' ? shown : null;
+  useEffect(() => { if (sheet && !live) setSheet(null); }, [sheet, live]);
+
+  const slotLine = `${t('garden.slots', { used, total })}${
+    next ? ` ${next.orFirstHarvest ? t('garden.slots.nextOr', { n: next.slot, xp: next.xp.toLocaleString('en-IN') }) : t('garden.slots.next', { n: next.slot, xp: next.xp.toLocaleString('en-IN') })}` : ''
+  }`;
 
   return (
     <>
       <Inset><Txt tone="textMuted">{t('home.next.subtitle')}</Txt></Inset>
 
+      <Inset>
+        {full ? (
+          <Banner tone="accent" icon="seedling-outline" title={t('next.fullTitle')} body={`${t('next.fullBody')} ${slotLine}`} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
+        ) : (
+          <InfoPill icon="seedling-outline" text={slotLine} />
+        )}
+      </Inset>
+
       <View style={styles.block}>
-        <Inset><SectionHeader title={t('home.next.start')} onOpen={open.length ? soon('Start a plant') : undefined} /></Inset>
+        <Inset><SectionHeader title={t('home.next.start')} /></Inset>
         {open.length === 0 ? (
           <Inset><InfoPill icon="checkmark" text={t('home.next.allGrowing')} /></Inset>
         ) : (
           <Carousel itemWidth={cardW} label={t('home.next.start')}>
-            {open.map((p) => (
-              <MediaCard
-                key={p.id}
-                width={cardW}
-                source={plantPhoto(p.id)}
-                title={p.name[locale]}
-                lines={[detail(p), p.feeding === 'none' ? t('fert.none') : t('home.care.feed.title')]}
-                badge={p.feeding === 'none' && typicalDays(p) <= 10 ? { label: t('home.next.easy'), tone: 'accent' } : undefined}
-                onPress={soon('Start a plant')}
-              />
-            ))}
+            {open.map((e) => {
+              const p = e.plant;
+              const plus = e.via === 'sprout_plus';
+              return (
+                <MediaCard
+                  key={p.id}
+                  width={cardW}
+                  source={plantPhoto(p.id)}
+                  title={p.name[locale]}
+                  lines={[detail(p), plus ? t('unlock.plusLine') : p.feeding === 'none' ? t('fert.none') : t('home.care.feed.title')]}
+                  badge={
+                    plus
+                      ? { label: t('unlock.plusBadge'), tone: 'dark', icon: 'sparkles' }
+                      : p.feeding === 'none' && typicalDays(p) <= 10 ? { label: t('home.next.easy'), tone: 'accent' } : undefined
+                  }
+                  onPress={() => startOf(e)}
+                />
+              );
+            })}
           </Carousel>
         )}
       </View>
@@ -81,27 +127,31 @@ function GrowNextContent({ me, grows }: { me: Me | undefined; grows: Grow[] }) {
         <View style={styles.block}>
           <Inset><SectionHeader title={t('home.next.locked')} /></Inset>
           <Carousel itemWidth={cardW} label={t('home.next.locked')}>
-            {locked.map(({ p, check }) => (
+            {locked.map((e) => (
               <MediaCard
-                key={p.id}
+                key={e.plant.id}
                 width={cardW}
-                source={plantPhoto(p.id)}
-                title={p.name[locale]}
-                lines={[detail(p), check.allowed ? '' : t('home.next.unlockAt', { path: check.freePath })]}
+                source={plantPhoto(e.plant.id)}
+                title={e.plant.name[locale]}
+                lines={[detail(e.plant), e.unlock ? unlockProgress(t, e.unlock) : '']}
                 badge={{ label: t('home.next.lockedBadge'), tone: 'dark', icon: 'lock-closed' }}
                 locked
-                onPress={soon('Unlocking plants')}
+                onPress={() => setSheet(e)}
               />
             ))}
           </Carousel>
         </View>
       ) : null}
 
-      <Inset><ComingSoonCard icon="bulb-outline" title={t('home.next.soonTitle')} body={t('home.next.soonBody')} /></Inset>
+      <LockedPlantSheet
+        entry={live}
+        credits={catalog.credits}
+        onClose={() => setSheet(null)}
+        onPlus={() => { setSheet(null); router.push('/plus'); }}
+      />
     </>
   );
 }
-
 
 const styles = StyleSheet.create({
   block: { gap: 14 },

@@ -6,13 +6,13 @@
  */
 
 import { CREDIT_EARN, type LedgerEntry } from '../../domain/credits.ts';
-import { canStartPlant, hasSproutPlus } from '../../domain/entitlement.ts';
+import { canStartPlant, canUnlockWithCredits, hasSproutPlus, PLUS_PLANS, PLUS_TRIAL_DAYS, tierPlants, tierProgress, type SubState } from '../../domain/entitlement.ts';
 import { checkCheer, LIMITS, type Cheer } from '../../domain/limits.ts';
 import {
   checkAge, checkNickname, checkReminderTime, cityForPincode, CONSENT_VERSION, isOtpCode, maskPhone, midCycleDay,
   normalizeIndianMobile, OTP,
 } from '../../domain/onboarding.ts';
-import { fertiliserOptions, getPlant, PLANTS, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
+import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, pauseAfterResume, planPause } from '../../domain/streak.ts';
 import { CREDIT_PRICE } from '../../domain/credits.ts';
@@ -30,7 +30,7 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage,
 } from '../types.ts';
@@ -93,7 +93,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
 
@@ -269,6 +269,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     options,
     reset,
     devSetDay,
+    /** Preview only: stands in for Google Play's real-time notifications (PRD 22.8.5). */
+    devSetSub: (sub: SubState) => { me.sub = sub; me.subRenewsOn = hasSproutPlus(sub) || sub === 'hold' ? addDays(today(), sub === 'trial' ? PLUS_TRIAL_DAYS : 30) : null; },
 
     // ── Sign-in and onboarding ─────────────────────────────────────────────
     requestOtp: (phone) => run<OtpRequest>(() => {
@@ -374,14 +376,56 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Plants and garden ──────────────────────────────────────────────────
-    getCatalog: () => run<CatalogEntry[]>(() => {
-      const growing = new Set(active().map((g) => g.plantId));
-      return PLANTS.map((plant) => {
-        const check = canStartPlant(plant.id, unlocks());
-        if (!check.allowed) return { plant, state: 'locked' as const, unlock: { freePath: check.freePath, credits: check.creditCost, sproutPlus: true } };
-        return { plant, state: growing.has(plant.id) ? ('growing' as const) : ('open' as const) };
+    getCatalog: () => run<Catalog>(() => {
+      const mine = active();
+      const growing = new Set(mine.map((g) => g.plantId));
+      const u = unlocks();
+      const entries = PLANTS.map((plant): CatalogEntry => {
+        const check = canStartPlant(plant.id, u);
+        const unlock = plant.tier === 0 ? undefined : {
+          tier: plant.tier as 1 | 2 | 3 | 4, ...tierProgress(plant.tier as 1 | 2 | 3 | 4, me.xp, me.harvests), credits: tierRule(plant.tier).credits,
+        };
+        // A grow already started keeps growing even if its unlock has lapsed (PRD 4.3).
+        if (growing.has(plant.id)) return { plant, state: 'growing', ...(check.allowed ? { via: check.via } : {}), ...(unlock ? { unlock } : {}) };
+        if (!check.allowed) return { plant, state: 'locked', ...(unlock ? { unlock } : {}) };
+        return { plant, state: 'open', via: check.via, ...(unlock ? { unlock } : {}) };
       });
+      return {
+        entries,
+        slots: { used: mine.length, total: plantSlots(me.xp, me.harvests), next: nextSlot(me.xp, me.harvests) },
+        credits: me.credits,
+        sub: me.sub,
+      };
     }),
+    unlockWithCredits: (plantId, key) => run<{ unlocked: PlantId[]; credits: number }>(() => once(`unlock:${key}`, () => {
+      const check = canUnlockWithCredits(plantId, { ...unlocks(), credits: me.credits });
+      if (check === 'launch' || check === 'open') return fail('validation', 'This plant is already open to you.', 'already_open');
+      const plant = getPlant(plantId);
+      const tier = plant.tier as 1 | 2 | 3 | 4;
+      const cost = tierRule(tier).credits;
+      if (check === 'credits') return fail('validation', `Unlocking this tier costs ${cost} Sprout Credits.`, 'not_enough_credits');
+      grant(-cost, 'spend_tier_unlock', `unlock:tier${tier}`);
+      const unlocked = tierPlants(tier);
+      me.permanentUnlocks = [...new Set([...me.permanentUnlocks, ...unlocked])];
+      return { ok: true, data: { unlocked, credits: me.credits } };
+    })),
+
+    startPurchase: (plan, key) => run<{ sub: SubState; renewsOn: string | null }>(() => once(`buy:${key}`, () => {
+      const p = PLUS_PLANS.find((x) => x.id === plan);
+      if (!p) return fail('validation', 'Pick a plan.', 'bad_plan');
+      if (me.sub === 'billing_unavailable') return fail('validation', 'Billing is not available on this phone.', 'billing_unavailable');
+      if (me.sub === 'pending') return fail('validation', 'Google Play is still confirming your last purchase.', 'purchase_pending');
+      if (hasSproutPlus(me.sub) || me.sub === 'hold') return { ok: true, data: { sub: me.sub, renewsOn: me.subRenewsOn } };
+      // Preview only: the app build opens Google Play Billing, and the server sets the entitlement from Play.
+      // The free trial is for a first subscription only; coming back starts a paid period.
+      const first = me.sub === 'free';
+      me.sub = first ? 'trial' : 'active';
+      me.subRenewsOn = addDays(today(), first ? PLUS_TRIAL_DAYS : p.period === 'year' ? 365 : 30);
+      return { ok: true, data: { sub: me.sub, renewsOn: me.subRenewsOn } };
+    })),
+
+    restorePurchases: () => run<{ sub: SubState; renewsOn: string | null }>(() => ({ sub: me.sub, renewsOn: me.subRenewsOn })),
+
     getGarden: () => run<Grow[]>(() => gardenOrder(active()).map(asGrow), []),
     getGrow: (growId) => run<GrowDetail>(() => {
       const g = grows.get(growId);

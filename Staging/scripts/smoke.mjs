@@ -696,6 +696,44 @@ try {
   await page.getByText('Each crop can be paused once', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('ending the pause should leave it used for these crops'));
   await page.goBack();
   await page.waitForTimeout(400);
+
+  // S20 Grow next, the locked sheet and S56 Sprout+ (PRD 2.4, 4.3, 10.2, 22.8). The first harvest opened slot 3 and Tier 1.
+  await tap('Garden', 'tab');
+  await tapRx('button', /^Start a plant\./);
+  await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should open from the Start a plant card'));
+  if (!(await page.locator(':text-matches("Plant slots: \\d of 3 used", "i"):visible').count())) errors.push('the first harvest should open a third plant slot');
+  {
+    const label = await page.getByRole('button', { name: /^Tulsi \(holy basil\)\./ }).first().getAttribute('aria-label').catch(() => '');
+    if (!label || /Locked$/.test(label)) errors.push(`tulsi should be open after the first harvest (${label})`);
+  }
+  await tapRx('button', /^Okra \(bhendi\)\./);
+  await page.getByText('Free way to unlock').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a locked plant should open its sheet'));
+  await expectText('Unlocks at 3,000 XP', 'the free path comes first');
+  await expectText('more to unlock early', 'credits short of the tier price');
+  {
+    const off = await page.getByRole('button', { name: 'Unlock for 500 credits', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
+    if (off !== 'true') errors.push(`the credits unlock should wait for enough credits (aria-disabled=${off})`);
+  }
+  await shot('locked-sheet');
+  await tap('Unlock with Sprout+', 'button');
+  await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));
+  await expectText('7 days free, then billed.', 'trial terms before the button');
+  await expectText('Cancel any time in Google Play.', 'how to cancel before the button');
+  await tap('Yearly', 'tab');
+  await expectText('₹399 a year, about ₹33 a month', 'yearly price per month');
+  await shot('plus');
+  await scrollShot('plus', 1);
+  await tap('Maybe later', 'button');
+  await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Maybe later should go back to Grow next'));
+  await tapRx('button', /^Tulsi \(holy basil\)\./);
+  await page.getByRole('button', { name: 'Start Tulsi (holy basil)', exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('an open plant should open its guide'));
+  await shot('start-plant');
+  await tap('Start Tulsi (holy basil)', 'button');
+  await page.getByText('Tulsi (holy basil) is in your garden').first().waitFor({ timeout: 8000 }).catch(() => errors.push('starting tulsi should land on its page'));
+  for (let i = 0; i < 3 && !(await page.locator('[role="tab"][aria-label="Garden"]:visible').count()); i++) {
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
   await tap('My garden', 'tab');
   await tap('Profile', 'tab');
   await tap('Preview controls');
@@ -728,6 +766,41 @@ try {
     if (h < 21 && istDay() === resetDay) errors.push('at-risk banner should go when the preview clock is back to now');
   }
   await shot('garden-now');
+
+  // Back on the sample garden (both slots in use, 120 credits): unlock Tier 1 early with credits, then try Sprout+.
+  await tapRx('button', /^Start a plant\./);
+  await page.getByText('All your plant slots are in use').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should say when every slot is in use'));
+  await tapRx('button', /^Tulsi \(holy basil\)\./);
+  await tap('Unlock for 100 credits', 'button');
+  await page.getByText('Spend 100 credits?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('spending credits should ask first'));
+  await expectText('from 120 to 20', 'the balance before and after');
+  await shot('unlock-confirm');
+  await tap('Unlock now', 'button');
+  await page.getByText('Tulsi (holy basil) and Wheatgrass are open for good').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open the whole tier'));
+  await tapRx('button', /^Okra \(bhendi\)\./);
+  await tap('Unlock with Sprout+', 'button');
+  await tap('Start 7-day free trial', 'button');
+  await page.getByText('Free trial started. Every plant is open.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the trial should start'));
+  await page.locator(':text("Open with Sprout+"):visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plants should say how they opened'));
+  await shot('grow-next-plus');
+  await tapRx('button', /^Okra \(bhendi\)\./);
+  await page.getByText('Opened by Sprout+.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('a Sprout+ plant should say it keeps growing if Sprout+ ends'));
+  await expectText('All 2 slots are in use.', 'full slots on the guide');
+  {
+    const off = await page.getByRole('button', { name: 'Start Okra (bhendi)', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
+    if (off !== 'true') errors.push(`Start should wait for a free slot (aria-disabled=${off})`);
+  }
+  await scrollShot('start-full', 2);
+  for (let i = 0; i < 3 && !(await page.locator('[role="tab"][aria-label="Garden"]:visible').count()); i++) {
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
+  await tap('Care', 'tab');
+  await tapRx('button', /^Sprout\+\./);
+  await page.getByText('Free trial on').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ should show the trial state'));
+  await shot('plus-trial');
+  await page.goBack();
+  await page.waitForTimeout(400);
   for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
     await scenario(s);
     await tap('Garden', 'tab');

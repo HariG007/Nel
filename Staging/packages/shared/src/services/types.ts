@@ -10,7 +10,7 @@
  */
 
 import type { FertiliserChoice, Plant, PlantId } from '../domain/plants.ts';
-import type { SubState } from '../domain/entitlement.ts';
+import type { PlusPlanId, SubState } from '../domain/entitlement.ts';
 import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -50,6 +50,8 @@ export interface Me {
   streak: Streak; // grower streak
   watcherStreak: Streak;
   sub: SubState;
+  /** When Sprout+ renews (or the trial ends), from Google Play via the server; null when not subscribed. */
+  subRenewsOn: string | null;
   permanentUnlocks: PlantId[];
   partnerSuggestions: boolean;
   privacy: PrivacyMode;
@@ -101,8 +103,24 @@ export interface OnboardingInput {
 export interface CatalogEntry {
   plant: Plant;
   state: 'open' | 'growing' | 'locked';
-  /** For locked plants: the free path (XP or harvests) and the early-unlock price in credits. */
-  unlock?: { freePath: string; credits: number; sproutPlus: boolean };
+  /** Why an open plant is open. Sprout+ opens close again for new starts when the subscription ends (PRD 4.3). */
+  via?: 'launch' | 'earned' | 'sprout_plus';
+  /** Tier 1 to 4 plants: the free path with the grower's progress, and the early-unlock price in credits (PRD 4.3, 10.2). */
+  unlock?: {
+    tier: 1 | 2 | 3 | 4;
+    xp: { have: number; need: number };
+    harvests: { have: number; need: number } | null;
+    ratio: number;
+    credits: number;
+  };
+}
+
+/** Start a plant (S20): every plant, plus what decides whether a new grow can start. The server decides entitlement. */
+export interface Catalog {
+  entries: CatalogEntry[];
+  slots: { used: number; total: number; next: { slot: number; xp: number; orFirstHarvest: boolean } | null };
+  credits: number;
+  sub: SubState;
 }
 
 export type StartMode = 'today' | 'already';
@@ -389,7 +407,13 @@ export interface NelService {
   cancelDeletion(id: string): Promise<Result<DataRequest>>;
 
   // Plants and garden (S05, S06, S19 to S26)
-  getCatalog(): Promise<Result<CatalogEntry[]>>;
+  getCatalog(): Promise<Result<Catalog>>;
+  /** Unlock a plant's whole tier early with Sprout Credits (PRD 10.2); unlocked for good. */
+  unlockWithCredits(plantId: PlantId, key: string): Promise<Result<{ unlocked: PlantId[]; credits: number }>>;
+  /** Sprout+ purchase (PRD 22.8): Google Play Billing in the app build; the server verifies and sets the entitlement. */
+  startPurchase(plan: PlusPlanId, key: string): Promise<Result<{ sub: SubState; renewsOn: string | null }>>;
+  /** Restore purchases (PRD 22.8.2, 22.8.5): asks Google Play for the account's subscription again. */
+  restorePurchases(): Promise<Result<{ sub: SubState; renewsOn: string | null }>>;
   getGarden(): Promise<Result<Grow[]>>;
   getGrow(id: string): Promise<Result<GrowDetail>>;
   /** Plant insights for one grow (PRD 4.5, S58), city level only. Cached 24 hours on the phone. */

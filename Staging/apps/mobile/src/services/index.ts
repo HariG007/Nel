@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -54,6 +54,43 @@ function call<T>(_key: ReturnType<typeof useScenario>, run: () => Promise<Result
 export function useMe() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['me', scenario], queryFn: () => call(scenario, () => service.getMe()) });
+}
+
+/** Start a plant (S20): every plant with its state, slots, credits and the Sprout+ state. The server decides. */
+export function useCatalog() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['catalog', scenario], queryFn: () => call(scenario, () => service.getCatalog()) });
+}
+
+/** Everything a plant unlock or a Sprout+ change touches. */
+const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'streakInfo'];
+
+export function useUnlockWithCredits() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { plantId: PlantId; key: string }) => call(scenario, () => service.unlockWithCredits(v.plantId, v.key)),
+    onSuccess: () => { for (const key of UNLOCK_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+/** Sprout+ (S56). The app build hands this to Google Play Billing; the server sets the entitlement. */
+export function usePurchase() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { plan: PlusPlanId; key: string }) => call(scenario, () => service.startPurchase(v.plan, v.key)),
+    onSuccess: () => { for (const key of UNLOCK_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+export function useRestorePurchases() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(scenario, () => service.restorePurchases()),
+    onSuccess: () => { for (const key of UNLOCK_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
+  });
 }
 
 export function useGarden() {
@@ -166,7 +203,7 @@ export function useStartPlant() {
   return useMutation({
     mutationFn: (v: { input: StartPlantInput; key: string }) => call(scenario, () => service.startPlant(v.input, v.key)),
     onSuccess: () => {
-      for (const key of ['garden', 'me', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['garden', 'me', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }

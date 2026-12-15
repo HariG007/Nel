@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { LOCALES, LOCALE_LABEL, getPlant, type Scenario } from '@nel/shared';
+import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
 import { router } from 'expo-router';
-import { service } from '../src/services';
+import { service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
@@ -9,6 +9,8 @@ import { usePartners } from '../src/state/partners';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
+
+const SUBS: SubState[] = ['free', 'trial', 'active', 'grace', 'hold', 'expired', 'refunded', 'pending', 'billing_unavailable'];
 
 const SCENARIOS: Array<{ key: Scenario; label: string }> = [
   { key: 'normal', label: 'Normal' },
@@ -25,6 +27,7 @@ export default function DevPanel() {
   const p = usePrefs();
   const t = useT();
   const partners = usePartners();
+  const me = useMe();
   return (
     <Screen underHeader withTabBar={false}>
       <Txt tone="textMuted">Changes apply to every screen right away. Go back and look at My Garden, Watch and Profile.</Txt>
@@ -72,6 +75,19 @@ export default function DevPanel() {
           />
         </Row>
         <Txt variant="small" tone="textMuted">Moves your mustard (or your first plant) to its earliest harvest day, keeping today's snap, so the harvest flow can be tried.</Txt>
+      </Section>
+      <Section title={t('dev.sub')}>
+        <Row wrap>
+          {SUBS.map((sub) => (
+            <Chip
+              key={sub}
+              label={sub.replace('_', ' ')}
+              selected={me.data?.sub === sub}
+              onPress={() => { service.devSetSub(sub); qc.invalidateQueries().catch(() => undefined); }}
+            />
+          ))}
+        </Row>
+        <Txt variant="small" tone="textMuted">Stands in for Google Play's notifications. Open Sprout+ from a locked plant in Grow next to see each state.</Txt>
       </Section>
       <Section title="Feature flags">
         <Row wrap>
