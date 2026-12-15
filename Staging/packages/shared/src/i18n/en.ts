@@ -824,6 +824,8 @@ export const en = {
   'move.privacy': 'We never store your exact location. The check keeps only pass or fail.',
   'move.save': 'Save the move',
   'move.saved': 'Moved. Your next snap sets the new spot.',
+  'learn.bodyOne': '{plant} is saved as a learning log, with its one check-in.',
+  'learn.lessons': 'What this crop taught',
 } as const;
 
 export type MessageKey = keyof typeof en;

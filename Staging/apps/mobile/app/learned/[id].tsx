@@ -57,7 +57,7 @@ function Log({ f }: { f: FailResult }) {
     <Screen withTabBar={false} underHeader>
       <View style={styles.intro}>
         <Txt variant="h1" accessibilityRole="header">{t('learn.title')}</Txt>
-        <Txt tone="textMuted">{t('learn.body', { plant: name, n: f.checkIns })}</Txt>
+        <Txt tone="textMuted">{f.checkIns === 1 ? t('learn.bodyOne', { plant: name }) : t('learn.body', { plant: name, n: f.checkIns })}</Txt>
       </View>
       {f.badge ? <MilestoneCard icon="trophy" title={t('learn.badge.title')} body={t('learn.badge.body')} foot={t('learn.credits', { n: f.credits })} /> : null}
       {!f.badge ? <Note icon="wallet-outline">{t('learn.credits', { n: f.credits })}</Note> : null}
@@ -72,7 +72,7 @@ function Log({ f }: { f: FailResult }) {
         />
       </FlowSection>
 
-      <FlowSection title={t('learn.what')}>
+      <FlowSection title={t('learn.lessons')}>
         <DetailRows
           items={[
             { icon: 'help-outline', label: t('learn.what'), text: f.learning.happened },
