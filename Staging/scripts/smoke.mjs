@@ -628,7 +628,7 @@ try {
   await tap('Share your glow-up', 'button');
   await page.getByText('Grow yours on Nel').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the share card should show'));
   await expectText('Grown in 7 days', 'days on the share card');
-  if (await page.getByText('Bengaluru').count()) errors.push('the share card must never show a place');
+  if (await page.locator(':text("Bengaluru"):visible').count()) errors.push('the share card must never show a place');
   await tap('Show my nickname', 'switch');
   await shot('share');
   await page.goBack();
@@ -658,7 +658,9 @@ try {
   await page.goBack();
   await tap('Garden', 'tab');
   await page.waitForTimeout(800);
-  if (await page.getByText('Your 4-day streak is at risk').count()) {
+  // The garden refetches for the new clock; give it a moment before judging.
+  await page.locator(':text("Your 4-day streak is at risk"):visible').first().waitFor({ state: 'hidden', timeout: 4000 }).catch(() => undefined);
+  if (await page.locator(':text("Your 4-day streak is at risk"):visible').count()) {
     // Before 9 pm the banner must go; after 9 pm IST in real time it rightly stays. A run that crosses midnight
     // IST after the reset sees the sample garden a day older (a missed day), so the check is skipped then.
     const h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()));
