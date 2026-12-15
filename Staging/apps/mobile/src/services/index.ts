@@ -106,6 +106,26 @@ export function useGrow(id: string) {
   return useQuery({ queryKey: ['grow', id, scenario], queryFn: () => call(scenario, () => service.getGrow(id)), enabled: !!id });
 }
 
+/** Your plant's daily voice: on or off, or today's line in your own words (PRD 6.8). */
+export function useSetVoice() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; on?: boolean; today?: string | null; key: string }) =>
+      call(scenario, () => service.setVoice(v.growId, { ...(v.on !== undefined ? { on: v.on } : {}), ...(v.today !== undefined ? { today: v.today } : {}) }, v.key)),
+    onSuccess: (g) => {
+      qc.setQueriesData({ queryKey: ['grow', g.id] }, g);
+      qc.invalidateQueries({ queryKey: ['garden'] });
+    },
+  });
+}
+
+/** Someone else's plant (S14, PRD 6.6, 6.8). */
+export function usePlantPage(growId: string | undefined) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['plantPage', growId, scenario], enabled: !!growId, queryFn: () => call(scenario, () => service.getPlantPage(growId ?? '')) });
+}
+
 /**
  * Plant insights (PRD 4.5, S58), cached for a day. When a fetch fails (offline), the last saved values stand in,
  * with `savedAt` so the sheet can say how old they are.
@@ -361,6 +381,7 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: ['grower'] });
+      qc.invalidateQueries({ queryKey: ['plantPage'] });
     },
   });
 }
@@ -372,7 +393,7 @@ export function useGrower(id: string | undefined) {
 }
 
 /** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
-const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact'];
+const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact', 'plantPage'];
 
 export function useBlock() {
   const scenario = useScenario();

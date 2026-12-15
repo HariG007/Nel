@@ -63,6 +63,8 @@ export interface FeedPostProps {
   growLabel: string;
   onGrow: () => void;
   onOpenGrower: () => void;
+  /** Opens the plant page (S14). */
+  onOpenPlant?: () => void;
 }
 
 /** One flat post: grower row, photo, plant line, the plant's daily voice, harvest progress, reactions. */
@@ -82,14 +84,21 @@ export function FeedPost(p: FeedPostProps) {
         </View>
       </Pressable>
 
-      <View style={styles.photo} accessible accessibilityRole="image" accessibilityLabel={p.photoLabel}>
+      <Pressable
+        onPress={p.onOpenPlant}
+        disabled={!p.onOpenPlant}
+        style={styles.photo}
+        accessible
+        accessibilityRole={p.onOpenPlant ? 'button' : 'image'}
+        accessibilityLabel={p.photoLabel}
+      >
         {lite ? (
           <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
         ) : (
           <Image source={p.source} style={FILL} resizeMode="cover" />
         )}
         <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
-      </View>
+      </Pressable>
 
       <View style={styles.body}>
         <View style={styles.actions}>
@@ -127,6 +136,17 @@ export function FeedPost(p: FeedPostProps) {
           <Icon name="arrow-forward" size={18} tone="accentText" />
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+/** The four cheer stickers in a row, for a plant page or a post. The chosen one fills; the rest dim. */
+export function ReactionBar({ reactions, picked, onReact }: { reactions: Reaction[]; picked?: string; onReact: (key: string) => void }) {
+  return (
+    <View style={styles.reactions}>
+      {reactions.map((r) => (
+        <ReactionButton key={r.key} reaction={r} on={picked === r.key} dim={!!picked && picked !== r.key} onPress={() => onReact(r.key)} />
+      ))}
     </View>
   );
 }

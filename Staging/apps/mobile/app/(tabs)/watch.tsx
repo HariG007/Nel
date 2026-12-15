@@ -244,7 +244,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               guessLabel={t('watch.guess')}
               onGuess={later('Predictions')}
               growLabel={t('watch.grow')}
-              onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId } })}
+              onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId, inspiredBy: f.growerId } })}
+              onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}
               onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
             />
             {stakeAfter(i) ? (<><Divider /><StakeBlock stake={stakeAfter(i)!} /></>) : null}

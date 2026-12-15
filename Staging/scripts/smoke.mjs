@@ -453,6 +453,27 @@ try {
   await page.getByRole('button', { name: 'Request to follow', exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('cancelling should go back to Request to follow'));
   await page.goBack();
   await page.waitForTimeout(500);
+
+  // S14 Plant page (PRD 6.6, 6.8): from a post's photo; Grow this too keeps the link to the grower.
+  await tapRx('button', /^Divya, Methi microgreens$/);
+  await page.getByText("The plant's voice today").first().waitFor({ timeout: 8000 }).catch(() => errors.push('a post photo should open the plant page with its voice'));
+  await expectText('Grown by Divya', 'who grows it');
+  await expectText('Day by day', 'the day list');
+  await shot('plant-page');
+  await scrollShot('plant-page', 2);
+  await page.locator('[aria-label="Grow this too"]:visible').last().scrollIntoViewIfNeeded().catch(() => undefined);
+  await page.waitForTimeout(300);
+  await tapTop('Grow this too');
+  await page.getByText('Inspired by Divya.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow this too should open the guide with "Inspired by Divya"'));
+  await shot('start-inspired');
+  for (let i = 0; i < 3 && !(await page.locator('[role="tab"][aria-label="Watch"]:visible').count()); i++) {
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
+  await tapRx('button', /^Arjun, Keerai/);
+  await page.getByText('Only approved followers see this plant.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a followers-only plant should show the gate'));
+  await page.goBack();
+  await page.waitForTimeout(500);
   await tap('Discover', 'tab');
   await expectSelected('Discover');
   await shot('watch-discover');
@@ -658,7 +679,19 @@ try {
   await page.getByText('Move my plant').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the ⋯ menu should list Move my plant'));
   await expectText('My crop failed', 'crop failed in the ⋯ menu');
   await shot('hub-menu');
-  await tap('Close', 'button');
+  // The plant's voice (PRD 6.8): write today's line, then go back to the automatic one.
+  await tapRx('button', /^Plant's voice\./);
+  await page.getByText("Your plant's voice").first().waitFor({ timeout: 5000 }).catch(() => errors.push("the ⋯ menu should open the plant's voice"));
+  await fill("Today's line", 'Moved to the sunny window!');
+  await shot('hub-voice');
+  await tapTop('Save line');
+  await page.getByText("Today's line saved").first().waitFor({ timeout: 5000 }).catch(() => errors.push("saving today's line should confirm"));
+  await page.getByRole('button', { name: 'More options', exact: true }).first().click({ timeout: 8000 }).catch(() => errors.push('no ⋯ menu on the plant page'));
+  await tapRx('button', /^Plant's voice\./);
+  await tapTop('Use the automatic line');
+  await page.getByText('Back to the automatic line').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the automatic line should come back'));
+  await tapTop('Close');
+  await page.waitForTimeout(400);
   // S58 plant insights: mustard has a price (mature leaf), weather, pests and "no fertiliser" cards.
   for (const rx of [/^Market price: ₹\d+\/kg in Bengaluru/, /^Weather care: \d+°C today/, /^Pests and problems: /, /^Feeding: No fertiliser needed/]) {
     if (!(await page.getByRole('button', { name: rx }).count())) errors.push(`plant hub should show the insight card ${rx}`);

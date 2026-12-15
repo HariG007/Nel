@@ -50,7 +50,7 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const cardW = useCardWidth();
-  const { plant: wanted } = useLocalSearchParams<{ plant?: string }>();
+  const { plant: wanted, inspiredBy } = useLocalSearchParams<{ plant?: string; inspiredBy?: string }>();
   const [sheet, setSheet] = useState<CatalogEntry | null>(null);
 
   const open = catalog.entries
@@ -60,7 +60,7 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
   const { used, total, next } = catalog.slots;
   const full = used >= total;
   const detail = (p: Plant) => `${t('home.next.days', { count: typicalDays(p) })} · ${t(CATEGORY[p.id])}`;
-  const startOf = (e: CatalogEntry) => router.push({ pathname: '/start/[plant]', params: { plant: e.plant.id } });
+  const startOf = (e: CatalogEntry, by?: string) => router.push({ pathname: '/start/[plant]', params: { plant: e.plant.id, ...(by ? { inspiredBy: by } : {}) } });
 
   // A deep link or a next-plant row: open that plant once, then drop the param so Back and refreshes don't repeat it.
   const handled = useRef<string | null>(null);
@@ -68,10 +68,11 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
     if (!wanted || handled.current === wanted) return;
     handled.current = wanted;
     const e = catalog.entries.find((x) => x.plant.id === wanted);
-    router.setParams({ plant: undefined });
+    router.setParams({ plant: undefined, inspiredBy: undefined });
     if (!e) return;
     if (e.state === 'locked') setSheet(e);
-    else if (e.state === 'open') startOf(e);
+    // Grow this too (PRD 6.6): the start keeps the link to the grower who inspired it.
+    else if (e.state === 'open') startOf(e, inspiredBy);
   }, [wanted, catalog.entries]);
 
   // Keep an open sheet in step with fresh data (credits spent elsewhere, or the plant opened meanwhile).

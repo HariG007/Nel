@@ -174,6 +174,8 @@ export interface DayEntry {
 export interface GrowDetail extends Grow {
   days: DayEntry[];
   stage: Stage;
+  /** The plant's daily voice for this grow: on or off, and today's line if the grower wrote their own (PRD 6.8). */
+  voice: { on: boolean; today: string | null };
   visibility: PrivacyMode;
   movesUsed: number; // of 2 (PRD 16.2 "Move my plant (limited)")
   pauseUsed: boolean; // each crop can be paused once (PRD 5.2)
@@ -240,7 +242,7 @@ export interface CountedSnap {
   milestone: MilestoneKey | null;
   milestoneXp: number;
   credits: number;
-  caption: string; // the plant's daily voice, in the person's language (PRD 6.8)
+  caption: string | null; // the plant's daily voice, in the person's language (PRD 6.8); null when the grower turned it off
   late: boolean; // sent later from the offline queue, counted for the day it was taken
 }
 
@@ -390,6 +392,15 @@ export interface PlantPage {
   predictions: Prediction[];
   harvested: boolean;
   failed: boolean;
+  /** Today's line in the plant's voice, or null when the grower turned the voice off (PRD 6.8). */
+  voiceToday: string | null;
+  /** The grower's optional quick stage tap today (PRD 7.1). */
+  stageToday: Stage | null;
+  vitality: number;
+  /** The grower keeps plant photos private: the page shows days without pictures. */
+  photosHidden: boolean;
+  /** People who started this plant with Grow this too from this grower (PRD 6.6). */
+  inspired: number;
 }
 
 export interface Prediction {
@@ -463,6 +474,8 @@ export interface NelService {
   restorePurchases(): Promise<Result<{ sub: SubState; renewsOn: string | null }>>;
   getGarden(): Promise<Result<Grow[]>>;
   getGrow(id: string): Promise<Result<GrowDetail>>;
+  /** Turn the plant's voice on or off, or write today's line yourself (null goes back to the automatic one). */
+  setVoice(growId: string, v: { on?: boolean; today?: string | null }, key: string): Promise<Result<GrowDetail>>;
   /** Plant insights for one grow (PRD 4.5, S58), city level only. Cached 24 hours on the phone. */
   getPlantInsights(growId: string): Promise<Result<PlantInsights>>;
   startPlant(input: StartPlantInput, key: string): Promise<Result<Grow>>;

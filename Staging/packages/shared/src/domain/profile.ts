@@ -97,3 +97,15 @@ export const AUTO_HIDE_REPORTS = 3;
 export function autoHidden(reporters: ReadonlySet<string>): boolean {
   return reporters.size >= AUTO_HIDE_REPORTS;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Grow this too (6.6)
+
+/** The original grower earns this when the new plant reaches Day 3 (draft amount). */
+export const INSPIRATION_XP = 50;
+export const INSPIRATION_DAY = 3;
+
+/** Inspiration XP needs distinct accounts and devices, Day 3 reached, and is paid once per new plant (PRD 6.6). */
+export function inspirationEarned(o: { inspirerId: string; starterId: string; sameDevice: boolean; newPlantDay: number; alreadyPaid: boolean }): boolean {
+  return o.inspirerId !== o.starterId && !o.sameDevice && o.newPlantDay >= INSPIRATION_DAY && !o.alreadyPaid;
+}

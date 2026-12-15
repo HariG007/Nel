@@ -174,7 +174,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
     }
   };
 
-  const grow = (s: Sprout) => router.push({ pathname: '/grow-next', params: { plant: s.plantId } });
+  const grow = (s: Sprout) => router.push({ pathname: '/grow-next', params: { plant: s.plantId, inspiredBy: s.growerId } });
   const progressToday = watcherProgress(cheerLog, new Date());
 
   const renderItem = ({ item, index: i }: { item: Sprout | 'end'; index: number }) => {
@@ -335,10 +335,15 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space.md }]} pointerEvents="box-none">
         <VitalityChip score={score} word={word} label={t('sprouts.vitality', { score, word })} />
         <View style={styles.titleRow} pointerEvents="box-none">
-          <View style={styles.flex} pointerEvents="none">
+          <Pressable
+            style={styles.flex}
+            onPress={() => router.push({ pathname: '/grow/[id]', params: { id: s.growId } })}
+            accessibilityRole="button"
+            accessibilityLabel={`${name}, ${day}, ${place}`}
+          >
             <Txt variant="h2" tone="onCamera" numberOfLines={2}>{name}</Txt>
             <Txt variant="small" tone="onCameraMuted" numberOfLines={1}>{`${day} · ${place}`}</Txt>
-          </View>
+          </Pressable>
         </View>
         <Txt tone="onCamera" numberOfLines={3}>{`“${s.caption}”`}</Txt>
         <View style={styles.actions} pointerEvents="box-none">

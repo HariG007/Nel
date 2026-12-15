@@ -152,7 +152,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
                     hidden={g.photosHidden}
                     heading={getPlant(p.plantId).name[locale]}
                     body={t('home.dayOf', { n: p.day, total: p.totalDays })}
-                    onPress={() => toast(t('grower.plantSoon'))}
+                    onPress={() => router.push({ pathname: '/grow/[id]', params: { id: p.id } })}
                   />
                 ))}
               </View>

@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { formatClock, PLANTS, space, typicalDays, type PlantId } from '@nel/shared';
-import { failureOf, useCatalog, useGarden, useSettings, useStartPlant } from '../../src/services';
+import { failureOf, useCatalog, useGarden, useGrower, useSettings, useStartPlant } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { plantPhoto } from '../../src/lib/photos';
@@ -19,7 +19,8 @@ const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) 
  */
 export default function StartPlant() {
   const t = useT();
-  const { plant: param } = useLocalSearchParams<{ plant?: string }>();
+  const { plant: param, inspiredBy } = useLocalSearchParams<{ plant?: string; inspiredBy?: string }>();
+  const inspirer = useGrower(inspiredBy);
   const catalog = useCatalog();
   const garden = useGarden();
   const settings = useSettings();
@@ -70,7 +71,7 @@ export default function StartPlant() {
   const reminder = settings.data?.reminderTime;
 
   const submit = () => {
-    start.mutate({ input: { plantId: plant.id, ...planOf(plant, choice) }, key: key.current }, {
+    start.mutate({ input: { plantId: plant.id, ...planOf(plant, choice), ...(inspirer.data ? { inspiredBy: inspirer.data.id } : {}) }, key: key.current }, {
       onSuccess: (grow) => {
         toast(t('start.done', { plant: name }));
         router.replace({ pathname: '/plant/[id]', params: { id: grow.id } });
@@ -92,6 +93,7 @@ export default function StartPlant() {
           <Txt variant="h1" accessibilityRole="header">{name}</Txt>
           <Txt tone="textMuted">{`${t('guide.about', { count: typicalDays(plant) })} · ${t(PLANT_CATEGORY[plant.id])}`}</Txt>
         </View>
+        {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}
         {entry.via === 'sprout_plus' ? <Note icon="sparkles-outline">{t('start.plusNote')}</Note> : null}
         <PlantGuideBody plant={plant} value={choice} onChange={setChoice} />
         {reminder ? <Txt variant="small" tone="textMuted">{t('start.reminder', { time: formatClock(reminder) })}</Txt> : null}

@@ -1,26 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   color as colors, getPlant, istDayKey, radius, space,
-  type CareTask, type DayEntry, type GrowDetail, type InsightTopic, type MessageKey,
+  type CareTask, type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
 import { failureOf, useGrow, useHarvestResult, useMarkCare, usePlantInsights } from '../../src/services';
+import { DayTimeline } from '../../src/features/days/DayTimeline';
+import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { shortDay } from '../../src/lib/dates';
 import {
-  Banner, Button, ChoiceRow, DayStrip, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
+  Banner, Button, ChoiceRow, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
   LoadingState, NavRows, Pill, Row, Screen, Sheet, Txt,
-  type DayDot, type IconName,
+  type IconName,
 } from '../../src/ui';
 
-const DOT: Record<DayEntry['outcome'], DayDot> = {
-  pass: 'pass', soft_pass: 'soft', review: 'review', rejected: 'missed', queued: 'review', missed: 'missed', frozen: 'frozen',
-  paused: 'paused', upcoming: 'upcoming', today: 'today', not_tracked: 'not_tracked',
-};
 
 const CARE_ICON: Record<CareTask, IconName> = {
   mist: 'water-outline', cover: 'lock-closed-outline', uncover: 'lock-open-outline', light: 'sunny-outline', rinse: 'water',
@@ -39,6 +37,7 @@ export default function PlantHub() {
   const locale = usePrefs((s) => s.locale);
   const name = grow.data ? getPlant(grow.data.plantId).name[locale] : '';
   const [menu, setMenu] = useState(false);
+  const [voice, setVoiceOpen] = useState(false);
   const g = grow.data;
   const ended = g ? g.status === 'harvested' || g.status === 'failed' : true;
 
@@ -61,12 +60,14 @@ export default function PlantHub() {
           <NavRows
             items={[
               { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); router.push({ pathname: '/move/[id]', params: { id: g.id } }); } },
+              { icon: 'chat-outline', label: t('voice.menu'), sub: t('voice.menuSub'), onPress: () => { setMenu(false); setVoiceOpen(true); } },
               { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); router.push('/streak'); } },
               { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: () => { setMenu(false); router.push({ pathname: '/failed/[id]', params: { id: g.id } }); }, tone: 'danger' },
             ]}
           />
         </Sheet>
       ) : null}
+      {g ? <VoiceSheet g={g} visible={voice} onClose={() => setVoiceOpen(false)} /> : null}
       <Screen withTabBar={false} underHeader>
         {grow.isPending ? (
           <LoadingState rows={4} />
@@ -93,12 +94,10 @@ function Hub({ g }: { g: GrowDetail }) {
   const name = plant.name[locale];
   const today = istDayKey(new Date());
   const markCare = useMarkCare();
-  const [picked, setPicked] = useState<number>(() => (g.days.find((d) => d.outcome === 'today') ?? g.days[Math.min(g.day, g.days.length) - 1] ?? g.days[0])?.day ?? 1);
-  const day = g.days.find((d) => d.day === picked);
+  const startDay = (g.days.find((d) => d.outcome === 'today') ?? g.days[Math.min(g.day, g.days.length) - 1] ?? g.days[0])?.day ?? 1;
   const ended = g.status === 'harvested' || g.status === 'failed';
   const openHarvest = () => router.push({ pathname: '/harvest/[id]', params: { id: g.id } });
   const due = g.status === 'snap_today' || g.status === 'at_risk';
-  const stripDays = useMemo(() => g.days.map((d) => ({ day: d.day, dot: DOT[d.outcome] })), [g.days]);
   const lastPhoto = [...g.days].reverse().find((d) => d.photoUrl)?.photoUrl ?? g.photoUrl;
 
   const statusPill =
@@ -177,13 +176,7 @@ function Hub({ g }: { g: GrowDetail }) {
       <InsightStrip g={g} name={name} />
 
       <FlowSection title={t('hub.days.title')}>
-        <DayStrip
-          days={stripDays}
-          selected={picked}
-          onSelect={setPicked}
-          labelFor={(d, dot) => `${t('common.day', { n: d })}: ${t(`hub.dot.${dot}` as MessageKey)}`}
-        />
-        {day ? <DayDetail d={day} name={name} /> : null}
+        <DayTimeline days={g.days} name={name} start={startDay} />
       </FlowSection>
 
       <FlowSection title={t('hub.more')}>
@@ -257,23 +250,6 @@ function HarvestStrip({ growId }: { growId: string }) {
   );
 }
 
-/** The picked day: its snap, the plant's voice that day, and the stage the grower tapped. */
-function DayDetail({ d, name }: { d: DayEntry; name: string }) {
-  const t = useT();
-  const locale = usePrefs((s) => s.locale);
-  const lite = usePrefs((s) => s.lite);
-  return (
-    <View style={styles.dayCard} accessible accessibilityLabel={`${t('common.day', { n: d.day })}, ${shortDay(d.date, locale)}. ${t(`hub.dot.${DOT[d.outcome]}` as MessageKey)}. ${d.caption ?? ''}`}>
-      {d.photoUrl && !lite ? <Image source={{ uri: d.photoUrl }} style={styles.dayPhoto} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
-      <View style={styles.flex}>
-        <Txt variant="bodyStrong">{`${t('common.day', { n: d.day })} · ${shortDay(d.date, locale)}`}</Txt>
-        <Txt variant="small" tone="textMuted">{t(`hub.dot.${DOT[d.outcome]}` as MessageKey)}{d.stage ? ` · ${t(`stage.${d.stage}` as MessageKey)}` : ''}</Txt>
-        {d.caption ? <Txt variant="small">{`“${d.caption}” ${name}`}</Txt> : null}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { gap: space.lg },
   flex: { flex: 1, gap: 2 },
@@ -282,6 +258,4 @@ const styles = StyleSheet.create({
   photoFoot: { position: 'absolute', left: space.sm, bottom: space.sm, backgroundColor: colors.cameraScrim, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
   care: { gap: space.xs },
   menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dayCard: { flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
-  dayPhoto: { width: 64, height: 64, borderRadius: radius.sm },
 });

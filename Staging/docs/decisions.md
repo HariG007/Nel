@@ -575,3 +575,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   MANAS 14416). One report per reporter and target; the server hides a profile for review after 3 reporters.
 - Every grower name in Watch (suggestions, posts) and in the Sprouts player opens the profile. Plant rows open
   the plant page in Part 20. Video intros need a player in the app build; the preview has card stories.
+
+## Part 20: Plant page, the plant's daily voice, Grow this too (S14)
+
+- The plant's voice (PRD 6.8, `domain/voice.ts`, tested): 8 lines a stage in English, Tamil and Kannada, plus
+  Day 1, a whole week of check-ins (7, 14, 21…), weather on alternate days (hot, humid, cold) and a quiet day when
+  vitality is under 50 (asks for light, never claims illness). Same plant and day, same line; 8 days never
+  repeat. A test keeps health and medical words out. Template lines show in the viewer's language.
+- Growers own it: ⋯ → Plant's voice turns it off (every line disappears for watchers) or writes today's line
+  (80 characters, no phone numbers, links or handles); "Use the automatic line" goes back. Check-ins use it too.
+- `/grow/[id]` (someone's plant): today's picture with Day N of M (data saver loads it on tap; private photos
+  show a leaf and a note), vitality with its word, the grower's stage tap, "Grown by …" (city and band) to the
+  profile, the voice today, the four cheers, Guess harvest and Compare days (Parts 21 and 22), Grow this too, how
+  many started it after seeing it, and the day-by-day strip. Followers-only plants show the gate; blocked growers'
+  plants are gone. Opens from a post's photo, a plant on a grower's profile, and the plant name in the player.
+- The day strip and day card are one shared piece now (`features/days/DayTimeline.tsx`) used by your plant hub
+  and the plant page.
+- Grow this too (PRD 6.6): every Grow this too (posts, player, plant page) carries the grower to Start a plant,
+  which says "Inspired by …" and sends `inspiredBy`. `inspirationEarned`: Inspiration XP (50, draft) at Day 3, only
+  for distinct accounts and devices, once per plant; paid by the server.

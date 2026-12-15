@@ -166,7 +166,7 @@ export default function CheckInResultScreen() {
         )
       }
     >
-      {c ? (
+      {c && c.caption ? (
         <View style={styles.voice} accessible accessibilityLabel={`${plant}, ${t('common.day', { n: c.plantDay })}: ${c.caption}`}>
           <Txt variant="bodyStrong">{`“${c.caption}”`}</Txt>
           <Txt variant="small" tone="textMuted">{`${plant} · ${t('common.day', { n: c.plantDay })}`}</Txt>
