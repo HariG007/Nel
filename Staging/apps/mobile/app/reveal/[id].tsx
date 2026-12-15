@@ -12,8 +12,8 @@ import { DISTANCE_BAND } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import {
-  Avatar, Button, CheerWall, DetailRows, EmptyState, ErrorState, FlowSection, GlowUp, Icon, LargeTitle, LoadingState, Note, Pill, Row,
-  Screen, StatTile, Txt, type GlowFrame,
+  Avatar, Button, CheerWall, DetailRows, EmptyState, ErrorState, FlowSection, GlowUp, Icon, LargeTitle, ImpactStrip, LoadingState, Note, Pill,
+  Screen, Txt, type GlowFrame,
 } from '../../src/ui';
 
 /**
@@ -99,11 +99,15 @@ function Reveal({ r }: { r: HarvestReveal }) {
         <Icon name="chevron-forward" size={18} tone="textMuted" />
       </Pressable>
 
-      <Row gap={space.xs}>
-        <StatTile label={t('harvest.stat.days')} value={String(r.days)} />
-        <StatTile label={t('harvest.stat.checkIns')} value={String(r.checkIns)} />
-        <StatTile label={t('harvest.stat.streak')} value={String(r.streak)} />
-      </Row>
+      <ImpactStrip
+        inset={false}
+        label={`${t('harvest.stat.days')} ${r.days}. ${t('harvest.stat.checkIns')} ${r.checkIns}. ${t('harvest.stat.streak')} ${r.streak}.`}
+        items={[
+          { value: String(r.days), label: t('harvest.stat.days'), icon: 'calendar-outline' },
+          { value: String(r.checkIns), label: t('harvest.stat.checkIns'), icon: 'camera-outline' },
+          { value: String(r.streak), label: t('harvest.stat.streak'), icon: 'flame-outline' },
+        ]}
+      />
 
       {failed && r.learning ? (
         <FlowSection title={t('learn.lessons')}>

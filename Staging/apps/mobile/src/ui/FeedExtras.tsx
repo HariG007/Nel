@@ -90,9 +90,15 @@ export function ChoicePills({ options, chosen, winner, disabled, onPick }: {
  * Three counters in one flat white card (no shadow): a small icon and the number on one line, a one- or two-word
  * label under it, each column centred with equal space and a hairline between. The first one is yours, in green.
  */
-export function ImpactStrip({ items, label, note }: { items: Array<{ value: string; label: string; icon?: IconName }>; label: string; note?: string }) {
+export function ImpactStrip({ items, label, note, inset = true }: {
+  items: Array<{ value: string; label: string; icon?: IconName }>;
+  label: string;
+  note?: string;
+  /** Side padding and space below, for the edge-to-edge feed; off inside a padded page. */
+  inset?: boolean;
+}) {
   return (
-    <View style={styles.impactWrap}>
+    <View style={[styles.impactGap, inset && styles.impactWrap]}>
       <View style={styles.impact} accessible accessibilityLabel={label}>
         {items.map((it, i) => (
           <View key={it.label} style={[styles.stat, i > 0 && styles.statRule]}>
@@ -142,7 +148,8 @@ const styles = StyleSheet.create({
   optionSmall: { flexBasis: '30%', paddingHorizontal: space.xs },
   optionOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   optionWon: { borderColor: colors.accent, borderWidth: 2 },
-  impactWrap: { paddingHorizontal: space.gutter, gap: space.xs, paddingBottom: space.md },
+  impactGap: { gap: space.xs },
+  impactWrap: { paddingHorizontal: space.gutter, paddingBottom: space.md },
   impact: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous', paddingVertical: space.sm + 2 },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: space.xs },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, maxWidth: '100%' },
