@@ -191,7 +191,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
       <Sheet visible={dialog === 'menu'} onClose={() => setDialog(null)} title={name}>
         <NavRows
           items={[
-            { icon: 'eye-outline', label: g.muted ? t('grower.unmute') : t('grower.mute'), sub: t('grower.muteSub'), onPress: () => setMute(!g.muted) },
+            { icon: 'eye-outline', label: g.muted ? t('grower.unmute') : t('grower.mute'), sub: g.muted ? t('grower.unmuteSub') : t('grower.muteSub'), onPress: () => setMute(!g.muted) },
             { icon: 'shield-outline', label: t('grower.block'), sub: t('grower.blockSub'), onPress: () => setDialog('block'), tone: 'danger' },
             { icon: 'alert-circle-outline', label: t('grower.report'), sub: t('grower.reportSub'), onPress: () => setDialog('report'), tone: 'danger' },
           ]}

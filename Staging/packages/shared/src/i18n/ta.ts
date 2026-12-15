@@ -1074,6 +1074,7 @@ export const ta: Messages = {
   'grower.mute': 'ஒலியடக்கு',
   'grower.unmute': 'ஒலியடக்கத்தை நீக்கு',
   'grower.muteSub': 'உங்கள் ஊட்டங்களிலிருந்து மறை. அவருக்குத் தெரிவிக்கப்படாது.',
+  'grower.unmuteSub': 'மீண்டும் உங்கள் ஊட்டங்களில் காட்டு.',
   'grower.block': 'தடு',
   'grower.blockSub': 'நீங்கள் இருவரும் ஒருவரை ஒருவர் பார்க்க முடியாது.',
   'grower.report': 'புகார் செய்',

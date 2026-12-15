@@ -1074,6 +1074,7 @@ export const kn: Messages = {
   'grower.mute': 'ಮ್ಯೂಟ್',
   'grower.unmute': 'ಅನ್‌ಮ್ಯೂಟ್',
   'grower.muteSub': 'ನಿಮ್ಮ ಫೀಡ್‌ಗಳಿಂದ ಮರೆಮಾಡಿ. ಅವರಿಗೆ ತಿಳಿಸುವುದಿಲ್ಲ.',
+  'grower.unmuteSub': 'ಮತ್ತೆ ನಿಮ್ಮ ಫೀಡ್‌ಗಳಲ್ಲಿ ತೋರಿಸಿ.',
   'grower.block': 'ನಿರ್ಬಂಧಿಸಿ',
   'grower.blockSub': 'ನೀವಿಬ್ಬರೂ ಪರಸ್ಪರ ನೋಡುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತೀರಿ.',
   'grower.report': 'ವರದಿ ಮಾಡಿ',

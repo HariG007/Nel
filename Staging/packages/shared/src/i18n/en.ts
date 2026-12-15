@@ -1072,6 +1072,7 @@ export const en = {
   'grower.mute': 'Mute',
   'grower.unmute': 'Unmute',
   'grower.muteSub': 'Hide from your feeds. They are not told.',
+  'grower.unmuteSub': 'Show them in your feeds again.',
   'grower.block': 'Block',
   'grower.blockSub': 'You stop seeing each other.',
   'grower.report': 'Report',

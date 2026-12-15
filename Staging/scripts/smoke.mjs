@@ -43,7 +43,19 @@ async function swipeTo(pages) {
 
 /** Tap the control with this exact label that is really on top at its centre (the player covers the Watch tab). */
 async function tapTop(label) {
-  const at = await page.evaluate((l) => {
+  // Retry for a few seconds: the control may still be re-rendering after the last action.
+  let at = null;
+  for (let i = 0; i < 12 && !at; i++) {
+    if (i) await page.waitForTimeout(250);
+    at = await topPoint(label);
+  }
+  if (!at) { errors.push(`could not tap "${label}" on top`); return; }
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(400);
+}
+
+async function topPoint(label) {
+  return page.evaluate((l) => {
     for (const el of document.querySelectorAll(`[aria-label="${l}"]`)) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.left < 0 || r.right > innerWidth + 1) continue;
@@ -53,9 +65,6 @@ async function tapTop(label) {
     }
     return null;
   }, label);
-  if (!at) { errors.push(`could not tap "${label}" on top`); return; }
-  await page.mouse.click(at.x, at.y);
-  await page.waitForTimeout(400);
 }
 
 /** Today's Sprouts player: the sprout on screen ("Sprout 3 of 9" -> 3), or 0 when none is. */
