@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake, type ReportReason, type CheerState } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -365,7 +365,15 @@ export function usePredict() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; choice: string; key: string }) => call(scenario, () => service.predict(v.id, v.choice, v.key)),
-    onSuccess: () => { for (const k of ['predictions', 'me', 'plantPage']) qc.invalidateQueries({ queryKey: [k] }); },
+    onSuccess: (p) => {
+      // Show the pick and the shares at once; the refetch confirms the count.
+      qc.setQueriesData<PredictionDay>({ queryKey: ['predictions'] }, (old) => old && {
+        ...old,
+        used: old.items.some((x) => x.id === p.id && !x.myChoice) ? old.used + 1 : old.used,
+        items: old.items.map((x) => (x.id === p.id ? p : x)),
+      });
+      for (const k of ['predictions', 'me', 'plantPage']) qc.invalidateQueries({ queryKey: [k] });
+    },
   });
 }
 
