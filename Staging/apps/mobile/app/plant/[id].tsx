@@ -5,7 +5,7 @@ import {
   color as colors, getPlant, istDayKey, radius, space,
   type CareTask, type DayEntry, type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useMarkCare, usePlantInsights } from '../../src/services';
+import { failureOf, useGrow, useHarvestResult, useMarkCare, usePlantInsights } from '../../src/services';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
@@ -98,6 +98,7 @@ function Hub({ g }: { g: GrowDetail }) {
   const [picked, setPicked] = useState<number>(() => (g.days.find((d) => d.outcome === 'today') ?? g.days[Math.min(g.day, g.days.length) - 1] ?? g.days[0])?.day ?? 1);
   const day = g.days.find((d) => d.day === picked);
   const ended = g.status === 'harvested' || g.status === 'failed';
+  const openHarvest = () => router.push({ pathname: '/harvest/[id]', params: { id: g.id } });
   const due = g.status === 'snap_today' || g.status === 'at_risk';
   const stripDays = useMemo(() => g.days.map((d) => ({ day: d.day, dot: DOT[d.outcome] })), [g.days]);
   const lastPhoto = [...g.days].reverse().find((d) => d.photoUrl)?.photoUrl ?? g.photoUrl;
@@ -143,8 +144,9 @@ function Hub({ g }: { g: GrowDetail }) {
         />
       ) : null}
       {g.status === 'paused' ? <Note icon="airplane">{t('garden.line.paused')}</Note> : null}
+      {g.status === 'harvested' ? <HarvestStrip growId={g.id} /> : null}
       {g.harvestReady && !ended ? (
-        <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={soon('Harvest')} actionLabel={t('hub.harvest')} />
+        <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={openHarvest} actionLabel={t('hub.harvest')} />
       ) : null}
       {due ? (
         <Button label={t('garden.snapNow')} icon="camera" size="lg" full onPress={() => router.push({ pathname: '/camera', params: { growId: g.id } })} />
@@ -186,9 +188,11 @@ function Hub({ g }: { g: GrowDetail }) {
           items={[
             { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
             {
-              icon: 'scissors-outline', label: t('hub.harvest'),
-              sub: g.harvestReady ? t('hub.harvest.open') : t('hub.harvest.opens', { n: plant.cycle.min }),
-              onPress: soon('Harvest'), disabled: !g.harvestReady || ended,
+              icon: 'scissors-outline',
+              label: g.status === 'harvested' ? t('harvest.see') : t('hub.harvest'),
+              sub: g.status === 'harvested' ? undefined : g.harvestReady ? t('hub.harvest.open') : t('hub.harvest.opens', { n: plant.cycle.min }),
+              onPress: g.status === 'harvested' ? () => router.push({ pathname: '/harvested/[id]', params: { id: g.id } }) : openHarvest,
+              disabled: g.status === 'harvested' ? false : !g.harvestReady || ended,
             },
           ]}
         />
@@ -228,6 +232,25 @@ function InsightStrip({ g, name }: { g: GrowDetail; name: string }) {
       )}
       {ins.savedAt ? <Txt variant="small" tone="warningText">{t('ins.saved', { date: shortDay(istDayKey(new Date(ins.savedAt)), locale) })}</Txt> : null}
     </FlowSection>
+  );
+}
+
+/** A harvested plant: its harvest and How I used it (PRD 7.11: a small strip on the plant page). */
+function HarvestStrip({ growId }: { growId: string }) {
+  const t = useT();
+  const h = useHarvestResult(growId);
+  const open = () => router.push({ pathname: '/harvested/[id]', params: { id: growId } });
+  if (!h.data) return null;
+  const dish = h.data.dish;
+  return (
+    <Banner
+      tone="accent"
+      icon="trophy"
+      title={t('harvest.see')}
+      body={dish ? t('harvest.dish.strip', { caption: dish.caption }) : h.data.dishOpen ? t('harvest.dish.add') : t('harvest.done.body', { days: h.data.days })}
+      onPress={open}
+      actionLabel={t('harvest.see')}
+    />
   );
 }
 

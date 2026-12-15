@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { LOCALES, LOCALE_LABEL, type Scenario } from '@nel/shared';
+import { LOCALES, LOCALE_LABEL, getPlant, type Scenario } from '@nel/shared';
 import { router } from 'expo-router';
 import { service } from '../src/services';
 import { useSession } from '../src/state/session';
@@ -52,6 +52,21 @@ export default function DevPanel() {
           <Chip label="Large text" icon="text-outline" selected={p.largeText} onPress={() => p.setLargeText(!p.largeText)} />
           <Chip label="Lite mode" icon="flash-off-outline" selected={p.lite} onPress={() => p.setLite(!p.lite)} />
         </Row>
+      </Section>
+      <Section title="Harvest">
+        <Row wrap>
+          <Chip
+            label={t('dev.harvestDay')}
+            icon="scissors-outline"
+            selected={false}
+            onPress={() => {
+              service.devSetDay('g_1', getPlant('mustard').cycle.min);
+              qc.invalidateQueries().catch(() => undefined);
+              useToast.getState().show('Mustard is on its harvest day');
+            }}
+          />
+        </Row>
+        <Txt variant="small" tone="textMuted">Moves the sample mustard to Day 7, keeping today's snap, so the harvest flow can be tried.</Txt>
       </Section>
       <Section title="Feature flags">
         <Row wrap>

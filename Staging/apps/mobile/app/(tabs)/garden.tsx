@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { MAX_PAUSE_DAYS, getPlant, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useFeed, useGarden, useMe, failureOf } from '../../src/services';
+import { useFeed, useGarden, useMe, usePastCrops, failureOf } from '../../src/services';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
@@ -11,7 +11,7 @@ import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
 import { DISTANCE_BAND as BAND } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset,
+  ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset, ListRow,
   MediaCard, MediaSkeleton, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
 } from '../../src/ui';
 
@@ -66,6 +66,7 @@ type FeedQuery = ReturnType<typeof useFeed>;
 function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garden: GardenQuery; feed: FeedQuery; onRetry: () => void }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
+  const past = usePastCrops();
   const cardW = useCardWidth();
   const grows = garden.data ?? [];
   const sum = gardenSummary(grows);
@@ -186,6 +187,26 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
             onPress={sum.due > 0 ? () => snap() : undefined}
           />
         </Inset>
+      ) : null}
+
+      {past.data && past.data.length > 0 ? (
+        <View style={styles.block}>
+          <Inset><SectionHeader title={t('harvest.past')} /></Inset>
+          <Inset gap={space.xs}>
+            {past.data.slice(0, 5).map((p) => (
+              <ListRow
+                key={p.growId}
+                source={p.photoUrl ? { uri: p.photoUrl } : plantPhoto(p.plantId)}
+                heading={getPlant(p.plantId).name[locale]}
+                body={p.status === 'harvested'
+                  ? t('harvest.past.harvested', { date: shortDay(p.endedOn, locale), days: p.days })
+                  : t('harvest.past.failed', { date: shortDay(p.endedOn, locale) })}
+                done={p.status === 'harvested'}
+                onPress={() => router.push(p.status === 'harvested' ? { pathname: '/harvested/[id]', params: { id: p.growId } } : { pathname: '/plant/[id]', params: { id: p.growId } })}
+              />
+            ))}
+          </Inset>
+        </View>
       ) : null}
 
       {offset !== -330 && me && grows.length > 0 ? (

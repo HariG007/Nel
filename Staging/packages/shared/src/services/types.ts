@@ -19,6 +19,7 @@ import type { CareTask } from '../domain/hub.ts';
 import type { Problem, Source, Symptom } from '../domain/doctor.ts';
 import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Recipe, WeatherCondition } from '../domain/insights.ts';
 import type { FeedingCardState } from '../domain/hub.ts';
+import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -225,8 +226,34 @@ export type CheckInOutcome =
   | { kind: 'rejected'; reason: 'blurry' | 'too_dark' | 'no_plant' | 'already_today'; hint: string }
   | { kind: 'queued'; expiresInHours: number };
 
-export interface HarvestInput { recipe?: { title: string; note: string } }
-export interface HarvestResult { xp: number; credits: number; firstHarvest: boolean; days: number; streak: number; badges: string[] }
+/** Harvest (PRD 5.4, S23). Today's counted snap is the final photo, so the input is only how much came off. */
+export interface HarvestInput { amount: HarvestAmount }
+export interface PastCrop { growId: string; plantId: PlantId; status: 'harvested' | 'failed'; endedOn: string; days: number; photoUrl: string | null }
+/** "How I used it" (PRD 7.11): one photo and a one-line caption, public to watchers. */
+export interface Dish { caption: string; photoUri: string; postedOn: string }
+export interface HarvestResult {
+  growId: string;
+  plantId: PlantId;
+  harvestedOn: string; // IST day key
+  days: number;
+  checkIns: number;
+  streak: number;
+  amount: HarvestAmount;
+  xp: number;
+  credits: number;
+  firstHarvest: boolean;
+  badges: string[];
+  /** The plant's counted days, for the glow-up (photos where they were kept). */
+  reel: ReelDay[];
+  /** A new plant slot opened with this harvest. */
+  slotUnlocked: boolean;
+  nextSlot: { slot: number; xp: number; orFirstHarvest: boolean } | null;
+  /** The one-tap next plant. */
+  next: PlantId;
+  dish: Dish | null;
+  /** The admin can turn the recipe challenge off (PRD 7.11). */
+  dishOpen: boolean;
+}
 export type FailReason = 'mold' | 'no_sprout' | 'pests' | 'heat' | 'overwatered' | 'other';
 export interface FailResult { credits: number; badge: string | null; restartKeepsStreakUntil: string } // 48 h (PRD 5.5)
 
@@ -360,6 +387,11 @@ export interface NelService {
   /** Spring onion moved from water to soil: the feeding choice opens (PRD 4.4). */
   markPotted(growId: string): Promise<Result<GrowDetail>>;
   harvest(growId: string, input: HarvestInput, key: string): Promise<Result<HarvestResult>>;
+  /** The saved harvest of a plant, for the post-harvest screen and its share card. */
+  getHarvest(growId: string): Promise<Result<HarvestResult>>;
+  addDish(growId: string, dish: { caption: string; photoUri: string }, key: string): Promise<Result<Dish>>;
+  /** Harvested and failed crops, newest first, for My Garden (PRD 5.4: saved with the full timeline). */
+  getPastCrops(): Promise<Result<PastCrop[]>>;
   failGrow(growId: string, reason: FailReason): Promise<Result<FailResult>>;
   moveGrow(growId: string): Promise<Result<GrowDetail>>;
   pause(days: number): Promise<Result<{ days: string[] }>>;

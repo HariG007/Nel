@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
+import { createMockService, type HarvestAmount, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -95,6 +95,42 @@ export function usePlantInsights(growId: string) {
     refetch: q.refetch,
     isRefetching: q.isRefetching,
   };
+}
+
+/** The saved harvest of a plant (S23 reveal, S40 share). */
+export function useHarvestResult(growId: string) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['harvest', growId, scenario], queryFn: () => call(scenario, () => service.getHarvest(growId)), enabled: !!growId });
+}
+
+/** Harvest now (PRD 5.4). One key per plant, so a double tap or a retry never harvests twice. */
+export function useHarvest() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; amount: HarvestAmount }) => call(scenario, () => service.harvest(v.growId, { amount: v.amount }, `${v.growId}:harvest`)),
+    onSuccess: (r) => {
+      qc.setQueryData(['harvest', r.growId, scenario], r);
+      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'plantInsights', 'capture']) qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}
+
+/** "How I used it" (PRD 7.11). */
+export function useAddDish() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; caption: string; photoUri: string; key: string }) =>
+      call(scenario, () => service.addDish(v.growId, { caption: v.caption, photoUri: v.photoUri }, v.key)),
+    onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ['harvest', v.growId] }); },
+  });
+}
+
+/** Harvested and failed crops for My Garden. */
+export function usePastCrops() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['pastCrops', scenario], queryFn: () => call(scenario, () => service.getPastCrops()) });
 }
 
 /** Plant-hub writes: they update the plant in place and refresh the garden. */

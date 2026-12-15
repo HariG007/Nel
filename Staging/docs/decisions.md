@@ -432,3 +432,27 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   ignored, so the pages stayed hidden (blank Watch). The first measure now always counts, a measure taken while
   the line opens is applied once it settles (never one taken while it closes), and the pages un-hide after 0.4 s
   whatever happens.
+
+## Part 13: Harvest, How I used it, glow-up and share (S23, S40)
+
+- Rules in `domain/harvest.ts` (tested): harvest opens on the plant's earliest harvest day with no penalty, never while
+  paused, and needs today's counted snap, which is the final photo (PRD 5.4). Cut lines come from the plant guide,
+  store and eat lines by plant group (draft for the expert). Amount: A little, A good bowl, Lots.
+- `harvest(growId, { amount }, key)` is idempotent per plant (one key, and a harvested plant returns its saved result,
+  so a double tap or another device never grants twice). Rewards: +500 XP, 50 credits on the first harvest (20 after),
+  the First Harvest badge, a certificate card, and slot progress (the first harvest opens slot 3). The result is saved
+  (`getHarvest`) so the reveal and share card survive a restart; past crops show under My Garden (`getPastCrops`).
+- The glow-up plays the counted days (at most 12, evenly spaced, always Day 1 and the harvest day) at 0.9 s a day with
+  story bars; tap to pause. A day without its own photo (the preview's sample history) shows the plant's picture with
+  that day's line, labelled Day N. Lite mode and Reduce Motion show Day 1 beside the last day instead of playing.
+- How I used it (PRD 7.11): optional, one photo (camera or gallery, expo-image-picker) and one line of at most 80
+  characters with no phone numbers, links or handles, since watchers see it. It shows on the reveal and as a strip on
+  the plant page. The admin switch is `dishOpen`. Monthly voting arrives with the watcher parts.
+- Share (S40, 7.10): a card with the harvest-day photo, a Day 1 inset, days and streak, and "Grow yours on Nel". The
+  nickname is off by default; never a location, distance or phone number (the test checks the city is absent). It goes
+  out as text with an invite link (`/grow-next?plant=…&ref=harvest`) through WhatsApp or the system share sheet. The 9:16
+  video reel and Instagram Stories need native video and image export, so they wait for the app build.
+- The check-in result offers Harvest now when the counted snap lands on a harvest day; the plant page's banner and
+  Harvest row open the flow; a harvested plant shows "See your harvest".
+- Preview controls: "Mustard to harvest day" moves the sample mustard to Day 7, keeping today's snap.
+- The followers' Harvest reveal (7.2) and the prediction score arrive with Part 22.

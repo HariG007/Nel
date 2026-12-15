@@ -25,9 +25,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Nel uses the live camera for your daily plant snap. Gallery photos are not accepted.",
+          "cameraPermission": "Nel uses the live camera for your daily plant snaps (gallery photos are not accepted for snaps) and, if you choose, a photo of a dish you made from your harvest.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Nel uses your photos only when you add a photo of a dish you made from your harvest.",
+          "cameraPermission": "Nel uses the live camera for your daily plant snaps (gallery photos are not accepted for snaps) and, if you choose, a photo of a dish you made from your harvest.",
+          "microphonePermission": false
         }
       ]
     ],

@@ -15,7 +15,9 @@ import {
 import { fertiliserOptions, getPlant, PLANTS, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { planPause } from '../../domain/streak.ts';
-import { addDays, isMorningWindow, istDayKey } from '../../domain/time.ts';
+import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
+import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
+import { nextSlot } from '../../domain/garden.ts';
 import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
@@ -26,7 +28,7 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice } from '../../domain/voice.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Badge, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Badge, Dish, PastCrop, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage,
 } from '../types.ts';
@@ -87,7 +89,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
 
@@ -98,6 +100,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
   let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null }>;
+  let harvests: Map<string, HarvestResult>;
+  let endedOn: Map<string, string>;
   let history: Map<string, Record<string, SnapRecord>>, careDone: Map<string, { day: string; tasks: Set<CareTask> }>;
 
   function reset() {
@@ -131,6 +135,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     pausedDays = [];
     careDone = new Map();
     reports = [];
+    harvests = new Map();
+    endedOn = new Map();
     // Sample history: every day before today was snapped, with the plant's daily voice.
     history = new Map([...grows.values()].map((g) => {
       const rec: Record<string, SnapRecord> = {};
@@ -205,9 +211,34 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   });
   const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks, sub: me.sub });
 
+  /** Preview only: move a plant to Day `day`, keeping today's snap and filling the days before as counted. */
+  const devSetDay = (growId: string, day: number) => {
+    const g = grows.get(growId);
+    if (!g || g.status === 'harvested' || g.status === 'failed' || day < 1) return;
+    const startedOn = addDays(today(), -(day - 1));
+    const old = history.get(g.id) ?? {};
+    const rec: Record<string, SnapRecord> = {};
+    for (let d = 1; d <= day; d++) {
+      const date = addDays(startedOn, d - 1);
+      const kept = old[date];
+      if (kept) rec[date] = kept;
+      else if (date !== today()) {
+        const stage = expectedStage(g.plantId, d);
+        rec[date] = { outcome: 'pass', photoUrl: null, caption: dailyVoice('en', stage, d, g.id), stage };
+      }
+    }
+    history.set(g.id, rec);
+    g.startedOn = startedOn;
+    g.joinedOn = startedOn;
+    if (g.lastSnapOn !== today()) g.lastSnapOn = addDays(today(), -1);
+    g.totalDays = Math.max(getPlant(g.plantId).cycle.max, day);
+    refresh(g);
+  };
+
   return {
     options,
     reset,
+    devSetDay,
 
     // ── Sign-in and onboarding ─────────────────────────────────────────────
     requestOtp: (phone) => run<OtpRequest>(() => {
@@ -406,24 +437,76 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     harvest: (growId, input, key) => run<HarvestResult>(() => once(`harvest:${key}`, () => {
-      const g = grows.get(growId);
-      if (!g) return fail('not_found', 'This plant was not found.');
+      const found = grows.get(growId);
+      if (!found) return fail('not_found', 'This plant was not found.');
+      const done = harvests.get(growId);
+      if (done) return { ok: true, data: done }; // harvested already, from another tap or device
+      const g = refresh(found);
       const plant = getPlant(g.plantId);
-      if (g.day < plant.cycle.min - 1) return fail('validation', `Harvest opens around Day ${plant.cycle.min}.`, 'too_early');
+      const gate = harvestGate(g, today());
+      if (gate === 'ended') return fail('validation', 'This crop has ended.', 'ended');
+      if (gate === 'paused') return fail('validation', 'Resume the plant before you harvest it.', 'paused');
+      if (gate === 'too_early') return fail('validation', `Harvest opens on Day ${plant.cycle.min}.`, 'too_early');
+      if (gate === 'snap_first') return fail('validation', "Take today's snap first: it is the final photo.", 'snap_first');
+      if (!HARVEST_AMOUNTS.includes(input.amount)) return fail('validation', 'Pick how much you harvested.', 'bad_amount');
       const first = me.harvests === 0;
+      const slotsBefore = plantSlots(me.xp, me.harvests);
       g.status = 'harvested';
       me.harvests += 1;
       me.xp += XP.harvest;
-      grant(first ? CREDIT_EARN.first_harvest! : CREDIT_EARN.harvest!, first ? 'first_harvest' : 'harvest', `harvest:${g.id}`);
+      const credits = first ? CREDIT_EARN.first_harvest! : CREDIT_EARN.harvest!;
+      grant(credits, first ? 'first_harvest' : 'harvest', `harvest:${g.id}`);
       if (first) earn('first_harvest');
-      void input;
-      return { ok: true, data: { xp: XP.harvest, credits: first ? CREDIT_EARN.first_harvest! : CREDIT_EARN.harvest!, firstHarvest: first, days: g.day, streak: me.streak.current, badges: first ? ['first_harvest'] : [] } };
+      const rec = history.get(g.id) ?? {};
+      const reel = Object.entries(rec)
+        .map(([day, r]) => ({ day: daysBetween(g.startedOn, day) + 1, photoUrl: r.photoUrl, caption: r.caption, stage: r.stage }))
+        .filter((r) => r.day >= 1)
+        .sort((a, b) => a.day - b.day);
+      const result: HarvestResult = {
+        growId: g.id, plantId: g.plantId, harvestedOn: today(), days: g.day,
+        checkIns: Object.values(rec).filter((r) => r.outcome === 'pass' || r.outcome === 'soft_pass').length,
+        streak: me.streak.current, amount: input.amount, xp: XP.harvest, credits, firstHarvest: first,
+        badges: first ? ['first_harvest'] : [], reel,
+        slotUnlocked: plantSlots(me.xp, me.harvests) > slotsBefore, nextSlot: nextSlot(me.xp, me.harvests),
+        next: nextPlantAfter(g.plantId), dish: null, dishOpen: true,
+      };
+      harvests.set(g.id, result);
+      endedOn.set(g.id, today());
+      return { ok: true, data: result };
+    })),
+
+    getHarvest: (growId) => run<HarvestResult>(() => {
+      const h = harvests.get(growId);
+      return h ? { ok: true, data: h } : fail('not_found', 'This harvest was not found.');
+    }),
+
+    getPastCrops: () => run<PastCrop[]>(() => [...grows.values()]
+      .filter((g) => g.status === 'harvested' || g.status === 'failed')
+      .map((g) => {
+        const rec = history.get(g.id) ?? {};
+        const last = Object.keys(rec).sort().reverse().map((d) => rec[d]?.photoUrl).find(Boolean) ?? g.photoUrl ?? null;
+        return { growId: g.id, plantId: g.plantId, status: g.status as PastCrop['status'], endedOn: endedOn.get(g.id) ?? today(), days: g.day, photoUrl: last };
+      })
+      .sort((a, b) => b.endedOn.localeCompare(a.endedOn)), []),
+
+    addDish: (growId, dish, key) => run<Dish>(() => once(`dish:${key}`, () => {
+      const h = harvests.get(growId);
+      if (!h) return fail('not_found', 'Harvest the plant first.');
+      if (!h.dishOpen) return fail('validation', 'The recipe challenge is off right now.', 'dish_off');
+      const check = checkDishCaption(dish.caption);
+      if (check === 'empty') return fail('validation', 'Add a line about your dish.', 'caption_empty');
+      if (check === 'too_long') return fail('validation', 'Keep it to one short line.', 'caption_long');
+      if (check === 'contact') return fail('validation', 'Leave out phone numbers, links and handles.', 'caption_contact');
+      if (!dish.photoUri) return fail('validation', 'Add a photo of your dish.', 'photo_missing');
+      h.dish = { caption: dish.caption.trim(), photoUri: dish.photoUri, postedOn: today() };
+      return { ok: true, data: h.dish };
     })),
 
     failGrow: (growId, _reason) => run<FailResult>(() => {
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');
       g.status = 'failed';
+      endedOn.set(g.id, today());
       const firstHonest = !me.badges.includes('brave_sower');
       grant(CREDIT_EARN.honest_failure!, 'honest_failure', `fail:${g.id}`);
       if (firstHonest) earn('brave_sower');

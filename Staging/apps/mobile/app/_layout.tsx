@@ -81,6 +81,9 @@ export default function RootLayout() {
             <Stack.Screen name="queue" options={{ title: 'Waiting to send', headerBackTitle: 'Back' }} />
             <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
             <Stack.Screen name="doctor/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="harvest/[id]" options={{ title: 'Harvest', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="harvested/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="share/[id]" options={{ title: 'Share', headerBackTitle: 'Back' }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
             <Stack.Screen
               name="insight/[id]"

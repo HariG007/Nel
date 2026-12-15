@@ -2,7 +2,7 @@
 // Taps through every tab and staging tool, flips preview states, takes screenshots and fails on any crash.
 // Run from a folder where `playwright` is installed: BASE=http://localhost:8081 SHOTS=/tmp/shots node smoke.mjs
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.BASE ?? 'http://localhost:8081';
@@ -576,6 +576,66 @@ try {
   // S19 live states: the sample garden (4-day streak, both plants last snapped yesterday) at 9:30 pm IST.
   await tap('Garden', 'tab');
   await expectText('Plant slots: 2 of 2 used.', 'slots line under the garden');
+
+  // S23 Harvest, S40 Share (PRD 5.4, 7.10, 7.11): mustard jumps to its harvest day (today's snap stays the final photo).
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Mustard to harvest day');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('Garden', 'tab');
+  await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard hub for harvest'));
+  await tapRx('button', /^Ready to harvest\./);
+  await page.getByText('Mustard microgreens is ready to harvest').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvest screen should open from the ready banner'));
+  await expectText("Today's snap is your final photo.", 'the counted snap is the final photo');
+  await expectText('How to cut and store', 'cut and store tips');
+  {
+    const off = await page.getByRole('button', { name: 'Harvest now', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
+    if (off !== 'true') errors.push(`Harvest now should wait for the amount (aria-disabled=${off})`);
+  }
+  await shot('harvest');
+  await tap('A good bowl', 'radio');
+  await tap('Harvest now', 'button');
+  await page.getByText('You grew Mustard microgreens!').first().waitFor({ timeout: 10000 }).catch(() => errors.push('harvest should open the reveal'));
+  await expectText('First Harvest badge', 'first harvest badge');
+  await expectText('Harvest certificate', 'certificate card');
+  await expectText('+20 Sprout Credits', 'first-harvest credits');
+  await shot('harvest-reveal');
+  await scrollShot('harvest-reveal', 1);
+  // How I used it: a real photo through the file picker, then one line.
+  try {
+    const frame = readFileSync(FEED);
+    const end = frame.indexOf(Buffer.from([0xff, 0xd9]));
+    const jpeg = end > 0 ? frame.subarray(0, end + 2) : frame;
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser', { timeout: 8000 }),
+      page.getByRole('button', { name: 'Add a dish photo', exact: true }).first().click({ timeout: 8000 }),
+    ]);
+    await chooser.setFiles({ name: 'dish.jpg', mimeType: 'image/jpeg', buffer: jpeg });
+    await page.waitForTimeout(800);
+  } catch (e) {
+    errors.push(`could not add a dish photo: ${String(e).slice(0, 200)}`);
+  }
+  await tap('Post', 'button');
+  await expectText('Add a line about your dish.', 'the caption is required');
+  await fill('One line about your dish', 'Call 98450 12345');
+  await tap('Post', 'button');
+  await expectText('Leave out phone numbers, links and handles.', 'no contact details in a public caption');
+  await fill('One line about your dish', 'Mustard greens on dosa');
+  await tap('Post', 'button');
+  await page.getByText('Posted. Watchers can vote for it this month.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the dish should post'));
+  await shot('harvest-dish');
+  await tap('Share your glow-up', 'button');
+  await page.getByText('Grow yours on Nel').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the share card should show'));
+  await expectText('Grown in 7 days', 'days on the share card');
+  if (await page.getByText('Bengaluru').count()) errors.push('the share card must never show a place');
+  await tap('Show my nickname', 'switch');
+  await shot('share');
+  await page.goBack();
+  await page.waitForTimeout(500);
+  await tap('Back to my garden', 'button');
+  await page.getByText('Past crops').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvested crop should be under Past crops'));
+  await scrollShot('garden-past', 1);
   await tap('Profile', 'tab');
   await tap('Preview controls');
   await tap('Reset');

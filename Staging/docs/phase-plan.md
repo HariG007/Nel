@@ -37,7 +37,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 11 | Plant hub: day timeline, today's task, Feeding plan (mark as fed, switch) | 4.4, 11 | S21 | Done |
 | 12 | Plant Doctor: symptom picker with fixes | 5.5, 16.5 | S22 | Done |
 | 12a | Plant insights strip and sheets: market price with trend (Agmarknet), weather care (IMD), pests and problems (TNAU), home-made inputs, one sponsored fertiliser card | 4.5 | S21, S58 | Done |
-| 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | |
+| 13 | Harvest flow, How I used it, glow-up and share | 5.4, 7.10, 7.11 | S23, S40 | Done |
 | 14 | Crop failed (kind, Brave Sower, 48-hour restart) and Move my plant (2 moves) | 5.5, 16.2 | S24, S25 | |
 | 15 | Pause for travel and Streak Freezes | 2.4, 5.2 | S26 | |
 | 16 | Grow next wired to slots, unlocks, credits and Sprout+ locked sheet | 4.3, 10.2, 22.8 | S20 | |

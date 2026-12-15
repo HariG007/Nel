@@ -105,6 +105,8 @@ export default function CheckInResultScreen() {
 
   const retake = () => router.replace({ pathname: '/camera', params: { growId: last.growId } });
   const next = last.next;
+  // A counted snap on or after the earliest harvest day is the final photo: offer Harvest now (PRD 5.4).
+  const harvestReady = !!c && c.plantDay >= getPlant(last.plantId).cycle.min;
 
   const xpRows: Array<{ icon: IconName; label: string; text: string }> = [];
   if (c) {
@@ -153,10 +155,13 @@ export default function CheckInResultScreen() {
           </>
         ) : (
           <>
-            {next ? (
-              <Button label={t('res.next', { plant: getPlant(next.plantId).name[locale] })} icon="camera" size="lg" full onPress={() => router.replace({ pathname: '/camera', params: { growId: next.growId } })} />
+            {harvestReady ? (
+              <Button label={t('res.harvestNow')} icon="content-cut" size="lg" full onPress={() => router.replace({ pathname: '/harvest/[id]', params: { id: last.growId } })} />
             ) : null}
-            <Button label={t('common.done')} variant={next ? 'ghost' : 'primary'} size="lg" full onPress={toGarden} />
+            {next ? (
+              <Button label={t('res.next', { plant: getPlant(next.plantId).name[locale] })} icon="camera" size="lg" full variant={harvestReady ? 'secondary' : 'primary'} onPress={() => router.replace({ pathname: '/camera', params: { growId: next.growId } })} />
+            ) : null}
+            <Button label={t('common.done')} variant={next || harvestReady ? 'ghost' : 'primary'} size="lg" full onPress={toGarden} />
           </>
         )
       }
