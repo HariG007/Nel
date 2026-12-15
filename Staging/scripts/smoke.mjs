@@ -71,7 +71,7 @@ async function sproutAt() {
 async function sproutSwipe(pages) {
   const info = await page.evaluate((p) => {
     // The player's pager: the horizontal scroller that holds the sprouts.
-    const slide = [...document.querySelectorAll('[aria-label^="Sprout "]')][0];
+    const slide = [...document.querySelectorAll('[aria-label^="Sprout "]')].find((d) => /^Sprout \d+ of \d+/.test(d.getAttribute('aria-label') ?? ''));
     let el = slide?.parentElement ?? null;
     while (el && !(el.scrollWidth > el.clientWidth + 10 && getComputedStyle(el).overflowX !== 'visible')) el = el.parentElement;
     if (!el) return 'no pager found';
