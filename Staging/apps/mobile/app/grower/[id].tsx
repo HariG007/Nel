@@ -251,8 +251,11 @@ function ReportSheet({ visible, g, onClose, onBlock }: { visible: boolean; g: Gr
         ) : null}
         <SwitchRow label={t('report.alsoBlock', { name: g.nickname })} value={alsoBlock} onChange={setAlsoBlock} />
         <Txt variant="small" tone="textMuted">{t('grower.reportSub')}</Txt>
-        <Button label={t('report.send')} variant="danger" full disabled={!reason} loading={report.isPending} onPress={send} />
       </ScrollView>
+      {/* The button stays in view however long the list is (Large text, Tamil, Kannada). */}
+      <View style={styles.footer}>
+        <Button label={t('report.send')} variant="danger" full disabled={!reason} loading={report.isPending} onPress={send} />
+      </View>
     </Sheet>
   );
 }
@@ -263,5 +266,6 @@ const styles = StyleSheet.create({
   list: { gap: space.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   sheet: { gap: space.md },
-  scroll: { flexGrow: 0 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  footer: { paddingTop: space.sm },
 });
