@@ -62,7 +62,8 @@ async function mainScrollTop() {
     return el ? Math.round(el.scrollTop) : -1;
   });
 }
-/** The page frame under a top bar: starts at the bar's bottom, round top corners, content clipped inside it. */
+/** The page panel under a top bar: starts at the bar's bottom, full width, 28 px round top corners, one subtle step
+ * lighter than the shell behind it, content clipped inside it. */
 async function expectFrame(why) {
   const f = await page.evaluate(() => {
     const el = [...document.querySelectorAll('[data-testid="page-frame"]')].find((d) => d.getBoundingClientRect().width > 0);
@@ -70,10 +71,12 @@ async function expectFrame(why) {
     const box = el.parentElement;
     const r = box.getBoundingClientRect();
     const cs = getComputedStyle(box);
-    return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(innerWidth - r.right), radius: cs.borderTopLeftRadius, overflow: cs.overflow };
+    return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(innerWidth - r.right), radius: cs.borderTopLeftRadius, overflow: cs.overflow, panel: cs.backgroundColor, shell: getComputedStyle(box.parentElement).backgroundColor };
   });
-  if (!f) { errors.push(`expected the page frame (${why})`); return; }
-  if (f.top !== 64 || f.left !== 16 || f.right !== 16 || f.radius !== '24px' || f.overflow !== 'hidden') errors.push(`the page frame should start under the bar, inset 16 px, with 24 px round top corners (${why}): ${JSON.stringify(f)}`);
+  if (!f) { errors.push(`expected the page panel (${why})`); return; }
+  const ok = f.top === 64 && f.left <= 0 && f.right <= 0 && f.radius === '28px' && f.overflow === 'hidden'
+    && f.panel === 'rgb(241, 239, 234)' && f.shell === 'rgb(231, 227, 218)';
+  if (!ok) errors.push(`the page panel should start under the bar, full width, 28 px round top corners, on the shell colour (${why}): ${JSON.stringify(f)}`);
 }
 async function expectBarTitle(text, shown, why) {
   let ok = false;
@@ -460,10 +463,10 @@ try {
   await scrollTop();
   await page.waitForTimeout(300);
   await scrollShot('watch', 2);
-  await expectChrome('pager-header', 'glass', 'Watch scrolled under its header');
+  await expectChrome('pager-header', 'solid', 'Watch header stays on the shell with the panel lip while scrolling');
   await expectBarTitle('Watch', true, 'the Watch title tucks into the bar while scrolling down');
   await expectBar('glass', 'Watch scrolled under the tab bar');
-  await clipShot('watch-header-glass', 0, 220);
+  await clipShot('watch-header-panel', 0, 220);
   await clipShot('watch-tabbar-glass', 700, 144);
   // The watcher-streak nudge: hidden while scrolling down, peeks for 2 s on scroll up, shown again at the top.
   if ((await nudgeHeight()) > 1) errors.push(`the Watch nudge should tuck away while scrolling down (height ${await nudgeHeight()})`);

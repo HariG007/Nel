@@ -101,7 +101,7 @@ export function useSmallTitle(path: string): { show: boolean; hasLarge: boolean 
 }
 
 /**
- * A complete top bar in the page colour, used by the stack header (back button) and the tab screens (menu
+ * A complete top bar on the shell colour, used by the stack header (back button) and the tab screens (menu
  * button). Content never scrolls under it: it scrolls inside the page frame below (Screen), so the bar stays
  * calm and only its small title changes.
  */
@@ -258,7 +258,7 @@ export function GroupRow({ icon, label, sub, value, trailing, onPress, disabled,
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  solid: { backgroundColor: colors.bg },
+  solid: { backgroundColor: colors.shell },
   row: { height: HEADER_BAR, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, gap: space.xxs },
   titleBox: { flex: 1, minWidth: 0, paddingHorizontal: space.xs },
   titleNoLead: { paddingLeft: space.xxs },

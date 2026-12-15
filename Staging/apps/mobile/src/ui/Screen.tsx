@@ -95,13 +95,12 @@ export function Screen({ title, subtitle, right, nav, actions, hero, children, w
     </ScrollView>
   );
   return (
-    <View style={[styles.page, barred ? null : { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.page, barred ? styles.shell : { paddingLeft: insets.left, paddingRight: insets.right }]}>
       {barred ? (
-        // The page frame (Claude-style shell): under the top bar the content sits in a frame with round top corners,
-        // inset by the screen gutter, and scrolls inside it, so nothing ever slides under the bar or its title.
-        // The scroll view is as wide as the screen and pulled out by the gutter, so every layout keeps its place;
-        // the frame clips what crosses its edges (carousels slide out of the frame, not off the screen).
-        <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left + space.gutter, right: insets.right + space.gutter }]}>
+        // The page panel (Claude-style shell): under the top bar the page sits on a panel with round top corners,
+        // one subtle step lighter than the shell behind it, and scrolls inside it, so nothing ever slides under the
+        // bar or its title. Its sides and bottom sit just off the screen, so only the curved top edge shows.
+        <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left - EDGE, right: insets.right - EDGE }]}>
           <View testID="page-frame" style={styles.frameFill}>{scroll}</View>
         </GlassTarget>
       ) : (
@@ -153,6 +152,9 @@ export function Row({ children, gap = space.sm, wrap = false }: { children: Reac
   return <View style={{ flexDirection: 'row', gap, flexWrap: wrap ? 'wrap' : 'nowrap', alignItems: 'center' }}>{children}</View>;
 }
 
+/** The panel's hairline highlight; the panel reaches this far past the screen's sides and bottom to hide it there. */
+const EDGE = StyleSheet.hairlineWidth;
+
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md },
@@ -165,7 +167,12 @@ const styles = StyleSheet.create({
   status: { position: 'absolute', top: 0, left: 0, right: 0 },
   titleWrap: { marginBottom: space.xs },
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
-  frame: { position: 'absolute', bottom: 0, borderTopLeftRadius: radius.group, borderTopRightRadius: radius.group, borderCurve: 'continuous', overflow: 'hidden' },
-  frameFill: { flex: 1, marginHorizontal: -space.gutter },
+  shell: { backgroundColor: colors.shell },
+  frame: {
+    position: 'absolute', bottom: -EDGE, backgroundColor: colors.bg, overflow: 'hidden',
+    borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderCurve: 'continuous',
+    borderWidth: EDGE, borderColor: colors.panelEdge,
+  },
+  frameFill: { flex: 1 },
   clear: { backgroundColor: 'transparent' },
 });

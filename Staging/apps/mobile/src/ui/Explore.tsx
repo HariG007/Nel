@@ -319,7 +319,7 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
       </Animated.ScrollView>
       </GlassTarget>
       <View
-        testID={glassState.glass ? 'pager-header-glass' : 'pager-header-solid'}
+        testID={glassState.glass && !bar ? 'pager-header-glass' : 'pager-header-solid'}
         onLayout={(e) => {
           const h = Math.round(e.nativeEvent.layout.height);
           if (h <= 0) return;
@@ -333,24 +333,29 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
             pendingH.current = h;
           }
         }}
-        style={[styles.header, { paddingTop: bar ? insets.top : insets.top + space.xs, paddingLeft: insets.left, paddingRight: insets.right }]}
+        style={[styles.header, bar ? styles.headerShell : null, { paddingTop: bar ? insets.top : insets.top + space.xs, paddingLeft: insets.left, paddingRight: insets.right }]}
       >
-        <GlassLayers path={path} state={glassState} solid={styles.headerSolid} glassEdge="bottom" />
-        <OnGlassProvider value={glassState.glass}>
+        {bar ? null : <GlassLayers path={path} state={glassState} solid={styles.headerSolid} glassEdge="bottom" />}
+        <OnGlassProvider value={bar ? false : glassState.glass}>
           {bar ? <BarRow leading={bar.leading} title={bar.title} showTitle={!sub || !subOpen} actions={bar.actions} /> : null}
-          {top ? <View style={styles.headerTop}>{top}</View> : null}
-          {sub ? (
-            <Animated.View
-              testID="pager-sub"
-              pointerEvents={subOpen ? 'auto' : 'none'}
-              accessibilityElementsHidden={!subOpen}
-              importantForAccessibility={subOpen ? 'auto' : 'no-hide-descendants'}
-              style={[styles.subWrap, { opacity: subAnim }, subH ? { height: subAnim.interpolate({ inputRange: [0, 1], outputRange: [0, subH] }) } : null]}
-            >
-              <View style={styles.sub} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > 0 && h !== subH) setSubH(h); }}>{sub}</View>
-            </Animated.View>
-          ) : null}
-          <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
+          {/* With the app bar, the title line and tabs sit on the page panel's rounded top (the shell shows around it),
+              and the feed continues the same panel below. */}
+          <View style={bar ? styles.lip : null}>
+            {top ? <View style={styles.headerTop}>{top}</View> : null}
+            {sub ? (
+              <Animated.View
+                testID="pager-sub"
+                pointerEvents={subOpen ? 'auto' : 'none'}
+                accessibilityElementsHidden={!subOpen}
+                importantForAccessibility={subOpen ? 'auto' : 'no-hide-descendants'}
+                style={[styles.subWrap, { opacity: subAnim }, subH ? { height: subAnim.interpolate({ inputRange: [0, 1], outputRange: [0, subH] }) } : null]}
+              >
+                <View style={styles.sub} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > 0 && h !== subH) setSubH(h); }}>{sub}</View>
+              </Animated.View>
+            ) : null}
+            <CategoryTabs items={items} active={active} onSelect={select} scrollX={scrollX} pageWidth={w} />
+            {bar ? <View style={styles.lipLine} /> : null}
+          </View>
         </OnGlassProvider>
       </View>
     </View>
@@ -609,6 +614,13 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   headerSolid: { backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  headerShell: { backgroundColor: colors.shell },
+  lip: {
+    marginHorizontal: -StyleSheet.hairlineWidth, paddingTop: space.md, backgroundColor: colors.bg,
+    borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, borderColor: colors.panelEdge,
+  },
+  lipLine: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   headerTop: { paddingHorizontal: space.gutter, paddingBottom: space.xs },
   subWrap: { overflow: 'hidden' },
   sub: { paddingHorizontal: space.gutter, paddingBottom: space.xs },

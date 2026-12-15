@@ -8,6 +8,7 @@
 export const palette = {
   beige50: '#F8F7F4',
   beige100: '#F1EFEA', // page background: pale warm grey-beige, close to the reference's light grey
+  beige150: '#E7E3DA', // the app shell behind the page: status area and top bar, one subtle step darker
   beige200: '#E6DFD2', // dividers, input borders
   beige300: '#D5CCBC',
   white: '#FFFFFF',
@@ -33,6 +34,8 @@ export type ColorName = keyof typeof palette;
 /** Semantic colours: screens use these, never raw palette values. */
 export const color = {
   bg: palette.beige100,
+  shell: palette.beige150, // behind the page panel: status area and top bar
+  panelEdge: palette.white, // hairline highlight along the page panel's rounded top edge
   bgRaised: palette.beige50,
   surface: palette.white,
   surfaceMuted: palette.beige50,

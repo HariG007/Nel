@@ -11,6 +11,8 @@ const AA = 4.5;
 test('text colour pairs meet WCAG AA', () => {
   const pairs: Array<[string, string, string]> = [
     ['text on page', color.text, color.bg],
+    ['text on the shell (top bar)', color.text, color.shell],
+    ['muted text on the shell', color.textMuted, color.shell],
     ['text on card', color.text, color.surface],
     ['muted text on page', color.textMuted, color.bg],
     ['muted text on card', color.textMuted, color.surface],
@@ -39,6 +41,9 @@ test('glass bars: text and icons on glass pass AA over any photo, even pure blac
   }
   // The selected tab keeps its opaque green tint, so its green label is the ordinary pair.
   assert.ok(contrastRatio(color.accentText, color.accentSoft) >= AA);
+  // The shell is a subtle step from the page panel: visible, never a second loud surface.
+  const step = contrastRatio(color.bg, color.shell);
+  assert.ok(step > 1.05 && step < 1.25, `shell step ${step.toFixed(2)}`);
   // The veil is no thicker than it needs to be, so the glass stays visibly glass.
   assert.ok(contrastRatio(color.textOnGlass, blendOver('rgba(255,255,255,0.45)', palette.black)) < AA + 0.6);
   assert.equal(blendOver('rgba(255,255,255,0.5)', '#000000'), '#808080');
