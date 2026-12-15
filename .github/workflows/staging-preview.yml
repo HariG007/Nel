@@ -105,6 +105,8 @@ jobs:
           cp Staging/package-lock.json /tmp/status/ 2>/dev/null || true
           cp Staging/apps/mobile/assets/sample/*.jpg /tmp/status/photos/ 2>/dev/null || true
           cp -r /tmp/shots /tmp/status/shots 2>/dev/null || true
+          # The web build, so a failing smoke check can be replayed outside CI.
+          (cd Staging/apps/mobile && test -d dist-web && tar -czf /tmp/status/web.tgz dist-web) 2>/dev/null || true
           {
             echo "run: ${{ github.run_id }}"
             echo "commit: ${{ github.sha }}"

@@ -154,13 +154,23 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
     return () => sub.remove();
   }, []);
 
-  // Swipes: the pager settles on a page; read it from the offset (the web has no momentum events).
+  // Swipes: the pager settles on a page; read it from the offset (the web has no momentum events). Native paging
+  // snaps by itself; the web settles on the nearest page once scrolling stops.
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settle.current), []);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = e.nativeEvent.contentOffset.x;
     const i = Math.round(x / width);
-    if (Math.abs(x - i * width) < 1 && i !== indexRef.current) {
-      indexRef.current = i;
-      setIndex(i);
+    if (Math.abs(x - i * width) < 1) {
+      if (i !== indexRef.current) {
+        indexRef.current = i;
+        setIndex(i);
+      }
+      return;
+    }
+    if (!NATIVE) {
+      clearTimeout(settle.current);
+      settle.current = setTimeout(() => list.current?.scrollToOffset({ offset: Math.max(0, Math.min(n, i)) * width, animated: true }), 140);
     }
   };
 
@@ -226,7 +236,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         keyExtractor={(x) => (x === 'end' ? 'end' : x.id)}
         renderItem={renderItem}
         horizontal
-        pagingEnabled
+        pagingEnabled={NATIVE}
         showsHorizontalScrollIndicator={false}
         initialScrollIndex={startAt}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
