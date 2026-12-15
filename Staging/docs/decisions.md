@@ -511,3 +511,27 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   The preview starts the trial without Google Play; the dev build hands the purchase to Google Play Billing and the
   server sets the entitlement from Play's notifications. Preview controls can set any state.
 - Onboarding's locked tiles now say the free path in the app language (`unlockPath`).
+
+## Part 17: Today's Sprouts player (S09)
+
+- Order and timing are shared rules (`domain/sprouts.ts`, tested): 3-second loops, at most 10 sprouts (30 s), one
+  per grower, never your own; followed growers first, then your city (nearest band first), then plants like yours,
+  then the rest. The Watch strip uses the same order, so a tap opens the player at that sprout.
+- `/sprouts?start=` is a full-screen dark player, like the camera: the loop fills the screen, white text on soft
+  fades (new `cameraScrimStrong`/`cameraScrimClear` tokens, expo-linear-gradient), translucent round controls.
+  New `src/ui/Sprouts.tsx`: StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, CameraReactions,
+  PlayerBadge, PlayerPage.
+- Horizontal paging list, so swipes use the platform's own scrolling. Tap anywhere to pause; a Pause/Play button
+  too. The clock resumes where it paused, holds while a finger is on the pager, another screen is on top, or the app
+  is in the background. Ends on "You are all caught up" with Watch again and the watcher streak.
+- Each sprout: grower nickname, why it is shown (You follow, In your city, Like your plants, New to you), Live with
+  the server time, plant, Day N of M, city and band only, the vitality score with a word (feedback, not a rank,
+  `vitalityWord`), the plant's voice, the four cheers, Guess harvest, and Grow this too (opens that plant in Grow
+  next). Feed items now carry `loop` (newest days) and `vitality` from the server.
+- Playback (`sproutPlayback`): data saver shows stills and autoplays only on wifi (unknown counts as not wifi, via
+  expo-network); Lite mode and Reduce Motion show stills and keep the timed advance; a screen reader never
+  auto-advances and gets Previous and Next buttons. Data saver is a saved preference; the switch goes into Settings
+  in Part 28 and is in Preview controls now, with "On mobile data".
+- Cheers live in one store shared by the feed and the player, so the sticker and the watcher streak agree (Part 21
+  moves them onto the cheer service). Watched sprouts dim in the strip until the IST day changes.
+- Sample feed: nine growers (one long name) so the sequence runs about 30 seconds.

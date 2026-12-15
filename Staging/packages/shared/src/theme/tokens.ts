@@ -63,6 +63,8 @@ export const color = {
   onCameraMuted: 'rgba(255,255,255,0.78)',
   cameraControl: 'rgba(17,17,17,0.46)', // round buttons and pills over the live picture: dark, so white reads on bright leaves
   cameraScrim: 'rgba(17,17,17,0.56)', // behind text that sits on the picture
+  cameraScrimStrong: 'rgba(17,17,17,0.72)', // the dark end of the fades at the top and bottom of a full-screen picture
+  cameraScrimClear: 'rgba(17,17,17,0)', // the clear end of those fades
   // Glass bars (tab bar, headers, status strip): shown only once content scrolls under them. The veil sits
   // over the blur and is as thin as AA allows for black text over a black photo (checked in foundation.test.ts);
   // without a real blur (old Android, or no blur target yet) it is thicker so unblurred text never shows through.

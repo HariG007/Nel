@@ -4,13 +4,19 @@ import type { Locale, Scenario } from '@nel/shared';
 import { appStorage } from './storage';
 
 /**
- * App-wide preferences, saved on the phone (language, Large text, Lite mode).
+ * App-wide preferences, saved on the phone (language, Large text, Lite mode, data saver).
  * `scenario` drives the sample-data service so every screen state can be previewed; it is not saved.
  */
 interface PrefsState {
   locale: Locale;
   largeText: boolean;
   lite: boolean;
+  /** Data saver (PRD 6.1, 17): stills instead of loops, autoplay only on wifi, photos load when tapped. */
+  dataSaver: boolean;
+  setDataSaver: (v: boolean) => void;
+  /** Preview only: pretend the phone is on mobile data, to see data saver without wifi. Not saved. */
+  pretendCellular: boolean;
+  setPretendCellular: (v: boolean) => void;
   scenario: Scenario;
   /** Preview only: pretend it is 7:30 am or 9:30 pm IST today, to see the Morning Window and streak-at-risk states. Not saved. */
   clock: 'now' | 'morning' | 'evening';
@@ -30,6 +36,10 @@ export const usePrefs = create<PrefsState>()(
       locale: 'en',
       largeText: false,
       lite: false,
+      dataSaver: false,
+      setDataSaver: (dataSaver) => set({ dataSaver }),
+      pretendCellular: false,
+      setPretendCellular: (pretendCellular) => set({ pretendCellular }),
       scenario: 'normal',
       notif: { state: 'unasked', day: null },
       clock: 'now',
@@ -43,7 +53,7 @@ export const usePrefs = create<PrefsState>()(
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, notif: s.notif }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif }),
     },
   ),
 );

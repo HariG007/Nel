@@ -310,10 +310,16 @@ export interface FeedItem {
   caption: string; // the plant's daily voice
   cheers: number;
   loopUrl: string | null;
+  /** The newest days of this grow for the 3-second loop (PRD 6.1), oldest first. `photoUrl` is null when the grower keeps photos private. */
+  loop: LoopFrame[];
+  /** The green vitality score, 0 to 100: feedback on the plant, never a ranking (PRD 6.1). */
+  vitality: number;
   postedAt: string;
   stage: Stage;
   language: Locale;
 }
+
+export interface LoopFrame { day: number; photoUrl: string | null }
 
 export type FollowState = 'none' | 'following' | 'requested';
 

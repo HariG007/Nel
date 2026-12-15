@@ -31,6 +31,7 @@ export const ICON_GLYPHS = {
   'color-palette-outline': { cp: 0xe40a, fill: false }, // palette
   'compost': { cp: 0xe761, fill: false }, // compost
   'content-cut': { cp: 0xe14e, fill: false }, // content_cut
+  'data-saver': { cp: 0xeff3, fill: false }, // data_saver_on
   'delete-outline': { cp: 0xe92e, fill: false }, // delete
   'edit-outline': { cp: 0xf097, fill: false }, // edit
   'eye': { cp: 0xe8f4, fill: true }, // visibility
@@ -74,9 +75,11 @@ export const ICON_GLYPHS = {
   'photo-library-outline': { cp: 0xe413, fill: false }, // photo_library
   'plant': { cp: 0xf8aa, fill: true }, // potted_plant
   'plant-outline': { cp: 0xf8aa, fill: false }, // potted_plant
+  'play-circle-outline': { cp: 0xe1c4, fill: false }, // play_circle
   'rainy-outline': { cp: 0xf176, fill: false }, // rainy
   'refresh': { cp: 0xe5d5, fill: false }, // refresh
   'remove': { cp: 0xe15b, fill: false }, // remove
+  'replay': { cp: 0xe042, fill: false }, // replay
   'scissors-outline': { cp: 0xe14e, fill: false }, // content_cut
   'search': { cp: 0xef7a, fill: false }, // search
   'search-outline': { cp: 0xef7a, fill: false }, // search

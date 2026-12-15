@@ -117,6 +117,10 @@
       "content_cut",
       false
     ],
+    "data-saver": [
+      "data_saver_on",
+      false
+    ],
     "delete-outline": [
       "delete",
       false
@@ -289,6 +293,10 @@
       "potted_plant",
       false
     ],
+    "play-circle-outline": [
+      "play_circle",
+      false
+    ],
     "rainy-outline": [
       "rainy",
       false
@@ -299,6 +307,10 @@
     ],
     "remove": [
       "remove",
+      false
+    ],
+    "replay": [
+      "replay",
       false
     ],
     "scissors-outline": [

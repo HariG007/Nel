@@ -91,15 +91,23 @@ export function sampleDays(startedOn: string, day: number, total: number, opts: 
 
 const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, sunshine: 0, sprout: 0 });
 
-const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number, stage: Stage, language: FeedItem['language'] = 'en'): FeedItem => ({
-  id, growId: `pg_${id}`, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null, postedAt: '2026-12-13T02:10:00.000Z', stage, language,
+const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number, stage: Stage, language: FeedItem['language'] = 'en', vitality = 78, postedAt = '2026-12-13T02:10:00.000Z'): FeedItem => ({
+  id, growId: `pg_${id}`, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null,
+  loop: Array.from({ length: Math.min(day, 6) }, (_, i) => ({ day: day - Math.min(day, 6) + 1 + i, photoUrl: null })),
+  vitality, postedAt, stage, language,
 });
 
+/** Nine growers, so Today's Sprouts plays about 30 seconds (PRD 6.1). Posting times are server times (UTC). */
 export const sampleFeed: FeedItem[] = [
-  f('f_1', 'Karthik', 'Bengaluru', 'within_10km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted'),
-  f('f_2', 'Meena', 'Chennai', 'same_city', 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta'),
-  f('f_3', 'Divya', 'Coimbatore', 'same_city', 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta'),
-  f('f_4', 'Arjun', 'Bengaluru', 'within_25km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn'),
+  f('f_1', 'Karthik', 'Bengaluru', 'within_10km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'),
+  f('f_2', 'Meena', 'Chennai', 'same_city', 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta', 71, '2026-12-13T01:55:00.000Z'),
+  f('f_3', 'Divya', 'Coimbatore', 'same_city', 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'),
+  f('f_4', 'Arjun', 'Bengaluru', 'within_25km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn', 62, '2026-12-13T01:20:00.000Z'),
+  f('f_5', 'Lakshmi', 'Bengaluru', 'same_city', 'radish', 4, 7, 'Pink stems showing off today.', 12, 'sprouted', 'kn', 80, '2026-12-13T03:05:00.000Z'),
+  f('f_6', 'Farhan', 'Bengaluru', 'within_10km', 'coriander', 11, 25, 'Slow and steady, like good rasam.', 7, 'first_leaves', 'en', 58, '2026-12-13T00:50:00.000Z'),
+  f('f_7', 'Priya', 'Madurai', 'same_city', 'mustard', 2, 8, 'Seeds cracked open overnight.', 4, 'sown', 'ta', 66, '2026-12-13T02:25:00.000Z'),
+  f('f_8', 'Nandini Subramaniam', 'Mysuru', 'same_city', 'pudina', 14, 30, 'New runners every morning on my windowsill.', 15, 'first_leaves', 'kn', 76, '2026-12-13T01:35:00.000Z'),
+  f('f_9', 'Ravi', 'Chennai', 'within_25km', 'moong', 2, 3, 'Tails out. Tomorrow I am breakfast.', 21, 'sprouted', 'ta', 47, '2026-12-13T03:15:00.000Z'),
 ];
 
 export const FOLLOWING = new Set(['u_karthik', 'u_meena']);
@@ -109,12 +117,12 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   nickname: x.growerNickname,
   city: x.city,
   band: x.distanceBand,
-  bio: ['Balcony grower, early riser.', 'Terrace pots and filter coffee.', 'Kitchen-window microgreens.', 'Learning one plant at a time.'][i] ?? '',
+  bio: ['Balcony grower, early riser.', 'Terrace pots and filter coffee.', 'Kitchen-window microgreens.', 'Learning one plant at a time.', 'Two trays and a cat who watches them.', 'Weekend gardener, weekday watcher.', 'First crop ever.', 'Herbs for the whole building.', 'Sprouts before school runs.'][i] ?? '',
   intro: i === 0 ? 'I started with one mustard tray during exams. Now my whole balcony is green.' : null,
   privacy: i === 3 ? 'followers' : 'public',
   follow: FOLLOWING.has(x.growerId) ? 'following' : 'none',
-  followers: [86, 41, 120, 9][i] ?? 0,
-  streak: { current: [12, 5, 21, 3][i] ?? 0, longest: [15, 9, 21, 6][i] ?? 0, freezes: 1 },
+  followers: [86, 41, 120, 9, 33, 18, 2, 64, 27][i] ?? 0,
+  streak: { current: [12, 5, 21, 3, 8, 4, 2, 30, 6][i] ?? 0, longest: [15, 9, 21, 6, 8, 11, 2, 30, 9][i] ?? 0, freezes: 1 },
   badges: i === 2 ? ['sprout_scout', 'week_warrior', 'first_harvest'] : ['sprout_scout'],
   plants: [{ id: x.growId, plantId: x.plantId, day: x.day, totalDays: x.totalDays, status: 'done_today' }],
   wallOfCheers: { ...zeroCheers(), mist: 6 + i, crisp: 4, sunshine: 3 + i, sprout: 2 },

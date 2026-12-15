@@ -41,6 +41,43 @@ async function swipeTo(pages) {
   }, pages);
 }
 
+/** Tap the control with this exact label that is really on top at its centre (the player covers the Watch tab). */
+async function tapTop(label) {
+  const at = await page.evaluate((l) => {
+    for (const el of document.querySelectorAll(`[aria-label="${l}"]`)) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.left < 0 || r.right > innerWidth + 1) continue;
+      const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && (el === hit || el.contains(hit))) return { x, y };
+    }
+    return null;
+  }, label);
+  if (!at) { errors.push(`could not tap "${label}" on top`); return; }
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(400);
+}
+
+/** Today's Sprouts player: the sprout on screen ("Sprout 3 of 9" -> 3), or 0 when none is. */
+async function sproutAt() {
+  return page.evaluate(() => {
+    const el = [...document.querySelectorAll('[aria-label^="Sprout "]')].find((d) => { const r = d.getBoundingClientRect(); return r.width > 300 && Math.abs(r.left) < 4; });
+    const m = el?.getAttribute('aria-label')?.match(/^Sprout (\d+) of (\d+)/);
+    return m ? Number(m[1]) : 0;
+  });
+}
+
+/** Scroll the player's pager by whole pages (a swipe), or to its end. */
+async function sproutSwipe(pages) {
+  await page.evaluate((p) => {
+    const el = [...document.querySelectorAll('div')]
+      .filter((d) => d.clientWidth > 300 && getComputedStyle(d).overflowX !== 'visible' && d.scrollWidth > d.clientWidth * 3)
+      .sort((a, b) => b.scrollWidth - a.scrollWidth)[0];
+    if (el) el.scrollTo({ left: p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p, behavior: 'instant' });
+  }, pages);
+  await page.waitForTimeout(600);
+}
+
 async function expectSelected(label) {
   const sel = await page.getByRole('tab', { name: label, exact: true }).first().getAttribute('aria-selected').catch(() => null);
   if (sel !== 'true') errors.push(`category "${label}" should be selected, aria-selected=${sel}`);
@@ -339,6 +376,59 @@ try {
   await swipeTo(0);
   await shot('watch-swiped-back');
   await expectSelected('Today');
+
+  // S09 Today's Sprouts player (PRD 6.1): opens at the tapped sprout, plays 3-second loops, pauses, swipes, ends.
+  await tap('Karthik', 'button');
+  await page.getByRole('button', { name: 'Close', exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the sprout strip should open the player'));
+  await page.waitForTimeout(400);
+  const first = await sproutAt();
+  const opened = Date.now();
+  if (!first) errors.push('the player should show a sprout with its position');
+  await shot('sprouts');
+  await page.waitForTimeout(Math.max(0, 3500 - (Date.now() - opened)));
+  if ((await sproutAt()) !== first + 1) errors.push(`the player should move on after 3 seconds (was ${first}, now ${await sproutAt()})`);
+  await tapTop('Pause');
+  await expectText('84 · lush', 'the vitality score with its word');
+  await expectText('Grow this too', 'Grow this too on every sprout');
+  await expectText('Paused. Tap to play.', 'a paused player says so');
+  const held = await sproutAt();
+  await page.waitForTimeout(3400);
+  if ((await sproutAt()) !== held) errors.push('a paused player should stay on its sprout');
+  await shot('sprouts-paused');
+  await tapTop('Play');
+  await tapTop('Sunshine');
+  await page.getByText(/^You cheered /).first().waitFor({ timeout: 4000 }).catch(() => errors.push('cheering in the player should count'));
+  await sproutSwipe(1);
+  if ((await sproutAt()) !== held + 1) errors.push(`a swipe should show the next sprout (was ${held}, now ${await sproutAt()})`);
+  await sproutSwipe('end');
+  await page.getByText('You are all caught up').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the player should end with an all-caught-up page'));
+  await shot('sprouts-end');
+  await tapTop('Back to Watch');
+  await page.waitForTimeout(600);
+  // Data saver on mobile data: stills, and autoplay waits for wifi.
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Data saver', 'button');
+  await tap('On mobile data', 'button');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('Watch', 'tab');
+  await tap('Karthik', 'button');
+  await page.getByText('Data saver: autoplay waits for wifi.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('data saver should say autoplay waits for wifi'));
+  {
+    const at = await sproutAt();
+    await page.waitForTimeout(3400);
+    if ((await sproutAt()) !== at) errors.push('data saver on mobile data should not autoplay');
+  }
+  await shot('sprouts-data-saver');
+  await tapTop('Close');
+  await page.waitForTimeout(500);
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Data saver', 'button');
+  await tap('On mobile data', 'button');
+  await page.goBack();
+  await page.waitForTimeout(400);
   await tap('Play', 'tab');
   await shot('play');
   await tap('Profile', 'tab');

@@ -90,6 +90,7 @@ export default function RootLayout() {
             <Stack.Screen name="streak" options={{ title: 'Streak and freezes', headerBackTitle: 'Back' }} />
             <Stack.Screen name="start/[plant]" options={{ title: 'Start a plant', headerBackTitle: 'Back' }} />
             <Stack.Screen name="plus" options={{ title: 'Sprout+', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="sprouts" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
             <Stack.Screen
               name="insight/[id]"

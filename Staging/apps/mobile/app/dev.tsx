@@ -56,6 +56,13 @@ export default function DevPanel() {
           <Chip label="Lite mode" icon="flash-off-outline" selected={p.lite} onPress={() => p.setLite(!p.lite)} />
         </Row>
       </Section>
+      <Section title={t('dev.dataSaver')}>
+        <Row wrap gap={8}>
+          <Chip label={t('dev.dataSaver')} icon="data-saver" selected={p.dataSaver} onPress={() => p.setDataSaver(!p.dataSaver)} />
+          <Chip label={t('dev.cellular')} icon="wifi-off-outline" selected={p.pretendCellular} onPress={() => p.setPretendCellular(!p.pretendCellular)} />
+        </Row>
+        <Txt variant="small" tone="textMuted">Data saver shows stills in Today's Sprouts and autoplays only on wifi. Settings gets the switch in Part 28.</Txt>
+      </Section>
       <Section title="Harvest">
         <Row wrap>
           <Chip

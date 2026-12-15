@@ -3,34 +3,26 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  CHEER_REACTIONS, checkCheer, color as colors, formatIstClock, getPlant, isOwnPost, space, watcherProgress,
-  type Cheer, type CheerReaction, type FeedItem, type FollowState, type Me, type MessageKey,
+  color as colors, formatIstClock, getPlant, space, sproutQueue, watcherProgress,
+  type CheerReaction, type FeedItem, type FollowState, type Me, type MessageKey,
 } from '@nel/shared';
-import { useFeed, useMe, useSetFollow, failureOf } from '../../src/services';
+import { useFeed, useGarden, useMe, useSetFollow, failureOf } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
+import { useCheers } from '../../src/state/cheers';
+import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
+import { useCheerAction, useReactions } from '../../src/features/watch/cheer';
 import { useT } from '../../src/lib/i18n';
-import { tapFeedback } from '../../src/lib/haptics';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { DISTANCE_BAND } from '../../src/lib/place';
 import {
   CategoryPager, Chip, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
-  type Category, type IconName, type Reaction,
+  type Category,
 } from '../../src/ui';
 
 type Tab = 'today' | 'following' | 'nearby' | 'discover';
 
-const REACTION_ICONS: Record<CheerReaction, [IconName, IconName]> = {
-  mist: ['water-outline', 'water'],
-  crisp: ['leaf-outline', 'leaf'],
-  sunshine: ['sunny-outline', 'sunny'],
-  sprout: ['seedling-outline', 'seedling'],
-};
-
 const later = (what: string) => () => useToast.getState().show(`${what} arrive in Phase 4`);
-
-/** Cheers this session: who was cheered and with which sticker. Lives here until the cheer API exists. */
-interface CheerState { log: Cheer[]; picks: Record<string, CheerReaction> }
 
 /**
  * Watch (PRD 6.1 to 6.4): flat and minimal. A title with today's watcher-streak progress, text tabs with a
@@ -42,19 +34,10 @@ export default function WatchScreen() {
   const me = useMe();
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
-  const [cheers, setCheers] = useState<CheerState>({ log: [], picks: {} });
-  const progress = watcherProgress(cheers.log, new Date());
-
-  const react = (item: FeedItem, reaction: CheerReaction) => {
-    const toast = useToast.getState().show;
-    if (me.data && isOwnPost(item.growerId, me.data.id)) return toast(t('watch.own'));
-    const now = new Date();
-    const check = checkCheer(cheers.log, item.growerId, now);
-    if (!check.ok) return toast(check.reason === 'already_today' ? t('watch.already') : t('watch.cap'));
-    tapFeedback('medium', usePrefs.getState().lite);
-    setCheers((s) => ({ log: [...s.log, { growerId: item.growerId, at: now }], picks: { ...s.picks, [item.growerId]: reaction } }));
-    toast(t('watch.cheered', { name: item.growerNickname }));
-  };
+  const cheerLog = useCheers((s) => s.log);
+  const picks = useCheers((s) => s.picks);
+  const progress = watcherProgress(cheerLog, new Date());
+  const react = useCheerAction();
 
   const refresh = async () => {
     setRefreshing(true);
@@ -75,7 +58,7 @@ export default function WatchScreen() {
   useEffect(() => {
     if (followingFeed.isSuccess && followingFeed.data.length === 0) setColdStart(true);
   }, [followingFeed.isSuccess, followingFeed.data]);
-  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} picks={cheers.picks} onReact={react} />;
+  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} picks={picks} onReact={react} />;
 
   return (
     <CategoryPager
@@ -117,8 +100,9 @@ export default function WatchScreen() {
   );
 }
 
-function FeedPage({ tab, me, coldStart, picks, onReact }: {
-  tab: Tab; me: Me | undefined; coldStart: boolean; picks: Record<string, CheerReaction>; onReact: (item: FeedItem, r: CheerReaction) => void;
+function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
+  tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
+  onReact: (item: FeedItem, r: CheerReaction) => void;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -130,12 +114,17 @@ function FeedPage({ tab, me, coldStart, picks, onReact }: {
 
   const categories = useMemo(() => [...new Set(data.map((f) => PLANT_CATEGORY[f.plantId]))], [data]);
   const shown = tab === 'discover' && filter !== 'all' ? data.filter((f) => PLANT_CATEGORY[f.plantId] === filter) : data;
-  const reactions: Reaction[] = CHEER_REACTIONS.map((key) => ({
-    key,
-    label: t(`watch.cheer.${key}` as MessageKey),
-    icon: REACTION_ICONS[key][0],
-    iconOn: REACTION_ICONS[key][1],
-  }));
+  const reactions = useReactions();
+  const garden = useGarden();
+  const seen = useSeenSprouts();
+  // The strip plays in the same order as the player (PRD 6.1), so a tap opens the player at that sprout.
+  const sprouts = useMemo(() => (tab === 'today' && me ? sproutQueue(data, {
+    meId: me.id,
+    city: me.browseOnly ? null : me.city,
+    following: new Set((following ?? []).map((f) => f.growerId)),
+    myPlants: new Set((garden.data ?? []).map((g) => g.plantId)),
+  }) : []), [tab, me, data, following, garden.data]);
+  const watched = seenToday(seen, new Date());
 
   if (feed.isPending) {
     return (
@@ -195,13 +184,13 @@ function FeedPage({ tab, me, coldStart, picks, onReact }: {
         </View>
       ) : null}
 
-      {tab === 'today' ? (
+      {tab === 'today' && sprouts.length ? (
         <View style={styles.sprouts}>
           <Inset><Txt variant="h3">{t('watch.sprouts')}</Txt></Inset>
           <SproutStrip
             label={t('watch.sprouts')}
-            items={data.map((f, i) => ({ id: f.id, name: f.growerNickname, source: plantPhoto(f.plantId), seen: i >= 2 }))}
-            onOpen={later("Today's Sprouts loops")}
+            items={sprouts.map((f) => ({ id: f.id, name: f.growerNickname, source: plantPhoto(f.plantId), seen: watched.has(f.id) }))}
+            onOpen={(id) => router.push({ pathname: '/sprouts', params: { start: id } })}
           />
         </View>
       ) : null}
@@ -240,7 +229,7 @@ function FeedPage({ tab, me, coldStart, picks, onReact }: {
               guessLabel={t('watch.guess')}
               onGuess={later('Predictions')}
               growLabel={t('watch.grow')}
-              onGrow={later('Grow this too')}
+              onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId } })}
               onOpenGrower={later('Grower pages')}
             />
           </View>
