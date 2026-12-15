@@ -15,6 +15,7 @@ import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
+import type { IntroStory } from '../domain/profile.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
@@ -359,15 +360,25 @@ export interface GrowerProfile {
   city: string | null; // null when the grower hides the area label
   band: DistanceBand | null;
   bio: string;
-  intro: string | null; // grower intro story (PRD 7.9)
+  /** The grower intro story (PRD 7.9): three cards or a short video; null when they have not made one. */
+  intro: IntroStory | null;
   privacy: PrivacyMode;
   follow: FollowState;
   followers: number;
   streak: Streak;
   badges: string[];
   plants: Array<Pick<Grow, 'id' | 'plantId' | 'day' | 'totalDays' | 'status'>>;
+  harvests: number;
   wallOfCheers: Record<CheerReaction, number>;
+  /** Distinct watchers who cheered. */
+  cheerers: number;
+  /** Top cheerers' nicknames, only when the grower opted in (PRD 6.3); otherwise null. */
+  topCheerers: string[] | null;
+  /** The grower turned off "Let watchers see my plant photos": plants show without pictures. */
+  photosHidden: boolean;
   blocked: boolean;
+  /** Muted: hidden from your feeds, still followed, and they are not told. */
+  muted: boolean;
 }
 
 export interface PlantPage {
@@ -504,8 +515,10 @@ export interface NelService {
   pickStake(stakeId: string, pick: StakePick, key: string): Promise<Result<WeatherStake>>;
   getImpact(): Promise<Result<Impact>>;
   predict(predictionId: string, choice: string): Promise<Result<Prediction>>;
-  report(targetId: string, reason: ReportReason): Promise<Result<{ id: string }>>;
+  /** Report a profile or a post (PRD 16.6). One report per reporter and target; a repeat keeps the first. */
+  report(targetId: string, reason: ReportReason, key: string): Promise<Result<{ id: string }>>;
   block(userId: string, on: boolean): Promise<Result<{ blocked: boolean }>>;
+  mute(userId: string, on: boolean): Promise<Result<{ muted: boolean }>>;
 
   // Community and rewards (S34, S46 to S49, S56, S57)
   getBoard(scope: BoardScope, who: Role): Promise<Result<BoardRow[]>>;

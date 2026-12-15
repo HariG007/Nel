@@ -32,13 +32,14 @@ import type { CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
-  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact,
+  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason,
 } from '../types.ts';
 import {
   sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
   sampleMe, samplePolls, samplePredictions, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
 } from './data.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
+import { FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS } from '../../domain/profile.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended';
 
@@ -105,6 +106,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
   let stakes: WeatherStake[];
+  let userReports: Array<{ id: string; targetId: string; reason: ReportReason; at: string }>;
+  let requestsToday: { day: string; count: number };
   let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null }>;
   let harvests: Map<string, HarvestResult>;
   let endedOn: Map<string, string>;
@@ -134,6 +137,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     badges = clone(sampleBadges);
     cheers = [];
     stakes = sampleStakes(options.now());
+    userReports = [];
+    requestsToday = { day: '', count: 0 };
     keys = new Map();
     otps = new Map();
     lastCheckInDay = null;
@@ -767,7 +772,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
     // ── Watch ──────────────────────────────────────────────────────────────
     getFeed: (tab) => run<FeedItem[]>(() => {
-      const visible = feed.filter((x) => !growers.get(x.growerId)?.blocked);
+      // Blocked growers are hidden both ways; muted ones stay followed but leave your feeds (PRD 6.2, 16.6).
+      const visible = feed.filter((x) => !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted);
       if (tab === 'following') return visible.filter((x) => growers.get(x.growerId)?.follow === 'following');
       if (tab === 'nearby') return me.browseOnly ? [] : visible.filter((x) => x.city === me.city);
       return visible;
@@ -780,6 +786,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const g = growers.get(gid);
       if (!g) return fail('not_found', 'This grower is not available.');
       if (on && g.follow === 'none' && me.following >= LIMITS.follows) return fail('rate_limited', `You can follow up to ${LIMITS.follows} growers.`, 'follow_cap');
+      if (g.blocked) return fail('validation', 'Unblock this grower first.', 'blocked');
+      if (on && g.follow === 'none' && g.privacy !== 'public') {
+        if (requestsToday.day !== today()) { requestsToday.day = today(); requestsToday.count = 0; }
+        if (requestsToday.count >= FOLLOW_REQUESTS_PER_DAY) return fail('rate_limited', `You can send up to ${FOLLOW_REQUESTS_PER_DAY} follow requests a day.`, 'request_cap');
+        requestsToday.count += 1;
+      }
       const was = g.follow;
       g.follow = !on ? 'none' : g.privacy === 'followers' ? (was === 'following' ? 'following' : 'requested') : 'following';
       if (was !== 'following' && g.follow === 'following') { me.following += 1; g.followers += 1; }
@@ -815,7 +827,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     getStakes: () => run<WeatherStake[]>(() => {
       const now = options.now();
       return stakes
-        .filter((x) => x.growerId !== me.id && !growers.get(x.growerId)?.blocked)
+        .filter((x) => x.growerId !== me.id && !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted)
         // Resolved stakes stay for a day after their window, so the watcher sees how it went.
         .filter((x) => !x.resolved || now.getTime() - new Date(x.openedAt).getTime() < 72 * 3600_000)
         .map((x) => ({ ...x, points: stakePoints(x.myPick, x.resolved) }))
@@ -870,11 +882,28 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       me.xp += XP.watcherPredictionJoin;
       return { ok: true, data: p };
     }),
-    report: () => run<{ id: string }>(() => ({ id: id('rep') })),
+    report: (targetId, reason, key) => run<{ id: string }>(() => once(`report:${key}`, () => {
+      if (!REPORT_REASONS.includes(reason)) return fail('validation', 'Pick a reason.', 'bad_reason');
+      const had = userReports.find((r) => r.targetId === targetId);
+      if (had) return { ok: true, data: { id: had.id } };
+      const r = { id: id('rep'), targetId, reason, at: options.now().toISOString() };
+      userReports.push(r);
+      return { ok: true, data: { id: r.id } };
+    })),
+    mute: (uid, on) => run<{ muted: boolean }>(() => {
+      const g = growers.get(uid);
+      if (!g) return fail('not_found', 'This grower is not available.');
+      g.muted = on;
+      return { ok: true, data: { muted: on } };
+    }),
     block: (uid, on) => run<{ blocked: boolean }>(() => {
       const g = growers.get(uid);
-      if (g) { g.blocked = on; if (on && g.follow !== 'none') { g.follow = 'none'; me.following = Math.max(0, me.following - 1); } }
-      return { blocked: on };
+      if (!g) return fail('not_found', 'This grower is not available.');
+      g.blocked = on;
+      // Blocking ends the follow both ways; cheers already counted stay (PRD 16.6).
+      if (on && g.follow === 'following') { me.following = Math.max(0, me.following - 1); g.followers = Math.max(0, g.followers - 1); }
+      if (on) g.follow = 'none';
+      return { ok: true, data: { blocked: on } };
     }),
 
     // ── Community and rewards ──────────────────────────────────────────────

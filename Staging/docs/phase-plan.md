@@ -43,7 +43,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 16 | Grow next wired to slots, unlocks, credits and Sprout+ locked sheet | 4.3, 10.2, 22.8 | S20 | Done (also S56 plans with every subscription state) |
 | 17 | Today's Sprouts player: 30-second auto-advance, pause, swipe, data-saver stills | 6.1 | S09 | Done |
 | 18 | Feed extras: plant fact of the day, weather stakes, impact counter, cold start | 6.7, 6.9, 6.10 | S09 | Done |
-| 19 | Grower profile: follow or request, intro story, Wall of cheers, report and block | 6.2, 6.3, 7.9, 16.6 | S13 | |
+| 19 | Grower profile: follow or request, intro story, Wall of cheers, report and block | 6.2, 6.3, 7.9, 16.6 | S13 | Done |
 | 20 | Plant page: daily voice, day list, Grow this too | 6.6, 6.8 | S14 | |
 | 21 | Cheers wired to the service; predictions sheet (3 a day) | 6.3, 7.1 | S15, S16 | |
 | 22 | Day compare slider and Harvest reveal with prediction score | 6.5, 7.2 | S17, S18 | |

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake, type ReportReason } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -360,7 +360,42 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['me'] });
       qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
+      qc.invalidateQueries({ queryKey: ['grower'] });
     },
+  });
+}
+
+/** A grower's public profile (S13, PRD 6.2). */
+export function useGrower(id: string | undefined) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['grower', id, scenario], enabled: !!id, queryFn: () => call(scenario, () => service.getGrower(id ?? '')) });
+}
+
+/** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
+const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact'];
+
+export function useBlock() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.block(v.id, v.on)),
+    onSuccess: () => { for (const key of SOCIAL_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+export function useMute() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.mute(v.id, v.on)),
+    onSuccess: () => { for (const key of SOCIAL_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+export function useReport() {
+  const scenario = useScenario();
+  return useMutation({
+    mutationFn: (v: { targetId: string; reason: ReportReason; key: string }) => call(scenario, () => service.report(v.targetId, v.reason, v.key)),
   });
 }
 

@@ -73,12 +73,13 @@ export function ListCard({ title, onOpen, children, footer }: { title: string; o
 }
 
 /** One row in a ListCard: photo thumbnail, a bold time line, then two lines of text. */
-export function ListRow({ source, heading, body, done, onPress }: { source: ImageSourcePropType; heading: string; body: string; done?: boolean; onPress?: () => void }) {
+/** `hidden`: the owner keeps photos private, so the row shows a leaf instead of the picture. */
+export function ListRow({ source, heading, body, done, hidden, onPress }: { source: ImageSourcePropType; heading: string; body: string; done?: boolean; hidden?: boolean; onPress?: () => void }) {
   const lite = usePrefs((s) => s.lite);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${heading}. ${body}`} style={({ pressed }) => [styles.listRow, { opacity: pressed ? 0.8 : 1 }]}>
       <View style={styles.thumb}>
-        {lite ? <Icon name="leaf" size={24} tone="accentText" /> : <Image source={source} style={FILL} resizeMode="cover" />}
+        {lite || hidden ? <Icon name="leaf" size={24} tone="accentText" /> : <Image source={source} style={FILL} resizeMode="cover" />}
         {done ? <View style={styles.doneDot}><Icon name="checkmark" size={12} tone="textOnAccent" /></View> : null}
       </View>
       <View style={styles.flex}>

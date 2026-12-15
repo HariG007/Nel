@@ -6,6 +6,7 @@ import { addDays, istDayKey } from '../../domain/time.ts';
 import type {
   Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
+import type { IntroStory } from '../../domain/profile.ts';
 
 export const SAMPLE_TODAY = '2026-12-13';
 
@@ -116,21 +117,43 @@ export const sampleFeed: FeedItem[] = [
 
 export const FOLLOWING = new Set(['u_karthik', 'u_meena']);
 
+/** Grower intro stories (PRD 7.9). Divya's is this week's featured story. */
+const INTROS: Record<string, IntroStory> = {
+  Karthik: { kind: 'cards', featured: false, cards: {
+    who: 'Engineering student, balcony gardener, filter-coffee person.',
+    why: 'I started with one mustard tray during exams. Watching it grow calmed me down.',
+    what: 'Mustard now, sunflower next. Maybe tomatoes when I unlock them.',
+  } },
+  Divya: { kind: 'cards', featured: true, cards: {
+    who: 'Teacher in Coimbatore. My kitchen window is my farm.',
+    why: 'My daughter asked where methi comes from. Now we grow it together.',
+    what: 'Methi and keerai, harvested for dal every week.',
+  } },
+  'Nandini Subramaniam': { kind: 'cards', featured: false, cards: { who: 'I grow herbs for everyone in our building.' } },
+};
+
 export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   id: x.growerId,
   nickname: x.growerNickname,
   city: x.city,
   band: x.distanceBand,
   bio: ['Balcony grower, early riser.', 'Terrace pots and filter coffee.', 'Kitchen-window microgreens.', 'Learning one plant at a time.', 'Two trays and a cat who watches them.', 'Weekend gardener, weekday watcher.', 'First crop ever.', 'Herbs for the whole building.', 'Sprouts before school runs.'][i] ?? '',
-  intro: i === 0 ? 'I started with one mustard tray during exams. Now my whole balcony is green.' : null,
+  intro: INTROS[x.growerNickname] ?? null,
   privacy: i === 3 ? 'followers' : 'public',
   follow: FOLLOWING.has(x.growerId) ? 'following' : 'none',
   followers: [86, 41, 120, 9, 33, 18, 2, 64, 27][i] ?? 0,
   streak: { current: [12, 5, 21, 3, 8, 4, 2, 30, 6][i] ?? 0, longest: [15, 9, 21, 6, 8, 11, 2, 30, 9][i] ?? 0, freezes: 1 },
   badges: i === 2 ? ['sprout_scout', 'week_warrior', 'first_harvest'] : ['sprout_scout'],
   plants: [{ id: x.growId, plantId: x.plantId, day: x.day, totalDays: x.totalDays, status: 'done_today' }],
+  harvests: [4, 1, 9, 0, 2, 1, 0, 6, 3][i] ?? 0,
   wallOfCheers: { ...zeroCheers(), mist: 6 + i, crisp: 4, sunshine: 3 + i, sprout: 2 },
+  cheerers: [31, 12, 44, 5, 15, 9, 3, 27, 18][i] ?? 0,
+  // Karthik and Divya opted in to showing their top cheerers (PRD 6.3).
+  topCheerers: x.growerNickname === 'Karthik' ? ['Divya', 'Arjun', 'Meena', 'Lakshmi'] : x.growerNickname === 'Divya' ? ['Karthik', 'Priya'] : null,
+  // Ravi keeps his plant photos to himself.
+  photosHidden: x.growerNickname === 'Ravi',
   blocked: false,
+  muted: false,
 }));
 
 export const samplePredictions: Prediction[] = sampleFeed.map((x) => ({

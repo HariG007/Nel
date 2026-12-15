@@ -189,7 +189,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
                 state={follows[f.growerId] ?? 'none'}
                 labels={{ follow: t('sugg.follow'), following: t('sugg.following'), requested: t('sugg.requested') }}
                 onFollow={() => toggleFollow(f.growerId)}
-                onOpen={later('Grower pages')}
+                onOpen={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
               />
             ))}
             <InviteBlock />
@@ -245,7 +245,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               onGuess={later('Predictions')}
               growLabel={t('watch.grow')}
               onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId } })}
-              onOpenGrower={later('Grower pages')}
+              onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
             />
             {stakeAfter(i) ? (<><Divider /><StakeBlock stake={stakeAfter(i)!} /></>) : null}
           </View>

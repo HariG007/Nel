@@ -557,3 +557,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Cold start (PRD 6.1): Welcome Crew growers are tagged in the suggestions; an invite row (you earn the friend's
   Day-3 credits) sits under them and under an empty feed. The Welcome Crew cheering new growers is server work.
 - The weather source for stakes must allow commercial use (PRD 19); the stakes job is server work, like insights.
+
+## Part 19: Grower profile (S13)
+
+- Rules in `domain/profile.ts`, tested: `profileAccess` (full, locked for followers-only until approved, blocked
+  both ways), `followAction` (Follow, Request to follow, Requested, Following), `checkIntro` (3 cards up to 140
+  characters, no phone numbers, links, @handles or e-mail; a video 30 to 60 seconds), `wallSummary`,
+  `shownCheerers` (only when the grower opted in), `FOLLOW_REQUESTS_PER_DAY` 20, `AUTO_HIDE_REPORTS` 3.
+- `/grower/[id]`: nickname, "{city} area · {band}" (never finer; "Area hidden" when the grower hides it), bio,
+  one follow button, streak, best streak, followers and cheers received, the 3-card intro story (Featured this
+  week when the admin features it), plants growing now (pictures off when the grower keeps photos private),
+  harvests, badges and the Wall of cheers with opted-in top cheerers. New `src/ui/Profile.tsx`: ProfileHeader,
+  IntroCards, CheerWall, ProfileGate; Part 24 reuses them for your own profile.
+- Unfollow and cancelling a request ask first. The header menu has Mute (hidden from feeds, stakes and sprouts,
+  still followed, they are not told), Block (confirm; ends the follow both ways, hides everything both ways,
+  counted cheers stay) and Report (6 reasons, optional "also block"; "Someone may be at risk" shows 112 and Tele
+  MANAS 14416). One report per reporter and target; the server hides a profile for review after 3 reporters.
+- Every grower name in Watch (suggestions, posts) and in the Sprouts player opens the profile. Plant rows open
+  the plant page in Part 20. Video intros need a player in the app build; the preview has card stories.

@@ -1,0 +1,99 @@
+/**
+ * Grower profiles (PRD 6.2, 6.3, 7.9, 16.6): what a watcher may see, the follow button, intro stories, the Wall of
+ * cheers, and report, mute and block. Pure rules; the server applies the same ones.
+ */
+import type { CheerReaction } from './watch.ts';
+
+export type ProfilePrivacy = 'public' | 'followers' | 'private';
+export type ProfileFollow = 'none' | 'following' | 'requested';
+
+/** What the profile screen may show this viewer. Blocking hides content both ways (PRD 16.6). */
+export type ProfileAccess = 'full' | 'locked' | 'blocked';
+
+export function profileAccess(p: { privacy: ProfilePrivacy; follow: ProfileFollow; blocked: boolean; blockedMe?: boolean }): ProfileAccess {
+  if (p.blocked || p.blockedMe) return 'blocked';
+  if (p.privacy !== 'public' && p.follow !== 'following') return 'locked';
+  return 'full';
+}
+
+/** The follow button: Follow, Request (followers-only and private growers approve), Requested, Following. */
+export type FollowAction = 'follow' | 'request' | 'requested' | 'following';
+export function followAction(p: { privacy: ProfilePrivacy; follow: ProfileFollow }): FollowAction {
+  if (p.follow === 'following') return 'following';
+  if (p.follow === 'requested') return 'requested';
+  return p.privacy === 'public' ? 'follow' : 'request';
+}
+
+/** Anti-spam (PRD 6.2): follow requests to followers-only growers are rate-limited per day. */
+export const FOLLOW_REQUESTS_PER_DAY = 20;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Intro story (7.9): a 3-card story (who I am, why I grow, what I'm growing) or a 30 to 60 second video.
+
+export const INTRO_CARDS = ['who', 'why', 'what'] as const;
+export type IntroCard = (typeof INTRO_CARDS)[number];
+export const INTRO_CARD_MAX = 140;
+export const INTRO_VIDEO_SECONDS = { min: 30, max: 60 } as const;
+
+export type IntroStory =
+  | { kind: 'cards'; cards: Partial<Record<IntroCard, string>>; featured: boolean }
+  | { kind: 'video'; url: string; seconds: number; posterUrl: string | null; featured: boolean };
+
+export type IntroCheck = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'contact' | 'video_length'; card?: IntroCard };
+
+/** No phone numbers, links, @handles or e-mail in a public story: no home or contact reveal (PRD 7.9, 16.1). */
+const CONTACT = /(\+?\d[\d\s-]{7,}\d)|(https?:\/\/|www\.)|(@[a-z0-9_.]{2,})|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i;
+
+export function checkIntro(story: IntroStory): IntroCheck {
+  if (story.kind === 'video') {
+    return story.seconds >= INTRO_VIDEO_SECONDS.min && story.seconds <= INTRO_VIDEO_SECONDS.max ? { ok: true } : { ok: false, reason: 'video_length' };
+  }
+  const filled = INTRO_CARDS.filter((k) => (story.cards[k] ?? '').trim().length > 0);
+  if (!filled.length) return { ok: false, reason: 'empty' };
+  for (const k of filled) {
+    const text = (story.cards[k] ?? '').trim();
+    if (text.length > INTRO_CARD_MAX) return { ok: false, reason: 'too_long', card: k };
+    if (CONTACT.test(text)) return { ok: false, reason: 'contact', card: k };
+  }
+  return { ok: true };
+}
+
+/** The cards to show, in order, skipping empty ones. */
+export function introCards(story: IntroStory | null): Array<{ key: IntroCard; text: string }> {
+  if (!story || story.kind !== 'cards') return [];
+  return INTRO_CARDS.flatMap((k) => { const text = (story.cards[k] ?? '').trim(); return text ? [{ key: k, text }] : []; });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Wall of cheers (6.3)
+
+export interface WallSummary {
+  total: number;
+  /** Stickers, most first; ties keep the sticker order. */
+  stickers: Array<{ reaction: CheerReaction; count: number }>;
+}
+
+const ORDER: readonly CheerReaction[] = ['mist', 'crisp', 'sunshine', 'sprout'];
+
+export function wallSummary(wall: Record<CheerReaction, number>): WallSummary {
+  const stickers = ORDER.map((reaction) => ({ reaction, count: Math.max(0, Math.floor(wall[reaction] ?? 0)) }))
+    .sort((a, b) => b.count - a.count || ORDER.indexOf(a.reaction) - ORDER.indexOf(b.reaction));
+  return { total: stickers.reduce((s, x) => s + x.count, 0), stickers };
+}
+
+/** Top cheerers show only when the grower opted in, and never a blocked or hidden name (PRD 6.3, 16.6). */
+export function shownCheerers(top: readonly string[] | null, hidden: ReadonlySet<string>, max = 3): string[] {
+  if (!top) return [];
+  return top.filter((n) => !hidden.has(n)).slice(0, max);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reports (16.6)
+
+export const REPORT_REASONS = ['spam', 'unsafe', 'location', 'impersonation', 'self_harm', 'other'] as const;
+/** After this many distinct reporters, a profile or post is hidden until a moderator looks at it. */
+export const AUTO_HIDE_REPORTS = 3;
+
+export function autoHidden(reporters: ReadonlySet<string>): boolean {
+  return reporters.size >= AUTO_HIDE_REPORTS;
+}

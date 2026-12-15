@@ -321,7 +321,7 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
 
       <View style={[styles.who, { top: insets.top + 28, right: reserve }]} pointerEvents="box-none">
         <Pressable
-          onPress={() => useToast.getState().show(t('sprouts.growerSoon'))}
+          onPress={() => router.push({ pathname: '/grower/[id]', params: { id: s.growerId } })}
           accessibilityRole="button"
           accessibilityLabel={`${s.growerNickname}, ${place}`}
           hitSlop={6}
