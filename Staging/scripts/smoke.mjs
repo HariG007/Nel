@@ -69,13 +69,18 @@ async function sproutAt() {
 
 /** Scroll the player's pager by whole pages (a swipe), or to its end. */
 async function sproutSwipe(pages) {
-  await page.evaluate((p) => {
-    const el = [...document.querySelectorAll('div')]
-      .filter((d) => d.clientWidth > 300 && getComputedStyle(d).overflowX !== 'visible' && d.scrollWidth > d.clientWidth * 3)
-      .sort((a, b) => b.scrollWidth - a.scrollWidth)[0];
-    if (el) el.scrollTo({ left: p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p, behavior: 'instant' });
+  const info = await page.evaluate((p) => {
+    // The player's pager: the horizontal scroller that holds the sprouts.
+    const slide = [...document.querySelectorAll('[aria-label^="Sprout "]')][0];
+    let el = slide?.parentElement ?? null;
+    while (el && !(el.scrollWidth > el.clientWidth + 10 && getComputedStyle(el).overflowX !== 'visible')) el = el.parentElement;
+    if (!el) return 'no pager found';
+    const before = el.scrollLeft;
+    el.scrollTo({ left: p === 'end' ? el.scrollWidth : el.scrollLeft + el.clientWidth * p, behavior: 'instant' });
+    return `pager ${el.clientWidth}/${el.scrollWidth} from ${before} to ${el.scrollLeft}`;
   }, pages);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(700);
+  return info;
 }
 
 async function expectSelected(label) {
@@ -398,10 +403,13 @@ try {
   await tapTop('Play');
   await tapTop('Sunshine');
   await page.getByText(/^You cheered /).first().waitFor({ timeout: 4000 }).catch(() => errors.push('cheering in the player should count'));
-  await sproutSwipe(1);
-  if ((await sproutAt()) !== held + 1) errors.push(`a swipe should show the next sprout (was ${held}, now ${await sproutAt()})`);
-  await sproutSwipe('end');
-  await page.getByText('You are all caught up').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the player should end with an all-caught-up page'));
+  {
+    const was = await sproutAt();
+    const info = await sproutSwipe(1);
+    if ((await sproutAt()) !== was + 1) errors.push(`a swipe should show the next sprout (was ${was}, now ${await sproutAt()}; ${info})`);
+    const end = await sproutSwipe('end');
+    await page.getByText('You are all caught up').first().waitFor({ timeout: 6000 }).catch(() => errors.push(`the player should end with an all-caught-up page (${end})`));
+  }
   await shot('sprouts-end');
   await tapTop('Back to Watch');
   await page.waitForTimeout(600);

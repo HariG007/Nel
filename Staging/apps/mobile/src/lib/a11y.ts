@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 type Flag = 'reduceMotion' | 'reduceTransparency' | 'screenReader';
 
@@ -13,6 +13,9 @@ const EVENT: Record<Flag, string> = { reduceMotion: 'reduceMotionChanged', reduc
 export function useSystemFlag(flag: Flag): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
+    // The web cannot tell whether a screen reader runs (react-native-web always answers yes), so assume not there:
+    // web screen readers still get every control and label.
+    if (flag === 'screenReader' && Platform.OS === 'web') return;
     let live = true;
     const info = AccessibilityInfo as unknown as Record<string, unknown>;
     const read = info[READ[flag]];
