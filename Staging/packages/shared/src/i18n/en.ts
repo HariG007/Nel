@@ -859,7 +859,7 @@ export const en = {
   'streak.pause.limit': 'Up to 3 days, once per crop, set before you go.',
   'streak.rules': 'How the streak works',
   'streak.rule.day': 'A day counts when at least one plant gets a counted snap, by IST midnight.',
-  'streak.rule.missed': 'Missed a day: a Freeze is used if you have one. If not, the streak starts again from 0, and your plants keep growing.',
+  'streak.rule.missed': 'A Freeze is used if you have one. If not, the streak starts again from 0, and your plants keep growing.',
   'streak.rule.comeback': 'Come back within 24 hours of a reset for a comeback bonus. Your longest streak always stays on your profile.',
   'streak.rule.slow': 'Slow crops (over 21 days): a snap every 2 days keeps the streak.',
   'streak.rule.morning': 'Snaps between 7 and 10 am IST earn double XP.',
