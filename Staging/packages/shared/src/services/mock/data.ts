@@ -3,6 +3,7 @@
 import type { LedgerEntry } from '../../domain/credits.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
+import { predictionFor } from '../../domain/predictions.ts';
 import type {
   Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
@@ -157,15 +158,28 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   muted: false,
 }));
 
-export const samplePredictions: Prediction[] = sampleFeed.map((x) => ({
-  id: `pr_${x.id}`,
-  growId: x.growId,
-  question: x.day < x.totalDays - 2 ? `Will it reach harvest by Day ${x.totalDays}?` : 'Will it be ready tomorrow?',
-  options: [{ key: 'yes', label: 'Yes' }, { key: 'no', label: 'No' }],
-  myChoice: null,
-  closesAt: '2026-12-13T18:29:00.000Z',
-  resolved: null,
-}));
+/**
+ * Today's question on every shared plant (PRD 7.1), from its stage. Crowd counts are samples. Karthik's harvest
+ * guess from earlier in the week already resolved, to show a result.
+ */
+export const samplePredictions: Prediction[] = sampleFeed.flatMap((x): Prediction[] => {
+  const spec = predictionFor({ plantId: x.plantId, day: x.day, stage: x.stage });
+  if (!spec) return [];
+  const label = (k: string) => (k === 'yes' ? 'Yes' : k === 'no' ? 'No' : `Day ${k}`);
+  const question = spec.kind === 'sprout' ? `Will it sprout by Day ${spec.byDay}?` : spec.kind === 'leaves' ? `Will it show first leaves by Day ${spec.byDay}?` : 'Which day will it be ready?';
+  return [{
+    id: `pr_${x.id}`, growId: x.growId, growerId: x.growerId, growerNickname: x.growerNickname, plantId: x.plantId, kind: spec.kind, byDay: spec.byDay,
+    question, options: spec.options.map((k) => ({ key: k, label: label(k) })), myChoice: null,
+    counts: Object.fromEntries(spec.options.map((k, i) => [k, 3 + ((x.cheers + i * 5) % 11)])), following: false, closesAt: '2026-12-13T18:29:00.000Z', resolved: null,
+  }];
+});
+
+/** A guess from earlier this week that already resolved: you said Day 6 and it was ready on Day 6. */
+export const sampleResolvedPrediction: Prediction = {
+  id: 'pr_old_karthik', growId: 'pg_old_karthik', growerId: 'u_karthik', growerNickname: 'Karthik', plantId: 'radish', kind: 'harvest', byDay: 7,
+  question: 'Which day will it be ready?', options: ['5', '6', '7'].map((k) => ({ key: k, label: `Day ${k}` })), myChoice: '6',
+  counts: { 5: 4, 6: 9, 7: 6 }, following: true, closesAt: '2026-12-10T18:29:00.000Z', resolved: { answer: '6', correct: true, points: 12 },
+};
 
 export const sampleBoard: BoardRow[] = [
   { rank: 1, userId: 'u_karthik', nickname: 'Karthik', score: 64, isMe: false },

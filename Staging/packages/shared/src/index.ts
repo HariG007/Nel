@@ -23,6 +23,7 @@ export * from './domain/failure.ts';
 export * from './domain/sprouts.ts';
 export * from './domain/feedExtras.ts';
 export * from './domain/profile.ts';
+export * from './domain/predictions.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';

@@ -369,6 +369,24 @@ try {
     if (sel !== 'true') errors.push(`cheer "Mist it" should be selected after tapping, aria-selected=${sel}`);
   }
   await shot('watch-cheered');
+  // S16 Guess (PRD 7.1): on Karthik's plant (followed above), then on Meena's (not followed: Follow first).
+  await page.getByRole('button', { name: 'Guess', exact: true }).nth(0).click({ timeout: 8000 }).catch(() => errors.push('a post should have Guess'));
+  await page.getByText('+2 for taking part', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Guess should open the guess sheet'));
+  await expectText('Will it show first leaves by Day', 'a stage question in words');
+  await tapTop('Yes');
+  await page.getByText('Guess saved: Yes').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a guess should be saved'));
+  if (!(await page.getByRole('radio', { name: /^Yes, \d+%$/ }).count())) errors.push('the guess sheet should show how others picked after you pick');
+  await expectText('1 of 3 guesses today', 'the daily guess count');
+  await shot('guess');
+  await tapTop('Close');
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Guess', exact: true }).nth(1).click({ timeout: 8000 }).catch(() => errors.push('a second post should have Guess'));
+  await page.getByText('to guess on their plants.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('guessing on a plant you do not follow should ask you to follow'));
+  await shot('guess-follow');
+  await tapTop('Close');
+  await page.waitForTimeout(400);
+  await scrollTop();
+  await page.waitForTimeout(300);
   await scrollShot('watch', 2);
   await expectChrome('pager-header', 'glass', 'Watch scrolled under its header');
   await expectBar('glass', 'Watch scrolled under the tab bar');

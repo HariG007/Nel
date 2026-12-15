@@ -16,6 +16,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
 import type { IntroStory } from '../domain/profile.ts';
+import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
@@ -406,11 +407,37 @@ export interface PlantPage {
 export interface Prediction {
   id: string;
   growId: string;
-  question: string; // "Will it sprout by Day 4?"
+  growerId: string;
+  growerNickname: string;
+  plantId: PlantId;
+  /** What it asks (PRD 7.1): sprout by Day N, first leaves by Day N, or which day it will be ready. */
+  kind: PredictionKind;
+  byDay: number;
+  question: string; // English fallback; the app words it from kind and byDay in the person's language
   options: Array<{ key: string; label: string }>;
   myChoice: string | null;
+  /** How watchers picked; shown only after you pick. */
+  counts: Record<string, number>;
+  /** You follow the grower: guesses are for followed plants (PRD 7.1). */
+  following: boolean;
   closesAt: string;
   resolved: { answer: string; correct: boolean | null; points: number } | null;
+}
+
+/** Today's guesses on plants you can see (`following` says which you may guess on), how many you used, your accuracy. */
+export interface PredictionDay {
+  items: Prediction[];
+  used: number;
+  cap: number;
+  accuracy: { made: number; right: number; pct: number | null };
+}
+
+/** Cheers today (PRD 6.3, 6.4): what you cheered, toward the watcher streak, and how many are left. */
+export interface CheerState {
+  today: Array<{ growId: string; growerId: string; reaction: CheerReaction }>;
+  progress: { growers: number; target: number; done: boolean };
+  remaining: number;
+  watcherStreak: Streak;
 }
 
 export type ReportReason = 'spam' | 'unsafe' | 'location' | 'impersonation' | 'self_harm' | 'other';
@@ -521,13 +548,16 @@ export interface NelService {
   getGrower(id: string): Promise<Result<GrowerProfile>>;
   setFollow(id: string, on: boolean): Promise<Result<FollowState>>;
   getPlantPage(growId: string): Promise<Result<PlantPage>>;
-  cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number }>>;
+  /** One counted cheer per plant per day; the first 3 distinct growers make the watcher-streak day. */
+  cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number; countsForStreak: boolean; streakDay: boolean; state: CheerState }>>;
+  getCheerState(): Promise<Result<CheerState>>;
+  getPredictions(): Promise<Result<PredictionDay>>;
   /** Feed extras (PRD 6.7, 6.9, 6.10). */
   getFactOfDay(): Promise<Result<FactOfDay | null>>;
   getStakes(): Promise<Result<WeatherStake[]>>;
   pickStake(stakeId: string, pick: StakePick, key: string): Promise<Result<WeatherStake>>;
   getImpact(): Promise<Result<Impact>>;
-  predict(predictionId: string, choice: string): Promise<Result<Prediction>>;
+  predict(predictionId: string, choice: string, key: string): Promise<Result<Prediction>>;
   /** Report a profile or a post (PRD 16.6). One report per reporter and target; a repeat keeps the first. */
   report(targetId: string, reason: ReportReason, key: string): Promise<Result<{ id: string }>>;
   block(userId: string, on: boolean): Promise<Result<{ blocked: boolean }>>;

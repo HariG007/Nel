@@ -8,9 +8,9 @@ import {
 } from '@nel/shared';
 import { useFeed, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { useCheers } from '../../src/state/cheers';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
-import { useCheerAction, useReactions } from '../../src/features/watch/cheer';
+import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
+import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { FactBlock, ImpactBlock, InviteBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -35,9 +35,8 @@ export default function WatchScreen() {
   const me = useMe();
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
-  const cheerLog = useCheers((s) => s.log);
-  const picks = useCheers((s) => s.picks);
-  const progress = watcherProgress(cheerLog, new Date());
+  const { picks, progress: served } = useCheersToday();
+  const progress = served ?? watcherProgress([], new Date());
   const react = useCheerAction();
 
   const refresh = async () => {
@@ -111,6 +110,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   const [filter, setFilter] = useState<MessageKey | 'all'>('all');
   const follow = useSetFollow();
   const [follows, setFollows] = useState<Record<string, FollowState>>({});
+  const [guess, setGuess] = useState<string | null>(null);
   const data = feed.data ?? [];
 
   const categories = useMemo(() => [...new Set(data.map((f) => PLANT_CATEGORY[f.plantId]))], [data]);
@@ -222,7 +222,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
       {shown.map((f, i) => {
         const plant = getPlant(f.plantId).name[locale];
         const left = Math.max(0, f.totalDays - f.day);
-        const picked = picks[f.growerId];
+        const picked = picks[f.growId];
         return (
           <View key={f.id}>
             {i > 0 || tab === 'today' || tab === 'discover' ? <Divider /> : null}
@@ -237,12 +237,12 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               progress={f.day / f.totalDays}
               progressLabel={left === 0 ? t('watch.harvestDay') : left === 1 ? t('watch.toHarvestOne') : t('watch.toHarvest', { count: left })}
               caption={f.caption}
-              cheersLabel={t('watch.cheers', { count: f.cheers + (picked ? 1 : 0) })}
+              cheersLabel={t('watch.cheers', { count: f.cheers })}
               reactions={reactions}
               picked={picked}
               onReact={(key) => onReact(f, key as CheerReaction)}
               guessLabel={t('watch.guess')}
-              onGuess={later('Predictions')}
+              onGuess={() => setGuess(f.growId)}
               growLabel={t('watch.grow')}
               onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId, inspiredBy: f.growerId } })}
               onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}
@@ -254,6 +254,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
       })}
       {leftover.map((st) => <View key={st.id}><Divider /><StakeBlock stake={st} /></View>)}
       {tab === 'today' ? <FactBlock divided /> : null}
+      <GuessSheet growId={guess} onClose={() => setGuess(null)} />
     </View>
   );
 }

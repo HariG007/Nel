@@ -1,9 +1,9 @@
-import { CHEER_REACTIONS, checkCheer, isOwnPost, type CheerReaction, type MessageKey } from '@nel/shared';
-import { useMe, useSendCheer } from '../../services';
+import { useMemo } from 'react';
+import { CHEER_REACTIONS, isOwnPost, type CheerReaction, type MessageKey } from '@nel/shared';
+import { failureOf, useCheer, useCheerState, useMe } from '../../services';
 import { useT } from '../../lib/i18n';
 import { tapFeedback } from '../../lib/haptics';
 import { usePrefs, useToast } from '../../state/prefs';
-import { useCheers } from '../../state/cheers';
 import type { IconName, Reaction } from '../../ui';
 
 export const REACTION_ICONS: Record<CheerReaction, [IconName, IconName]> = {
@@ -13,7 +13,7 @@ export const REACTION_ICONS: Record<CheerReaction, [IconName, IconName]> = {
   sprout: ['seedling-outline', 'seedling'],
 };
 
-/** The four cheer stickers, in the app language. */
+/** The four cheer stickers, in the app language. Mist It splashes (PRD 6.3, 8.4). */
 export function useReactions(): Reaction[] {
   const t = useT();
   return CHEER_REACTIONS.map((key) => ({
@@ -21,27 +21,42 @@ export function useReactions(): Reaction[] {
     label: t(`watch.cheer.${key}` as MessageKey),
     icon: REACTION_ICONS[key][0],
     iconOn: REACTION_ICONS[key][1],
+    splash: key === 'mist',
   }));
 }
 
+/** Today's stickers by plant, and the watcher-streak progress, from the service. */
+export function useCheersToday() {
+  const state = useCheerState();
+  const picks = useMemo(() => Object.fromEntries((state.data?.today ?? []).map((c) => [c.growId, c.reaction])) as Record<string, CheerReaction>, [state.data]);
+  return { picks, progress: state.data?.progress ?? null, streak: state.data?.watcherStreak ?? null };
+}
+
 /**
- * Cheer a grower (PRD 6.3, 6.4): never your own post, one cheer per grower a day, a daily cap. One haptic and a
- * toast per cheer. Shared by the feed and the Today's Sprouts player.
+ * Cheer a plant (PRD 6.3, 6.4). Quick checks run first so the answer is instant; the service decides (one counted
+ * cheer per plant a day, the daily cap, never your own). One haptic and one toast per cheer; the watcher-streak day
+ * gets its own toast.
  */
 export function useCheerAction() {
   const t = useT();
   const me = useMe();
-  const add = useCheers((s) => s.add);
-  const send = useSendCheer();
+  const state = useCheerState();
+  const send = useCheer();
   return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction) => {
     const toast = useToast.getState().show;
     if (me.data && isOwnPost(item.growerId, me.data.id)) return toast(t('watch.own'));
-    const now = new Date();
-    const check = checkCheer(useCheers.getState().log, item.growerId, now);
-    if (!check.ok) return toast(check.reason === 'already_today' ? t('watch.already') : t('watch.cap'));
+    if (state.data?.today.some((c) => c.growId === item.growId)) return toast(t('watch.already'));
+    if (state.data && state.data.remaining <= 0) return toast(t('watch.cap'));
     tapFeedback('medium', usePrefs.getState().lite);
-    add(item.growerId, reaction, now);
-    send.mutate({ growId: item.growId, reaction, key: `cheer:${item.growId}:${now.getTime()}` });
-    toast(t('watch.cheered', { name: item.growerNickname }));
+    send.mutate({ growId: item.growId, growerId: item.growerId, reaction, key: `cheer:${item.growId}:${Date.now().toString(36)}` }, {
+      onSuccess: (r) => {
+        if (r.streakDay) toast(r.state.watcherStreak.current === 1 ? t('watch.streakDayOne') : t('watch.streakDay', { count: r.state.watcherStreak.current }));
+        else toast(t('watch.cheered', { name: item.growerNickname }));
+      },
+      onError: (e) => {
+        const f = failureOf(e);
+        toast(f.code === 'already_today' ? t('watch.already') : f.code === 'daily_cap' ? t('watch.cap') : f.code === 'own_plant' ? t('watch.own') : f.message);
+      },
+    });
   };
 }

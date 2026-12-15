@@ -5,6 +5,9 @@ import { color as colors, radius, space } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
 import type { Reaction } from './Feed';
+import { Splash } from './Splash';
+import { usePrefs } from '../state/prefs';
+import { useSystemFlag } from '../lib/a11y';
 
 /**
  * Pieces of the Today's Sprouts player (S09, PRD 6.1). Like the camera, it is a dark full-screen surface: the
@@ -111,6 +114,9 @@ export function CameraAction({ label, icon, onPress, accessibilityLabel }: { lab
 
 /** The four cheer stickers over the picture. The chosen one turns Magic Green; the rest dim. */
 export function CameraReactions({ reactions, picked, onReact }: { reactions: Reaction[]; picked?: string; onReact: (key: string) => void }) {
+  const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const still = lite || reduceMotion;
   return (
     <View style={styles.reactions}>
       {reactions.map((r) => {
@@ -126,6 +132,7 @@ export function CameraReactions({ reactions, picked, onReact }: { reactions: Rea
             hitSlop={2}
             style={({ pressed }) => [styles.react, on && styles.reactOn, { opacity: picked && !on ? 0.45 : pressed ? 0.7 : 1 }]}
           >
+            {r.splash ? <Splash play={on} still={still} /> : null}
             <Icon name={on ? r.iconOn : r.icon} size={22} tone={on ? 'textOnAccent' : 'onCamera'} />
           </Pressable>
         );

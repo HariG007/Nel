@@ -16,10 +16,10 @@ import { useSystemFlag } from '../src/lib/a11y';
 import { useConnection } from '../src/lib/network';
 import { plantPhoto } from '../src/lib/photos';
 import { DISTANCE_BAND } from '../src/lib/place';
-import { usePrefs, useToast } from '../src/state/prefs';
-import { useCheers } from '../src/state/cheers';
+import { usePrefs } from '../src/state/prefs';
 import { useSeenSprouts } from '../src/state/sprouts';
-import { useCheerAction, useReactions } from '../src/features/watch/cheer';
+import { useCheerAction, useCheersToday, useReactions } from '../src/features/watch/cheer';
+import { GuessSheet } from '../src/features/watch/GuessSheet';
 import {
   Button, CameraAction, CameraButton, CameraFade, CameraNote, CameraReactions, EmptyState, ErrorState, Icon, LoadingState,
   PlayerBadge, PlayerPage, SproutLoop, StoryBars, Txt, VitalityChip,
@@ -99,8 +99,8 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   const connection = useConnection();
   const playback = sproutPlayback({ dataSaver, connection, lite, reduceMotion, screenReader });
   const markSeen = useSeenSprouts((s) => s.markSeen);
-  const cheerLog = useCheers((s) => s.log);
-  const picks = useCheers((s) => s.picks);
+  const { picks, progress: served } = useCheersToday();
+  const [guess, setGuess] = useState<string | null>(null);
   const cheer = useCheerAction();
   const reactions = useReactions();
 
@@ -113,7 +113,8 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   const indexRef = useRef(startAt);
   const list = useRef<FlatList<Sprout | 'end'>>(null);
   const atEnd = index >= n;
-  const playing = !paused && !hold && !atEnd;
+  // A guess sheet over the player holds it too.
+  const playing = !paused && !hold && !atEnd && !guess;
   const running = playing && playback.autoAdvance;
   const still = lite || reduceMotion || !playback.autoAdvance;
 
@@ -175,7 +176,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   };
 
   const grow = (s: Sprout) => router.push({ pathname: '/grow-next', params: { plant: s.plantId, inspiredBy: s.growerId } });
-  const progressToday = watcherProgress(cheerLog, new Date());
+  const progressToday = served ?? watcherProgress([], new Date());
 
   const renderItem = ({ item, index: i }: { item: Sprout | 'end'; index: number }) => {
     if (item === 'end') {
@@ -208,11 +209,12 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         loop={playback.loop}
         paused={paused && i === index}
         position={t('sprouts.position', { n: i + 1, total: n })}
-        picked={picks[item.growerId]}
+        picked={picks[item.growId]}
         reactions={reactions}
         onTogglePause={() => setPaused((p) => !p)}
         onReact={(key) => cheer(item, key as CheerReaction)}
         onGrow={() => grow(item)}
+        onGuess={() => setGuess(item.growId)}
       />
     );
   };
@@ -276,6 +278,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
           </View>
         ) : null}
       </View>
+      <GuessSheet growId={guess} onClose={() => setGuess(null)} />
     </View>
   );
 }
@@ -288,10 +291,10 @@ const REASON: Record<SproutReason, MessageKey> = {
 };
 
 /** One sprout, full screen: its loop, who and where (city and band only), the plant, its voice, cheers and actions. */
-function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, onGrow }: {
+function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, onGrow, onGuess }: {
   sprout: Sprout; width: number; height: number; insets: { top: number; bottom: number }; reserve: number; active: boolean; playing: boolean; loop: boolean;
   paused: boolean; position: string; picked?: CheerReaction; reactions: ReturnType<typeof useReactions>;
-  onTogglePause: () => void; onReact: (key: string) => void; onGrow: () => void;
+  onTogglePause: () => void; onReact: (key: string) => void; onGrow: () => void; onGuess: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((st) => st.locale);
@@ -350,7 +353,7 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
           <CameraReactions reactions={reactions} picked={picked} onReact={onReact} />
         </View>
         <View style={styles.actions} pointerEvents="box-none">
-          <CameraAction label={t('watch.guess')} icon="help-outline" onPress={() => useToast.getState().show(t('sprouts.guessSoon'))} />
+          <CameraAction label={t('watch.guess')} icon="help-outline" onPress={onGuess} />
           <CameraAction label={t('watch.grow')} icon="seedling-outline" onPress={onGrow} accessibilityLabel={`${t('watch.grow')}: ${name}`} />
         </View>
       </View>

@@ -9,11 +9,14 @@ import { LIMITS, type Cheer } from './limits.ts';
 export const CHEER_REACTIONS = ['mist', 'crisp', 'sunshine', 'sprout'] as const;
 export type CheerReaction = (typeof CHEER_REACTIONS)[number];
 
-/** Distinct growers cheered on the IST day of `now`, toward the watcher-streak day. */
-export function watcherProgress(cheers: readonly Cheer[], now: Date): { growers: number; target: number; done: boolean } {
+/**
+ * Distinct growers cheered on the IST day of `now`, toward the watcher-streak day. On a quiet day the target scales
+ * down to the growers who posted (PRD 16.6 cold start), never below 1.
+ */
+export function watcherProgress(cheers: readonly Cheer[], now: Date, available?: number): { growers: number; target: number; done: boolean } {
   const today = istDayKey(now);
   const growers = new Set(cheers.filter((c) => istDayKey(c.at) === today).map((c) => c.growerId)).size;
-  const target = LIMITS.cheersCountingForStreak;
+  const target = available === undefined ? LIMITS.cheersCountingForStreak : Math.max(1, Math.min(LIMITS.cheersCountingForStreak, available));
   return { growers: Math.min(growers, target), target, done: growers >= target };
 }
 

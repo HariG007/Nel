@@ -46,30 +46,42 @@ export function StakeCard({ icon, head, question, options, chosen, winner, disab
     <View style={styles.block}>
       <Kicker icon={icon} label={head} />
       <Txt variant="h3">{question}</Txt>
-      <View style={styles.options} accessibilityRole="radiogroup">
-        {options.map((o) => {
-          const on = chosen === o.key;
-          const won = winner === o.key;
-          return (
-            <Pressable
-              key={o.key}
-              onPress={() => onPick(o.key)}
-              disabled={disabled}
-              accessibilityRole="radio"
-              accessibilityLabel={o.pct ? `${o.label}, ${o.pct}` : o.label}
-              accessibilityState={{ selected: on, disabled }}
-              aria-checked={on}
-              style={({ pressed }) => [styles.option, on && styles.optionOn, won && styles.optionWon, { opacity: pressed ? 0.7 : disabled && !on && !won ? 0.55 : 1 }]}
-            >
-              {won ? <Icon name="checkmark-circle" size={18} tone={on ? 'textOnPrimary' : 'accentText'} /> : null}
-              <Txt variant="bodyStrong" tone={on ? 'textOnPrimary' : 'text'} numberOfLines={1} style={styles.shrink}>{o.label}</Txt>
-              {o.pct ? <Txt variant="small" tone={on ? 'textOnPrimary' : 'textMuted'} fixed>{o.pct}</Txt> : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoicePills options={options} chosen={chosen} winner={winner} disabled={disabled} onPick={onPick} />
       {result ? <Txt variant="smallStrong">{result}</Txt> : null}
       <Txt variant="small" tone="textMuted">{note}</Txt>
+    </View>
+  );
+}
+
+/**
+ * Two to five answers as pills in one row (stakes, guesses). `chosen` fills black; `winner` gets a green ring and a
+ * tick once known. Wraps on Large text.
+ */
+export function ChoicePills({ options, chosen, winner, disabled, onPick }: {
+  options: StakeOption[]; chosen: string | null; winner: string | null; disabled: boolean; onPick: (key: string) => void;
+}) {
+  return (
+    <View style={styles.options} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = chosen === o.key;
+        const won = winner === o.key;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onPick(o.key)}
+            disabled={disabled}
+            accessibilityRole="radio"
+            accessibilityLabel={o.pct ? `${o.label}, ${o.pct}` : o.label}
+            accessibilityState={{ selected: on, disabled }}
+            aria-checked={on}
+            style={({ pressed }) => [styles.option, options.length > 2 && styles.optionSmall, on && styles.optionOn, won && styles.optionWon, { opacity: pressed ? 0.7 : disabled && !on && !won ? 0.55 : 1 }]}
+          >
+            {won ? <Icon name="checkmark-circle" size={18} tone={on ? 'textOnPrimary' : 'accentText'} /> : null}
+            <Txt variant="bodyStrong" tone={on ? 'textOnPrimary' : 'text'} numberOfLines={1} style={styles.shrink}>{o.label}</Txt>
+            {o.pct ? <Txt variant="small" tone={on ? 'textOnPrimary' : 'textMuted'} fixed>{o.pct}</Txt> : null}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -116,11 +128,12 @@ const styles = StyleSheet.create({
   dotLg: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   tag: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: space.xs, paddingVertical: 2 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
-  options: { flexDirection: 'row', gap: space.xs },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   option: {
     flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.sm,
     borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
   },
+  optionSmall: { flexBasis: '30%', paddingHorizontal: space.xs },
   optionOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   optionWon: { borderColor: colors.accent, borderWidth: 2 },
   impactWrap: { paddingHorizontal: space.gutter, gap: space.xs, paddingBottom: space.md },

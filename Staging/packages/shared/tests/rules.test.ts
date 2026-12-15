@@ -94,18 +94,21 @@ test('credits: grants are idempotent, spends check balance, reversals need a not
   assert.deepEqual(grant(l, { at: 'x', amount: 2.5, reason: 'harvest', ref: 'z' }), { ok: false, reason: 'invalid_amount' });
 });
 
-test('cheers: 30 a day, one per grower a day, first 3 distinct growers count for the watcher streak', () => {
+test('cheers: 30 a day, one per plant a day, first 3 distinct growers count for the watcher streak', () => {
   const now = new Date('2026-12-13T06:00:00Z');
   const yesterday = new Date('2026-12-12T06:00:00Z');
-  assert.deepEqual(checkCheer([], 'g1', now), { ok: true, countsForStreak: true, remaining: 29 });
-  const three = ['g1', 'g2', 'g3'].map((growerId) => ({ growerId, at: now }));
+  const t = (g: string, p = `p_${g}`) => ({ growerId: g, growId: p });
+  assert.deepEqual(checkCheer([], t('g1'), now), { ok: true, countsForStreak: true, remaining: 29 });
+  const three = ['g1', 'g2', 'g3'].map((growerId) => ({ growerId, growId: `p_${growerId}`, at: now }));
   assert.equal(watcherStreakEarned(three, now), true);
   assert.equal(watcherStreakEarned(three, new Date('2026-12-14T06:00:00Z')), false);
-  assert.deepEqual(checkCheer(three, 'g4', now), { ok: true, countsForStreak: false, remaining: 26 });
-  assert.deepEqual(checkCheer(three, 'g1', now), { ok: false, reason: 'already_today' });
-  assert.deepEqual(checkCheer([{ growerId: 'g1', at: yesterday }], 'g1', now), { ok: true, countsForStreak: true, remaining: 29 });
-  const thirty = Array.from({ length: 30 }, (_, i) => ({ growerId: `x${i}`, at: now }));
-  assert.deepEqual(checkCheer(thirty, 'new', now), { ok: false, reason: 'daily_cap' });
+  assert.deepEqual(checkCheer(three, t('g4'), now), { ok: true, countsForStreak: false, remaining: 26 });
+  assert.deepEqual(checkCheer(three, t('g1'), now), { ok: false, reason: 'already_today' });
+  // The same grower's other plant can take a cheer too, but it does not count twice for the streak.
+  assert.deepEqual(checkCheer([three[0]!], t('g1', 'p_other'), now), { ok: true, countsForStreak: false, remaining: 28 });
+  assert.deepEqual(checkCheer([{ growerId: 'g1', growId: 'p_g1', at: yesterday }], t('g1'), now), { ok: true, countsForStreak: true, remaining: 29 });
+  const thirty = Array.from({ length: 30 }, (_, i) => ({ growerId: `x${i}`, growId: `p${i}`, at: now }));
+  assert.deepEqual(checkCheer(thirty, t('new'), now), { ok: false, reason: 'daily_cap' });
 });
 
 test('predictions, follows and freeze gifts', () => {

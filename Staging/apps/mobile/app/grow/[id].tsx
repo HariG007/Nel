@@ -9,8 +9,8 @@ import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { useCheers } from '../../src/state/cheers';
-import { useCheerAction, useReactions } from '../../src/features/watch/cheer';
+import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
+import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { DayTimeline } from '../../src/features/days/DayTimeline';
 import {
   Avatar, Button, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, Pill, ProfileGate, ReactionBar, Screen, Txt, VitalityChip,
@@ -58,15 +58,16 @@ function Page({ p }: { p: PlantPage }) {
   const locale = usePrefs((s) => s.locale);
   const lite = usePrefs((s) => s.lite);
   const dataSaver = usePrefs((s) => s.dataSaver);
-  const picks = useCheers((s) => s.picks);
+  const { picks } = useCheersToday();
+  const [guess, setGuess] = useState(false);
   const cheer = useCheerAction();
   const reactions = useReactions();
   const [load, setLoad] = useState(false);
   const plant = getPlant(p.grow.plantId);
   const name = plant.name[locale];
   const g = p.grower;
-  const picked = p.myCheerToday ?? picks[g.id];
-  const total = Object.values(p.cheers).reduce((a, b) => a + b, 0) + (picks[g.id] && !p.myCheerToday ? 1 : 0);
+  const picked = picks[p.grow.id] ?? p.myCheerToday ?? undefined;
+  const total = Object.values(p.cheers).reduce((a, b) => a + b, 0);
   const score = clampVitality(p.vitality);
   const word = t(`sprouts.vital.${vitalityWord(score)}` as MessageKey);
   const lastPhoto = [...p.days].reverse().find((d) => d.photoUrl)?.photoUrl ?? null;
@@ -127,7 +128,7 @@ function Page({ p }: { p: PlantPage }) {
 
       <View style={styles.actions}>
         <View style={styles.flex}>
-          <Button label={t('watch.guess')} variant="secondary" full onPress={() => useToast.getState().show(t('sprouts.guessSoon'))} />
+          <Button label={t('watch.guess')} variant="secondary" full onPress={() => setGuess(true)} />
         </View>
         <View style={styles.flex}>
           <Button label={t('pp.compare')} variant="secondary" full onPress={() => useToast.getState().show(t('pp.compareSoon'))} />
@@ -149,6 +150,7 @@ function Page({ p }: { p: PlantPage }) {
       <FlowSection title={t('pp.days')}>
         <DayTimeline days={p.days} name={name} start={today?.day ?? 1} photosHidden={p.photosHidden} />
       </FlowSection>
+      <GuessSheet growId={guess ? p.grow.id : null} onClose={() => setGuess(false)} />
     </>
   );
 }

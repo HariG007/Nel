@@ -28,18 +28,19 @@ import type { Problem, Symptom } from '../../domain/doctor.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
-import type { CheerReaction } from '../../domain/watch.ts';
+import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
-  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason,
+  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay,
 } from '../types.ts';
 import {
   sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
-  sampleMe, samplePolls, samplePredictions, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
+  sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
 } from './data.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
 import { FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS } from '../../domain/profile.ts';
+import { canPredictOn, predictionAccuracy } from '../../domain/predictions.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended';
 
@@ -107,6 +108,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
   let stakes: WeatherStake[];
+  let watcherDays: Set<string>;
+  let guesses: Array<{ id: string; day: string }>;
   let voices: Map<string, { on: boolean; custom: { day: string; text: string } | null }>;
   let inspirations: Array<{ inspirerId: string; plantId: PlantId; growId: string }>;
   let userReports: Array<{ id: string; targetId: string; reason: ReportReason; at: string }>;
@@ -133,7 +136,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }));
     feed = clone(sampleFeed);
     growers = new Map(clone(sampleGrowers).map((g) => [g.id, g]));
-    predictions = clone(samplePredictions);
+    predictions = [...clone(samplePredictions), clone(sampleResolvedPrediction)];
     polls = clone(samplePolls);
     inbox = clone(sampleInbox);
     ledger = clone(sampleLedger);
@@ -142,6 +145,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     stakes = sampleStakes(options.now());
     userReports = [];
     voices = new Map();
+    watcherDays = new Set();
+    guesses = [];
     inspirations = [];
     requestsToday = { day: '', count: 0 };
     keys = new Map();
@@ -250,6 +255,19 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     if (v?.custom && v.custom.day === today()) return v.custom.text;
     return plantVoice({ locale: me.locale, stage, day: g.day, seed: g.id, streak: me.streak.current });
   };
+  /** Cheers today and the watcher-streak target, which scales down on a quiet day (PRD 16.6). */
+  const cheerState = (): CheerState => {
+    const now = options.now();
+    const mine = cheers.filter((c) => istDayKey(c.at) === today());
+    const available = new Set(feed.filter((x) => x.growerId !== me.id && !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted).map((x) => x.growerId)).size;
+    return {
+      today: mine.map((c) => ({ growId: c.growId, growerId: c.growerId, reaction: c.reaction })),
+      progress: watcherProgress(cheers, now, available),
+      remaining: Math.max(0, LIMITS.cheersPerDay - mine.length),
+      watcherStreak: { ...me.watcherStreak },
+    };
+  };
+  const guessedToday = () => guesses.filter((x) => x.day === today()).length;
   const active = () => [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed').map(refresh);
   const asGrow = (g: GrowDetail): Grow => ({
     id: g.id, plantId: g.plantId, startedOn: g.startedOn, day: g.day, totalDays: g.totalDays, status: g.status, fertiliser: g.fertiliser,
@@ -915,28 +933,63 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { helped, ...SAMPLE_COMMUNITY };
     }),
 
-    cheer: (growId, reaction, key) => run<{ counted: boolean; total: number }>(() => once(`cheer:${key}`, () => {
+    getCheerState: () => run<CheerState>(() => cheerState()),
+
+    cheer: (growId, reaction, key) => run<{ counted: boolean; total: number; countsForStreak: boolean; streakDay: boolean; state: CheerState }>(() => once(`cheer:${key}`, () => {
       const item = feed.find((x) => x.growId === growId);
-      if (!item) return fail('not_found', 'This plant is no longer shared.');
+      const g = item ? growers.get(item.growerId) : undefined;
+      if (!item || !g || g.blocked) return fail('not_found', 'This plant is no longer shared.');
       if (item.growerId === me.id) return fail('validation', "Your own plants can't take your cheers.", 'own_plant');
+      if (!CHEER_REACTIONS.includes(reaction)) return fail('validation', 'Pick one of the four cheers.', 'bad_reaction');
       const now = options.now();
-      const check = checkCheer(cheers, item.growerId, now);
-      if (!check.ok) return fail('rate_limited', check.reason === 'daily_cap' ? `You have used all ${LIMITS.cheersPerDay} cheers today.` : 'One cheer per grower each day.', check.reason);
+      const check = checkCheer(cheers, { growerId: item.growerId, growId }, now);
+      if (!check.ok) return fail('rate_limited', check.reason === 'daily_cap' ? `You have used all ${LIMITS.cheersPerDay} cheers today.` : 'You cheered this plant today.', check.reason);
+      const before = cheerState().progress.done;
       cheers.push({ growerId: item.growerId, at: now, growId, reaction });
       item.cheers += 1;
-      return { ok: true, data: { counted: true, total: item.cheers } };
+      g.wallOfCheers[reaction] += 1;
+      const after = cheerState();
+      // The watcher-streak day is earned once, when today's target is first reached (PRD 6.4).
+      const streakDay = !before && after.progress.done && !watcherDays.has(today());
+      if (streakDay) {
+        watcherDays.add(today());
+        me.watcherStreak.current += 1;
+        me.watcherStreak.longest = Math.max(me.watcherStreak.longest, me.watcherStreak.current);
+        if (me.watcherStreak.current % 7 === 0) grant(CREDIT_EARN.watcher_streak_week ?? 10, 'watcher_streak_week', `wstreak:${today()}`);
+      }
+      return { ok: true, data: { counted: true, total: item.cheers, countsForStreak: check.countsForStreak, streakDay, state: cheerState() } };
     })),
-    predict: (predictionId, choice) => run<Prediction>(() => {
+
+    getPredictions: () => run<PredictionDay>(() => {
+      const visible = predictions.filter((p) => {
+        const g = growers.get(p.growerId);
+        return g && !g.blocked && !g.muted && p.growerId !== me.id;
+      });
+      const items = visible
+        .map((p) => ({ ...p, following: growers.get(p.growerId)?.follow === 'following' }))
+        .sort((a, b) => Number(!!a.resolved) - Number(!!b.resolved) || Number(!!a.myChoice) - Number(!!b.myChoice));
+      return { items, used: guessedToday(), cap: LIMITS.predictionsPerDay, accuracy: predictionAccuracy(predictions.filter((p) => p.resolved).map((p) => ({ choice: p.myChoice, answer: p.resolved?.answer ?? null }))) };
+    }, { items: [], used: 0, cap: LIMITS.predictionsPerDay, accuracy: { made: 0, right: 0, pct: null } }),
+
+    predict: (predictionId, choice, key) => run<Prediction>(() => once(`predict:${key}`, () => {
       const p = predictions.find((x) => x.id === predictionId);
-      if (!p) return fail('not_found', 'This prediction has closed.');
-      if (p.myChoice) return fail('validation', 'You already predicted this one.', 'one_per_plant');
-      const todayCount = predictions.filter((x) => x.myChoice).length;
-      if (todayCount >= LIMITS.predictionsPerDay) return fail('rate_limited', `Up to ${LIMITS.predictionsPerDay} predictions a day.`, 'daily_cap');
-      if (!p.options.some((o) => o.key === choice)) return fail('validation', 'Pick one of the answers.');
+      const g = p ? growers.get(p.growerId) : undefined;
+      if (!p || !g || g.blocked) return fail('not_found', 'This guess has closed.');
+      const check = canPredictOn({
+        growerId: p.growerId, meId: me.id, following: g.follow === 'following', alreadyPicked: p.myChoice !== null,
+        usedToday: guessedToday(), cap: LIMITS.predictionsPerDay, closed: p.resolved !== null || new Date(p.closesAt).getTime() < options.now().getTime() - 86_400_000,
+      });
+      if (!check.ok) {
+        const msg = { own: "You can't guess on your own plant.", follow_first: `Follow ${g.nickname} to guess on their plants.`, one_per_plant: 'You already guessed on this plant.', daily_cap: `Up to ${LIMITS.predictionsPerDay} guesses a day.`, closed: 'This guess has closed.' }[check.reason];
+        return fail(check.reason === 'daily_cap' ? 'rate_limited' : 'validation', msg, check.reason);
+      }
+      if (!p.options.some((o) => o.key === choice)) return fail('validation', 'Pick one of the answers.', 'bad_choice');
       p.myChoice = choice;
+      p.counts = { ...p.counts, [choice]: (p.counts[choice] ?? 0) + 1 };
+      guesses.push({ id: p.id, day: today() });
       me.xp += XP.watcherPredictionJoin;
-      return { ok: true, data: p };
-    }),
+      return { ok: true, data: { ...p, following: true } };
+    })),
     report: (targetId, reason, key) => run<{ id: string }>(() => once(`report:${key}`, () => {
       if (!REPORT_REASONS.includes(reason)) return fail('validation', 'Pick a reason.', 'bad_reason');
       const had = userReports.find((r) => r.targetId === targetId);

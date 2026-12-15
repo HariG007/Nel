@@ -218,7 +218,7 @@ test('stage tap: only after today\'s snap, can be changed the same day', async (
   assert.ok(g.ok && g.data.stage === 'first_leaves' && g.data.days.find((d) => d.day === g.data.day)?.stage === 'first_leaves');
 });
 
-test('cheers: one per grower per day, idempotent by key', async () => {
+test('cheers: one per plant per day, idempotent by key', async () => {
   const s = svc();
   const c1 = await s.cheer('pg_f_1', 'mist', 'x1');
   assert.ok(c1.ok && c1.data.total === 19);
@@ -227,6 +227,24 @@ test('cheers: one per grower per day, idempotent by key', async () => {
   assert.equal(!c2.ok && c2.error.code, 'already_today');
   const page = await s.getPlantPage('pg_f_1');
   assert.ok(page.ok && page.data.myCheerToday === 'mist');
+  const bad = await s.cheer('pg_f_2', 'hearts' as never, 'x3');
+  assert.equal(!bad.ok && bad.error.code, 'bad_reaction');
+});
+
+test('cheers: three growers make the watcher-streak day, once; Wall of cheers grows', async () => {
+  const s = svc();
+  const before = await s.getCheerState();
+  assert.ok(before.ok && before.data.progress.growers === 0 && before.data.progress.target === 3);
+  const start = before.ok ? before.data.watcherStreak.current : 0;
+  const a = await s.cheer('pg_f_1', 'mist', 'a');
+  const b = await s.cheer('pg_f_2', 'sunshine', 'b');
+  assert.ok(a.ok && a.data.countsForStreak && !a.data.streakDay && b.ok && !b.data.streakDay);
+  const c = await s.cheer('pg_f_3', 'sprout', 'c');
+  assert.ok(c.ok && c.data.streakDay && c.data.state.progress.done && c.data.state.watcherStreak.current === start + 1);
+  const d = await s.cheer('pg_f_5', 'crisp', 'd');
+  assert.ok(d.ok && !d.data.streakDay && !d.data.countsForStreak && d.data.state.watcherStreak.current === start + 1);
+  const wall = await s.getGrower('u_divya');
+  assert.ok(wall.ok && wall.data.wallOfCheers.sprout === 2 + 8 + 1);
 });
 
 test('polls: vote once, results after voting; predictions: one per plant, 3 a day', async () => {
@@ -235,11 +253,29 @@ test('polls: vote once, results after voting; predictions: one per plant, 3 a da
   assert.ok(v.ok && v.data.myVote === 'yes' && v.data.options[0]!.votes === 313);
   const twice = await s.vote('p_1', 'no');
   assert.equal(!twice.ok && twice.error.code, 'already_voted');
-  for (const id of ['pr_f_1', 'pr_f_2', 'pr_f_3']) assert.ok((await s.predict(id, 'yes')).ok);
-  const fourth = await s.predict('pr_f_4', 'no');
+  const first = (await s.getPredictions());
+  // Sample: Karthik and Meena are followed; Karthik's earlier guess resolved right; Divya is not followed.
+  assert.ok(first.ok && first.data.accuracy.made === 1 && first.data.accuracy.right === 1);
+  assert.ok(first.ok && first.data.items.find((p) => p.growerId === 'u_divya')?.following === false);
+  const pick = async (id: string, key: string) => {
+    const day = await s.getPredictions();
+    const p = (day.ok ? day.data.items : []).find((x) => x.id === id);
+    return s.predict(id, p?.options[0]?.key ?? 'yes', key);
+  };
+  const notFollowed = await s.predict('pr_f_3', 'yes', 'n0');
+  assert.equal(!notFollowed.ok && notFollowed.error.code, 'follow_first');
+  for (const g of ['u_karthik', 'u_meena', 'u_divya', 'u_lakshmi']) await s.setFollow(g, true);
+  const open = await s.getPredictions();
+  assert.ok(open.ok && open.data.items.length >= 4 && open.data.used === 0 && open.data.cap === 3);
+  for (const [i, id] of ['pr_f_1', 'pr_f_2', 'pr_f_3'].entries()) assert.ok((await pick(id, `k${i}`)).ok, id);
+  const again = await pick('pr_f_1', 'k0');
+  assert.ok(again.ok); // same key: the same answer back, not a second guess
+  const fourth = await pick('pr_f_5', 'k4');
   assert.equal(!fourth.ok && fourth.error.code, 'daily_cap');
-  const dup = await s.predict('pr_f_1', 'no');
+  const dup = await s.predict('pr_f_1', 'no', 'k5');
   assert.equal(!dup.ok && dup.error.code, 'one_per_plant');
+  const after = await s.getPredictions();
+  assert.ok(after.ok && after.data.used === 3);
 });
 
 test('follow: followers-only growers get a request; blocking hides them from the feed', async () => {

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake, type ReportReason } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake, type ReportReason, type CheerState } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -317,16 +317,55 @@ export function usePickStake() {
   });
 }
 
+/** Cheers today: what you cheered, the watcher-streak progress and how many are left (PRD 6.3, 6.4). */
+export function useCheerState() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['cheerState', scenario], queryFn: () => call(scenario, () => service.getCheerState()) });
+}
+
 /**
- * Records a cheer on the service so the impact counter can count it. The feed's own cheer rules run first (one per
- * grower a day, the daily cap); Part 21 makes the service the only source.
+ * Send a cheer. The sticker shows at once (optimistic) and goes back if the service says no; the service is the
+ * only judge of the rules (one per plant a day, the daily cap, never your own).
  */
-export function useSendCheer() {
+export function useCheer() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { growId: string; reaction: CheerReaction; key: string }) => call(scenario, () => service.cheer(v.growId, v.reaction, v.key)),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['impact'] }); },
+    mutationFn: (v: { growId: string; growerId: string; reaction: CheerReaction; key: string }) => call(scenario, () => service.cheer(v.growId, v.reaction, v.key)),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: ['cheerState'] });
+      const key = ['cheerState', scenario];
+      const prev = qc.getQueryData<CheerState>(key);
+      if (prev) {
+        const today = [...prev.today, { growId: v.growId, growerId: v.growerId, reaction: v.reaction }];
+        const growers = new Set(today.map((c) => c.growerId)).size;
+        qc.setQueryData<CheerState>(key, {
+          ...prev, today, remaining: Math.max(0, prev.remaining - 1),
+          progress: { ...prev.progress, growers: Math.min(growers, prev.progress.target), done: growers >= prev.progress.target },
+        });
+      }
+      return { prev, key };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.prev) qc.setQueryData(ctx.key, ctx.prev); },
+    onSuccess: (r, _v, ctx) => {
+      if (ctx) qc.setQueryData(ctx.key, r.state);
+      for (const k of ['impact', 'feed', 'grower', 'plantPage', 'me']) qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+}
+
+/** Today's guesses (PRD 7.1). */
+export function usePredictions() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['predictions', scenario], queryFn: () => call(scenario, () => service.getPredictions()) });
+}
+
+export function usePredict() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; choice: string; key: string }) => call(scenario, () => service.predict(v.id, v.choice, v.key)),
+    onSuccess: () => { for (const k of ['predictions', 'me', 'plantPage']) qc.invalidateQueries({ queryKey: [k] }); },
   });
 }
 
@@ -382,6 +421,7 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: ['grower'] });
       qc.invalidateQueries({ queryKey: ['plantPage'] });
+      qc.invalidateQueries({ queryKey: ['predictions'] });
     },
   });
 }
@@ -393,7 +433,7 @@ export function useGrower(id: string | undefined) {
 }
 
 /** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
-const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact', 'plantPage'];
+const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState'];
 
 export function useBlock() {
   const scenario = useScenario();

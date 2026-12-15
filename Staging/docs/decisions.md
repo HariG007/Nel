@@ -594,3 +594,23 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Grow this too (PRD 6.6): every Grow this too (posts, player, plant page) carries the grower to Start a plant,
   which says "Inspired by …" and sends `inspiredBy`. `inspirationEarned`: Inspiration XP (50, draft) at Day 3, only
   for distinct accounts and devices, once per plant; paid by the server.
+
+## Part 21: Cheers on the service, guesses (S15, S16)
+
+- Cheers: the service is the only source now (`getCheerState`, `cheer`); the app's own cheer list is gone. One
+  counted cheer per plant per day (PRD 6.3; it was per grower), 30 a day, never your own; the first 3 distinct
+  growers make the watcher-streak day, earned once, with the weekly 10 credits every 7 days. On a quiet day the
+  target scales down to the growers who posted (PRD 16.6). Every cheer also grows the grower's Wall of cheers.
+- The sticker shows at once (optimistic) and goes back if the service says no. Feed, player and plant page all
+  read the same state, so a cheer anywhere shows everywhere. The streak day gets its own toast.
+- Cheers stay one tap on the four stickers rather than a separate cheer sheet (S15): same rules, one tap fewer.
+- Mist It splashes (PRD 6.3, 8.4): a few drops burst out once, half a second, native-driven; nothing in Lite mode
+  or with Reduce Motion. New `src/ui/Splash.tsx`.
+- Guesses (PRD 7.1, `domain/predictions.ts`, tested): the question follows the stage: "Will it sprout by Day N?",
+  "Will it show first leaves by Day N?", then "Which day will it be ready?" (up to 5 days). Followed plants only
+  (the sheet offers Follow otherwise), never your own, one per plant, 3 a day. Ground truth is the grower's stage
+  tap, then green coverage when there is none (PRD 16.6); a removed plant is void and keeps the 2 points. +2 for
+  taking part, +10 more when right; points only. Shares show after you pick. Accuracy is counted for the watcher
+  profile (Part 24).
+- `GuessSheet` opens from Guess on posts, in the player (which holds while it is open) and on the plant page.
+  `ChoicePills` is now shared by weather stakes and guesses. "Guess harvest" became "Guess".

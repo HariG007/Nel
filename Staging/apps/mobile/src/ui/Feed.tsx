@@ -5,6 +5,8 @@ import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 import { Avatar } from './Home';
+import { Splash } from './Splash';
+import { useSystemFlag } from '../lib/a11y';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -41,7 +43,8 @@ export function SproutStrip({ items, label, onOpen }: { items: SproutBubble[]; l
   );
 }
 
-export interface Reaction { key: string; label: string; icon: IconName; iconOn: IconName }
+/** A cheer sticker. `splash`: plays the water splash when chosen (Mist It). */
+export interface Reaction { key: string; label: string; icon: IconName; iconOn: IconName; splash?: boolean }
 
 export interface FeedPostProps {
   grower: string;
@@ -154,6 +157,7 @@ export function ReactionBar({ reactions, picked, onReact }: { reactions: Reactio
 /** Round sticker button. A short spring when chosen; Lite mode skips the motion. */
 function ReactionButton({ reaction, on, dim, onPress }: { reaction: Reaction; on: boolean; dim: boolean; onPress: () => void }) {
   const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
   const scale = useRef(new Animated.Value(1)).current;
   const was = useRef(on);
   useEffect(() => {
@@ -173,6 +177,7 @@ function ReactionButton({ reaction, on, dim, onPress }: { reaction: Reaction; on
       hitSlop={4}
       style={({ pressed }) => [styles.react, on && styles.reactOn, { opacity: dim ? 0.4 : pressed ? 0.7 : 1 }]}
     >
+      {reaction.splash ? <Splash play={on} still={lite || reduceMotion} /> : null}
       <Animated.View style={{ transform: [{ scale }] }}>
         <Icon name={on ? reaction.iconOn : reaction.icon} size={22} tone={on ? 'textOnAccent' : 'text'} />
       </Animated.View>

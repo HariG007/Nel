@@ -11,23 +11,25 @@ export const LIMITS = {
   checkInsPerPlantPerDay: 1,
 } as const;
 
-export interface Cheer { growerId: string; at: Date }
+/** A cheer sent today: on a plant (`growId`), from you to its grower. */
+export interface Cheer { growerId: string; growId?: string; at: Date }
 
 export type CheerCheck =
   | { ok: true; countsForStreak: boolean; remaining: number }
   | { ok: false; reason: 'daily_cap' | 'already_today' };
 
 /**
- * Can this watcher cheer this grower now? One cheer per grower per day (draft rule from the wireframe),
- * at most 30 a day; the first 3 distinct growers count for the watcher streak.
+ * Can this watcher cheer this plant now? One counted cheer per watcher per plant per day (PRD 6.3), at most 30 a
+ * day; the first 3 distinct growers count for the watcher streak (PRD 6.4).
  */
-export function checkCheer(todaysCheers: readonly Cheer[], growerId: string, now: Date): CheerCheck {
+export function checkCheer(todaysCheers: readonly Cheer[], target: { growerId: string; growId: string }, now: Date): CheerCheck {
   const today = istDayKey(now);
   const mine = todaysCheers.filter((c) => istDayKey(c.at) === today);
   if (mine.length >= LIMITS.cheersPerDay) return { ok: false, reason: 'daily_cap' };
-  if (mine.some((c) => c.growerId === growerId)) return { ok: false, reason: 'already_today' };
-  const distinct = new Set(mine.map((c) => c.growerId)).size;
-  return { ok: true, countsForStreak: distinct < LIMITS.cheersCountingForStreak, remaining: LIMITS.cheersPerDay - mine.length - 1 };
+  if (mine.some((c) => (c.growId ?? `grower:${c.growerId}`) === target.growId)) return { ok: false, reason: 'already_today' };
+  const growers = new Set(mine.map((c) => c.growerId));
+  const countsForStreak = !growers.has(target.growerId) && growers.size < LIMITS.cheersCountingForStreak;
+  return { ok: true, countsForStreak, remaining: LIMITS.cheersPerDay - mine.length - 1 };
 }
 
 /** Watcher streak day is earned at 3 distinct growers cheered. */

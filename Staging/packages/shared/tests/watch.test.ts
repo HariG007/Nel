@@ -17,6 +17,9 @@ test('watcher progress counts distinct growers on the IST day, capped at the tar
   assert.deepEqual(watcherProgress(two, now), { growers: 2, target: 3, done: false });
   const four = ['a', 'b', 'c', 'd'].map((growerId) => ({ growerId, at: now }));
   assert.deepEqual(watcherProgress(four, now), { growers: 3, target: 3, done: true });
+  // A quiet day: only 2 growers posted, so 2 cheers keep the watcher streak (PRD 16.6).
+  assert.deepEqual(watcherProgress(two, now, 2), { growers: 2, target: 2, done: true });
+  assert.deepEqual(watcherProgress([], now, 0), { growers: 0, target: 1, done: false });
   // 23:50 IST on the 13th and 00:10 IST on the 14th are different days
   const late = new Date('2026-12-13T18:20:00Z');
   const early = new Date('2026-12-13T18:40:00Z');
