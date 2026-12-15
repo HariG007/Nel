@@ -188,7 +188,8 @@ export function useOnSurface(): boolean {
  */
 export function ListGroup({ children, label }: { children: ReactNode; label?: string }) {
   const onSurface = useOnSurface();
-  const rows = Children.toArray(children).filter((c) => c !== null && c !== undefined && c !== false);
+  // toArray drops null, undefined and booleans, so conditional rows simply disappear.
+  const rows = Children.toArray(children);
   const last = rows.length - 1;
   return (
     <View style={styles.group} accessibilityLabel={label}>
