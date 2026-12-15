@@ -127,10 +127,10 @@ function Page({ p }: { p: PlantPage }) {
 
       <View style={styles.actions}>
         <View style={styles.flex}>
-          <Button label={t('watch.guess')} variant="secondary" icon="help-outline" full onPress={() => useToast.getState().show(t('sprouts.guessSoon'))} />
+          <Button label={t('watch.guess')} variant="secondary" full onPress={() => useToast.getState().show(t('sprouts.guessSoon'))} />
         </View>
         <View style={styles.flex}>
-          <Button label={t('pp.compare')} variant="secondary" icon="image-outline" full onPress={() => useToast.getState().show(t('pp.compareSoon'))} />
+          <Button label={t('pp.compare')} variant="secondary" full onPress={() => useToast.getState().show(t('pp.compareSoon'))} />
         </View>
       </View>
       {!ended ? (

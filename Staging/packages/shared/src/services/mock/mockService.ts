@@ -853,6 +853,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         // Template lines are shown in the viewer's language; a grower's own words stay as written (PRD 16.6).
         caption: voiceOn && d.caption !== null && d.stage ? plantVoice({ locale: me.locale, stage: d.stage, day: d.day, seed: growId }) : null,
       }));
+      // Today's stage is the one the grower tapped today, so the chip, the day card and the voice agree.
+      const stageToday = days.find((d) => d.day === item.day)?.stage ?? item.stage;
       return {
         ok: true,
         data: {
@@ -864,8 +866,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
           predictions: predictions.filter((p) => p.growId === growId),
           harvested: false,
           failed: false,
-          voiceToday: voiceOn ? plantVoice({ locale: me.locale, stage: item.stage, day: item.day, seed: growId, vitality: item.vitality, streak: grower.streak.current }) : null,
-          stageToday: item.stage,
+          voiceToday: voiceOn ? plantVoice({ locale: me.locale, stage: stageToday, day: item.day, seed: growId, vitality: item.vitality, streak: grower.streak.current }) : null,
+          stageToday,
           vitality: item.vitality,
           photosHidden: grower.photosHidden,
           inspired: (item.cheers % 7) + inspirations.filter((x) => x.inspirerId === grower.id && x.plantId === item.plantId).length,
