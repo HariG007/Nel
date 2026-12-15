@@ -682,7 +682,7 @@ try {
   // S26 Streak and freezes (PRD 2.4, 5.2): buy a Freeze with credits, pause the garden, end the pause early.
   await tap('Care', 'tab');
   await tapRx('button', /^Pause for travel/);
-  await page.getByText('Streak Freezes').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care'));
+  await page.getByText('How the streak works').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care'));
   await expectText('0 of 2 held', 'no Freeze yet for a new grower');
   await tap('Get a Freeze for 30 credits', 'button');
   await page.getByText('1 of 2 held').first().waitFor({ timeout: 8000 }).catch(() => errors.push('buying a Freeze should add one'));
