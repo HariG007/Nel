@@ -161,17 +161,20 @@ function ReactionButton({ reaction, on, dim, onPress }: { reaction: Reaction; on
 }
 
 /** One suggested grower: avatar, nickname, city band, what they grow, and a Follow button (PRD 3.3). */
-export function GrowerSuggestion({ name, place, detail, state, labels, onFollow, onOpen }: {
-  name: string; place: string; detail: string; state: 'none' | 'following' | 'requested';
+export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFollow, onOpen }: {
+  name: string; place: string; detail: string; tag?: string; state: 'none' | 'following' | 'requested';
   labels: { follow: string; following: string; requested: string }; onFollow: () => void; onOpen: () => void;
 }) {
   const on = state !== 'none';
   return (
     <View style={styles.sugg}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${name}, ${place}, ${detail}`} style={styles.suggMain}>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={[name, tag, place, detail].filter(Boolean).join(', ')} style={styles.suggMain}>
         <Avatar name={name} size={44} />
         <View style={styles.flex}>
-          <Txt variant="bodyStrong" numberOfLines={1}>{name}</Txt>
+          <View style={styles.nameRow}>
+            <Txt variant="bodyStrong" numberOfLines={1} style={styles.shrink}>{name}</Txt>
+            {tag ? <View style={styles.crew}><Txt variant="caption" tone="accentText" fixed numberOfLines={1}>{tag}</Txt></View> : null}
+          </View>
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{place}</Txt>
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
         </View>
@@ -217,6 +220,9 @@ export function Divider({ inset = true }: { inset?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
+  crew: { backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   strip: { paddingHorizontal: space.gutter, gap: 14 },

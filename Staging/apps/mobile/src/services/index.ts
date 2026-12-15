@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -273,6 +273,46 @@ export function useSetFertiliser() {
       qc.invalidateQueries({ queryKey: ['plantInsights', g.id] });
     },
   });
+}
+
+/** Feed extras (PRD 6.7, 6.9, 6.10). The fact changes with the IST day, so its key carries the day. */
+export function useFactOfDay() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['fact', scenario, istDayKey(new Date())], queryFn: () => call(scenario, () => service.getFactOfDay()) });
+}
+
+export function useStakes() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['stakes', scenario], queryFn: () => call(scenario, () => service.getStakes()) });
+}
+
+export function usePickStake() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; pick: StakePick; key: string }) => call(scenario, () => service.pickStake(v.id, v.pick, v.key)),
+    onSuccess: (stake) => {
+      qc.setQueriesData<WeatherStake[]>({ queryKey: ['stakes'] }, (old) => old?.map((x) => (x.id === stake.id ? stake : x)));
+    },
+  });
+}
+
+/**
+ * Records a cheer on the service so the impact counter can count it. The feed's own cheer rules run first (one per
+ * grower a day, the daily cap); Part 21 makes the service the only source.
+ */
+export function useSendCheer() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; reaction: CheerReaction; key: string }) => call(scenario, () => service.cheer(v.growId, v.reaction, v.key)),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['impact'] }); },
+  });
+}
+
+export function useImpact() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['impact', scenario], queryFn: () => call(scenario, () => service.getImpact()) });
 }
 
 export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {

@@ -21,6 +21,7 @@ export * from './domain/insights.ts';
 export * from './domain/harvest.ts';
 export * from './domain/failure.ts';
 export * from './domain/sprouts.ts';
+export * from './domain/feedExtras.ts';
 export * from './services/types.ts';
 export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';

@@ -5,6 +5,7 @@ import { MAX_PAUSE_DAYS, getPlant, gardenSummary, istMidnightLocal, minutesLeftT
 import { useFeed, useGarden, useMe, usePastCrops, failureOf } from '../../src/services';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
+import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
@@ -241,6 +242,8 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
           </Carousel>
         )}
       </View>
+
+      <FactBlock />
     </>
   );
 }

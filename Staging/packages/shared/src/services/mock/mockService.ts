@@ -32,12 +32,13 @@ import type { CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
-  ServiceErrorKind, Session, Settings, Stage,
+  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact,
 } from '../types.ts';
 import {
   sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
-  sampleMe, samplePolls, samplePredictions, sampleSettings,
+  sampleMe, samplePolls, samplePredictions, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
 } from './data.ts';
+import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended';
 
@@ -103,6 +104,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
+  let stakes: WeatherStake[];
   let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null }>;
   let harvests: Map<string, HarvestResult>;
   let endedOn: Map<string, string>;
@@ -131,6 +133,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     ledger = clone(sampleLedger);
     badges = clone(sampleBadges);
     cheers = [];
+    stakes = sampleStakes(options.now());
     keys = new Map();
     otps = new Map();
     lastCheckInDay = null;
@@ -804,6 +807,47 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         },
       };
     }),
+    getFactOfDay: () => run<FactOfDay | null>(() => {
+      const fact = factOfDay(FACT_LIBRARY, today(), { myPlants: active().map((g) => g.plantId), allowDrafts: true });
+      return fact ? { fact, day: today() } : null;
+    }),
+
+    getStakes: () => run<WeatherStake[]>(() => {
+      const now = options.now();
+      return stakes
+        .filter((x) => x.growerId !== me.id && !growers.get(x.growerId)?.blocked)
+        // Resolved stakes stay for a day after their window, so the watcher sees how it went.
+        .filter((x) => !x.resolved || now.getTime() - new Date(x.openedAt).getTime() < 72 * 3600_000)
+        .map((x) => ({ ...x, points: stakePoints(x.myPick, x.resolved) }))
+        .sort((a, b) => Number(!!a.resolved) - Number(!!b.resolved) || Number(!!a.myPick) - Number(!!b.myPick) || (a.openedAt < b.openedAt ? 1 : -1));
+    }, []),
+
+    pickStake: (stakeId, pick, key) => run<WeatherStake>(() => once(`stake:${key}`, () => {
+      const x = stakes.find((st) => st.id === stakeId);
+      if (!x) return fail('not_found', 'This weather stake has ended.');
+      if (pick !== 'survive' && pick !== 'struggle') return fail('validation', 'Pick survive or struggle.', 'bad_pick');
+      const check = canPickStake(x, me.id, options.now());
+      if (!check.ok) {
+        const msg = { own: "You can't pick on your own plant.", picked: 'You already picked.', closed: 'Picks closed. It resolves from the next check-ins.', resolved: 'This stake has resolved.' }[check.reason];
+        return fail('validation', msg, `stake_${check.reason}`);
+      }
+      x.myPick = pick;
+      x.counts = { ...x.counts, [pick]: x.counts[pick] + 1 };
+      return { ok: true, data: { ...x, points: stakePoints(x.myPick, x.resolved) } };
+    })),
+
+    getImpact: () => run<Impact>(() => {
+      const now = options.now();
+      const seed = sampleImpactSeed(now);
+      const fromFeed = feed.map((x) => ({ growId: x.growId, startedOn: addDays(today(), -(x.day - 1)), harvestedOn: null, failedOn: null }));
+      const helped = cheersHelped(
+        [...seed.cheers, ...cheers.map((c) => ({ growId: c.growId, at: c.at.toISOString() }))],
+        [...seed.plants, ...fromFeed],
+        now,
+      );
+      return { helped, ...SAMPLE_COMMUNITY };
+    }),
+
     cheer: (growId, reaction, key) => run<{ counted: boolean; total: number }>(() => once(`cheer:${key}`, () => {
       const item = feed.find((x) => x.growId === growId);
       if (!item) return fail('not_found', 'This plant is no longer shared.');

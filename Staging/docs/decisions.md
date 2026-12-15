@@ -535,3 +535,25 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Cheers live in one store shared by the feed and the player, so the sticker and the watcher streak agree (Part 21
   moves them onto the cheer service). Watched sprouts dim in the strip until the IST day changes.
 - Sample feed: nine growers (one long name) so the sequence runs about 30 seconds.
+
+## Part 18: Feed extras (S09)
+
+- Rules in `domain/feedExtras.ts`, tested: `factOfDay`, `weatherExtreme`, `stakeEligible`, `canPickStake`,
+  `resolveStake`, `stakePoints`, `cheersHelped`.
+- Plant fact of the day (PRD 6.7): a draft library of 10 facts in English, Tamil and Kannada with plant tags, an
+  optional scheduled day and an expert-reviewed flag. A scheduled fact wins its day; otherwise facts take turns,
+  and on alternate days one about a plant you grow comes first. Only reviewed facts reach growers; the preview shows
+  drafts with a Draft tag. Shown under the Watch feed and at the end of My garden, with Share. The digest gets it
+  in Part 27.
+- Weather stakes (PRD 6.9): city weather only. Opens on heat above 38 °C, heavy rain from 64.5 mm a day (IMD's
+  "heavy"), or 2 humid days at 85% or more; growers can opt out (on by default); never on harvest day. One pick per
+  watcher, never on your own plant, until the resolve window opens 24 hours later; it resolves from the next
+  check-ins by 48 hours (a pass with vitality held is Survive; a miss, a failed crop or a drop of 15 is Struggle).
+  2 points for taking part, 12 when right, as predictions (PRD 7.1). Shares show only after you pick so the crowd
+  does not decide for you. One stake after every third post.
+- Impact counter (PRD 6.10): distinct plants you cheered this IST month that reached Day 7 or harvest within the
+  month, beside two community counters (sample numbers in the preview). Cheers from the feed and the player are
+  now also sent to the cheer service so they count; Part 21 makes the service the only source.
+- Cold start (PRD 6.1): Welcome Crew growers are tagged in the suggestions; an invite row (you earn the friend's
+  Day-3 credits) sits under them and under an empty feed. The Welcome Crew cheering new growers is server work.
+- The weather source for stakes must allow commercial use (PRD 19); the stakes job is server work, like insights.

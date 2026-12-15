@@ -2,8 +2,9 @@
 
 import type { LedgerEntry } from '../../domain/credits.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
+import { addDays, istDayKey } from '../../domain/time.ts';
 import type {
-  Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage,
+  Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
 
 export const SAMPLE_TODAY = '2026-12-13';
@@ -94,8 +95,11 @@ const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, su
 const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number, stage: Stage, language: FeedItem['language'] = 'en', vitality = 78, postedAt = '2026-12-13T02:10:00.000Z'): FeedItem => ({
   id, growId: `pg_${id}`, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null,
   loop: Array.from({ length: Math.min(day, 6) }, (_, i) => ({ day: day - Math.min(day, 6) + 1 + i, photoUrl: null })),
-  vitality, postedAt, stage, language,
+  vitality, welcomeCrew: WELCOME_CREW.has(nick), postedAt, stage, language,
 });
+
+/** Admin-seeded Welcome Crew growers: they cheer new growers' posts in their first week (PRD 6.1). */
+const WELCOME_CREW = new Set(['Divya', 'Nandini Subramaniam']);
 
 /** Nine growers, so Today's Sprouts plays about 30 seconds (PRD 6.1). Posting times are server times (UTC). */
 export const sampleFeed: FeedItem[] = [
@@ -189,3 +193,46 @@ export const sampleInbox: InboxItem[] = [
   { id: 'i_3', kind: 'streak', title: 'Cheer 3 growers today', body: 'Your Garden Guardian streak is at 2.', at: '2026-12-12T03:00:00.000Z', read: true, link: '/watch' },
   { id: 'i_4', kind: 'poll', title: 'New poll: what should unlock next?', body: 'Vote and see what others picked.', at: '2026-12-11T05:00:00.000Z', read: true, link: null },
 ];
+
+/**
+ * Weather stakes for the preview (PRD 6.9), placed relative to the preview clock: one open, one waiting for the
+ * next check-ins, one resolved. City weather only. Farhan has opted out, so he never gets one.
+ */
+export function sampleStakes(now: Date): WeatherStake[] {
+  const ago = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
+  const mk = (id: string, feedId: string, weather: WeatherStake['weather'], value: number, hoursAgo: number, counts: WeatherStake['counts'], myPick: WeatherStake['myPick'], resolved: WeatherStake['resolved']): WeatherStake => {
+    const x = sampleFeed.find((f) => f.id === feedId)!;
+    const openedAt = ago(hoursAgo);
+    return {
+      id, growId: x.growId, growerId: x.growerId, growerNickname: x.growerNickname, plantId: x.plantId, city: x.city, weather, value, openedAt,
+      resolvesBy: istDayKey(new Date(new Date(openedAt).getTime() + 48 * 3600_000)), counts, myPick, resolved, points: 0,
+    };
+  };
+  return [
+    mk('st_meena', 'f_2', 'heat', 39, 5, { survive: 41, struggle: 17 }, null, null),
+    mk('st_divya', 'f_3', 'humid', 88, 30, { survive: 26, struggle: 9 }, 'survive', null),
+    mk('st_ravi', 'f_9', 'heavy_rain', 72, 50, { survive: 33, struggle: 21 }, 'struggle', 'survive'),
+  ];
+}
+
+/** Plants this watcher cheered earlier this month, and how far they got, for the impact counter (PRD 6.10). */
+export function sampleImpactSeed(now: Date): { cheers: Array<{ growId: string; at: string }>; plants: Array<{ growId: string; startedOn: string; harvestedOn: string | null; failedOn: string | null }> } {
+  const today = istDayKey(now);
+  const first = `${today.slice(0, 7)}-01`;
+  const day = (n: number) => { const d = addDays(first, n); return d > today ? today : d; };
+  return {
+    cheers: [
+      { growId: 'old_1', at: `${day(1)}T04:00:00.000Z` },
+      { growId: 'old_2', at: `${day(2)}T04:00:00.000Z` },
+      { growId: 'old_3', at: `${day(3)}T04:00:00.000Z` },
+    ],
+    plants: [
+      { growId: 'old_1', startedOn: day(0), harvestedOn: day(8), failedOn: null },
+      { growId: 'old_2', startedOn: day(1), harvestedOn: null, failedOn: null },
+      { growId: 'old_3', startedOn: day(2), harvestedOn: null, failedOn: day(4) },
+    ],
+  };
+}
+
+/** Community counters for the preview (PRD 6.10). The server counts them for the pilot cities. */
+export const SAMPLE_COMMUNITY = { growingNow: 1248, harvestsThisMonth: 312 } as const;

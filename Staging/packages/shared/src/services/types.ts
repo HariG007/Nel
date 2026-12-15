@@ -13,6 +13,8 @@ import type { FertiliserChoice, Plant, PlantId } from '../domain/plants.ts';
 import type { PlusPlanId, SubState } from '../domain/entitlement.ts';
 import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
+import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
+import type { DayKey } from '../domain/time.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
@@ -314,12 +316,40 @@ export interface FeedItem {
   loop: LoopFrame[];
   /** The green vitality score, 0 to 100: feedback on the plant, never a ranking (PRD 6.1). */
   vitality: number;
+  /** An admin-seeded Welcome Crew grower, who cheers new growers' posts in their first week (PRD 6.1 cold start). */
+  welcomeCrew: boolean;
   postedAt: string;
   stage: Stage;
   language: Locale;
 }
 
 export interface LoopFrame { day: number; photoUrl: string | null }
+
+/** The plant fact of the day (PRD 6.7). */
+export interface FactOfDay { fact: PlantFact; day: DayKey }
+
+/** A weather stake (PRD 6.9): city-level weather only, never the grower's spot. */
+export interface WeatherStake {
+  id: string;
+  growId: string;
+  growerId: string;
+  growerNickname: string;
+  plantId: PlantId;
+  city: string;
+  weather: StakeWeather;
+  /** The reading that opened it: °C for heat, mm in a day for rain, % humidity for a humid spell. */
+  value: number;
+  openedAt: string;
+  resolvesBy: DayKey;
+  counts: Record<StakePick, number>;
+  myPick: StakePick | null;
+  resolved: StakePick | null;
+  /** Points this watcher earned once it resolved. */
+  points: number;
+}
+
+/** The impact counter (PRD 6.10): the watcher's own number and two community counters. */
+export interface Impact { helped: number; growingNow: number; harvestsThisMonth: number }
 
 export type FollowState = 'none' | 'following' | 'requested';
 
@@ -468,6 +498,11 @@ export interface NelService {
   setFollow(id: string, on: boolean): Promise<Result<FollowState>>;
   getPlantPage(growId: string): Promise<Result<PlantPage>>;
   cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number }>>;
+  /** Feed extras (PRD 6.7, 6.9, 6.10). */
+  getFactOfDay(): Promise<Result<FactOfDay | null>>;
+  getStakes(): Promise<Result<WeatherStake[]>>;
+  pickStake(stakeId: string, pick: StakePick, key: string): Promise<Result<WeatherStake>>;
+  getImpact(): Promise<Result<Impact>>;
   predict(predictionId: string, choice: string): Promise<Result<Prediction>>;
   report(targetId: string, reason: ReportReason): Promise<Result<{ id: string }>>;
   block(userId: string, on: boolean): Promise<Result<{ blocked: boolean }>>;

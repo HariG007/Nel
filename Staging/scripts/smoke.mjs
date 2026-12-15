@@ -376,6 +376,27 @@ try {
   await scrollTop();
   await page.waitForTimeout(450);
   if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should show at the top');
+  // Feed extras (PRD 6.1 cold start, 6.7, 6.9, 6.10).
+  await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
+  await expectText('Invite a friend to grow', 'the cold-start invite');
+  await expectText('plants your cheers helped this month', 'the impact counter');
+  {
+    const survive = page.getByRole('radio', { name: 'Survive', exact: true }).first();
+    await survive.scrollIntoViewIfNeeded().catch(() => errors.push('a weather stake should show in the feed'));
+    await page.waitForTimeout(300);
+    await shot('watch-stake');
+    await survive.click({ timeout: 5000 }).catch(() => errors.push('could not pick Survive on the weather stake'));
+    await page.getByText('You picked Survive. Check back after the next check-ins.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('picking a stake should confirm'));
+    if (!(await page.getByRole('radio', { name: /^Survive, \d+%$/ }).count())) errors.push('the stake should show the shares after you pick');
+    await shot('watch-stake-picked');
+  }
+  await expectText('It survived. Thanks for taking part: +2 points.', 'a resolved stake shows the outcome and points');
+  await expectText('It resolves by', 'a picked stake says when it resolves');
+  await page.getByText('Plant fact of the day').first().scrollIntoViewIfNeeded().catch(() => errors.push('the plant fact of the day should sit under the feed'));
+  await page.waitForTimeout(300);
+  await shot('watch-fact');
+  await scrollTop();
+  await page.waitForTimeout(400);
   await tap('Discover', 'tab');
   await expectSelected('Discover');
   await shot('watch-discover');
