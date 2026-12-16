@@ -156,12 +156,12 @@ export function Scene({ kind, width = 184, perk = false, wind = false }: { kind:
   // In the breeze the stem shears from its base (the top travels furthest, like a bending stalk), turns a little
   // with it, keeps a faint idle sway, and its leaves tremble while the air pushes. Positive gust bends to the right.
   const bendDeg = Animated.add(
-    Animated.add(sway.interpolate({ inputRange: [-1, 1], outputRange: [-0.8, 0.8] }), gust.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] })),
+    Animated.add(sway.interpolate({ inputRange: [-1, 1], outputRange: [-0.8, 0.8] }), gust.interpolate({ inputRange: [-1, 1], outputRange: [-6, 6] })),
     Animated.multiply(flutter, gust).interpolate({ inputRange: [-1, 1], outputRange: [-1.1, 1.1] }),
   );
   const windBend = [
     { rotate: bendDeg.interpolate({ inputRange: [-45, 45], outputRange: ['-45deg', '45deg'] }) },
-    { skewX: gust.interpolate({ inputRange: [-1, 1], outputRange: ['9deg', '-9deg'] }) },
+    { skewX: gust.interpolate({ inputRange: [-1, 1], outputRange: ['14deg', '-14deg'] }) },
   ];
   const lift = SCENE.plateLift * scale;
   const lifted = { transform: [{ translateY: -lift }] };
