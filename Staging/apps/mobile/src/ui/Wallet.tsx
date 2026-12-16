@@ -267,24 +267,25 @@ export const WeekBars = memo(function WeekBars({ weeks, labels, selected, onSele
 
 export interface ActivityLine { key: string; icon: IconName; title: string; amount: string; tone: 'accentText' | 'text' | 'danger'; soft: boolean }
 
-/** One day of history in a quiet settings-style card: icon, what it was, the amount; hairlines between rows. */
+/**
+ * One day of history: a quiet settings-style card with the day printed small at its top, then the entries
+ * (icon, what it was, the amount) with hairlines between them. Days sit close together.
+ */
 export const ActivityCard = memo(function ActivityCard({ day, lines }: { day: string; lines: readonly ActivityLine[] }) {
   return (
-    <View style={styles.dayBlock}>
-      <Txt variant="small" tone="textMuted" accessibilityRole="header" style={styles.dayLabel}>{day}</Txt>
-      <View style={styles.dayCard}>
-        {lines.map((l, i) => (
-          <View key={l.key} style={styles.lineRow} accessible accessibilityLabel={`${l.title}, ${l.amount}`}>
-            <View style={[styles.lineIcon, l.soft ? styles.lineIconIn : styles.lineIconOut]}>
-              <Icon name={l.icon} size={16} tone={l.soft ? 'accentText' : 'text'} />
-            </View>
-            <View style={[styles.lineBody, i > 0 && styles.lineRule]}>
-              <Txt variant="body" numberOfLines={2} style={styles.flex}>{l.title}</Txt>
-              <Txt variant="bodyStrong" tone={l.tone}>{l.amount}</Txt>
-            </View>
+    <View style={styles.dayCard}>
+      <Txt variant="caption" tone="textMuted" accessibilityRole="header" style={styles.dayLabel}>{day}</Txt>
+      {lines.map((l, i) => (
+        <View key={l.key} style={styles.lineRow} accessible accessibilityLabel={`${l.title}, ${l.amount}`}>
+          <View style={[styles.lineIcon, l.soft ? styles.lineIconIn : styles.lineIconOut]}>
+            <Icon name={l.icon} size={16} tone={l.soft ? 'accentText' : 'text'} />
           </View>
-        ))}
-      </View>
+          <View style={[styles.lineBody, i > 0 && styles.lineRule]}>
+            <Txt variant="body" numberOfLines={2} style={styles.flex}>{l.title}</Txt>
+            <Txt variant="bodyStrong" tone={l.tone}>{l.amount}</Txt>
+          </View>
+        </View>
+      ))}
     </View>
   );
 });
@@ -324,13 +325,12 @@ const styles = StyleSheet.create({
   legend: { width: 8, height: 8, borderRadius: 4 },
   legendIn: { backgroundColor: colors.accent },
   legendOut: { backgroundColor: colors.walletSpent },
-  dayBlock: { gap: 6 },
-  dayLabel: { paddingHorizontal: 4 },
-  dayCard: { backgroundColor: colors.surface, borderRadius: 18, borderCurve: 'continuous', paddingHorizontal: 14, overflow: 'hidden' },
+  dayCard: { backgroundColor: colors.surface, borderRadius: 18, borderCurve: 'continuous', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2, overflow: 'hidden' },
+  dayLabel: { paddingBottom: 2, letterSpacing: 0.2 },
   lineRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   lineIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   lineIconIn: { backgroundColor: colors.accentSoft },
   lineIconOut: { backgroundColor: colors.surfaceMuted },
-  lineBody: { flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  lineBody: { flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   lineRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

@@ -920,3 +920,5 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   stays strong, its in and out read above the bars); the Activity title and its All / Earned / Spent switch
   stick under the header while the history scrolls (Screen `sticky` and `after`); each day is one quiet card
   with hairlines between rows, and rows no longer repeat a time.
+- Second review: the pocket says "Earned this month" and "Spent this month" (in and out were unclear). Each
+  day of Activity is one card with the day printed small inside its top; days sit 8 dp apart.

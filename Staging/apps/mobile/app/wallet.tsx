@@ -290,7 +290,9 @@ function Activity({ filter, onEarn }: { filter: LedgerFilter; onEarn: () => void
   }
   return (
     <>
-      {days.map((d) => <ActivityCard key={d.key} day={d.day} lines={d.lines} />)}
+      <View style={styles.days}>
+        {days.map((d) => <ActivityCard key={d.key} day={d.day} lines={d.lines} />)}
+      </View>
       {pages.hasNextPage ? (
         <Button label={t('wl.more')} variant="secondary" loading={pages.isFetchingNextPage} onPress={() => { if (!pages.isFetchingNextPage) pages.fetchNextPage(); }} />
       ) : null}
@@ -404,6 +406,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { flexDirection: 'row', gap: space.sm },
   stickyHead: { gap: space.sm },
+  days: { gap: space.xs },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },
   giftRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12 },
   none: { paddingVertical: space.lg },

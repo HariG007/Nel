@@ -1526,7 +1526,7 @@ try {
     await expectText('Streaks you can save', 'gift asks from people you follow');
     await expectText('Gifted recently', 'a grower gifted in the last 30 days cannot be gifted again yet');
     await expectText('Last 8 weeks', 'the weekly chart');
-    await expectText('In this month', 'in and out sit in the pocket under the card');
+    await expectText('Spent this month', 'earned and spent sit in the pocket under the card');
     // The chart reads one week at a time: tap an earlier week.
     await tapRx('button', /^Week of /);
     await page.waitForTimeout(400);
