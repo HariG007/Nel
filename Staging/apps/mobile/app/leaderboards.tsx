@@ -181,7 +181,7 @@ function Row({ r, index, playKey, who, showCity }: { r: BoardRow; index: number;
   const t = useT();
   const m = rankMove(r.prevRank, r.rank);
   const facts = who === 'grower'
-    ? [r.harvests === 1 ? t('lb.sub.harvestOne') : t('lb.sub.harvests', { count: r.harvests }), t('lb.sub.streak', { count: r.streak })]
+    ? [r.harvests === 1 ? t('lb.sub.harvestOne') : t('lb.sub.harvests', { count: r.harvests }), r.streak > 0 ? t('lb.sub.streak', { count: r.streak }) : null]
     : [t('lb.sub.watchDays', { count: r.streak })];
   const sub = [showCity ? r.city : null, ...facts].filter(Boolean).join(' · ');
   const label = moveText(t, m);
