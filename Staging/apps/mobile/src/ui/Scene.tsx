@@ -3,6 +3,7 @@ import { Animated, Easing, Image } from 'react-native';
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { SCENE } from './sceneGeometry';
+import { WIND } from './windGeometry';
 
 /**
  * The small 3D scenes behind fallback states (rendered by scripts/build-scenes.py): a sprout in a terracotta pot
@@ -12,8 +13,13 @@ import { SCENE } from './sceneGeometry';
  * printed on the pot itself, shaded with the clay's own curve and light.
  *
  * Motion with a little physics: the scene rises in; the decal presses onto the pot on a spring; the sprout sways;
- * the cloud drifts. On retry the decal pulses once while the sprout straightens. Lite mode and Reduce Motion keep
- * everything still.
+ * the cloud drifts. On retry the decal pulses once while the sprout straightens. With `wind` (empty states) a
+ * breeze passes now and then: white air lines sweep in from the left, one curling into a spiral, and when the air
+ * reaches the sprout it bends away on a spring (the stem shears from its base, the leaves flutter), then springs
+ * back past upright and settles. Lite mode and Reduce Motion keep everything still.
+ *
+ * `width` is the scene's box in a layout (160 x 140 units). The art is a little larger than the box (room for soft
+ * shadows on the sides and below) and spills outside it, so nothing is ever cut at an edge.
  */
 export type SceneKind = 'sprout' | 'tray' | 'wilted' | 'paused' | 'offline';
 
@@ -26,7 +32,24 @@ const IMG = {
   clocheBack: require('../../assets/scenes/cloche-back.png'),
   cloche: require('../../assets/scenes/cloche.png'),
   cloud: require('../../assets/scenes/cloud.png'),
+  wind: require('../../assets/scenes/wind.png'),
 };
+
+/** One pass of the breeze, and the quiet between passes (randomised so it never feels like a loop). */
+const PASS_MS = 1500;
+const QUIET_MS: [number, number] = [1700, 3400];
+
+/** Stepped frames for the wind sprite: frame i shows from i/N up to (i+1)/N. Native-driver friendly. */
+function spriteSteps(axis: 'x' | 'y', frameW: number, frameH: number) {
+  const input: number[] = [];
+  const output: number[] = [];
+  for (let i = 0; i < WIND.frames; i++) {
+    const off = axis === 'x' ? -(i % WIND.cols) * frameW : -Math.floor(i / WIND.cols) * frameH;
+    input.push(i / WIND.frames, (i + 1) / WIND.frames - 1e-4);
+    output.push(off, off);
+  }
+  return { inputRange: input, outputRange: output, extrapolate: 'clamp' as const };
+}
 /** The status, printed on the pot as an enamel decal (rendered on the pot's own curved, lit surface). */
 const DECALS = {
   wilted: require('../../assets/scenes/decal-error.png'),
@@ -34,11 +57,18 @@ const DECALS = {
   paused: require('../../assets/scenes/decal-paused.png'),
 } as const;
 
-export function Scene({ kind, width = 184, perk = false }: { kind: SceneKind; width?: number; perk?: boolean }) {
+export function Scene({ kind, width = 184, perk = false, wind = false }: { kind: SceneKind; width?: number; perk?: boolean; wind?: boolean }) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const still = lite || reduceMotion;
-  const height = (width * SCENE.height) / SCENE.width;
+  const scale = width / SCENE.baseWidth;
+  const fullW = SCENE.width * scale;
+  const height = SCENE.height * scale;
+  const windy = wind && kind === 'sprout' && !still;
+  const pass = useRef(new Animated.Value(0)).current;     // the breeze sprite, 0 → 1 over one pass
+  const air = useRef(new Animated.Value(0)).current;      // the sprite layer's opacity
+  const gust = useRef(new Animated.Value(0)).current;     // how far the sprout is bent (about 0 to 1, below 0 on the rebound)
+  const flutter = useRef(new Animated.Value(0)).current;  // fast leaf tremble, scaled by the gust
   const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
   const sway = useRef(new Animated.Value(0)).current;
   const up = useRef(new Animated.Value(perk ? 1 : 0)).current;
@@ -60,6 +90,39 @@ export function Scene({ kind, width = 184, perk = false }: { kind: SceneKind; wi
     loop.start();
     return () => loop.stop();
   }, [kind, still, sway]);
+
+  // The breeze: a pass of air, the sprout bending when the air reaches it and springing back after, then quiet.
+  useEffect(() => {
+    if (!windy) return;
+    let alive = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const later = (ms: number, fn: () => void) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
+    const tremble = Animated.loop(Animated.sequence([
+      Animated.timing(flutter, { toValue: 1, duration: 70, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(flutter, { toValue: -1, duration: 90, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    tremble.start();
+    const once = () => {
+      const strength = 0.7 + Math.random() * 0.3;
+      pass.setValue(0);
+      air.setValue(1);
+      Animated.timing(pass, { toValue: 1, duration: PASS_MS, easing: Easing.linear, useNativeDriver: true }).start();
+      // Pushed while the air flows past (a soft spring: it builds, overshoots a touch, holds)...
+      later(WIND.pushAt * PASS_MS, () => Animated.spring(gust, { toValue: strength, tension: 46, friction: 6.5, useNativeDriver: true }).start());
+      // ...released when it has gone: an underdamped spring, so it swings back past upright and settles.
+      later(PASS_MS * 0.8, () => Animated.spring(gust, { toValue: 0, tension: 62, friction: 3.6, useNativeDriver: true }).start());
+      later(PASS_MS, () => Animated.timing(air, { toValue: 0, duration: 160, useNativeDriver: true }).start());
+      later(PASS_MS + QUIET_MS[0] + Math.random() * (QUIET_MS[1] - QUIET_MS[0]), once);
+    };
+    later(900, once);
+    return () => {
+      alive = false;
+      timers.forEach(clearTimeout);
+      tremble.stop();
+      pass.stopAnimation(); gust.stopAnimation();
+      gust.setValue(0); air.setValue(0);
+    };
+  }, [windy, pass, air, gust, flutter]);
 
   // A drooping sprout straightens while you retry, and droops again if it did not help.
   useEffect(() => {
@@ -88,8 +151,18 @@ export function Scene({ kind, width = 184, perk = false }: { kind: SceneKind; wi
     ]).start();
   }, [perk, still, decal, pulse]);
 
-  const layer = { position: 'absolute' as const, left: 0, top: 0, width, height };
-  const scale = width / SCENE.width;
+  const layer = { position: 'absolute' as const, left: 0, top: 0, width: fullW, height };
+  const frameH = WIND.band * scale;
+  // In the breeze the stem shears from its base (the top travels furthest, like a bending stalk), turns a little
+  // with it, keeps a faint idle sway, and its leaves tremble while the air pushes. Positive gust bends to the right.
+  const bendDeg = Animated.add(
+    Animated.add(sway.interpolate({ inputRange: [-1, 1], outputRange: [-0.8, 0.8] }), gust.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] })),
+    Animated.multiply(flutter, gust).interpolate({ inputRange: [-1, 1], outputRange: [-1.1, 1.1] }),
+  );
+  const windBend = [
+    { rotate: bendDeg.interpolate({ inputRange: [-45, 45], outputRange: ['-45deg', '45deg'] }) },
+    { skewX: gust.interpolate({ inputRange: [-1, 1], outputRange: ['9deg', '-9deg'] }) },
+  ];
   const lift = SCENE.plateLift * scale;
   const lifted = { transform: [{ translateY: -lift }] };
   const decalOrigin = `${(SCENE.decalX / SCENE.width) * 100}% ${(SCENE.decalY / SCENE.height) * 100}%`;
@@ -99,7 +172,9 @@ export function Scene({ kind, width = 184, perk = false }: { kind: SceneKind; wi
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width, height, opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}
+      style={{
+        width: fullW, height, marginHorizontal: -SCENE.padX * scale, marginBottom: -SCENE.padBottom * scale,
+        opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}
     >
       {kind === 'tray' ? <Image source={IMG.tray} style={layer} /> : null}
       {kind === 'offline' ? (
@@ -131,8 +206,19 @@ export function Scene({ kind, width = 184, perk = false }: { kind: SceneKind; wi
       {kind === 'sprout' || kind === 'paused' || kind === 'offline' ? (
         <Animated.Image
           source={IMG.sprout}
-          style={[layer, { transformOrigin: pivot, transform: [...(kind === 'paused' ? [{ translateY: -lift }] : []), { rotate: kind === 'sprout' ? sway.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] }) : '0deg' }] }]}
+          style={[layer, { transformOrigin: pivot, transform: windy ? windBend : [...(kind === 'paused' ? [{ translateY: -lift }] : []), { rotate: kind === 'sprout' ? sway.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] }) : '0deg' }] }]}
         />
+      ) : null}
+      {windy ? (
+        <Animated.View style={{ position: 'absolute', left: 0, top: WIND.top * scale, width: fullW, height: frameH, overflow: 'hidden', opacity: air }}>
+          <Animated.Image
+            source={IMG.wind}
+            style={{
+              width: fullW * WIND.cols, height: frameH * WIND.rows,
+              transform: [{ translateX: pass.interpolate(spriteSteps('x', fullW, frameH)) }, { translateY: pass.interpolate(spriteSteps('y', fullW, frameH)) }],
+            }}
+          />
+        </Animated.View>
       ) : null}
       {kind === 'wilted' ? (
         <>

@@ -26,10 +26,12 @@ spec = importlib.util.spec_from_file_location('podium', os.path.join(HERE, 'buil
 podium = importlib.util.module_from_spec(spec); spec.loader.exec_module(podium)
 smoothstep = podium.smoothstep
 
-W, H = 160, 140              # dp canvas (every layer shares it)
+BASE_W, BASE_H = 160, 140    # dp: the box a scene takes in a layout
+PAD_X, PAD_B = 14, 10        # dp: room on the sides and below for soft shadows (they spill outside the box)
+W, H = BASE_W + 2 * PAD_X, BASE_H + PAD_B   # dp canvas (every layer shares it)
 SS = 6                       # render scale (px per dp): 2x the 3x output, for anti-aliasing
 GROUND = 124                 # dp: screen y of the ground under the pot's centre
-CX = 80
+CX = BASE_W / 2 + PAD_X
 PITCH = math.radians(20)
 CA, SA = math.cos(PITCH), math.sin(PITCH)
 VIEW = np.array([0.0, SA, CA])                       # towards the camera
@@ -253,7 +255,9 @@ def ground_shadow(rx, ry, strength, cx=0.0):
     d = ((x - CX - cx) / rx) ** 2 + ((y - GROUND) / ry) ** 2
     core = np.exp(-d * 2.2) * strength
     wide = np.exp(-d * 0.6) * strength * 0.35
-    return np.clip(core + wide, 0, 1)
+    # Always fade out well inside the canvas, so no shadow ever ends in a straight cut.
+    edge = (1 - smoothstep(W / 2 - 16, W / 2 - 2, np.abs(x - CX))) * (1 - smoothstep(H - 9, H - 1, y))
+    return np.clip(core + wide, 0, 1) * edge
 
 
 def finish(col, cov, shadow=None, tint=(0.22, 0.15, 0.10)):
@@ -496,7 +500,7 @@ def glass(front):
 def cloud_layer(scale=1.0, dx=0.0, dy=0.0, ground=True):
     y, x = np.mgrid[0:H * SS, 0:W * SS].astype(np.float32) / SS
     base = [(56, 84, 19), (76, 70, 24), (99, 74, 20), (117, 86, 14), (42, 92, 12), (68, 90, 20), (92, 90, 19), (84, 58, 15)]
-    puffs = [(80 + (cx - 80) * scale + dx, 101 + (cy - 101) * scale + dy, r * scale) for cx, cy, r in base]
+    puffs = [(CX + (cx - 80) * scale + dx, 101 + (cy - 101) * scale + dy, r * scale) for cx, cy, r in base]
     k = 5.0
     hgt = np.full(x.shape, -60.0, np.float32)
     for cx, cy, r in puffs:
@@ -520,7 +524,7 @@ def cloud_layer(scale=1.0, dx=0.0, dy=0.0, ground=True):
     col = np.clip(col + silver[..., None], 0, 1)
     rgba = np.zeros((H * SS, W * SS, 4), np.float32)
     rgba[..., :3] = col; rgba[..., 3] = mask * 0.98
-    sh = np.exp(-(((x - 82) / 34) ** 2 + ((y - 120) / 4) ** 2)) * 0.16 * ground
+    sh = np.exp(-(((x - CX - 2) / 34) ** 2 + ((y - 120) / 4) ** 2)) * 0.16 * ground
     a = sh * (1 - rgba[..., 3])
     total = np.maximum(rgba[..., 3] + a, 1e-6)
     rgba[..., :3] = (rgba[..., :3] * rgba[..., 3:] + np.array([0.3, 0.32, 0.36]) * a[..., None]) / total[..., None]
@@ -566,7 +570,7 @@ if __name__ == '__main__':
     save('decal-error', pot_layer(((0.95, 0.38, 0.34), (0.74, 0.14, 0.14), 'exclaim')))
     save('decal-offline', pot_layer(((0.52, 0.64, 0.80), (0.25, 0.35, 0.53), 'wifi-off')))
     save('decal-paused', pot_layer(((1.00, 0.76, 0.30), (0.88, 0.50, 0.10), 'pause')))
-    geo = {'width': W, 'height': H, 'stemX': round(STEM[0], 2), 'stemY': round(STEM[1], 2), 'plateLift': round(PLATE_LIFT * CA, 2),
+    geo = {'width': W, 'height': H, 'baseWidth': BASE_W, 'baseHeight': BASE_H, 'padX': PAD_X, 'padBottom': PAD_B, 'stemX': round(STEM[0], 2), 'stemY': round(STEM[1], 2), 'plateLift': round(PLATE_LIFT * CA, 2),
            'decalX': CX, 'decalY': round(GROUND - DECAL_H * CA, 2)}
     body = json.dumps(geo, indent=2).replace('"', "'")
     with open(os.path.join(MOBILE, 'src', 'ui', 'sceneGeometry.ts'), 'w') as f:

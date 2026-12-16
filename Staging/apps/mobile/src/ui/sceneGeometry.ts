@@ -1,10 +1,14 @@
 // Written by scripts/build-scenes.py. Do not edit by hand.
 export const SCENE = {
-  width: 160,
-  height: 140,
-  stemX: 80,
+  width: 188,
+  height: 150,
+  baseWidth: 160,
+  baseHeight: 140,
+  padX: 14,
+  padBottom: 10,
+  stemX: 94.0,
   stemY: 81.34,
   plateLift: 3.76,
-  decalX: 80,
+  decalX: 94.0,
   decalY: 103.33
 } as const;

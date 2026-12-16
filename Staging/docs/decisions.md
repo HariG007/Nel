@@ -866,3 +866,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Art: scripts/build-reveal.py renders the pedestal (same camera as the fallback scenes, so the potted sprout
   stands on it at the same scale; metals reflect a studio with the overhead spot), the light cone and the
   coloured glows.
+
+## Empty-state breeze and scene edges
+
+- Empty states (the sprout in its pot) have a breeze now and then: white air lines sweep in from the left, the
+  top one curling into a spiral just past the plant, drawn on as they travel and fading from the tail (a sprite
+  sheet from scripts/build-wind.py, 36 frames per 1.5 s pass, stepped on the native driver). When the air
+  reaches the stem the sprout bends away on a soft spring (the stem shears from its base so the top travels
+  furthest, the leaves tremble while it pushes); when the air has gone an underdamped spring swings it back past
+  upright and it settles. Gust strength and the quiet between passes (1.7 to 3.4 s) vary. Lite mode and Reduce
+  Motion: still.
+- Scene art now has room around it (14 dp each side, 10 dp below) and every soft shadow fades out before the
+  canvas edge, so nothing ends in a straight cut (the paused plate's shadow used to). A scene still takes its
+  160 x 140 box in layouts; the extra art spills outside it.

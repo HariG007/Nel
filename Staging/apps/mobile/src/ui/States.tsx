@@ -59,10 +59,10 @@ export function LoadingState({ rows = 3 }: { rows?: number }) {
   );
 }
 
-function Message({ scene, icon, perk, title, body, children }: { scene?: SceneKind; icon?: IconName; perk?: boolean; title: string; body: string; children?: ReactNode }) {
+function Message({ scene, icon, perk, wind, title, body, children }: { scene?: SceneKind; icon?: IconName; perk?: boolean; wind?: boolean; title: string; body: string; children?: ReactNode }) {
   return (
     <View style={styles.msg}>
-      {scene ? <Scene kind={scene} perk={perk} /> : icon ? <View style={styles.iconWrap}><Icon name={icon} size={28} tone="accentText" /></View> : null}
+      {scene ? <Scene kind={scene} perk={perk} wind={wind} /> : icon ? <View style={styles.iconWrap}><Icon name={icon} size={28} tone="accentText" /></View> : null}
       <Txt variant="h2" align="center">{title}</Txt>
       <Txt tone="textMuted" align="center">{body}</Txt>
       {children ? <View style={styles.actions}>{children}</View> : null}
@@ -71,12 +71,12 @@ function Message({ scene, icon, perk, title, body, children }: { scene?: SceneKi
 }
 
 /**
- * Nothing here yet: a sprout in its pot (a seed tray for an empty garden). `icon` is kept for callers; the
+ * Nothing here yet: a sprout in its pot with a breeze passing now and then (a seed tray for an empty garden). `icon` is kept for callers; the
  * scene carries the mood, the words carry the meaning.
  */
 export function EmptyState({ title, body, action, scene = 'sprout' }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: IconName; scene?: SceneKind }) {
   return (
-    <Message scene={scene} title={title} body={body}>
+    <Message scene={scene} wind={scene === 'sprout'} title={title} body={body}>
       {action ? <Button style={styles.centered} label={action.label} onPress={action.onPress} /> : null}
     </Message>
   );
