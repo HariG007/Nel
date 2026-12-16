@@ -680,13 +680,14 @@ try {
     const onScreen = (text) => page.evaluate((t) => [...document.querySelectorAll('div')].filter((d) => {
       if (d.children.length || d.textContent !== t) return false;
       const r = d.getBoundingClientRect();
-      return r.width > 0 && r.left >= 0 && r.right <= innerWidth;
+      if (!(r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight)) return false;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (hit === d || d.contains(hit));
     }).length, text);
     if (await onScreen('Bengaluru · Under 1 km')) errors.push('the Over 5 km band should hide nearer growers');
     if (!(await onScreen('Bengaluru · Over 5 km'))) errors.push('the Over 5 km band should show its growers');
   }
   await shot('watch-nearby-band');
-  await tapTop('All');
   // S10 Following (PRD 6.2): follow requests to a followers-only account; approve or decline (silently).
   await tap('Profile', 'tab');
   await tap('Preview controls');
@@ -1256,8 +1257,9 @@ try {
   await scenario('Normal');
   await tap('Profile', 'tab');
   await tap('Preview controls');
-  await tap('தமிழ்');
-  await tap('Large text');
+  // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
+  await tapTop('தமிழ்');
+  await tapTop('Large text');
   await page.goBack();
   await tap('தோட்டம்', 'tab');
   // A tab left scrolled keeps its glass bar and collapsed title after visiting other tabs and pages.
