@@ -819,6 +819,7 @@ export function useSetConsents() {
 export function devExport(to: 'ready' | 'expired', qc: ReturnType<typeof useQueryClient>) {
   service.devExport(to);
   qc.invalidateQueries({ queryKey: ['privacy'] });
+  qc.invalidateQueries({ queryKey: ['inbox'] });
 }
 
 /** Send one saved message from the outbox: sent, still offline (try later), or dropped (it can never go). */

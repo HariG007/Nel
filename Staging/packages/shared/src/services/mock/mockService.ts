@@ -576,6 +576,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!dataExport) dataExport = { id: id('ex'), requestedOn: today(), readyOn: null, status: 'preparing' };
       dataExport.status = 'ready';
       dataExport.readyOn = to === 'ready' ? today() : addDays(today(), -9);
+      if (to === 'ready') inbox.unshift({ id: id('i'), kind: 'system', title: 'Your data file is ready', body: 'Download it from Privacy and data within 7 days.', at: options.now().toISOString(), read: false, link: '/privacy' });
       if (to === 'expired') dataExport.requestedOn = addDays(today(), -10);
     },
     cancelDeletion: (reqId) => run<DataRequest>(() => {

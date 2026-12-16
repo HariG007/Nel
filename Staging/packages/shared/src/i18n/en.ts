@@ -1721,6 +1721,7 @@ export const en = {
   'st.grievance': 'Questions about your data',
   'st.grievanceBody': 'Write to grievance@nel.app. We reply within 7 days.',
   'st.terms': 'Terms and privacy policy',
+  'st.loadFailed': 'Some settings could not load. Tap to try again.',
   'st.saved': 'Saved',
   'st.failed': 'That did not save. Please try again.',
   'pv.title': 'Privacy and data',

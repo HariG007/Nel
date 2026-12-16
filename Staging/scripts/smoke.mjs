@@ -1643,7 +1643,7 @@ try {
     await scrollShot('settings', 3);
     await scrollTop();
     await tapTop('Language');
-    await page.getByText('Kannada').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the language sheet should list the three languages'));
+    await page.locator('[role="radio"][aria-label^="ಕನ್ನಡ"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the language sheet should list the three languages'));
     await shot('settings-language');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
@@ -1656,7 +1656,7 @@ try {
     if (!(await page.locator('[role="switch"][aria-label="Camera"][aria-checked="true"]').count())) errors.push('keeping the camera on should leave it on');
     await scrollTop();
     await tapRx('button', /^Privacy and data/);
-    await page.getByText('Who sees your garden').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Privacy and data should open'));
+    await page.locator('[role="radio"][aria-label^="Public,"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Privacy and data should open on the three modes'));
     await expectText('Never shown to anyone', 'the promise about location and phone number');
     await page.waitForTimeout(400);
     await shot('privacy');

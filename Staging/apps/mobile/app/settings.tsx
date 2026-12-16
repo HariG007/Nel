@@ -57,10 +57,11 @@ export default function SettingsScreen() {
     <>
       <Stack.Screen options={{ title: t('st.title') }} />
       <Screen withTabBar={false} underHeader onRefresh={refresh} refreshing={settings.isRefetching}>
-        {failed ? (
+        {/* Offline already has its banner at the top of every screen. */}
+        {failed && failed.kind !== 'offline' ? (
           <Banner
-            icon={failed.kind === 'suspended' ? 'pause' : failed.kind === 'offline' ? 'cloud-offline-outline' : 'alert-circle-outline'}
-            title={failed.kind === 'suspended' ? t('state.paused.title') : t('st.failed')}
+            icon={failed.kind === 'suspended' ? 'pause' : 'alert-circle-outline'}
+            title={failed.kind === 'suspended' ? t('state.paused.title') : t('st.loadFailed')}
             body={failed.message}
             onPress={failed.kind === 'suspended' ? undefined : refresh}
           />
