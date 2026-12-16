@@ -329,6 +329,7 @@ function RankRoll({ rank, run, tone, glow }: { rank: number; run: boolean; tone:
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!run) { setShown(rank); return; }
+    setShown(from);   // never flash the final number before the roll
     v.setValue(0);
     let last = from;
     const id = v.addListener(({ value }) => {
