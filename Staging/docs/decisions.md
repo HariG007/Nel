@@ -914,3 +914,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Balance equals the ledger sum (tested on the sample and after every spend); spends are idempotent by key; a
   negative balance blocks every spend with its own message. Preview controls can apply and clear a correction.
 - Card faces ship as JPEG (opaque; the app rounds the corners): about 65 KB at 3x instead of 1 MB.
+- Revision (founder review): how credits work moved to an info button in the header (four short lines, no
+  cash value among them); one black button on the page (Use credits), gift buttons are outlined; in and out
+  this month sit in a pocket under the card, two even halves; the 8-week chart is tappable (the chosen week
+  stays strong, its in and out read above the bars); the Activity title and its All / Earned / Spent switch
+  stick under the header while the history scrolls (Screen `sticky` and `after`); each day is one quiet card
+  with hairlines between rows, and rows no longer repeat a time.
