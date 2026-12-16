@@ -480,9 +480,10 @@ try {
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
-  for (const l of ['Inbox, Soon', 'Settings, Soon', 'Help, Soon']) {
+  for (const l of ['Settings, Soon', 'Help, Soon']) {
     if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
   }
+  if (!(await page.getByRole('button', { name: 'Inbox', exact: true }).count())) errors.push('the drawer should open the inbox');
   if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
   if (!(await page.locator('[data-testid="drawer-profile"]:visible').count())) errors.push('the drawer should open your profile from its top card');
   await page.waitForTimeout(400);

@@ -10,7 +10,7 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { selectFeedback } from '../src/lib/haptics';
 import {
-  Banner, Chip, ErrorState, GroupRow, ListGroup, LoadingState, Screen, Section, Sheet, SunArc, SwitchRow, Txt, type IconName,
+  Banner, Chip, ErrorState, GroupRow, ListGroup, LoadingState, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
 } from '../src/ui';
 
 const CATEGORY_ICON: Record<NotifyCategory, IconName> = {
@@ -97,7 +97,6 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
       {grower ? (
         <Section title={t('nt.care')}>
           <View style={styles.card}>
-            <SunArc time={s.reminderTime} label={formatClock(s.reminderTime)} />
             <Txt variant="small" tone="textMuted">{t('nt.careBody', { time: formatClock(s.reminderTime) })}</Txt>
             <View style={styles.chips} accessibilityRole="radiogroup">
               {REMINDER_TIMES.map((x) => {
