@@ -46,6 +46,28 @@ export function Scene({ kind, width = 150, perk = false }: { kind: SceneKind; wi
   const pulse = useRef(new Animated.Value(0)).current;
   const decal = kind === 'wilted' || kind === 'offline' || kind === 'paused' ? DECALS[kind] : null;
 
+  useEffect(() => {
+    if (still) { enter.setValue(1); return; }
+    Animated.timing(enter, { toValue: 1, duration: 520, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: true }).start();
+  }, [enter, still]);
+
+  useEffect(() => {
+    if (still || (kind !== 'sprout' && kind !== 'offline')) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(sway, { toValue: 1, duration: kind === 'offline' ? 3200 : 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(sway, { toValue: -1, duration: kind === 'offline' ? 3200 : 2400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [kind, still, sway]);
+
+  // A drooping sprout straightens while you retry, and droops again if it did not help.
+  useEffect(() => {
+    if (kind !== 'wilted') return;
+    if (still) { up.setValue(perk ? 1 : 0); return; }
+    Animated.spring(up, { toValue: perk ? 1 : 0, useNativeDriver: true, tension: perk ? 140 : 40, friction: perk ? 7 : 12 }).start();
+  }, [kind, perk, still, up]);
+
   // The decal presses onto the pot on a spring once the scene is in.
   useEffect(() => {
     if (!decal) return;
@@ -109,7 +131,7 @@ export function Scene({ kind, width = 150, perk = false }: { kind: SceneKind; wi
       {kind === 'sprout' || kind === 'paused' || kind === 'offline' ? (
         <Animated.Image
           source={IMG.sprout}
-          style={[layer, { transformOrigin: pivot, transform: [...(kind === 'paused' ? [{ translateY: -lift }] : []), { rotate: kind === 'offline' ? '0deg' : sway.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] }) }] }]}
+          style={[layer, { transformOrigin: pivot, transform: [...(kind === 'paused' ? [{ translateY: -lift }] : []), { rotate: kind === 'sprout' ? sway.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] }) : '0deg' }] }]}
         />
       ) : null}
       {kind === 'wilted' ? (

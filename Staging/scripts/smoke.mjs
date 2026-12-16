@@ -300,6 +300,17 @@ try {
   await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
   // First launch (S01, S02): language, phone number, code
   await shot('onb-language');
+  // The 3D sprout scene in the mark has risen in (fully visible), not stuck at the start of its entrance.
+  {
+    await page.waitForTimeout(800);
+    const seen = await page.evaluate(() => {
+      const d = [...document.querySelectorAll('div')].find((e) => (e.style.backgroundImage || '').includes('scenes/pot'));
+      if (!d) return -1;
+      let o = 1; for (let e = d; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+      return o;
+    });
+    if (seen < 0.95) errors.push(`the sprout scene on the first screen should be visible (opacity ${seen})`);
+  }
   await tap('தமிழ், Tamil', 'radio');
   await expectText('உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', 'screen switches to Tamil at once');
   await shot('onb-language-tamil');
