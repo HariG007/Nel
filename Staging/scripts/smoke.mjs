@@ -88,6 +88,8 @@ async function expectBarTitle(text, shown, why) {
 }
 
 async function tapTop(label) {
+  // A chip scrolled off the side of its row (or a row below the fold) is brought into view first.
+  await page.locator(`[aria-label="${label}"]:visible`).first().scrollIntoViewIfNeeded({ timeout: 1500 }).catch(() => undefined);
   // Retry for a few seconds: the control may still be re-rendering after the last action.
   let at = null;
   for (let i = 0; i < 12 && !at; i++) {

@@ -115,6 +115,8 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
   const reset = resetLabelParts(new Date());
   const resetText = reset.unit === 'hours' ? t('lb.resetsHours', { count: reset.n }) : reset.n === 1 ? t('lb.resetsOne') : t('lb.resets', { count: reset.n });
   const unit = t('lb.pts');
+  // On boards inside one city the city is the same on every row; show it where players come from many.
+  const showCity = board.scope === 'state' || board.scope === 'friends' || board.scope === 'college';
   const entry = (r: BoardRow | null): PodiumEntry | null => r && {
     key: r.userId, name: r.nickname, score: r.score, rank: r.rank, isMe: r.isMe,
     accessibilityLabel: t('lb.podiumA11y', { rank: r.rank, name: r.isMe ? `${r.nickname}, ${t('lb.you')}` : r.nickname, score: r.score }),
@@ -151,11 +153,11 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
           </Stage>
 
           <View style={styles.rows}>
-            {layout.list.map((r, i) => <Row key={r.userId} r={r} index={i} playKey={key} who={board.who} />)}
+            {layout.list.map((r, i) => <Row key={r.userId} r={r} index={i} playKey={key} who={board.who} showCity={showCity} />)}
             {layout.around.length ? (
               <>
                 <BoardBreak label={t('lb.break')} />
-                {layout.around.map((r, i) => <Row key={r.userId} r={r} index={layout.list.length + i} playKey={key} who={board.who} />)}
+                {layout.around.map((r, i) => <Row key={r.userId} r={r} index={layout.list.length + i} playKey={key} who={board.who} showCity={showCity} />)}
               </>
             ) : null}
           </View>
@@ -164,8 +166,8 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
 
       <PlusCard board={board} />
       <View style={styles.foot}>
-        <Txt variant="small" tone="textMuted" style={styles.flex}>{t('lb.privacyNote')}</Txt>
         <Button label={t('lb.how')} variant="ghost" icon="info-outline" onPress={onHow} />
+        <Txt variant="small" tone="textMuted" align="center">{t('lb.privacyNote')}</Txt>
       </View>
     </>
   );
@@ -175,13 +177,13 @@ function moveText(t: ReturnType<typeof useT>, m: RankMove): string {
   return m.kind === 'up' ? t('lb.move.up', { count: m.by }) : m.kind === 'down' ? t('lb.move.down', { count: m.by }) : m.kind === 'new' ? t('lb.move.new') : t('lb.move.same');
 }
 
-function Row({ r, index, playKey, who }: { r: BoardRow; index: number; playKey: string; who: Who }) {
+function Row({ r, index, playKey, who, showCity }: { r: BoardRow; index: number; playKey: string; who: Who; showCity: boolean }) {
   const t = useT();
   const m = rankMove(r.prevRank, r.rank);
   const facts = who === 'grower'
     ? [r.harvests === 1 ? t('lb.sub.harvestOne') : t('lb.sub.harvests', { count: r.harvests }), t('lb.sub.streak', { count: r.streak })]
     : [t('lb.sub.watchDays', { count: r.streak })];
-  const sub = [r.city, ...facts].filter(Boolean).join(' · ');
+  const sub = [showCity ? r.city : null, ...facts].filter(Boolean).join(' · ');
   const label = moveText(t, m);
   return (
     <BoardRowView
@@ -326,7 +328,7 @@ const styles = StyleSheet.create({
   stageHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs },
   rows: { gap: space.xs },
   group: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  foot: { alignItems: 'center', gap: space.xxs },
   how: { gap: space.md },
   howRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
 });

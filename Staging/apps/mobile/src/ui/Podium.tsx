@@ -147,8 +147,8 @@ export function Podium({ entries, unit, youLabel, emptyLabel, playKey, celebrate
             source={IMG.rays}
             accessibilityIgnoresInvertColors
             style={{
-              position: 'absolute', width: raysSize, height: raysSize, left: (w - raysSize) / 2, top: HEAD - raysSize / 2 - 6,
-              opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.95] }),
+              position: 'absolute', width: raysSize, height: raysSize, left: (w - raysSize) / 2, top: HEAD - raysSize / 2 - 64,
+              opacity: glow,
               transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
             }}
           />
@@ -215,6 +215,7 @@ export function Podium({ entries, unit, youLabel, emptyLabel, playKey, celebrate
                 {place === 1 && e ? (
                   <Animated.View
                     style={{
+                      zIndex: 2, marginBottom: -12,
                       opacity: crown,
                       transform: [
                         { translateY: Animated.add(crown.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }), float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] })) },
@@ -222,7 +223,7 @@ export function Podium({ entries, unit, youLabel, emptyLabel, playKey, celebrate
                       ],
                     }}
                   >
-                    <Icon name="crown" size={30} tone="gold" />
+                    <Icon name="crown" size={36} tone="gold" />
                   </Animated.View>
                 ) : null}
                 {e ? <Standing e={e} place={place} unit={unit} youLabel={youLabel} counting={counting} /> : <OpenSpot label={emptyLabel} size={AVATAR[place]} />}
@@ -264,7 +265,7 @@ function Standing({ e, place, unit, youLabel, counting }: { e: PodiumEntry; plac
 
 function OpenSpot({ label, size }: { label: string; size: number }) {
   return (
-    <View style={styles.standing}>
+    <View style={[styles.standing, styles.openWrap]}>
       <View style={[styles.open, { width: size + 8, height: size + 8, borderRadius: (size + 8) / 2 }]}>
         <Icon name="person-outline" size={22} tone="textFaint" />
       </View>
@@ -341,6 +342,7 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.96 }] },
   ring: { alignItems: 'center', justifyContent: 'center', borderWidth: 3, backgroundColor: colors.surface },
   open: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, backgroundColor: colors.surfaceMuted },
+  openWrap: { marginBottom: space.sm },
   you: { position: 'absolute', bottom: -6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.accent },
   name: { maxWidth: '100%', paddingHorizontal: space.xxs, marginTop: 2 },
   score: { paddingHorizontal: space.xs, paddingVertical: 2, borderRadius: radius.pill },

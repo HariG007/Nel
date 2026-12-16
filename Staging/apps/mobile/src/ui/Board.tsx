@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
   barRank: { minWidth: 44, height: 44, paddingHorizontal: space.xs, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  stage: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.bgRaised, paddingTop: space.md, paddingHorizontal: space.sm, overflow: 'hidden', gap: space.xs },
+  stage: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.shell, paddingTop: space.md, paddingBottom: space.xs, paddingHorizontal: space.sm, overflow: 'hidden', gap: space.xs },
   bleed: { marginHorizontal: -space.gutter, flexGrow: 0 },
   chips: { paddingHorizontal: space.gutter, gap: space.xs },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.xs, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
