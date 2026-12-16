@@ -743,3 +743,29 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Harvest Witness counts harvest reveals of plants you followed; the server will count the reveal events
   themselves (the sample only sees the last week).
 - Side drawer: 88% of the screen width on every phone (was 86% capped at 340 px, about 75% on wide phones).
+
+## Part 25: leaderboards (S47)
+
+- Look, from the founder's references: a podium (second, first, third) with the top three standing on it,
+  then ranked rows with movement pills, and your place pinned at the bottom. The podium is real rendered art:
+  framed teak blocks with a walnut moulding, brass, silver and bronze medallions in carved sockets, a walnut
+  plinth and soft sun rays, all procedural (`scripts/build-podium.py`, no photos or licences) at 1x, 2x and 3x.
+  Rank numbers are drawn by the app on the medallions, so tied ranks show correctly.
+- Motion: blocks rise from behind the plinth (bronze, silver, gold), growers pop in, the crown drops and
+  floats, points count up, a shine crosses the gold medal a few times, and once per app session leaves burst.
+  Rows ease in one after another. Lite mode and Reduce Motion show the final state with no motion. A light
+  haptic tick when you switch boards (none for motion you did not cause).
+- Layout: Growers or Watchers; chips for City, State, Friends, Rising Stars, Per plant (with a plant row,
+  your plants first), Society and College. The Hall of Fame is the trophy button in the header. The list shows
+  the top 20; further down, a break and the rows around you (one above, you, one below).
+- Watcher score (DRAFT weights, the PRD names only the parts): 3 a watcher streak day (max 31), 1 a distinct
+  grower cheered (max 60), 0 to 10 for prediction accuracy once 10 predictions are made, 10 a rescue, 5 a tip
+  marked Helped. Ties: more streak days, then more growers cheered, then the earlier last cheer.
+- Privacy: nicknames and city only. Private mode or the Public boards switch takes you off every public board
+  (the rest close up) and the pinned bar says only you see your score; Friends still shows you. Blocked
+  growers are left out both ways. A browse-only account sees Friends and College only. Society and college are
+  opt-in: you pick one in a sheet, only you see which, and you can change or leave it.
+- Sprout+ adds rank history, top percent and points to pass the next one for your own place; the free card
+  invites to Sprout+. The board and points are the same for everyone.
+- Rewards: the pinned bar says when rewards open for an account under 14 days old.
+- Festival boards wait for festival quests; monthly prizes are a later phase (PRD 10.4).

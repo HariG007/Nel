@@ -8,6 +8,8 @@ export const ICON_GLYPHS = {
   'alert-circle-outline': { cp: 0xf8b6, fill: false }, // error
   'arrow-back': { cp: 0xe5c4, fill: false }, // arrow_back
   'arrow-down-outline': { cp: 0xe5db, fill: false }, // arrow_downward
+  'arrow-drop-down': { cp: 0xe5c5, fill: true }, // arrow_drop_down
+  'arrow-drop-up': { cp: 0xe5c7, fill: true }, // arrow_drop_up
   'arrow-forward': { cp: 0xe5c8, fill: false }, // arrow_forward
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
@@ -31,6 +33,7 @@ export const ICON_GLYPHS = {
   'color-palette-outline': { cp: 0xe40a, fill: false }, // palette
   'compost': { cp: 0xe761, fill: false }, // compost
   'content-cut': { cp: 0xe14e, fill: false }, // content_cut
+  'crown': { cp: 0xecb3, fill: true }, // crown
   'data-saver': { cp: 0xeff3, fill: false }, // data_saver_on
   'delete-outline': { cp: 0xe92e, fill: false }, // delete
   'edit-outline': { cp: 0xf097, fill: false }, // edit
@@ -53,6 +56,7 @@ export const ICON_GLYPHS = {
   'home-outline': { cp: 0xe9b2, fill: false }, // home
   'image-outline': { cp: 0xe3f4, fill: false }, // image
   'inbox-outline': { cp: 0xe156, fill: false }, // inbox
+  'info': { cp: 0xe88e, fill: true }, // info
   'info-outline': { cp: 0xe88e, fill: false }, // info
   'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
   'leaf': { cp: 0xea35, fill: true }, // eco
@@ -63,6 +67,7 @@ export const ICON_GLYPHS = {
   'lock-closed-outline': { cp: 0xe899, fill: false }, // lock
   'lock-open-outline': { cp: 0xe898, fill: false }, // lock_open
   'logout': { cp: 0xe9ba, fill: false }, // logout
+  'medal': { cp: 0xea3f, fill: true }, // military_tech
   'medkit': { cp: 0xf109, fill: true }, // medical_services
   'medkit-outline': { cp: 0xf109, fill: false }, // medical_services
   'menu': { cp: 0xe5d2, fill: false }, // menu
@@ -116,4 +121,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_2de7ad66', fill: 'NelSymbolsFill_2de7ad66' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_6c965dee', fill: 'NelSymbolsFill_6c965dee' } as const;

@@ -5,7 +5,7 @@ import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
 import { predictionFor } from '../../domain/predictions.ts';
 import type {
-  BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
+  Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
 import type { IntroStory } from '../../domain/profile.ts';
 import type { PlantId } from '../../domain/plants.ts';
@@ -194,13 +194,106 @@ export const sampleResolvedPrediction: Prediction = {
   counts: { 5: 4, 6: 9, 7: 6 }, following: true, closesAt: '2026-12-10T18:29:00.000Z', resolved: { answer: '6', correct: true, points: 12 },
 };
 
-export const sampleBoard: BoardRow[] = [
-  { rank: 1, userId: 'u_karthik', nickname: 'Karthik', score: 64, isMe: false },
-  { rank: 2, userId: 'u_meena', nickname: 'Meena', score: 61, isMe: false },
-  { rank: 3, userId: 'u_divya', nickname: 'Divya', score: 58, isMe: false },
-  { rank: 4, userId: 'u_arjun', nickname: 'Arjun', score: 54, isMe: false },
-  { rank: 27, userId: 'u_me', nickname: 'Suresh', score: 24, isMe: true },
+// ── Leaderboards (PRD 10.3) ─────────────────────────────────────────────────────────────────────────────────
+
+/** The state each launch city belongs to, for the state board. */
+export const CITY_STATE: Record<string, string> = {
+  Bengaluru: 'Karnataka', Mysuru: 'Karnataka', Mangaluru: 'Karnataka', Hubballi: 'Karnataka',
+  Chennai: 'Tamil Nadu', Coimbatore: 'Tamil Nadu', Madurai: 'Tamil Nadu', Tiruchirappalli: 'Tamil Nadu',
+};
+
+export interface BoardPlayer {
+  id: string;
+  nickname: string;
+  city: string | null;
+  state: string;
+  joinedOn: string;
+  plants: PlantId[];
+  society: boolean;
+  college: boolean;
+  grower: { harvests: number; days: number; types: PlantId[]; trust: number; streak: number; lastAt: Date | null };
+  watcher: { streakDays: number; growers: number; predictions: number; correct: number; rescues: number; tips: number; lastAt: Date | null };
+  /** How yesterday's points differed, so yesterday's ranks (and the movement pills) are steady. */
+  drift: number;
+}
+
+/** A small seeded generator, so the sample boards are the same on every run. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const BOARD_NAMES: Array<[string, string]> = [
+  ['u_karthik', 'Karthik'], ['u_meena', 'Meena'], ['u_divya', 'Divya'], ['u_arjun', 'Arjun'], ['u_lakshmi', 'Lakshmi'],
+  ['u_farhan', 'Farhan'], ['u_priya', 'Priya'], ['u_ravi', 'Ravi'], ['u_nandini subramaniam', 'Nandini Subramaniam'],
+  ['b_anitha', 'Anitha'], ['b_vikram', 'Vikram'], ['b_sneha', 'Sneha'], ['b_rahul', 'Rahul'], ['b_kavitha', 'Kavitha'],
+  ['b_gokul', 'Gokul'], ['b_shalini', 'Shalini'], ['b_harish', 'Harish'], ['b_deepa', 'Deepa'], ['b_naveen', 'Naveen'],
+  ['b_ayesha', 'Ayesha'], ['b_manoj', 'Manoj'], ['b_pooja', 'Pooja'], ['b_sanjay', 'Sanjay'], ['b_revathi', 'Revathi'],
+  ['b_imran', 'Imran'], ['b_keerthana', 'Keerthana'], ['b_suresh_k', 'Suresh K'], ['b_bhavya', 'Bhavya'], ['b_tarun', 'Tarun'],
+  ['b_meghana', 'Meghana'], ['b_aravind', 'Aravind'], ['b_nisha', 'Nisha'], ['b_prakash', 'Prakash'], ['b_divakar', 'Divakar'],
+  ['b_venkatalakshmi', 'Venkatalakshmi Ramachandran'], ['b_joseph', 'Joseph'], ['b_harini', 'Harini'], ['b_mohan', 'Mohan'],
+  ['b_sowmya', 'Sowmya'], ['b_ganesh', 'Ganesh'], ['b_ritu', 'Ritu'], ['b_yusuf', 'Yusuf'], ['b_chitra', 'Chitra'],
+  ['b_kiran', 'Kiran'], ['b_lavanya', 'Lavanya'], ['b_abhishek', 'Abhishek'], ['b_mythili', 'Mythili'], ['b_sathish', 'Sathish'],
+  ['b_ananya', 'Ananya'], ['b_rohit', 'Rohit'], ['b_padma', 'Padma'], ['b_zoya', 'Zoya'], ['b_balaji', 'Balaji'], ['b_vidya', 'Vidya'],
+  ['b_karan', 'Karan'], ['b_janani', 'Janani'], ['b_mahesh', 'Mahesh'], ['b_tanvi', 'Tanvi'], ['b_dinesh', 'Dinesh'], ['b_asha', 'Asha'],
+  ['b_raghav', 'Raghav'], ['b_fathima', 'Fathima'], ['b_nikhil', 'Nikhil'], ['b_geetha', 'Geetha'], ['b_siddharth', 'Siddharth'],
+  ['b_preethi', 'Preethi'], ['b_varun', 'Varun'], ['b_indu', 'Indu'], ['b_ashwin', 'Ashwin'], ['b_kalpana', 'Kalpana'], ['b_omkar', 'Omkar'],
+  ['b_sunita', 'Sunita'], ['b_hari', 'Hari'], ['b_roopa', 'Roopa'], ['b_chandan', 'Chandan'], ['b_nirmala', 'Nirmala'], ['b_uday', 'Uday'],
 ];
+const FEED_CITY: Record<string, string> = { Karthik: 'Bengaluru', Meena: 'Chennai', Divya: 'Coimbatore', Arjun: 'Bengaluru', Lakshmi: 'Bengaluru', Farhan: 'Bengaluru', Priya: 'Madurai', Ravi: 'Chennai', 'Nandini Subramaniam': 'Mysuru' };
+const BOARD_PLANTS: PlantId[] = ['mustard', 'sunflower', 'methi', 'radish', 'moong', 'onion', 'coriander', 'palak', 'keerai', 'pudina'];
+
+/**
+ * Players for the sample boards: mostly Bengaluru and Chennai, a few across both states, a third under 30 days
+ * old (Rising Stars). Days into the month cap the check-in days, so the numbers stay honest mid-month.
+ */
+export function sampleBoardPlayers(now: Date, seed = 2026): BoardPlayer[] {
+  const rnd = seeded(seed);
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)] as T;
+  const today = istDayKey(now);
+  const dayOfMonth = Number(today.slice(8, 10));
+  const cities = ['Bengaluru', 'Bengaluru', 'Bengaluru', 'Chennai', 'Chennai', 'Mysuru', 'Coimbatore', 'Madurai', 'Mangaluru', 'Hubballi', 'Tiruchirappalli'];
+  return BOARD_NAMES.map(([id, nickname], i) => {
+    const city = FEED_CITY[nickname] ?? pick(cities);
+    const harvests = Math.floor(rnd() ** 1.6 * 5);
+    const plants = Array.from(new Set([pick(BOARD_PLANTS), pick(BOARD_PLANTS), ...(rnd() < 0.4 ? [pick(BOARD_PLANTS)] : [])]));
+    const at = (h: number) => new Date(now.getTime() - h * 3600_000);
+    return {
+      id, nickname,
+      city: i % 13 === 7 ? null : city,
+      state: CITY_STATE[city] ?? 'Karnataka',
+      joinedOn: addDays(today, -(rnd() < 0.33 ? 3 + Math.floor(rnd() * 25) : 35 + Math.floor(rnd() * 200))),
+      plants,
+      society: rnd() < 0.3,
+      college: rnd() < 0.25,
+      grower: {
+        harvests, days: Math.min(dayOfMonth, 2 + Math.floor(rnd() * dayOfMonth)), types: plants.slice(0, Math.min(harvests, plants.length)),
+        trust: 60 + Math.floor(rnd() * 40), streak: 2 + Math.floor(rnd() * 24), lastAt: at(1 + Math.floor(rnd() * 40)),
+      },
+      watcher: {
+        streakDays: Math.floor(rnd() * dayOfMonth), growers: Math.floor(rnd() * 40), predictions: Math.floor(rnd() * 24),
+        correct: 0, rescues: rnd() < 0.15 ? 1 : 0, tips: Math.floor(rnd() ** 2 * 4), lastAt: at(1 + Math.floor(rnd() * 30)),
+      },
+      drift: Math.round((rnd() - 0.5) * 14),
+    };
+  }).map((p) => ({ ...p, watcher: { ...p.watcher, correct: Math.floor(p.watcher.predictions * (0.3 + seeded(p.id.length * 31)() * 0.6)) } }));
+}
+
+/** Opt-in groups near the sample area. Only you see the one you joined. */
+export const SAMPLE_GROUPS = {
+  society: [{ id: 'soc_green_acres', name: 'Green Acres, Tower B' }, { id: 'soc_lakeview', name: 'Lakeview Residency' }, { id: 'soc_palm', name: 'Palm Grove Apartments' }],
+  college: [{ id: 'col_city_science', name: 'City Science College' }, { id: 'col_agri', name: 'Agricultural Sciences Campus' }, { id: 'col_design', name: 'School of Design' }],
+} as const;
+
+/** What the sample account brings into this month's boards (reset for a new account). */
+export const sampleBoardSeed = { days: 9, trust: 84, wDays: 6, wGrowers: 12 };
+
 
 export const sampleLedger: LedgerEntry[] = [
   { id: 'l_1', at: '2026-12-01T03:00:00.000Z', amount: 100, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome credits' },

@@ -10,3 +10,13 @@ export function tapFeedback(strength: 'light' | 'medium' = 'light', lite = false
     // haptics are optional
   }
 }
+
+/** A light tick when a choice changes (a board, a segment). Same rules as tapFeedback. */
+export function selectFeedback(lite = false): void {
+  if (Platform.OS === 'web' || lite) return;
+  try {
+    Haptics.selectionAsync().catch(() => undefined);
+  } catch {
+    // haptics are optional
+  }
+}

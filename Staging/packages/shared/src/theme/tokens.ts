@@ -27,6 +27,16 @@ export const palette = {
   amber800: '#7A4A06',
   red600: '#C2413B',
   red100: '#F8DEDC',
+  // Leaderboard medals (S47): the colours of the podium's gold, silver and bronze medallions.
+  gold500: '#D9A21B',
+  gold100: '#FBEFC8',
+  gold900: '#5A3F05',
+  silver400: '#A3ABB4',
+  silver100: '#ECEFF2',
+  silver900: '#363B41',
+  bronze500: '#B8713A',
+  bronze100: '#F3E0CE',
+  bronze900: '#4E2A10',
 } as const;
 
 export type ColorName = keyof typeof palette;
@@ -78,6 +88,19 @@ export const color = {
   glassVeilNoBlur: 'rgba(255,255,255,0.92)',
   glassEdge: 'rgba(17,17,17,0.10)', // hairline around the glass
   textOnGlass: palette.black, // grey text and icons turn black on glass, so the veil can stay thin
+  // Leaderboards (S47): medal rings, crowns and the numbers engraved on the podium's medallions.
+  gold: palette.gold500,
+  goldSoft: palette.gold100,
+  goldInk: palette.gold900,
+  silver: palette.silver400,
+  silverSoft: palette.silver100,
+  silverInk: palette.silver900,
+  bronze: palette.bronze500,
+  bronzeSoft: palette.bronze100,
+  bronzeInk: palette.bronze900,
+  engraveLight: 'rgba(255,255,255,0.55)', // the lit lower lip of an engraved number
+  stageLight: 'rgba(255,251,240,0.9)', // warm light behind the podium
+  stageClear: 'rgba(255,251,240,0)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

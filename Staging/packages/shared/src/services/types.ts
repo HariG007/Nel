@@ -16,6 +16,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
+import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -490,8 +491,42 @@ export type ReportReason = 'spam' | 'unsafe' | 'location' | 'impersonation' | 's
 
 // ── Community and account ───────────────────────────────────────────────────
 
-export interface BoardRow { rank: number; userId: string; nickname: string; score: number; isMe: boolean }
-export type BoardScope = 'city' | 'state' | 'friends' | 'plant' | 'rising';
+/** One row of a leaderboard (PRD 10.3): nicknames and the city label only, never anything finer. */
+export interface BoardRow {
+  rank: number;
+  userId: string;
+  nickname: string;
+  /** City label; null when the player hides it. */
+  city: string | null;
+  score: number;
+  /** Yesterday's rank on the same board, for the movement pill; null when new to it. */
+  prevRank: number | null;
+  isMe: boolean;
+  /** The player's profile can be opened (private profiles cannot). */
+  canOpen: boolean;
+  /** Growers: harvests and longest streak this month. Watchers: watcher streak days (in streak). */
+  harvests: number;
+  streak: number;
+}
+export interface BoardGroup { id: string; name: string }
+/** Sprout+ views of your own place (PRD 22.8). Never changes the public board. */
+export interface BoardInsights { history: number[]; topPercent: number; toPass: number | null }
+export interface Board {
+  who: Role;
+  scope: BoardScope;
+  plantId: PlantId | null;
+  /** "2026-12", in IST. */
+  month: string;
+  resetsAt: string;
+  state: ScopeState;
+  /** The society or college you joined for that board; only you see its name. */
+  group: BoardGroup | null;
+  rows: BoardRow[];
+  /** Your place, even when you are off public boards (then rank is null and only you see the score). */
+  me: { rank: number | null; score: number; prevRank: number | null; shown: boolean; reward: RewardCheck } | null;
+  insights: BoardInsights | null;
+}
+export interface HallMonth { month: string; rows: BoardRow[] }
 
 export interface Poll {
   id: string;
@@ -617,7 +652,14 @@ export interface NelService {
   mute(userId: string, on: boolean): Promise<Result<{ muted: boolean }>>;
 
   // Community and rewards (S34, S46 to S49, S56, S57)
-  getBoard(scope: BoardScope, who: Role): Promise<Result<BoardRow[]>>;
+  /** A leaderboard (PRD 10.3, S47). Rising Stars, per plant and the opt-in groups are scopes. */
+  getBoard(q: { who: Role; scope: BoardScope; plantId?: PlantId | null }): Promise<Result<Board>>;
+  /** The top 10 of each closed month, newest first. */
+  getHallOfFame(who: Role): Promise<Result<HallMonth[]>>;
+  /** Societies or colleges near your area to choose from (opt-in boards). */
+  getBoardGroups(kind: 'society' | 'college'): Promise<Result<BoardGroup[]>>;
+  /** Join one (or leave with null). */
+  joinBoardGroup(kind: 'society' | 'college', groupId: string | null): Promise<Result<BoardGroup | null>>;
   getLedger(): Promise<Result<LedgerEntry[]>>;
   /** The badge shelf (PRD 6.4, S46): earned first, then under way, with progress toward each goal. */
   getBadges(): Promise<Result<BadgeShelf>>;

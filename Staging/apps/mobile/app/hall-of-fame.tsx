@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { color as colors, radius, space, type BoardRow } from '@nel/shared';
+import { failureOf, useHallOfFame } from '../src/services';
+import { useT } from '../src/lib/i18n';
+import { monthLabel } from '../src/lib/dates';
+import { selectFeedback } from '../src/lib/haptics';
+import { usePrefs } from '../src/state/prefs';
+import { Avatar, BoardRowView, CountUp, EmptyState, ErrorState, Icon, LoadingState, Screen, Section, Segmented, Txt } from '../src/ui';
+
+type Who = 'grower' | 'watcher';
+
+/**
+ * Hall of Fame (PRD 10.3, S47): the top 10 of each closed month, newest first; the winner on a gold card with
+ * the crown. Nicknames and cities only.
+ */
+export default function HallOfFameScreen() {
+  const t = useT();
+  const lite = usePrefs((s) => s.lite);
+  const locale = usePrefs((s) => s.locale);
+  const params = useLocalSearchParams<{ who?: string }>();
+  const [who, setWho] = useState<Who>(params.who === 'watcher' ? 'watcher' : 'grower');
+  const hall = useHallOfFame(who);
+  const open = (r: BoardRow) => (r.canOpen ? () => router.push(`/grower/${encodeURIComponent(r.userId)}`) : undefined);
+  return (
+    <>
+      <Stack.Screen options={{ title: t('lb.hall') }} />
+      <Screen withTabBar={false} underHeader onRefresh={() => hall.refetch()} refreshing={hall.isRefetching}>
+        <Segmented
+          options={[{ key: 'grower', label: t('lb.growers') }, { key: 'watcher', label: t('lb.watchers') }]}
+          value={who}
+          onChange={(k) => { selectFeedback(lite); setWho(k); }}
+        />
+        <Txt variant="small" tone="textMuted">{t('lb.hall.lead')}</Txt>
+        {hall.isPending ? <LoadingState rows={4} /> : hall.isError ? (
+          <ErrorState failure={failureOf(hall.error)} onRetry={() => hall.refetch()} />
+        ) : !hall.data?.length ? (
+          <EmptyState icon="trophy-outline" title={t('lb.hall')} body={t('lb.hall.empty')} />
+        ) : hall.data.map((m) => {
+          const [first, ...rest] = m.rows;
+          return (
+            <Section key={m.month} title={monthLabel(m.month, locale)}>
+              {first ? (
+                <View style={styles.winner} accessible accessibilityLabel={`${t('lb.hall.winner')}: ${first.nickname}, ${first.score} ${t('lb.pts')}`}>
+                  <View style={styles.crownWrap}>
+                    <Icon name="crown" size={26} tone="gold" />
+                    <View style={styles.ring}><Avatar name={first.nickname} size={56} /></View>
+                  </View>
+                  <View style={styles.flex}>
+                    <Txt variant="caption" tone="goldInk">{t('lb.hall.winner')}</Txt>
+                    <Txt variant="h3" numberOfLines={1}>{first.nickname}</Txt>
+                    {first.city ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{first.city}</Txt> : null}
+                  </View>
+                  <CountUp value={first.score} run variant="h3" tone="goldInk" suffix={` ${t('lb.pts')}`} />
+                </View>
+              ) : null}
+              <View style={styles.rows}>
+                {rest.map((r, i) => (
+                  <BoardRowView
+                    key={r.userId}
+                    rank={r.rank}
+                    name={r.nickname}
+                    sub={r.city ?? ''}
+                    score={r.score.toLocaleString('en-IN')}
+                    unit={t('lb.pts')}
+                    move={null}
+                    isMe={r.isMe}
+                    youLabel={t('lb.you')}
+                    index={i}
+                    playKey={`${who}:${m.month}`}
+                    onPress={open(r)}
+                    accessibilityLabel={t('lb.podiumA11y', { rank: r.rank, name: r.nickname, score: r.score })}
+                  />
+                ))}
+              </View>
+            </Section>
+          );
+        })}
+      </Screen>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0, gap: 1 },
+  rows: { gap: space.xs },
+  winner: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, borderCurve: 'continuous',
+    backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold,
+  },
+  crownWrap: { alignItems: 'center', marginTop: -space.xs },
+  ring: { padding: 3, borderRadius: 34, borderWidth: 3, borderColor: colors.gold, backgroundColor: colors.surface, marginTop: -4 },
+});

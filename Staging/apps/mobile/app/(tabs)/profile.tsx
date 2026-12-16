@@ -33,6 +33,9 @@ export default function ProfileScreen() {
           <ProfileLevel xp={d.xp} />
           <ProfileImpact me={d} />
           <ProfileBadges />
+          <ListGroup>
+            <GroupRow icon="leaderboard-outline" label={t('lb.title')} accessibilityLabel={t('lb.title')} onPress={() => router.push('/leaderboards')} />
+          </ListGroup>
         </>
       ) : null}
 

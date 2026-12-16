@@ -50,7 +50,7 @@ export function AppDrawer() {
     [
       { key: 'inbox', icon: 'inbox-outline', label: t('drawer.inbox') },
       { key: 'credits', icon: 'wallet-outline', label: t('drawer.credits'), value: m ? String(m.credits) : undefined },
-      { key: 'boards', icon: 'leaderboard-outline', label: t('drawer.leaderboards') },
+      { key: 'boards', icon: 'leaderboard-outline', label: t('drawer.leaderboards'), to: '/leaderboards' },
     ],
     [
       { key: 'plus', icon: 'sparkles-outline', label: t('drawer.plus'), to: '/plus', value: m && hasSproutPlus(m.sub) ? t('drawer.plusOn') : undefined },

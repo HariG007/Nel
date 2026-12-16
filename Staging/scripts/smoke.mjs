@@ -406,10 +406,11 @@ try {
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
-  for (const l of ['Inbox, Soon', 'Leaderboards, Soon', 'Settings, Soon', 'Help, Soon']) {
+  for (const l of ['Inbox, Soon', 'Settings, Soon', 'Help, Soon']) {
     if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
   }
   if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
+  if (!(await page.getByRole('button', { name: 'Leaderboards', exact: true }).count())) errors.push('the drawer should open Leaderboards');
   await page.waitForTimeout(400);
   {
     // Behind the open drawer the app scene zooms out and slides right with round corners.
@@ -857,6 +858,64 @@ try {
     await scrollTop();
     await tapRx('button', /^Grower streak:/);
     await page.getByText('Streak and freezes').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the grower streak card should open Streak and freezes'));
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
+  // S47 Leaderboards (Part 25): the wooden podium, ranked rows with movement, your place pinned, scopes,
+  // opt-in society board, how points work, and the Hall of Fame.
+  {
+    await tap('Leaderboards', 'button');
+    await page.locator('[data-testid="podium"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Leaderboards should open with the podium'));
+    await page.waitForTimeout(2600); // blocks rise, growers pop in, the crown lands
+    await shot('leaderboards');
+    const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /podium|block-|plinth|rays/.test(i.src)).map((i) => i.naturalWidth));
+    if (art.length < 5 || art.some((w) => !w)) errors.push(`the podium art should load (${JSON.stringify(art)})`);
+    const rows = await page.locator('[data-testid="board-row"]:visible').count();
+    if (rows < 8) errors.push(`the city board should list ranked rows under the podium (saw ${rows})`);
+    const mine = await page.locator('[data-testid="board-mebar"]').first().getAttribute('aria-label').catch(() => null);
+    if (!/^Your place: [0-9]+\. [0-9]+ points\./.test(mine ?? '')) errors.push(`your place should be pinned at the bottom (${mine})`);
+    if (!(await page.locator('[aria-label$="since yesterday"]').count())) errors.push('rows should show movement since yesterday');
+    await expectText('December 2026', 'the board month');
+    await page.getByText(/^Resets in [0-9]+ (days|hours|day)$/).first().waitFor({ timeout: 3000 }).catch(() => errors.push('the board should say when it resets'));
+    await scrollShot('leaderboards', 2);
+    await scrollTop();
+    await tapTop('State');
+    await page.waitForTimeout(1200);
+    if (!(await page.locator('[aria-label="Rows around your place"]').count())) errors.push('far down a board, the rows around you should follow a break');
+    await scrollShot('leaderboards-state', 3);
+    await scrollTop();
+    await tapTop('Friends');
+    await page.waitForTimeout(1200);
+    if (!(await page.locator('[data-testid="board-me"]:visible, [data-testid="podium"] [aria-label*="You,"]').count())) errors.push('you should be on the Friends board');
+    await page.getByRole('tab', { name: 'Watchers' }).first().click().catch(() => errors.push('the Watchers switch should be there'));
+    await page.waitForTimeout(1500);
+    await shot('leaderboards-watchers');
+    await page.getByRole('tab', { name: 'Growers' }).first().click().catch(() => undefined);
+    await tapTop('Society');
+    await page.getByText('Join your society board').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the society board should ask you to join first'));
+    await tap('Choose a society', 'button');
+    await page.getByText('Green Acres, Tower B').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the society sheet should list nearby societies'));
+    await shot('leaderboards-join');
+    await tapTop('Green Acres, Tower B');
+    await page.getByText('Your board: Green Acres, Tower B').first().waitFor({ timeout: 6000 }).catch(() => errors.push('joining should open the society board'));
+    await page.waitForTimeout(1200);
+    await shot('leaderboards-society');
+    await tapTop('Per plant');
+    await page.waitForTimeout(1200);
+    await shot('leaderboards-plant');
+    await tapTop('City');
+    await page.waitForTimeout(800);
+    await tap('How points work', 'button');
+    await page.getByText('Boards reset at 12 am IST on the 1st. The top 10 join the Hall of Fame and earn a badge.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('How points work should explain the reset'));
+    await shot('leaderboards-how');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await tapTop('Hall of Fame');
+    await page.getByText('November 2026').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Hall of Fame should list last month'));
+    if ((await page.getByText('Winner', { exact: true }).count()) < 3) errors.push('each Hall of Fame month should show its winner');
+    await shot('hall-of-fame');
+    await page.goBack();
+    await page.waitForTimeout(400);
     await page.goBack();
     await page.waitForTimeout(400);
   }
@@ -1361,6 +1420,10 @@ try {
   await shot('watch-tamil-large');
   await tap('சுயவிவரம்', 'tab');
   await scrollShot('profile-tamil-large', 2);
+  await tapTop('தரவரிசைகள்');
+  await page.waitForTimeout(2600);
+  await shot('leaderboards-tamil-large');
+  await scrollShot('leaderboards-tamil-large', 2);
 } catch (e) {
   errors.push(`smoke run stopped: ${e.message}`);
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -386,6 +386,36 @@ export function useReveals() {
 export function useReveal(growId: string | undefined) {
   const scenario = useScenario();
   return useQuery({ queryKey: ['reveal', growId, scenario], enabled: !!growId, queryFn: () => call(scenario, () => service.getReveal(growId ?? '')) });
+}
+
+/** A leaderboard (PRD 10.3, S47). Kept for a minute so switching back to a board is instant. */
+export function useBoard(q: { who: 'grower' | 'watcher'; scope: BoardScope; plantId: PlantId | null }) {
+  const scenario = useScenario();
+  return useQuery({
+    queryKey: ['board', q.who, q.scope, q.plantId, scenario],
+    queryFn: () => call(scenario, () => service.getBoard(q)),
+    placeholderData: (prev) => prev,
+    staleTime: 60_000,
+  });
+}
+
+export function useHallOfFame(who: 'grower' | 'watcher') {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['hallOfFame', who, scenario], queryFn: () => call(scenario, () => service.getHallOfFame(who)) });
+}
+
+export function useBoardGroups(kind: 'society' | 'college', enabled: boolean) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['boardGroups', kind, scenario], queryFn: () => call(scenario, () => service.getBoardGroups(kind)), enabled });
+}
+
+export function useJoinBoardGroup() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { kind: 'society' | 'college'; groupId: string | null }) => call(scenario, () => service.joinBoardGroup(v.kind, v.groupId)),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['board'] }); },
+  });
 }
 
 /** The badge shelf (PRD 6.4, S46). Refreshed after check-ins, harvests, failed crops and cheers. */

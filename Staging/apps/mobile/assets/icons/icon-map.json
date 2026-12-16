@@ -25,6 +25,14 @@
       "arrow_downward",
       false
     ],
+    "arrow-drop-down": [
+      "arrow_drop_down",
+      true
+    ],
+    "arrow-drop-up": [
+      "arrow_drop_up",
+      true
+    ],
     "arrow-forward": [
       "arrow_forward",
       false
@@ -117,6 +125,10 @@
       "content_cut",
       false
     ],
+    "crown": [
+      "crown",
+      true
+    ],
     "data-saver": [
       "data_saver_on",
       false
@@ -205,6 +217,10 @@
       "inbox",
       false
     ],
+    "info": [
+      "info",
+      true
+    ],
     "info-outline": [
       "info",
       false
@@ -244,6 +260,10 @@
     "logout": [
       "logout",
       false
+    ],
+    "medal": [
+      "military_tech",
+      true
     ],
     "medkit": [
       "medical_services",

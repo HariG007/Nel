@@ -49,7 +49,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 22 | Day compare slider and Harvest reveal with prediction score | 6.5, 7.2 | S17, S18 | Done (reveal notification lands with the Inbox, Part 27) |
 | 23 | Following with requests, Nearby bands, Discover by plant, stage and language | 6.1, 6.2 | S10 to S12 | Done |
 | 24 | Profile: both streaks, level, badges, impact | 6.4, 10.1 | S46 | Done |
-| 25 | Leaderboards: scopes, ties, Rising Stars, Hall of Fame, opt-out | 10.3 | S47 | |
+| 25 | Leaderboards: scopes, ties, Rising Stars, Hall of Fame, opt-out | 10.3 | S47 | Done |
 | 26 | Credits wallet: ledger, spend, freeze gift rules | 10.2, 16.8 | S48 | |
 | 27 | Inbox (digest items) and notification settings | 9 | S49 | |
 | 27a | Grower chat: requests, 200-character messages, quick-question chips, struggle tags, attach today's snap, That helped, block and report, 30-day deletion | 7.13 | S59, S60 | |

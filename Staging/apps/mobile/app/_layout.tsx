@@ -98,6 +98,8 @@ export default function RootLayout() {
             <Stack.Screen name="grow/[id]" options={{ title: t('pp.title') }} />
             <Stack.Screen name="compare/[id]" options={{ title: t('compare.title') }} />
             <Stack.Screen name="following" options={{ title: t('following.title') }} />
+            <Stack.Screen name="leaderboards" options={{ title: t('lb.title') }} />
+            <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />
             <Stack.Screen name="reveal/[id]" options={{ title: t('reveal.title') }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
             <Stack.Screen

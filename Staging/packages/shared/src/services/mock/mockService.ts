@@ -20,6 +20,11 @@ import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/t
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
+import {
+  boardMonth, isRising, monthStart, pastMonths, pointsToPass, rankWatchers, rewardEligible, scopeState, shownOnBoard, topPercent, HALL_SIZE,
+  type BoardScope, type WatcherMonth,
+} from '../../domain/boards.ts';
+import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progression.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
@@ -31,12 +36,12 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -59,6 +64,12 @@ const ERR: Record<'error' | 'offline' | 'suspended', ServiceError> = {
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 declare function setTimeout(cb: () => void, ms: number): unknown; // provided by React Native and Node
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const monthStartKey = (now: Date) => monthStart(now);
+/** A board without one player: the rest close up, shared ranks kept. */
+function rankWithout(rows: ReadonlyArray<{ userId: string; score: number; rank: number }>, id: string) {
+  const left = rows.filter((r) => r.userId !== id);
+  return left.map((r, i) => ({ ...r, rank: i > 0 && left[i - 1]!.rank === r.rank ? 0 : i + 1 })).map((r, i, all) => ({ ...r, rank: r.rank === 0 ? all.slice(0, i).reverse().find((x) => x.rank !== 0)!.rank : r.rank }));
+}
 const fail = <T>(kind: ServiceErrorKind, message: string, code?: string): Result<T> => ({ ok: false, error: { kind, message, retryable: kind === 'network' || kind === 'server', code } });
 const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, sunshine: 0, sprout: 0 });
 
@@ -113,6 +124,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
   let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
+  let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
@@ -154,7 +166,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     inbox = clone(sampleInbox);
     ledger = clone(sampleLedger);
     badgeEarned = new Map(Object.entries(sampleBadgeEarned));
+    boardPlayers = sampleBoardPlayers(options.now());
     badgeSeed = { ...sampleBadgeSeed };
+    boardSeed = { ...sampleBoardSeed };
+    boardGroups = { society: null, college: null };
     cheers = [];
     stakes = sampleStakes(options.now());
     reveals = sampleReveals(options.now());
@@ -249,6 +264,24 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       weekCheers: badgeSeed.weekCheers + cheersInWeek(times, options.now()),
       sunriseCheers: badgeSeed.sunriseCheers + sunriseCheers(times),
       harvestsWatched: badgeSeed.harvestsWatched + reveals.filter((r) => r.outcome === 'harvested' && growers.get(r.growerId)?.follow === 'following').length,
+    };
+  };
+  /** Your month on the boards: check-in days from your snaps this month, harvests, trust; cheers and guesses. */
+  const myMonth = (now: Date): { grower: MonthStats; watcher: WatcherMonth } => {
+    const start = monthStartKey(now);
+    const days = new Set<string>();
+    for (const rec of history.values()) for (const [d, r] of Object.entries(rec)) if (d >= start && (r.outcome === 'pass' || r.outcome === 'soft_pass')) days.add(d);
+    const types = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => g.plantId);
+    const resolved = predictions.filter((p) => p.resolved && p.myChoice);
+    const cheered = new Set(cheers.filter((c) => istDayKey(c.at) >= start).map((c) => c.growerId));
+    const lastCheck = lastCheckInDay ? new Date(`${lastCheckInDay}T03:00:00.000Z`) : null;
+    return {
+      grower: { userId: me.id, harvests: me.harvests, validCheckInDays: Math.min(31, boardSeed.days + days.size), completedPlantTypes: types, trustAverage: boardSeed.trust, longestStreak: me.streak.longest, lastCheckInAt: lastCheck },
+      watcher: {
+        userId: me.id, streakDays: boardSeed.wDays + watcherDays.size, distinctGrowers: boardSeed.wGrowers + cheered.size,
+        predictions: resolved.length, correct: resolved.filter((p) => p.resolved?.answer === p.myChoice).length, rescues: 0, helpfulTips: 0,
+        lastCheerAt: cheers.at(-1)?.at ?? null,
+      },
     };
   };
   /** Records any badge whose goal is now reached; the server does the same after each counted action. */
@@ -413,6 +446,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         me.xp = 0; me.harvests = 0; me.credits = 0; me.badges = [];
         badgeEarned.clear();
         badgeSeed = { weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0 };
+        boardSeed = { days: 0, trust: 80, wDays: 0, wGrowers: 0 };
+        boardGroups = { society: null, college: null };
+        me.joinedOn = today();
         me.streak = { current: 0, longest: 0, freezes: 0 };
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
@@ -1088,11 +1124,99 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Community and rewards ──────────────────────────────────────────────
-    getBoard: (scope, who) => run<BoardRow[]>(() => {
-      if (!settings.publicBoards) return sampleBoard.filter((r) => !r.isMe);
-      const rows = who === 'watcher' ? sampleBoard.map((r) => ({ ...r, score: Math.round(r.score / 3) })) : sampleBoard;
-      return scope === 'friends' ? rows.filter((r) => r.isMe || growers.get(r.userId)?.follow === 'following') : rows;
-    }, []),
+    getBoard: (q) => run<Board>(() => {
+      const now = options.now();
+      const t = today();
+      const scope: BoardScope = q.scope;
+      const plantId = scope === 'plant' ? (q.plantId ?? [...grows.values()][0]?.plantId ?? 'mustard') : null;
+      const joined = new Set<BoardScope>([...(boardGroups.society ? ['society' as const] : []), ...(boardGroups.college ? ['college' as const] : [])]);
+      const state = scopeState(scope, { browseOnly: me.browseOnly, joined });
+      const bm = boardMonth(now);
+      const group = scope === 'society' ? boardGroups.society : scope === 'college' ? boardGroups.college : null;
+      const base = { who: q.who, scope, plantId, month: bm.month, resetsAt: bm.resetsAt.toISOString(), state, group };
+      if (state !== 'ok') return { ...base, rows: [], me: null, insights: null };
+      const myState = CITY_STATE[me.city] ?? null;
+      const inScope = (p: BoardPlayer) => {
+        if (growers.get(p.id)?.blocked) return false; // blocking hides both ways (PRD 16.6)
+        switch (scope) {
+          case 'city': return p.city === me.city;
+          case 'state': return myState ? p.state === myState : true;
+          case 'friends': return growers.get(p.id)?.follow === 'following';
+          case 'rising': return p.city === me.city && isRising(p.joinedOn, t);
+          case 'plant': return p.city === me.city && !!plantId && p.plants.includes(plantId);
+          case 'society': return p.society && p.city === me.city;
+          case 'college': return p.college;
+        }
+      };
+      const players = boardPlayers.filter(inScope);
+      const meIn = shownOnBoard(scope, { privateMode: me.privacy === 'private', publicBoards: settings.publicBoards })
+        && (scope !== 'rising' || isRising(me.joinedOn, t))
+        && (scope !== 'plant' || [...grows.values()].some((g) => g.plantId === plantId));
+      const mine = myMonth(now);
+      // Rank today and yesterday (points minus the drift) for the movement pills.
+      const rank = (yesterday: boolean) => {
+        if (q.who === 'grower') {
+          const rows: MonthStats[] = players.map((p) => ({ userId: p.id, harvests: p.grower.harvests, validCheckInDays: Math.max(0, p.grower.days - (yesterday ? 1 + Math.max(0, p.drift % 4) : 0)), completedPlantTypes: p.grower.types, trustAverage: p.grower.trust - (yesterday ? p.drift * 4 : 0), longestStreak: p.grower.streak, lastCheckInAt: p.grower.lastAt }));
+          if (meIn || !yesterday) rows.push({ ...mine.grower, validCheckInDays: Math.max(0, mine.grower.validCheckInDays - (yesterday ? 1 : 0)) });
+          return rankBoard(rows);
+        }
+        const rows: WatcherMonth[] = players.map((p) => ({ userId: p.id, streakDays: Math.max(0, p.watcher.streakDays - (yesterday && p.drift > 0 ? 1 : 0)), distinctGrowers: p.watcher.growers + (yesterday ? p.drift : 0), predictions: p.watcher.predictions, correct: p.watcher.correct, rescues: p.watcher.rescues, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt }));
+        if (meIn || !yesterday) rows.push({ ...mine.watcher, streakDays: Math.max(0, mine.watcher.streakDays - (yesterday ? 1 : 0)) });
+        return rankWatchers(rows);
+      };
+      const nowRanks = rank(false);
+      const prev = new Map(rank(true).map((r) => [r.userId, r.rank]));
+      const myScore = nowRanks.find((r) => r.userId === me.id)?.score ?? 0;
+      // Off public boards: you are taken out and the rest close up; only you see your score.
+      const ranked = meIn ? nowRanks : rankWithout(nowRanks, me.id);
+      const byId = new Map(players.map((p) => [p.id, p]));
+      const rows: BoardRow[] = ranked.map((r) => {
+        const p = byId.get(r.userId);
+        const isMe = r.userId === me.id;
+        return {
+          rank: r.rank, userId: r.userId, nickname: isMe ? me.nickname : p?.nickname ?? '', city: isMe ? (settings.hideArea ? null : me.city) : p?.city ?? null,
+          score: r.score, prevRank: prev.get(r.userId) ?? null, isMe, canOpen: !isMe && growers.has(r.userId),
+          harvests: isMe ? me.harvests : p?.grower.harvests ?? 0,
+          streak: q.who === 'grower' ? (isMe ? me.streak.longest : p?.grower.streak ?? 0) : (isMe ? mine.watcher.streakDays : p?.watcher.streakDays ?? 0),
+        };
+      });
+      const meRow = rows.find((r) => r.isMe) ?? null;
+      const reward = rewardEligible({ joinedOn: me.joinedOn, today: t, flagged: false });
+      const above = meRow ? rows.filter((r) => r.rank < meRow.rank).at(-1) ?? null : null;
+      const insights = hasSproutPlus(me.sub) && meRow ? {
+        history: [meRow.rank + 5, meRow.rank + 3, meRow.prevRank ?? meRow.rank, meRow.rank],
+        topPercent: topPercent(meRow.rank, rows.length),
+        toPass: pointsToPass(meRow.score, above?.score ?? null),
+      } : null;
+      return {
+        ...base, rows,
+        me: { rank: meRow?.rank ?? null, score: meRow?.score ?? myScore, prevRank: meRow?.prevRank ?? null, shown: !!meRow, reward },
+        insights,
+      };
+    }),
+    getHallOfFame: (who) => run<HallMonth[]>(() => pastMonths(options.now(), 3).map((month, i) => {
+      const players = sampleBoardPlayers(options.now(), 77 + i).filter((p) => p.city === me.city || !CITY_STATE[me.city]);
+      const ranked = who === 'grower'
+        ? rankBoard(players.map((p) => ({ userId: p.id, harvests: p.grower.harvests + 1, validCheckInDays: 20 + (p.grower.days % 11), completedPlantTypes: p.grower.types, trustAverage: p.grower.trust, longestStreak: p.grower.streak, lastCheckInAt: p.grower.lastAt })))
+        : rankWatchers(players.map((p) => ({ userId: p.id, streakDays: 10 + p.watcher.streakDays, distinctGrowers: p.watcher.growers, predictions: p.watcher.predictions, correct: p.watcher.correct, rescues: p.watcher.rescues, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt })));
+      const byId = new Map(players.map((p) => [p.id, p]));
+      return {
+        month,
+        rows: ranked.filter((r) => r.rank <= HALL_SIZE).slice(0, HALL_SIZE).map((r) => {
+          const p = byId.get(r.userId)!;
+          return { rank: r.rank, userId: r.userId, nickname: p.nickname, city: p.city, score: r.score, prevRank: null, isMe: false, canOpen: growers.has(r.userId), harvests: p.grower.harvests + 1, streak: who === 'grower' ? p.grower.streak : 10 + p.watcher.streakDays };
+        }),
+      };
+    }), []),
+    getBoardGroups: (kind) => run<BoardGroup[]>(() => (me.browseOnly && kind === 'society' ? [] : SAMPLE_GROUPS[kind].map((g) => ({ ...g }))), []),
+    joinBoardGroup: (kind, groupId) => run<BoardGroup | null>(() => {
+      if (groupId === null) { boardGroups[kind] = null; return { ok: true, data: null }; }
+      if (kind === 'society' && me.browseOnly) return fail('validation', 'Society boards need your area.', 'no_area');
+      const g = SAMPLE_GROUPS[kind].find((x) => x.id === groupId);
+      if (!g) return fail('not_found', 'That group was not found.');
+      boardGroups[kind] = { ...g };
+      return { ok: true, data: boardGroups[kind] };
+    }),
     getLedger: () => run(() => ledger, []),
     getBadges: () => run<BadgeShelf>(() => { syncBadges(); return badgeShelf(badgeStats(), Object.fromEntries(badgeEarned)); }),
     getPolls: () => run(() => polls, []),

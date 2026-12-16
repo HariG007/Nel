@@ -35,3 +35,5 @@ export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, CameraRe
 export { FactCard, StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
 export { ProfileHeader, IntroCards, CheerWall, ProfileGate, StreakCard, LevelCard, BadgeGrid, BadgeTile, BadgeMedal } from './Profile';
 export { Splash } from './Splash';
+export { Podium, CountUp, type PodiumEntry } from './Podium';
+export { BoardRowView, BoardBreak, MovePill, MeBar, Stage, ChipScroll, InfoTag } from './Board';

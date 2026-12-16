@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePathname } from 'expo-router';
@@ -31,10 +31,12 @@ export interface ScreenProps {
   flush?: boolean;
   /** The screen sits under a stack header, which already clears the status bar. */
   underHeader?: boolean;
+  /** Pinned over the bottom of the page (for example "your place" on a leaderboard); content scrolls clear of it. */
+  footer?: ReactNode;
 }
 
 /** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false }: ScreenProps) {
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
@@ -49,6 +51,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
   const top = barred ? 0 : hero ? 0 : insets.top;
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const y = useRef(0);
+  const [footerH, setFooterH] = useState(0);
   // A screen opens scrolled to the top: clear what an earlier visit to the same path left behind.
   useEffect(() => { report(path, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Coming back to a screen (a tab, or Back from a pushed page), its bars follow where it really is: content that
@@ -69,7 +72,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         y.current = e.nativeEvent.contentOffset.y;
         report(path, y.current);
       }}
-      contentContainerStyle={{ paddingTop: top, paddingBottom: withTabBar ? 128 : space.xl }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: Math.max(withTabBar ? 128 : space.xl, footer ? footerH + space.md : 0) }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={!barred}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
@@ -89,9 +92,21 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         // bar or its title. Its sides and bottom sit just off the screen, so only the curved top edge shows.
         <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left - EDGE, right: insets.right - EDGE }]}>
           <View testID="page-frame" style={styles.frameFill}>{scroll}</View>
+          {footer ? (
+            <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
+              {footer}
+            </View>
+          ) : null}
         </GlassTarget>
       ) : (
-        <GlassTarget path={path} style={styles.flex}>{scroll}</GlassTarget>
+        <GlassTarget path={path} style={styles.flex}>
+          {scroll}
+          {footer ? (
+            <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
+              {footer}
+            </View>
+          ) : null}
+        </GlassTarget>
       )}
       {nav === 'menu' ? (
         <View style={styles.bar}>
@@ -159,5 +174,6 @@ const styles = StyleSheet.create({
     borderWidth: EDGE, borderColor: colors.panelEdge,
   },
   frameFill: { flex: 1 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.gutter },
   clear: { backgroundColor: 'transparent' },
 });
