@@ -422,6 +422,14 @@ try {
     });
     if (!scene || scene.scale > 0.93 || scene.scale < 0.91 || scene.x < 20 || scene.radius !== '36px') errors.push(`the app should zoom out behind the open drawer: ${JSON.stringify(scene)}`);
   }
+  {
+    // The drawer takes 88% of the width (a strip stays visible to tap closed).
+    const share = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="side-panel"]');
+      return el ? el.getBoundingClientRect().width / window.innerWidth : 0;
+    });
+    if (share < 0.86 || share > 0.9) errors.push(`the drawer should take about 88% of the width (${share.toFixed(2)})`);
+  }
   await shot('drawer');
   await tapTop('Close menu');
   await page.waitForTimeout(500);

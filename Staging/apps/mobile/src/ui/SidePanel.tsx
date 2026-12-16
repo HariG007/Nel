@@ -9,9 +9,12 @@ const PANEL_EASE = Easing.bezier(0.32, 0.72, 0, 1);
 const SCRIM_EASE = Easing.bezier(0.23, 1, 0.32, 1);
 const OPEN_MS = 280;
 const CLOSE_MS = 200;
-/** The panel never covers the whole screen: a strip of the page stays visible to tap closed. */
-const PANEL_MAX = 340;
-const PANEL_SHARE = 0.86;
+/**
+ * The panel takes 88% of the phone's width on every phone size; a strip of the page stays visible to tap closed.
+ * The cap only matters on tablets and wide windows.
+ */
+const PANEL_MAX = 440;
+const PANEL_SHARE = 0.88;
 
 /**
  * Side drawer from the left: the scrim fades while only the panel slides; closing plays it in reverse and can

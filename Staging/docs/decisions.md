@@ -742,3 +742,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   Plant SOS (Phase 2).
 - Harvest Witness counts harvest reveals of plants you followed; the server will count the reveal events
   themselves (the sample only sees the last week).
+- Side drawer: 88% of the screen width on every phone (was 86% capped at 340 px, about 75% on wide phones).
