@@ -911,7 +911,7 @@ export const ta: Messages = {
   'plus.yearly': 'ஆண்டு',
   'plus.priceMonth': 'மாதம் ₹{price}',
   'plus.priceYear': 'ஆண்டுக்கு ₹{price}, மாதம் சுமார் ₹{month}',
-  'plus.trial': '{days} நாட்கள் இலவசம், பிறகு கட்டணம். எப்போது வேண்டுமானாலும் ரத்து செய்யலாம்.',
+  'plus.trial': '{days} நாட்கள் இலவசம், பிறகு கட்டணம்.',
   'plus.renews': 'ரத்து செய்யாவிட்டால், {date} அன்று {price} கட்டணத்தில் புதுப்பிக்கப்படும்.',
   'plus.cancel': 'Google Play-இல் எப்போது வேண்டுமானாலும் ரத்து செய்யலாம். மறைமுகக் கட்டணம் இல்லை.',
   'plus.compare': 'இலவசம், Sprout+',

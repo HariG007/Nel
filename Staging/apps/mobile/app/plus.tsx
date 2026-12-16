@@ -86,7 +86,7 @@ export default function PlusScreen() {
   const yearly = PLUS_PLANS.find((p) => p.id === 'yearly')!;
   const save = Math.round((1 - yearly.price / (monthly.price * 12)) * 100);
   // Everything about the price is said before any button (PRD 22.8): price, trial, renewal, how to cancel.
-  const terms = [price, firstTime ? t('plus.trial', { days: PLUS_TRIAL_DAYS }) : null, t('plus.renews', { date: shortDay(startsOn, locale), price: perPeriod }), t('plus.cancel')]
+  const terms = [`${price}.`, firstTime ? t('plus.trial', { days: PLUS_TRIAL_DAYS }) : null, t('plus.renews', { date: shortDay(startsOn, locale), price: perPeriod }), t('plus.cancel')]
     .filter(Boolean).join(' ');
 
   return (

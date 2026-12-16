@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -14,7 +14,6 @@ import { Txt } from './Text';
  */
 
 const IMG = {
-  glow: require('../../assets/reveal/glow-gold.png'),
   sheen: require('../../assets/wallet/sheen.png'),
 };
 
@@ -43,7 +42,7 @@ export function PlusHero({ title, body, badge }: { title: string; body: string; 
     >
       <View style={styles.hero}>
         <LinearGradient colors={[colors.plusMid, colors.plusDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Image source={IMG.glow} style={styles.glow} />
+        <LinearGradient colors={[colors.plusGold, colors.plusGoldClear]} start={{ x: 1, y: 0 }} end={{ x: 0.35, y: 0.75 }} style={StyleSheet.absoluteFill} />
         {!still ? (
           <Animated.Image
             source={IMG.sheen}
@@ -90,7 +89,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   heroLift: { borderRadius: radius.lg, ...shadow.card },
   hero: { borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', minHeight: 184 },
-  glow: { position: 'absolute', right: -90, top: -70, width: 320, height: 240, opacity: 0.55 },
   sheen: { position: 'absolute', top: 0, bottom: 0, width: 720 },
   heroBody: { padding: space.lg, gap: space.xs },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.xs },

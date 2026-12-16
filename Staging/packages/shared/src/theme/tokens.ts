@@ -117,6 +117,8 @@ export const color = {
   plusInk: palette.white,
   plusInkMuted: 'rgba(255,255,255,0.76)',
   plusBadge: 'rgba(251,239,200,0.16)',
+  plusGold: 'rgba(217,162,27,0.30)',
+  plusGoldClear: 'rgba(217,162,27,0)',
   cardInk: palette.black,
   cardInkMuted: 'rgba(17,17,17,0.62)',
   cardPlaceholder: 'rgba(255,255,255,0.45)',

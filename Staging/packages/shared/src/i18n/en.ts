@@ -909,7 +909,7 @@ export const en = {
   'plus.yearly': 'Yearly',
   'plus.priceMonth': '₹{price} a month',
   'plus.priceYear': '₹{price} a year, about ₹{month} a month',
-  'plus.trial': '{days} days free, then billed. Cancel any time.',
+  'plus.trial': '{days} days free, then billed.',
   'plus.renews': 'If you do not cancel, it renews on {date} at {price}.',
   'plus.cancel': 'Cancel any time in Google Play. No hidden fees.',
   'plus.compare': 'Free and Sprout+',

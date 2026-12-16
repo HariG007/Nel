@@ -911,7 +911,7 @@ export const kn: Messages = {
   'plus.yearly': 'ವರ್ಷ',
   'plus.priceMonth': 'ತಿಂಗಳಿಗೆ ₹{price}',
   'plus.priceYear': 'ವರ್ಷಕ್ಕೆ ₹{price}, ತಿಂಗಳಿಗೆ ಸುಮಾರು ₹{month}',
-  'plus.trial': '{days} ದಿನ ಉಚಿತ, ನಂತರ ಶುಲ್ಕ. ಯಾವಾಗ ಬೇಕಾದರೂ ರದ್ದು ಮಾಡಿ.',
+  'plus.trial': '{days} ದಿನ ಉಚಿತ, ನಂತರ ಶುಲ್ಕ.',
   'plus.renews': 'ರದ್ದು ಮಾಡದಿದ್ದರೆ, {date} ರಂದು {price} ಗೆ ನವೀಕರಣಗೊಳ್ಳುತ್ತದೆ.',
   'plus.cancel': 'Google Play ನಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ರದ್ದು ಮಾಡಿ. ಗುಪ್ತ ಶುಲ್ಕಗಳಿಲ್ಲ.',
   'plus.compare': 'ಉಚಿತ ಮತ್ತು Sprout+',
