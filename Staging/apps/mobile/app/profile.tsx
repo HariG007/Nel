@@ -6,7 +6,7 @@ import { useMe, failureOf } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { LogoutSheet } from '../src/features/account/LogoutSheet';
 import { ProfileBadges, ProfileImpact, ProfileLevel, ProfileStreaks } from '../src/features/profile/ProfileParts';
-import { ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProfileHeader, Row, Screen, Section, Txt, type IconName } from '../src/ui';
+import { ErrorState, formatCredits, GroupRow, ListGroup, LoadingState, Pill, ProfileHeader, Row, Screen, Section, Txt, type IconName } from '../src/ui';
 
 const PRIVACY_ICON: Record<PrivacyMode, IconName> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
 
@@ -39,6 +39,7 @@ export default function ProfileScreen() {
           <ProfileImpact me={d} />
           <ProfileBadges />
           <ListGroup>
+            <GroupRow icon="wallet-outline" label={t('wl.title')} value={formatCredits(d.credits)} onPress={() => router.push('/wallet')} />
             <GroupRow icon="leaderboard-outline" label={t('lb.title')} accessibilityLabel={t('lb.title')} onPress={() => router.navigate('/leaderboards')} />
           </ListGroup>
         </>

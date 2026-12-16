@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason } from '@nel/shared';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -64,7 +64,7 @@ export function useCatalog() {
 }
 
 /** Everything a plant unlock or a Sprout+ change touches. */
-const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'streakInfo'];
+const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'wallet', 'streakInfo'];
 
 export function useUnlockWithCredits() {
   const scenario = useScenario();
@@ -241,7 +241,7 @@ function useStreakWrite<V, R>(write: (v: V) => Promise<Result<R>>) {
   return useMutation({
     mutationFn: (v: V) => call(scenario, () => write(v)),
     onSuccess: () => {
-      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'badges', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'badges', 'capture', 'catalog', 'wallet', 'ledger']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -419,6 +419,41 @@ export function useJoinBoardGroup() {
 }
 
 /** The badge shelf (PRD 6.4, S46). Refreshed after check-ins, harvests, failed crops and cheers. */
+// ── Credits wallet (Part 26, S48) ──────────────────────────────────────────
+
+const WALLET_KEYS = ['wallet', 'ledger', 'me', 'streakInfo', 'catalog'];
+
+export function useWallet() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['wallet', scenario], queryFn: () => call(scenario, () => service.getWallet()) });
+}
+
+/** History a page at a time (20), newest first; the next page loads only when asked for. */
+export function useLedgerPages(filter: LedgerFilter) {
+  const scenario = useScenario();
+  return useInfiniteQuery({
+    queryKey: ['ledger', scenario, filter],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => call(scenario, () => service.getLedgerPage({ filter, cursor: pageParam })),
+    getNextPageParam: (last) => last.next,
+  });
+}
+
+export function useGiftFreeze() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growerId: string; key: string }) => call(scenario, () => service.giftFreeze(v.growerId, v.key)),
+    onSuccess: () => { for (const key of [...WALLET_KEYS, 'grower']) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+/** Preview only: a correction that takes the balance below zero, or puts it back. */
+export function devAdjustCredits(amount: number, note: string, qc: ReturnType<typeof useQueryClient>) {
+  service.devAdjustCredits(amount, note);
+  for (const key of WALLET_KEYS) qc.invalidateQueries({ queryKey: [key] });
+}
+
 export function useBadges() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['badges', scenario], queryFn: () => call(scenario, () => service.getBadges()) });

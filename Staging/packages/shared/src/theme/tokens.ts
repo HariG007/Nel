@@ -109,6 +109,11 @@ export const color = {
   revealMuted: 'rgba(255,255,255,0.64)',
   revealFaint: 'rgba(255,255,255,0.36)',
   soilCrumb: '#4B3122', // the soil that breaks as a sprout comes up
+  // Credits wallet (S48): text and marks printed on the green card, and the skeleton shimmer on it.
+  cardInk: palette.black,
+  cardInkMuted: 'rgba(17,17,17,0.62)',
+  cardPlaceholder: 'rgba(255,255,255,0.45)',
+  walletSpent: palette.black,
 } as const;
 
 export type SemanticColor = keyof typeof color;
@@ -193,6 +198,8 @@ export const shadow = {
   card: { boxShadow: '0 6px 20px rgba(43,38,23,0.06)' },
   raised: { boxShadow: '0 2px 10px rgba(43,38,23,0.08)' }, // search pill, small floating controls
   float: { boxShadow: '0 12px 32px rgba(17,17,17,0.18)' },
+  // The credits card: a soft green-tinted lift, like a real card lying on the page.
+  cardLift: { boxShadow: '0 16px 28px -8px rgba(19,120,64,0.38), 0 2px 6px rgba(17,17,17,0.10)' },
 } as const;
 
 export const motion = {

@@ -18,6 +18,7 @@ import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
+import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -527,6 +528,23 @@ export interface Board {
   me: { rank: number | null; score: number; prevRank: number | null; shown: boolean; reward: RewardCheck } | null;
   insights: BoardInsights | null;
 }
+/** A followed grower who asked for a Freeze to keep their streak (PRD 2.4). Nickname and city only. */
+export interface GiftRequest {
+  growerId: string;
+  nickname: string;
+  city: string;
+  streak: number;
+  plantId: PlantId | null;
+  /** Whether you can gift now, and why not. */
+  check: GiftCheck;
+}
+
+export interface Wallet extends WalletSummary {
+  freezes: { held: number; cap: number; price: number };
+  giftPrice: number;
+  giftRequests: GiftRequest[];
+}
+
 export interface HallMonth { month: string; rows: BoardRow[] }
 
 export interface Poll {
@@ -671,6 +689,12 @@ export interface NelService {
   /** Join one (or leave with null). */
   joinBoardGroup(kind: 'society' | 'college', groupId: string | null): Promise<Result<BoardGroup | null>>;
   getLedger(): Promise<Result<LedgerEntry[]>>;
+  /** The Sprout Credits wallet (PRD 10.2, S48): balance, this month, the last 8 weeks, Freeze prices, gift asks. */
+  getWallet(): Promise<Result<Wallet>>;
+  /** History, newest first, a page at a time; `cursor` is the last entry id already shown. */
+  getLedgerPage(q: { filter: LedgerFilter; cursor: string | null; limit?: number }): Promise<Result<LedgerPage>>;
+  /** Gift a Streak Freeze to a grower who asked (30 credits; refunded if it is not needed). */
+  giftFreeze(growerId: string, key: string): Promise<Result<{ credits: number; nickname: string }>>;
   /** The badge shelf (PRD 6.4, S46): earned first, then under way, with progress toward each goal. */
   getBadges(): Promise<Result<BadgeShelf>>;
   getPolls(): Promise<Result<Poll[]>>;

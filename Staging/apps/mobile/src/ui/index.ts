@@ -40,3 +40,4 @@ export { Pop, Reveal, Nudge, useShake, useStill } from './Motion';
 export { Podium, CountUp, LeafBurst, type PodiumEntry } from './Podium';
 export { BoardRowView, BoardBreak, MovePill, MeBar, Stage, ChipScroll, InfoTag } from './Board';
 export { RankReveal, type RevealInfo } from './RankReveal';
+export { CreditCard, WeekBars, formatCredits } from './Wallet';

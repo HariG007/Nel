@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
 import { router } from 'expo-router';
-import { service, useMe } from '../src/services';
+import { devAdjustCredits, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
@@ -82,6 +82,8 @@ export default function DevPanel() {
         <Txt variant="small" tone="textMuted">Followers-only shows the sample follow requests on the Following page (the people button on Watch). Settings gets the switch in Part 28.</Txt>
         <Row wrap gap={8}>
           <Chip label="Show one-time tips again" icon="info-outline" selected={false} onPress={() => { p.resetTips(); useToast.getState().show('One-time tips will show again'); }} />
+          <Chip label={t('wl.dev.neg')} icon="shield-outline" selected={false} onPress={() => { devAdjustCredits(-200, 'Preview correction', qc); useToast.getState().show('Correction applied: −200'); }} />
+          <Chip label={t('wl.dev.fix')} icon="replay" selected={false} onPress={() => { devAdjustCredits(200, 'Preview correction cleared', qc); useToast.getState().show('Correction cleared: +200'); }} />
           <Chip label={t('rv.replay')} icon="leaderboard-outline" selected={false} onPress={() => { revealSession.reset(); useToast.getState().show(t('rv.replayed')); }} />
         </Row>
       </Section>

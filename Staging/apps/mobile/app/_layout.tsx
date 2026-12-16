@@ -100,6 +100,7 @@ export default function RootLayout() {
             <Stack.Screen name="compare/[id]" options={{ title: t('compare.title') }} />
             <Stack.Screen name="following" options={{ title: t('following.title') }} />
             <Stack.Screen name="profile" options={{ title: t('tab.profile') }} />
+            <Stack.Screen name="wallet" options={{ title: t('wl.title') }} />
             <Stack.Screen name="feedback" options={{ headerShown: false }} />
             <Stack.Screen name="delete-account" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />

@@ -15,7 +15,8 @@ import {
 import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, pauseAfterResume, planPause } from '../../domain/streak.ts';
-import { CREDIT_PRICE } from '../../domain/credits.ts';
+import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
+import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
@@ -39,10 +40,10 @@ import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../doma
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
-  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem,
+  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -113,7 +114,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }> } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -129,6 +130,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
+  let freezeAsks: Set<string>, giftsReceived: Map<string, string>;
   let feedbackInbox: Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>;
   let leaveReasons: Array<{ reason: string | null; comment: string; at: string }>;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
@@ -163,7 +165,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return [g.id, detailOf(re, today())];
     }));
     feed = clone(sampleFeed);
+    freezeAsks = new Set(sampleFreezeAsks);
+    giftsReceived = new Map(Object.entries(sampleGiftsReceived));
     growers = new Map(clone(sampleGrowers).map((g) => [g.id, g]));
+    // Growers who asked for a Freeze hold none and have a streak worth keeping.
+    for (const gid of freezeAsks) {
+      const g = growers.get(gid);
+      if (g) { g.streak.freezes = 0; g.streak.current = Math.max(g.streak.current, GIFT_MIN_STREAK + 4); }
+    }
     // Today's questions close at IST midnight tonight (23:59 IST is 18:29 UTC).
     predictions = [...clone(samplePredictions).map((p) => ({ ...p, closesAt: `${today()}T18:29:59.000Z` })), clone(sampleResolvedPrediction)];
     polls = clone(samplePolls);
@@ -251,10 +260,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     return r;
   }
 
-  const grant = (amount: number, reason: LedgerEntry['reason'], ref: string) => {
+  const grant = (amount: number, reason: LedgerEntry['reason'], ref: string, meta?: LedgerEntry['meta'], note?: string) => {
     if (ledger.some((l) => l.ref === ref)) return;
-    ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason, ref });
+    ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason, ref, ...(meta ? { meta } : {}), ...(note ? { note } : {}) });
     me.credits += amount;
+  };
+  /** A gift ask as the wallet shows it: nickname and city only, and whether you can gift now. */
+  const giftRequest = (gid: string) => {
+    const g = growers.get(gid);
+    if (!g || g.follow !== 'following' || g.blocked) return null;
+    const recipient: GiftRecipient = { id: g.id, streak: g.streak.current, freezes: g.streak.freezes, asked: freezeAsks.has(g.id), lastGiftReceivedOn: giftsReceived.get(g.id) ?? null };
+    return {
+      growerId: g.id, nickname: g.nickname, city: g.city ?? '', streak: g.streak.current, plantId: g.plants[0]?.plantId ?? null,
+      check: canGiftFreeze({ giverId: me.id, balance: me.credits, recipient, today: today() }),
+    };
   };
   const earn = (badgeId: string) => {
     if (!badgeEarned.has(badgeId)) badgeEarned.set(badgeId, options.now().toISOString());
@@ -516,6 +535,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: { id: item.id, at: item.at, status: item.status } };
     }, undefined, ALWAYS),
     devFeedbackInbox: () => feedbackInbox.map((f) => ({ ...f })),
+    /** Preview only: a correction (a fraud reversal) or putting it back, to see a negative balance. */
+    devAdjustCredits: (amount, note) => {
+      ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason: amount < 0 ? 'fraud_reversal' : 'admin_adjustment', ref: `dev:${id('adj')}`, note });
+      me.credits = ledgerBalance(ledger);
+    },
     cancelDeletion: (reqId) => run<DataRequest>(() => {
       if (!deletion || deletion.id !== reqId) return fail('not_found', 'No deletion is pending.');
       deletion.status = 'cancelled';
@@ -545,6 +569,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       };
     }),
     unlockWithCredits: (plantId, key) => run<{ unlocked: PlantId[]; credits: number }>(() => once(`unlock:${key}`, () => {
+      if (me.credits < 0) return fail('validation', 'Spending is paused until your balance is back above zero.', 'negative_balance');
       const check = canUnlockWithCredits(plantId, { ...unlocks(), credits: me.credits });
       if (check === 'launch' || check === 'open') return fail('validation', 'This plant is already open to you.', 'already_open');
       const plant = getPlant(plantId);
@@ -815,6 +840,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     })),
 
     buyFreeze: (key) => run<StreakInfo>(() => once(`freeze:${key}`, () => {
+      if (me.credits < 0) return fail('validation', 'Spending is paused until your balance is back above zero.', 'negative_balance');
       const check = canBuyFreeze({ freezes: me.streak.freezes, credits: me.credits, price: CREDIT_PRICE.freeze });
       if (check === 'cap') return fail('validation', `You can hold ${FREEZE_CAP} Freezes at a time.`, 'freeze_cap');
       if (check === 'credits') return fail('validation', `A Freeze costs ${CREDIT_PRICE.freeze} Sprout Credits.`, 'not_enough_credits');
@@ -1250,6 +1276,31 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: boardGroups[kind] };
     }),
     getLedger: () => run(() => ledger, []),
+    getWallet: () => run<Wallet>(() => ({
+      ...walletSummary(ledger, options.now()),
+      freezes: { held: me.streak.freezes, cap: FREEZE_CAP, price: CREDIT_PRICE.freeze },
+      giftPrice: CREDIT_PRICE.giftFreeze,
+      giftRequests: [...freezeAsks].map(giftRequest).filter((r): r is NonNullable<typeof r> => r !== null),
+    }), { ...walletSummary([], options.now()), freezes: { held: 0, cap: FREEZE_CAP, price: CREDIT_PRICE.freeze }, giftPrice: CREDIT_PRICE.giftFreeze, giftRequests: [] }),
+    getLedgerPage: (q) => run(() => ledgerPage(ledger, q), { entries: [], next: null, total: 0 }),
+    giftFreeze: (growerId, key) => run<{ credits: number; nickname: string }>(() => once(`gift:${key}`, () => {
+      const r = giftRequest(growerId);
+      if (!r) return fail('not_found', 'This grower is not asking for a Freeze.', 'not_asked');
+      if (!r.check.ok) {
+        const msg: Record<string, string> = {
+          self: 'You cannot gift yourself.', not_asked: 'They are not asking for a Freeze now.', too_short: 'Gifts are for streaks of 5 days or more.',
+          has_freeze: 'They already hold a Freeze.', recently_gifted: 'They received a gifted Freeze in the last 30 days.',
+          negative: 'Spending is paused until your balance is back above zero.', credits: `A gifted Freeze costs ${CREDIT_PRICE.giftFreeze} Sprout Credits.`,
+        };
+        return fail('validation', msg[r.check.reason] ?? 'Not possible now.', r.check.reason === 'credits' ? 'not_enough_credits' : r.check.reason);
+      }
+      const g = growers.get(growerId)!;
+      grant(-CREDIT_PRICE.giftFreeze, 'spend_gift_freeze', `gift:${growerId}:${today()}`, { nickname: g.nickname });
+      giftsReceived.set(growerId, today());
+      freezeAsks.delete(growerId);
+      g.streak.freezes += 1;
+      return { ok: true, data: { credits: me.credits, nickname: g.nickname } };
+    })),
     getBadges: () => run<BadgeShelf>(() => { syncBadges(); return badgeShelf(badgeStats(), Object.fromEntries(badgeEarned)); }),
     getPolls: () => run(() => polls, []),
     vote: (pollId, optionId) => run<Poll>(() => {

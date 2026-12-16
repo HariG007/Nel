@@ -6,7 +6,7 @@ import { color as colors, hasSproutPlus, levelFor, radius, space } from '@nel/sh
 import { useMe } from '../../services';
 import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
-import { Avatar, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
+import { Avatar, formatCredits, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
 
 interface Item { key: string; icon: IconName; label: string; to?: Href; value?: string }
 
@@ -49,7 +49,7 @@ export function AppDrawer() {
   const groups: Item[][] = [
     [
       { key: 'inbox', icon: 'inbox-outline', label: t('drawer.inbox') },
-      { key: 'credits', icon: 'wallet-outline', label: t('drawer.credits'), value: m ? String(m.credits) : undefined },
+      { key: 'credits', icon: 'wallet-outline', label: t('drawer.credits'), to: '/wallet', value: m ? formatCredits(m.credits) : undefined },
     ],
     [
       { key: 'plus', icon: 'sparkles-outline', label: t('drawer.plus'), to: '/plus', value: m && hasSproutPlus(m.sub) ? t('drawer.plusOn') : undefined },

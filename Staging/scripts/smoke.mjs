@@ -1505,6 +1505,54 @@ try {
   await shot('plus-trial');
   await page.goBack();
   await page.waitForTimeout(400);
+  // Part 26 (S48): the Sprout Credits wallet, from the drawer: the card, gift asks, this month, history, buying a
+  // Freeze and gifting one (each spends once and the balance follows the ledger).
+  {
+    await openMenu();
+    await tapTop('Sprout Credits');
+    await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the wallet should open on the credits card'));
+    await page.waitForTimeout(1600); // the card lifts in and the balance counts up
+    await shot('wallet');
+    const card = async () => page.locator('[data-testid="credit-card"]').first().getAttribute('aria-label');
+    if (!/Balance 120 credits/.test((await card()) ?? '')) errors.push(`the card should show the balance 120 (says "${await card()}")`);
+    const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /wallet\/|card|chip|sheen/.test(i.src)).map((i) => i.naturalWidth));
+    if (art.length < 2 || art.some((w) => !w)) errors.push(`the card art should load (${JSON.stringify(art)})`);
+    await expectText('Streaks you can save', 'gift asks from people you follow');
+    await expectText('Gifted recently', 'a grower gifted in the last 30 days cannot be gifted again yet');
+    await expectText('Last 8 weeks', 'the weekly chart');
+    await expectText('Welcome to Nel', 'the history goes back to the welcome credits');
+    await scrollShot('wallet', 3);
+    await scrollTop();
+    await tap('Ways to earn', 'button');
+    await page.getByText('Every harvest').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Ways to earn should list what earns credits'));
+    await shot('wallet-earn');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await tap('Use credits', 'button');
+    await page.getByText('Unlock plants early').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Use credits should list what credits buy'));
+    await shot('wallet-use');
+    await tapTop('Streak Freeze. You hold 1 of 2');
+    await page.getByText('Buy a Streak Freeze?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('buying a Freeze should ask first'));
+    await expectText('Balance after: 90', 'the buy sheet says what is left');
+    await shot('wallet-buy');
+    await tap('Buy for 30', 'button');
+    await page.getByText('Streak Freeze added').first().waitFor({ timeout: 5000 }).catch(() => errors.push('buying should say the Freeze was added'));
+    await page.waitForTimeout(1200);
+    if (!/Balance 90 credits/.test((await card()) ?? '')) errors.push(`after buying the balance should be 90 (says "${await card()}")`);
+    await tapTop('Gift · 30, Karthik');
+    await page.getByText('Gift Karthik a Streak Freeze?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('gifting should ask first'));
+    await shot('wallet-gift');
+    await tap('Gift for 30', 'button');
+    await page.getByText('Freeze sent to Karthik').first().waitFor({ timeout: 5000 }).catch(() => errors.push('gifting should confirm'));
+    await page.waitForTimeout(1200);
+    if (!/Balance 60 credits/.test((await card()) ?? '')) errors.push(`after gifting the balance should be 60 (says "${await card()}")`);
+    await tapTop('Spent');
+    await page.waitForTimeout(800);
+    if (await page.getByText('Welcome to Nel').count()) errors.push('Spent should hide credits that came in');
+    await scrollShot('wallet-spent', 2);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   // Feedback written offline waits on the phone and goes by itself once the app is back online.
   await scenario('Offline');
   await openProfile();
@@ -1525,6 +1573,12 @@ try {
     await shot(`garden-${s.toLowerCase().replace(' ', '-')}`);
     await openProfile();
     await shot(`profile-${s.toLowerCase().replace(' ', '-')}`);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await openMenu();
+    await tapTop('Sprout Credits');
+    await page.waitForTimeout(1400);
+    await shot(`wallet-${s.toLowerCase().replace(' ', '-')}`);
     await page.goBack();
     await page.waitForTimeout(300);
   }

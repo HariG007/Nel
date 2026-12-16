@@ -894,3 +894,23 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   settles. Plays at 42% volume, mixes with the person's music (never pauses or ducks it), stays silent on iOS
   silent mode, never plays in Lite mode, and fades out if the reveal is skipped. A "Sounds" preference (on by
   default; in Preview controls for now, in Settings with Part 28). Uses expo-audio (in Expo Go).
+
+## Part 26: Sprout Credits wallet (S48)
+
+- Opened from the drawer (Sprout Credits) and Profile. The balance is a bank-card face in Magic Green
+  (scripts/build-wallet.py: a lit gradient, a guilloche rosette, an embossed leaf, a gold seed chip); black ink,
+  as everywhere on green. The holder is the nickname; "member since" is the month they joined. The card lifts in
+  on a spring, the balance counts up, a band of light sweeps it once, and it tilts toward your finger. A balance
+  below zero shows a muted face with "Spending paused".
+- Under it: Ways to earn (amounts from PRD 10.2) and Use credits (Streak Freeze with a confirm sheet showing
+  the balance after; unlock plants early goes to the catalog; reel templates, garden items and game energy are
+  marked Soon). This month in and out, and the last 8 IST weeks as bars above (in) and below (out) a line.
+- Gifting a Freeze lives here: followed growers who asked (streak of 5+ days, no Freeze, not gifted in the last
+  30 days) with a Gift button; a confirm sheet explains it comes back if they snap in time. Rules are pure and
+  tested (canGiftFreeze, settleGift); the history shows "Gift returned" refunds.
+- History: All, Earned (grants and refunds) and Spent (spends and corrections), grouped by IST day, 20 at a time
+  with Show more; the cursor is the last entry shown, so new entries never shift a page. Every row says why
+  (with who, for tips, friends and gifts) and when.
+- Balance equals the ledger sum (tested on the sample and after every spend); spends are idempotent by key; a
+  negative balance blocks every spend with its own message. Preview controls can apply and clear a correction.
+- Card faces ship as JPEG (opaque; the app rounds the corners): about 65 KB at 3x instead of 1 MB.

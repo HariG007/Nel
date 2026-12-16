@@ -295,11 +295,28 @@ export const SAMPLE_GROUPS = {
 export const sampleBoardSeed = { days: 9, trust: 84, wDays: 6, wGrowers: 12 };
 
 
+/**
+ * The sample account's credits since joining on 1 December (sums to its balance of 120): a welcome grant, tips that
+ * helped, friends who reached Day 3, two gifted Freezes (one not needed, so refunded) and a Freeze bought.
+ */
 export const sampleLedger: LedgerEntry[] = [
-  { id: 'l_1', at: '2026-12-01T03:00:00.000Z', amount: 100, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome credits' },
-  { id: 'l_2', at: '2026-12-08T03:00:00.000Z', amount: 10, reason: 'streak_7', ref: 'streak7:u_me:2026-12-08' },
-  { id: 'l_3', at: '2026-12-10T03:00:00.000Z', amount: 10, reason: 'watcher_streak_week', ref: 'wstreak:u_me:2026-W50' },
+  { id: 'l_01', at: '2026-12-01T03:42:00.000Z', amount: 100, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome to Nel' },
+  { id: 'l_02', at: '2026-12-03T12:50:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_31', meta: { nickname: 'Meena' } },
+  { id: 'l_03', at: '2026-12-05T03:10:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_priya', meta: { nickname: 'Priya' } },
+  { id: 'l_04', at: '2026-12-07T14:35:00.000Z', amount: -30, reason: 'spend_gift_freeze', ref: 'gift:u_arjun:2026-12-07', meta: { nickname: 'Arjun' } },
+  { id: 'l_05', at: '2026-12-08T15:40:00.000Z', amount: 30, reason: 'gift_refund', ref: 'giftback:u_arjun:2026-12-07', meta: { nickname: 'Arjun' } },
+  { id: 'l_06', at: '2026-12-09T02:20:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_58', meta: { nickname: 'Karthik' } },
+  { id: 'l_07', at: '2026-12-11T14:00:00.000Z', amount: -30, reason: 'spend_gift_freeze', ref: 'gift:u_meena:2026-12-11', meta: { nickname: 'Meena' } },
+  { id: 'l_08', at: '2026-12-12T02:45:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_lakshmi', meta: { nickname: 'Lakshmi' } },
+  { id: 'l_09', at: '2026-12-13T13:05:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_77', meta: { nickname: 'Anand' } },
+  { id: 'l_10', at: '2026-12-14T16:30:00.000Z', amount: -30, reason: 'spend_freeze', ref: 'freeze:u_me:2026-12-14' },
+  { id: 'l_11', at: '2026-12-15T04:15:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_anand', meta: { nickname: 'Anand' } },
+  { id: 'l_12', at: '2026-12-16T01:20:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_90', meta: { nickname: 'Divya' } },
 ];
+
+/** Followed growers who asked for a Freeze today, and when each last received a gifted one (PRD 2.4). */
+export const sampleFreezeAsks = ['u_karthik', 'u_meena'];
+export const sampleGiftsReceived: Record<string, string> = { u_meena: '2026-12-11', u_arjun: '2026-12-07' };
 
 /** Earned badges with when (ISO), and the watcher counts the sample account starts with (PRD 6.4). */
 export const sampleBadgeEarned: Record<string, string> = { sprout_scout: '2026-12-04T03:00:00.000Z' };
