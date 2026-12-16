@@ -34,7 +34,7 @@ const DECALS = {
   paused: require('../../assets/scenes/decal-paused.png'),
 } as const;
 
-export function Scene({ kind, width = 150, perk = false }: { kind: SceneKind; width?: number; perk?: boolean }) {
+export function Scene({ kind, width = 184, perk = false }: { kind: SceneKind; width?: number; perk?: boolean }) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const still = lite || reduceMotion;
