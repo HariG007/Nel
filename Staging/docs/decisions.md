@@ -782,3 +782,17 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   always in view; it hides when you are off public boards. With Sprout+ the message adds how far you climbed
   ("Up from #23 three weeks ago"). Society and college names are never put in a shared message.
 - Pages with a pinned footer and a tab bar keep the footer just above the floating tab bar.
+
+## Badge stickers (Profile, S46)
+
+- Badges are die-cut vinyl stickers rendered by `scripts/build-stickers.py` (procedural: shapes from curves,
+  icons from Nel's icon font, laminate, edge light and shadow computed): white cut edge, printed face with an
+  inner ring, glossy laminate, soft and contact shadow. Each has its own shape and colour; Garden Guardian and
+  Green 30 carry a faint holographic print. Not yet earned: the sticker's empty slot, its shape pressed into
+  the page with a dashed cut line and the icon faintly debossed, plus the thin progress bar.
+- Earned stickers sit at their own slight angle (the same every time). Pressing lifts and straightens one.
+- A badge earned since you last looked lands once: drops in large and tilted, squashes onto the page, settles;
+  one light tap for the first. Remembered on the phone (`seenBadges`); "Show one-time tips again" in Preview
+  controls resets it.
+- In the badge sheet the big sticker tilts toward your finger and the laminate catches the light (two shine
+  layers cross-fade); rare stickers shimmer. Lite mode and Reduce Motion: no landing, no tilt.
