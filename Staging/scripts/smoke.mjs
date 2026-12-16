@@ -924,7 +924,7 @@ try {
     if (art.length < 5 || art.some((w) => !w)) errors.push(`the podium art should load (${JSON.stringify(art)})`);
     const rows = await page.locator('[data-testid="board-row"]:visible').count();
     if (rows < 8) errors.push(`the city board should list ranked rows under the podium (saw ${rows})`);
-    const mine = await page.locator('[data-testid="board-mebar"]').first().getAttribute('aria-label').catch(() => null);
+    const mine = await page.locator('[data-testid="board-mebar"] [aria-label^="Your place"]').first().getAttribute('aria-label', { timeout: 5000 }).catch(() => null);
     if (!/^Your place: [0-9]+\. [0-9]+ points\./.test(mine ?? '')) errors.push(`your place should be pinned at the bottom (${mine})`);
     if (!(await page.locator('[aria-label$="since yesterday"]').count())) errors.push('rows should show movement since yesterday');
     await expectText('December 2026', 'the board month');
