@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 're
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
+import { Pop } from './Motion';
 import { Icon } from './Icon';
 import { Pill } from './Pill';
 import { Button } from './Button';
@@ -79,7 +80,7 @@ export function PlantPickTile({ source, name, line, meta, selected, locked, disa
       accessibilityLabel={[name, line, meta, a11yState].filter(Boolean).join('. ')}
       style={({ pressed }) => [
         styles.pick,
-        { width, borderColor: selected ? colors.text : colors.border, borderWidth: selected ? 2 : 1, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        { width, borderColor: selected ? colors.text : colors.border, borderWidth: selected ? 2 : 1, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed && !disabled ? 0.97 : 1 }] },
       ]}
     >
       <View style={styles.pickPhoto}>
@@ -88,7 +89,7 @@ export function PlantPickTile({ source, name, line, meta, selected, locked, disa
         {locked ? (
           <View style={[styles.pickMark, styles.pickLock]}><Icon name="lock-closed" size={14} tone="textOnPrimary" /></View>
         ) : selected ? (
-          <View style={[styles.pickMark, styles.pickOn]}><Icon name="checkmark" size={16} tone="textOnAccent" /></View>
+          <Pop style={[styles.pickMark, styles.pickOn]}><Icon name="checkmark" size={16} tone="textOnAccent" /></Pop>
         ) : null}
       </View>
       <View style={styles.pickBody}>

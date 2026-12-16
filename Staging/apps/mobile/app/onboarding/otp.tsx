@@ -23,6 +23,7 @@ export default function OtpScreen() {
   const signIn = useSession((s) => s.signIn);
   const stage = useSession((s) => s.stage);
   const verify = useVerifyOtp();
+  const [ok, setOk] = useState(false);
   const resend = useRequestOtp();
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(0);
@@ -47,9 +48,13 @@ export default function OtpScreen() {
       { requestId: otp.requestId, code: value },
       {
         onSuccess: (s) => {
-          signIn(s.userId);
-          useToast.getState().show(t('onb.signedIn'));
-          afterSignIn();
+          // The boxes turn green in a wave, then the next screen.
+          setOk(true);
+          setTimeout(() => {
+            signIn(s.userId);
+            useToast.getState().show(t('onb.signedIn'));
+            afterSignIn();
+          }, 520);
         },
         onError: (e) => {
           const f = failureOf(e);
@@ -106,7 +111,7 @@ export default function OtpScreen() {
         </>
       }
     >
-      <OtpInput value={code} onChange={(v) => { setCode(v); if (error) setError(null); }} onComplete={submit} label={t('onb.otp.label')} error={!!error} disabled={locked} />
+      <OtpInput value={code} onChange={(v) => { setCode(v); if (error) setError(null); }} onComplete={submit} label={t('onb.otp.label')} error={!!error} success={ok} disabled={locked} />
 
       {error ? (
         <View style={styles.msg} accessibilityLiveRegion="polite">

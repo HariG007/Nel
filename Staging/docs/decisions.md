@@ -808,3 +808,26 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Loading: the skeleton blocks have a soft light sweeping across them; after 3 seconds a small swaying sprout
   and "Taking a little longer than usual…" appear. Lite mode and Reduce Motion: everything still.
 - The paused and offline messages are now translated (they were English only).
+
+- Scenes rebuilt in 3D (`scripts/build-scenes.py`, a small point-splat renderer with a z-buffer and deferred
+  shading): a true terracotta pot (lathe profile, rolled lip, inner wall, crumbly soil with perlite), mustard
+  seed leaves (heart-shaped with the tip notch, translucent edges, pale pink stem base), a teak seed tray in the
+  same camera, a walnut plate and a glass cloche (Schlick Fresnel, two studio softboxes, thick foot ring and
+  knob; back and front halves so the pot sits inside), and a cumulus cloud (smooth-union puffs, wrapped light,
+  silver lining).
+- Status badges: glossy 3D enamel buttons on the scene, red with an exclamation for errors, slate blue with
+  wifi-off for offline, amber with pause for a paused account. They drop in on a spring with an overshoot and
+  bob gently; on Try again the badge hops and turns once while the sprout straightens. Empty states have no
+  badge (nothing is wrong).
+
+## Onboarding motion
+
+- Progress: finished steps solid, this step's segment fills green as the screen opens, and a small leaf pops in
+  at the end (a seedling on the last step).
+- Language: the mark is the 3D sprout in its pot; a greeting in the chosen language (Hello, வணக்கம், ನಮಸ್ಕಾರ)
+  fades in when you pick one. Choice checks pop in.
+- Phone code: each digit pops into its box; a wrong code shakes the row gently with one firm tap; the right
+  code turns the boxes green in a left-to-right wave before the next screen (about half a second).
+- Plant pick: tiles press in a little; the check pops. Finish: the sprout scene instead of a skeleton.
+- First snap: the three rules appear one after another, leaves burst once over the picture, and the camera
+  button pulses twice to point at the next step.

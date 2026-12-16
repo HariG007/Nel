@@ -7,7 +7,7 @@ import type { AreaInput } from '@nel/shared';
 import { useSession, type OnboardingDraft } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { finishOnboarding, resumeRoute } from '../../src/features/onboarding/flow';
-import { Button, FlowScreen, LoadingState, Txt } from '../../src/ui';
+import { Button, FlowScreen, Scene, Txt } from '../../src/ui';
 
 /**
  * Last step: sends everything collected in first launch in one go, then opens the app. Growers see the
@@ -75,7 +75,7 @@ export default function FinishScreen() {
     >
       {error ? null : (
         <View style={styles.wait}>
-          <LoadingState rows={1} />
+          <Scene kind="sprout" width={160} />
           <Txt variant="small" tone="textMuted">{draft.nickname}</Txt>
         </View>
       )}
@@ -83,4 +83,4 @@ export default function FinishScreen() {
   );
 }
 
-const styles = StyleSheet.create({ wait: { gap: 12 } });
+const styles = StyleSheet.create({ wait: { gap: 12, alignItems: 'center' } });

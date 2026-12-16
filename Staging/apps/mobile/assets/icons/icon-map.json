@@ -141,6 +141,10 @@
       "edit",
       false
     ],
+    "exclaim": [
+      "priority_high",
+      true
+    ],
     "eye": [
       "visibility",
       true
@@ -292,6 +296,10 @@
     "options-outline": [
       "tune",
       false
+    ],
+    "pause": [
+      "pause",
+      true
     ],
     "pause-circle-outline": [
       "pause_circle",
@@ -456,6 +464,10 @@
     "water-outline": [
       "water_drop",
       false
+    ],
+    "wifi-off": [
+      "wifi_off",
+      true
     ],
     "wifi-off-outline": [
       "wifi_off",

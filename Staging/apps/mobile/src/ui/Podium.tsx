@@ -294,7 +294,7 @@ export function CountUp({ value, run, suffix = '', variant = 'bodyStrong', tone 
 }
 
 /** A short burst of leaves and sparkles, once. */
-function LeafBurst({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
+export function LeafBurst({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
   const t = useRef(new Animated.Value(0)).current;
   const done = useRef(onDone);
   done.current = onDone;

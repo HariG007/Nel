@@ -37,6 +37,7 @@ export const ICON_GLYPHS = {
   'data-saver': { cp: 0xeff3, fill: false }, // data_saver_on
   'delete-outline': { cp: 0xe92e, fill: false }, // delete
   'edit-outline': { cp: 0xf097, fill: false }, // edit
+  'exclaim': { cp: 0xe645, fill: true }, // priority_high
   'eye': { cp: 0xe8f4, fill: true }, // visibility
   'eye-outline': { cp: 0xe8f4, fill: false }, // visibility
   'flame': { cp: 0xef55, fill: true }, // local_fire_department
@@ -75,6 +76,7 @@ export const ICON_GLYPHS = {
   'more': { cp: 0xe5d3, fill: false }, // more_horiz
   'movie-outline': { cp: 0xe404, fill: false }, // movie
   'options-outline': { cp: 0xe429, fill: false }, // tune
+  'pause': { cp: 0xe034, fill: true }, // pause
   'pause-circle-outline': { cp: 0xe1a2, fill: false }, // pause_circle
   'people': { cp: 0xea21, fill: true }, // group
   'people-outline': { cp: 0xea21, fill: false }, // group
@@ -116,10 +118,11 @@ export const ICON_GLYPHS = {
   'wallet-outline': { cp: 0xe850, fill: false }, // account_balance_wallet
   'water': { cp: 0xe798, fill: true }, // water_drop
   'water-outline': { cp: 0xe798, fill: false }, // water_drop
+  'wifi-off': { cp: 0xe648, fill: true }, // wifi_off
   'wifi-off-outline': { cp: 0xe648, fill: false }, // wifi_off
 } as const;
 
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_bc576b5b', fill: 'NelSymbolsFill_bc576b5b' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_aa833b74', fill: 'NelSymbolsFill_aa833b74' } as const;

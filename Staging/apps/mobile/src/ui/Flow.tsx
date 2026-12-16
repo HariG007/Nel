@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -7,6 +7,8 @@ import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
+import { Pop, useStill } from './Motion';
+import { Scene } from './Scene';
 
 /**
  * Full-screen step in a flow (onboarding now, harvest and settings later): back button and step progress
@@ -33,13 +35,7 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
         ) : (
           <View style={styles.back} />
         )}
-        {step ? (
-          <View style={styles.progress} accessible accessibilityLabel={step.label}>
-            {Array.from({ length: step.total }, (_, i) => (
-              <View key={i} style={[styles.seg, i < step.n && styles.segOn]} />
-            ))}
-          </View>
-        ) : null}
+        {step ? <StepProgress n={step.n} total={step.total} label={step.label} /> : null}
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {offline ? <OfflineBanner /> : null}
@@ -55,11 +51,57 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
   );
 }
 
-/** Nel mark: green round leaf, the wordmark and the tagline. */
-export function BrandMark({ tagline }: { tagline: string }) {
+/**
+ * Onboarding progress, "your seed grows as you go": finished steps are solid, this step's segment fills in as
+ * the screen opens, and a small leaf pops in at the end (a seedling on the last step).
+ */
+function StepProgress({ n, total, label }: { n: number; total: number; label: string }) {
+  const still = useStill();
+  const fill = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) return;
+    Animated.timing(fill, { toValue: 1, duration: 620, delay: 120, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: true }).start();
+  }, [fill, still]);
   return (
-    <View style={styles.brand} accessible accessibilityLabel={`Nel. ${tagline}`}>
-      <View style={styles.mark}><Icon name="seedling" size={40} tone="textOnAccent" /></View>
+    <View style={styles.progress} accessible accessibilityLabel={label}>
+      <View style={styles.segs}>
+        {Array.from({ length: total }, (_, i) => (
+          <View key={i} style={styles.seg}>
+            {i < n - 1 ? <View style={[StyleSheet.absoluteFill, styles.segOn]} /> : null}
+            {i === n - 1 ? <Animated.View style={[StyleSheet.absoluteFill, styles.segNow, { transformOrigin: 'left', transform: [{ scaleX: fill }] }]} /> : null}
+          </View>
+        ))}
+      </View>
+      <Pop key={n} style={styles.leaf}>
+        <Icon name={n >= total ? 'seedling' : 'leaf'} size={14} tone="accentText" />
+      </Pop>
+    </View>
+  );
+}
+
+/**
+ * Nel's mark on the first screen: a sprout in its pot (swaying a little), the wordmark, a greeting in the
+ * chosen language that changes softly when another is picked, and the tagline.
+ */
+export function BrandMark({ tagline, greeting }: { tagline: string; greeting?: string }) {
+  const still = useStill();
+  const fade = useRef(new Animated.Value(1)).current;
+  const shown = useRef(greeting);
+  useEffect(() => {
+    if (greeting === shown.current) return;
+    shown.current = greeting;
+    if (still) return;
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 380, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: true }).start();
+  }, [greeting, still, fade]);
+  return (
+    <View style={styles.brand} accessible accessibilityLabel={`Nel. ${greeting ? `${greeting}. ` : ''}${tagline}`}>
+      <View style={styles.markScene}><Scene kind="sprout" width={112} /></View>
+      {greeting ? (
+        <Animated.View style={{ opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+          <Txt variant="h3" tone="accentText">{greeting}</Txt>
+        </Animated.View>
+      ) : null}
       <Txt variant="hero" fixed>Nel</Txt>
       <Txt tone="textMuted">{tagline}</Txt>
     </View>
@@ -143,14 +185,17 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.xs },
   back: { width: ROUND_BUTTON, height: ROUND_BUTTON },
-  progress: { flex: 1, flexDirection: 'row', gap: 4, paddingRight: space.gutter - 8 },
-  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  progress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingRight: space.gutter - 8 },
+  segs: { flex: 1, flexDirection: 'row', gap: 4 },
+  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
   segOn: { backgroundColor: colors.text },
+  segNow: { backgroundColor: colors.accent },
+  leaf: { width: 18, alignItems: 'center' },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
   titles: { gap: 6 },
   foot: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.sm, backgroundColor: colors.bg },
-  brand: { alignItems: 'flex-start', gap: 6, paddingTop: space.lg },
-  mark: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  brand: { alignItems: 'flex-start', gap: 4, paddingTop: space.sm },
+  markScene: { marginLeft: -space.md, marginBottom: -space.xs },
   tip: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.xs, paddingVertical: space.xs, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface },
   tipClose: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   tipPressed: { backgroundColor: colors.surfaceMuted },

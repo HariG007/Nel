@@ -1,10 +1,11 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
 import { bodyFontFor, color as colors, radius, space, touchTarget, type Locale } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon } from './Icon';
+import { Pop, useShake, useStill } from './Motion';
 
 /*
  * Form pieces for onboarding and settings. Patterns follow gluestack-ui's Input and FormControl and
@@ -82,25 +83,26 @@ export function TextField(p: TextFieldProps) {
  * One-time code: six boxes over a single input, so SMS autofill (Android "sms-otp", iOS "oneTimeCode")
  * and paste work. Calls onComplete when all digits are in.
  */
-export function OtpInput({ value, onChange, onComplete, label, error, length = 6, disabled }: {
-  value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; label: string; error?: boolean; length?: number; disabled?: boolean;
+export function OtpInput({ value, onChange, onComplete, label, error, success, length = 6, disabled }: {
+  value: string; onChange: (v: string) => void; onComplete?: (v: string) => void; label: string; error?: boolean;
+  /** The code was right: the boxes turn green one after another before the next screen. */
+  success?: boolean; length?: number; disabled?: boolean;
 }) {
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  const [wrongs, setWrongs] = useState(0);
+  const lite = usePrefs((s) => s.lite);
+  useEffect(() => { if (error) { setWrongs((n) => n + 1); tapFeedback('medium', lite); } }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shake = useShake(wrongs);
   const digits = value.split('');
   return (
-    <Pressable onPress={() => ref.current?.focus()} accessible={false} style={styles.otpRow}>
-      {Array.from({ length }, (_, i) => {
-        const active = focused && i === Math.min(value.length, length - 1);
-        return (
-          <View
-            key={i}
-            style={[styles.otpBox, { borderColor: error ? colors.danger : active ? colors.text : colors.border, borderWidth: error || active ? 1.5 : 1 }]}
-          >
-            <Txt variant="h2" fixed>{digits[i] ?? ''}</Txt>
-          </View>
-        );
-      })}
+    <Pressable onPress={() => ref.current?.focus()} accessible={false}>
+      <Animated.View style={[styles.otpRow, { transform: [{ translateX: shake }] }]}>
+        {Array.from({ length }, (_, i) => {
+          const active = focused && !success && i === Math.min(value.length, length - 1);
+          return <OtpBox key={i} digit={digits[i]} active={active} error={!!error} success={!!success} index={i} />;
+        })}
+      </Animated.View>
       <TextInput
         ref={ref}
         value={value}
@@ -114,7 +116,7 @@ export function OtpInput({ value, onChange, onComplete, label, error, length = 6
         textContentType="oneTimeCode"
         maxLength={length}
         autoFocus
-        editable={!disabled}
+        editable={!disabled && !success}
         caretHidden
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -122,6 +124,30 @@ export function OtpInput({ value, onChange, onComplete, label, error, length = 6
         style={styles.otpInput}
       />
     </Pressable>
+  );
+}
+
+/** One code box: its digit pops in; a right code turns it green in a left-to-right wave. */
+function OtpBox({ digit, active, error, success, index }: { digit?: string; active: boolean; error: boolean; success: boolean; index: number }) {
+  const still = useStill();
+  const ok = useRef(new Animated.Value(success ? 1 : 0)).current;
+  useEffect(() => {
+    if (!success) { ok.setValue(0); return; }
+    if (still) { ok.setValue(1); return; }
+    Animated.sequence([Animated.delay(index * 55), Animated.spring(ok, { toValue: 1, useNativeDriver: false, tension: 200, friction: 12 })]).start();
+  }, [success, still, index, ok]);
+  const border = error ? colors.danger : active ? colors.text : colors.border;
+  return (
+    <Animated.View
+      style={[styles.otpBox, {
+        borderWidth: error || active ? 1.5 : 1,
+        borderColor: ok.interpolate({ inputRange: [0, 1], outputRange: [border, colors.accent] }),
+        backgroundColor: ok.interpolate({ inputRange: [0, 1], outputRange: [colors.surface, colors.accentSoft] }),
+        transform: [{ scale: ok.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1.08, 1] }) }],
+      }]}
+    >
+      {digit ? <Pop key={digit + index} from={0.6}><Txt variant="h2" fixed>{digit}</Txt></Pop> : null}
+    </Animated.View>
   );
 }
 
@@ -147,7 +173,7 @@ export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left,
         {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
       </View>
       <View style={[role === 'radio' ? styles.radio : styles.check, selected && styles.markOn]}>
-        {selected ? <Icon name="checkmark" size={16} tone="textOnAccent" /> : null}
+        {selected ? <Pop><Icon name="checkmark" size={16} tone="textOnAccent" /></Pop> : null}
       </View>
     </Pressable>
   );
@@ -206,7 +232,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, alignSelf: 'stretch', paddingHorizontal: space.md, color: colors.text, minHeight: FIELD_H },
   msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  otpBox: { flex: 1, maxWidth: 56, height: 60, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  otpBox: { flex: 1, maxWidth: 56, height: 60, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   otpInput: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0.011, color: colors.surface, fontSize: 1 },
   choice: { minHeight: Math.max(64, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
   radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },

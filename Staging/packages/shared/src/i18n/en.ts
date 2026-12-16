@@ -1395,6 +1395,7 @@ export const en = {
   'state.paused.title': 'Account paused',
   'state.offline.title': 'You are offline',
   'state.offline.body': 'We will load this when you are back online. Snaps you take are saved on this phone.',
+  'onb.hello': 'Hello',
 } as const;
 
 export type MessageKey = keyof typeof en;
