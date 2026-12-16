@@ -130,7 +130,7 @@ export function RankReveal({ info, cancelled, onOpening, onDone, tapLabel, findi
   }, [cancelled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Layout: the stage takes the upper part of the screen; the pedestal stands near its bottom.
-  const stageH = Math.min(Math.max(winH * 0.56, 340), 500);
+  const stageH = Math.min(Math.max(winH * 0.6, 340), 540);
   const k = Math.min(1.5, (Math.min(winW, 440) * 0.54) / REVEAL.width);   // pedestal scale
   const pedW = REVEAL.width * k;
   const pedH = REVEAL.height * k;
@@ -179,7 +179,7 @@ export function RankReveal({ info, cancelled, onOpening, onDone, tapLabel, findi
               </>
             ) : null}
 
-            <View style={[styles.words, { top: groundY + space.lg, paddingBottom: insets.bottom + space.lg }]}>
+            <View style={[styles.words, { top: groundY + space.xl + space.sm, paddingBottom: insets.bottom + space.lg }]}>
               {info ? (
                 <Animated.View style={[styles.center, { opacity: words, transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
                   <Txt variant="caption" tone="revealMuted" align="center" style={styles.label}>{info.label}</Txt>
