@@ -7,7 +7,7 @@ import {
 import { failureOf, usePlantPage } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
-import { DISTANCE_BAND } from '../../src/lib/place';
+import { placeLabel } from '../../src/lib/place';
 import { usePrefs } from '../../src/state/prefs';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
@@ -71,7 +71,7 @@ function Page({ p }: { p: PlantPage }) {
   const score = clampVitality(p.vitality);
   const word = t(`sprouts.vital.${vitalityWord(score)}` as MessageKey);
   const lastPhoto = [...p.days].reverse().find((d) => d.photoUrl)?.photoUrl ?? null;
-  const place = g.city ? `${g.city} · ${g.band ? t(DISTANCE_BAND[g.band]) : ''}`.replace(/ · $/, '') : t('grower.areaHidden');
+  const place = g.city ? placeLabel(t, g.city, g.band) : t('grower.areaHidden');
   const ended = p.harvested || p.failed;
   const showPhoto = !lite && !p.photosHidden;
   const today = p.days.find((d) => d.day === p.grow.day) ?? p.days[p.days.length - 1];

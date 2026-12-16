@@ -1,4 +1,5 @@
 import type { PlantId } from './plants.ts';
+import { bandRank, type DistanceBand } from './area.ts';
 
 /**
  * Today's Sprouts (PRD 6.1): a 30-second, auto-advancing sequence of 3-second loops, about 8 to 10 plants.
@@ -13,13 +14,12 @@ export const SPROUT_FRAMES = 6;
 
 export type SproutReason = 'following' | 'nearby' | 'similar' | 'more';
 const REASON_RANK: Record<SproutReason, number> = { following: 0, nearby: 1, similar: 2, more: 3 };
-const BAND_RANK = { same_city: 0, within_10km: 1, within_25km: 2 } as const;
 
 export interface SproutSource {
   id: string;
   growerId: string;
   city: string;
-  distanceBand: keyof typeof BAND_RANK;
+  distanceBand: DistanceBand | null;
   plantId: PlantId;
   postedAt: string;
 }
@@ -51,7 +51,7 @@ export function sproutQueue<T extends SproutSource>(items: readonly T[], ctx: Sp
     .map((x) => ({ ...x, reason: sproutReason(x, ctx) }))
     .sort((a, b) =>
       REASON_RANK[a.reason] - REASON_RANK[b.reason]
-      || BAND_RANK[a.distanceBand] - BAND_RANK[b.distanceBand]
+      || bandRank(a.distanceBand) - bandRank(b.distanceBand)
       || (a.postedAt < b.postedAt ? 1 : a.postedAt > b.postedAt ? -1 : 0)
       || a.id.localeCompare(b.id))
     .slice(0, SPROUTS_MAX);

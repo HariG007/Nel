@@ -112,7 +112,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
  * underline with the finger. Lite mode jumps between pages without animation. Every page scrolls on its
  * own, pulls to refresh and shows the offline banner.
  */
-export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false }: {
+export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false, show }: {
   /**
    * The app's top bar row (menu button, small title, round actions). The small title shows while the sub line
    * (which then carries the large title) is tucked away.
@@ -128,6 +128,8 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
   pages: ReactNode[];
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** Ask the pager to open a page from outside ("Discover growers"); a new `id` asks again. */
+  show?: { index: number; id: number } | null;
 }) {
   const insets = useSafeAreaInsets();
   const lite = usePrefs((s) => s.lite);
@@ -273,6 +275,10 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
     pager.current?.scrollTo({ x: i * w, animated: !lite });
     if (lite) target.current = null;
   };
+
+  useEffect(() => {
+    if (show && show.index >= 0 && show.index < items.length) select(show.index);
+  }, [show?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <View style={styles.page}>

@@ -29,3 +29,5 @@ export * from './services/mock/mockService.ts';
 export * from './services/mock/data.ts';
 export * from './domain/compare.ts';
 export * from './domain/reveal.ts';
+export { DISTANCE_BANDS, bandRank, bandFor } from './domain/area.ts';
+export * from './domain/discover.ts';

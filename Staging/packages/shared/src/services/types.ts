@@ -26,6 +26,7 @@ import type { FeedingCardState } from '../domain/hub.ts';
 import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
 import type { FailReason, MoveKind } from '../domain/failure.ts';
 import type { RevealOutcome } from '../domain/reveal.ts';
+import type { FollowRequest } from '../domain/discover.ts';
 import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
@@ -37,7 +38,8 @@ export type Result<T> = { ok: true; data: T } | { ok: false; error: ServiceError
 export type Role = 'grower' | 'watcher';
 export type PrivacyMode = 'public' | 'followers' | 'private';
 /** The only distance anyone else ever sees (PRD 6.1, 15.7). */
-export type DistanceBand = 'same_city' | 'within_10km' | 'within_25km';
+import type { DistanceBand } from '../domain/area.ts';
+export type { DistanceBand };
 
 // ── Account ─────────────────────────────────────────────────────────────────
 
@@ -310,7 +312,8 @@ export interface FeedItem {
   growerId: string;
   growerNickname: string;
   city: string;
-  distanceBand: DistanceBand;
+  /** Only for growers in your city; null for another city, where the city label alone is shown. */
+  distanceBand: DistanceBand | null;
   plantId: PlantId;
   day: number;
   totalDays: number;
@@ -587,6 +590,10 @@ export interface NelService {
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
   getGrower(id: string): Promise<Result<GrowerProfile>>;
   setFollow(id: string, on: boolean): Promise<Result<FollowState>>;
+  /** Follow requests to your account, newest first; none while it is public (PRD 6.2). */
+  getFollowRequests(): Promise<Result<FollowRequest[]>>;
+  /** Approve (they become a follower) or decline (silently: they are not told). */
+  answerFollowRequest(id: string, approve: boolean): Promise<Result<{ followers: number }>>;
   getPlantPage(growId: string): Promise<Result<PlantPage>>;
   /** One counted cheer per plant per day; the first 3 distinct growers make the watcher-streak day. */
   cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number; countsForStreak: boolean; streakDay: boolean; state: CheerState }>>;

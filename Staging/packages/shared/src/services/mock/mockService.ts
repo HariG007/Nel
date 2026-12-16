@@ -37,8 +37,9 @@ import type {
 import {
   sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
-  sampleReveals, type RevealSeed,
+  sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
+import { followingOrder, nearbyPosts, requestsToShow, type FollowRequest } from '../../domain/discover.ts';
 import { failedAnswer, revealFor, revealOpen, revealScore } from '../../domain/reveal.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
 import { FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS } from '../../domain/profile.ts';
@@ -117,6 +118,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let pausedDays: string[];
   let stakes: WeatherStake[];
   let reveals: RevealSeed[];
+  let followRequests: FollowRequest[];
   let watcherDays: Set<string>;
   let guesses: Array<{ id: string; day: string }>;
   let voices: Map<string, { on: boolean; custom: { day: string; text: string } | null }>;
@@ -154,6 +156,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     cheers = [];
     stakes = sampleStakes(options.now());
     reveals = sampleReveals(options.now());
+    followRequests = sampleFollowRequests(options.now());
     userReports = [];
     voices = new Map();
     watcherDays = new Set();
@@ -840,8 +843,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     getFeed: (tab) => run<FeedItem[]>(() => {
       // Blocked growers are hidden both ways; muted ones stay followed but leave your feeds (PRD 6.2, 16.6).
       const visible = feed.filter((x) => !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted);
-      if (tab === 'following') return visible.filter((x) => growers.get(x.growerId)?.follow === 'following');
-      if (tab === 'nearby') return me.browseOnly ? [] : visible.filter((x) => x.city === me.city);
+      if (tab === 'following') return followingOrder(visible.filter((x) => growers.get(x.growerId)?.follow === 'following'));
+      if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
     }, []),
     getGrower: (gid) => run<GrowerProfile>(() => {
@@ -863,6 +866,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (was !== 'following' && g.follow === 'following') { me.following += 1; g.followers += 1; }
       if (was === 'following' && g.follow === 'none') { me.following -= 1; g.followers -= 1; }
       return { ok: true, data: g.follow };
+    }),
+    getFollowRequests: () => run<FollowRequest[]>(() => requestsToShow(followRequests, me.privacy), []),
+    answerFollowRequest: (rid, approve) => run<{ followers: number }>(() => {
+      const r = followRequests.find((x) => x.id === rid);
+      if (!r || me.privacy === 'public') return fail('not_found', 'This request is no longer open.', 'request_gone');
+      followRequests = followRequests.filter((x) => x.id !== rid);
+      if (approve) me.followers += 1;
+      return { ok: true, data: { followers: me.followers } };
     }),
     getPlantPage: (growId) => run<PlantPage>(() => {
       const item = feed.find((x) => x.growId === growId);

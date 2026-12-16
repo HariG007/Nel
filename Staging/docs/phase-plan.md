@@ -47,7 +47,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 20 | Plant page: daily voice, day list, Grow this too | 6.6, 6.8 | S14 | Done |
 | 21 | Cheers wired to the service; predictions sheet (3 a day) | 6.3, 7.1 | S15, S16 | Done |
 | 22 | Day compare slider and Harvest reveal with prediction score | 6.5, 7.2 | S17, S18 | Done (reveal notification lands with the Inbox, Part 27) |
-| 23 | Following with requests, Nearby bands, Discover by plant, stage and language | 6.1, 6.2 | S10 to S12 | |
+| 23 | Following with requests, Nearby bands, Discover by plant, stage and language | 6.1, 6.2 | S10 to S12 | Done |
 | 24 | Profile: both streaks, level, badges, impact | 6.4, 10.1 | S46 | |
 | 25 | Leaderboards: scopes, ties, Rising Stars, Hall of Fame, opt-out | 10.3 | S47 | |
 | 26 | Credits wallet: ledger, spend, freeze gift rules | 10.2, 16.8 | S48 | |

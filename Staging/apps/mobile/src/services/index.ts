@@ -429,6 +429,24 @@ export function useCompleteOnboarding() {
 }
 
 /** Follow or unfollow a grower; followers-only growers get a request (PRD 6.2). */
+/** Follow requests to your account; empty while it is public (PRD 6.2). */
+export function useFollowRequests() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['followRequests', scenario], queryFn: () => call(scenario, () => service.getFollowRequests()) });
+}
+
+export function useAnswerFollowRequest() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; approve: boolean }) => call(scenario, () => service.answerFollowRequest(v.id, v.approve)),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['followRequests'] });
+      qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
 export function useSetFollow() {
   const scenario = useScenario();
   const qc = useQueryClient();

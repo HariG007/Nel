@@ -9,7 +9,7 @@ import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
-import { DISTANCE_BAND as BAND } from '../../src/lib/place';
+import { placeLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
   ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset, ListRow,
@@ -233,7 +233,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
                 width={cardW}
                 source={plantPhoto(f.plantId)}
                 title={getPlant(f.plantId).name[locale]}
-                lines={[`${f.growerNickname} · ${t('home.dayOf', { n: f.day, total: f.totalDays })}`, `${f.city} · ${t(BAND[f.distanceBand])}`]}
+                lines={[`${f.growerNickname} · ${t('home.dayOf', { n: f.day, total: f.totalDays })}`, placeLabel(t, f.city, f.distanceBand)]}
                 meta={{ icon: 'heart', value: String(f.cheers), label: `${f.cheers} cheers` }}
                 corner={{ icon: 'heart-outline', label: `Cheer ${f.growerNickname}`, onPress: soon('Cheers') }}
                 onPress={() => router.navigate('/watch')}

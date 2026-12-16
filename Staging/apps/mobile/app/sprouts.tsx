@@ -15,7 +15,7 @@ import { useT } from '../src/lib/i18n';
 import { useSystemFlag } from '../src/lib/a11y';
 import { useConnection } from '../src/lib/network';
 import { plantPhoto } from '../src/lib/photos';
-import { DISTANCE_BAND } from '../src/lib/place';
+import { placeLabel } from '../src/lib/place';
 import { usePrefs } from '../src/state/prefs';
 import { useSeenSprouts } from '../src/state/sprouts';
 import { useCheerAction, useCheersToday, useReactions } from '../src/features/watch/cheer';
@@ -305,7 +305,7 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
   const word = t(`sprouts.vital.${vitalityWord(score)}` as MessageKey);
   const day = t('home.dayOf', { n: s.day, total: s.totalDays });
   const live = t('watch.live', { time: formatIstClock(new Date(s.postedAt)) });
-  const place = `${s.city} · ${t(DISTANCE_BAND[s.distanceBand])}`;
+  const place = placeLabel(t, s.city, s.distanceBand);
 
   return (
     <View style={{ width, height, overflow: 'hidden' }}>

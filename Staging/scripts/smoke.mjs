@@ -652,8 +652,65 @@ try {
   await tap('Discover', 'tab');
   await expectSelected('Discover');
   await shot('watch-discover');
+  // S12 Discover (PRD 6.1): narrow by plant, stage and language; choices only lead to posts; Clear filters.
+  {
+    const countOf = async () => {
+      const txt = await page.getByText(/^[0-9]+ plants?$/).first().innerText().catch(() => '');
+      return Number(txt.split(' ')[0] || NaN);
+    };
+    await expectText('Find growers by plant, stage and language.', 'the Discover lead');
+    const all = await countOf();
+    await tap('ಕನ್ನಡ', 'button');
+    await tap('First leaves', 'button');
+    const narrowed = await countOf();
+    if (!(narrowed >= 1 && narrowed < all)) errors.push(`Kannada and First leaves should narrow Discover (all ${all}, narrowed ${narrowed})`);
+    await shot('watch-discover-filtered');
+    await tap('Clear filters', 'button');
+    if ((await countOf()) !== all) errors.push('Clear filters should bring every post back');
+  }
   await tap('Nearby', 'tab');
   await shot('watch-nearby');
+  // S11 Nearby (PRD 6.1, 15.7): your city only, nearest band first, a city and a band and nothing finer.
+  await expectText('Growers near Bengaluru', 'the Nearby lead');
+  await expectText('We show the city and a distance band only.', 'the Nearby privacy line');
+  await tapRx('button', /^Over 5 km · [0-9]+$/);
+  await page.waitForTimeout(300);
+  {
+    // Only what is on screen: the other Watch pages sit beside this one.
+    const onScreen = (text) => page.evaluate((t) => [...document.querySelectorAll('div')].filter((d) => {
+      if (d.children.length || d.textContent !== t) return false;
+      const r = d.getBoundingClientRect();
+      return r.width > 0 && r.left >= 0 && r.right <= innerWidth;
+    }).length, text);
+    if (await onScreen('Bengaluru · Under 1 km')) errors.push('the Over 5 km band should hide nearer growers');
+    if (!(await onScreen('Bengaluru · Over 5 km'))) errors.push('the Over 5 km band should show its growers');
+  }
+  await shot('watch-nearby-band');
+  await tapTop('All');
+  // S10 Following (PRD 6.2): follow requests to a followers-only account; approve or decline (silently).
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Followers-only', 'button');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('Watch', 'tab');
+  await tap('Following', 'tab');
+  await page.getByText('2 follow requests').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a followers-only account should see its follow requests'));
+  await expectText('Growers you follow, newest check-in first.', 'the Following lead');
+  await shot('watch-following-requests');
+  await tap('Approve Suresh', 'button');
+  await page.getByText('Suresh now follows you').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Approve should say Suresh now follows you'));
+  await page.getByText('1 follow request', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('one request should be left'));
+  await tap('Decline Kavya', 'button');
+  await page.getByText('Declined. Kavya is not told.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Decline should be silent and say so'));
+  await page.waitForTimeout(600);
+  if (await page.getByText(/follow requests?$/).locator(':visible').count()) errors.push('the requests card should go once both are answered');
+  await tap('Profile', 'tab');
+  await tap('Preview controls');
+  await tap('Public', 'button');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('Watch', 'tab');
   await swipeTo(0);
   await shot('watch-swiped-back');
   await expectSelected('Today');

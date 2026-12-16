@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  color as colors, formatIstClock, getPlant, space, sproutQueue, watcherProgress,
-  type CheerReaction, type FeedItem, type FollowState, type Me, type MessageKey,
+  bandCounts, color as colors, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant, LOCALE_LABEL,
+  nearbyPosts, settleFilter, space, sproutQueue, watcherProgress,
+  type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Locale, type Me, type MessageKey,
 } from '@nel/shared';
 import { useFeed, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
-import { usePrefs, useToast } from '../../src/state/prefs';
+import { usePrefs } from '../../src/state/prefs';
 import { useDrawer } from '../../src/state/drawer';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
@@ -15,16 +16,17 @@ import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { FactBlock, ImpactBlock, InviteBlock, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
-import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
-import { DISTANCE_BAND } from '../../src/lib/place';
+import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
+import { FollowRequestsBlock } from '../../src/features/watch/Requests';
 import {
   CategoryPager, Chip, RoundButton, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
 
 type Tab = 'today' | 'following' | 'nearby' | 'discover';
-
-const later = (what: string) => () => useToast.getState().show(`${what} arrive in Phase 4`);
+const TABS: Tab[] = ['today', 'following', 'nearby', 'discover'];
+/** Growth order for the Discover stage row. */
+const STAGE_ORDER = ['sown', 'sprouted', 'first_leaves', 'ready'];
 
 /**
  * Watch (PRD 6.1 to 6.4): flat and minimal. A title with today's watcher-streak progress, text tabs with a
@@ -60,14 +62,17 @@ export default function WatchScreen() {
   useEffect(() => {
     if (followingFeed.isSuccess && followingFeed.data.length === 0) setColdStart(true);
   }, [followingFeed.isSuccess, followingFeed.data]);
-  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} picks={picks} onReact={react} />;
+  // "Find growers" and an empty Following both open Discover.
+  const [show, setShow] = useState<{ index: number; id: number } | null>(null);
+  const openDiscover = () => setShow({ index: TABS.indexOf('discover'), id: Date.now() });
+  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} picks={picks} onReact={react} onFind={openDiscover} />;
 
   return (
     <CategoryPager
       bar={{
         title: t('tab.watch'),
         leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />,
-        actions: <RoundButton icon="person-add-outline" label={t('watch.findGrowers')} onPress={later('Grower search and suggestions')} />,
+        actions: <RoundButton icon="person-add-outline" label={t('watch.findGrowers')} onPress={openDiscover} />,
       }}
       sub={
         <View style={styles.lead}>
@@ -89,26 +94,34 @@ export default function WatchScreen() {
       items={items}
       onRefresh={refresh}
       refreshing={refreshing}
-      pages={[page('today'), page('following'), page('nearby'), page('discover')]}
+      show={show}
+      pages={TABS.map(page)}
     />
   );
 }
 
-function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
+function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
   tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
   onReact: (item: FeedItem, r: CheerReaction) => void;
+  onFind: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const feed = useFeed(tab);
-  const [filter, setFilter] = useState<MessageKey | 'all'>('all');
+  const [band, setBand] = useState<DistanceBand | 'all'>('all');
+  const [picked, setPicked] = useState<DiscoverFilter>(DISCOVER_ALL);
   const follow = useSetFollow();
   const [follows, setFollows] = useState<Record<string, FollowState>>({});
   const [guess, setGuess] = useState<string | null>(null);
   const data = feed.data ?? [];
 
-  const categories = useMemo(() => [...new Set(data.map((f) => PLANT_CATEGORY[f.plantId]))], [data]);
-  const shown = tab === 'discover' && filter !== 'all' ? data.filter((f) => PLANT_CATEGORY[f.plantId] === filter) : data;
+  // Nearby (S11): your city only, nearest band first; a band chip narrows it. Discover (S12): plant, stage and
+  // language, offering only choices that lead to posts.
+  const myCity = me && !me.browseOnly ? me.city : null;
+  const counts = useMemo(() => bandCounts(data, myCity), [data, myCity]);
+  const facets = useMemo(() => discoverFacets(data, picked, STAGE_ORDER), [data, picked]);
+  const filter = settleFilter(picked, facets);
+  const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : data;
   const reactions = useReactions();
   const garden = useGarden();
   const seen = useSeenSprouts();
@@ -137,6 +150,24 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   }
   if (feed.isError) return <Inset><ErrorState failure={failureOf(feed.error)} onRetry={() => feed.refetch()} /></Inset>;
   if (data.length === 0) {
+    if (tab === 'following') {
+      return (
+        <>
+          <FollowRequestsBlock />
+          <Inset><EmptyState icon="people-outline" title={t('following.empty')} body={t('following.emptyBody')} action={{ label: t('following.find'), onPress: onFind }} /></Inset>
+        </>
+      );
+    }
+    if (tab === 'nearby') {
+      return me?.browseOnly ? (
+        <Inset><EmptyState icon="location-outline" title={t('nearby.noArea')} body={t('nearby.noAreaBody')} action={{ label: t('following.find'), onPress: onFind }} /></Inset>
+      ) : (
+        <>
+          <Inset><EmptyState icon="location-outline" title={t('nearby.empty', { city: me?.city ?? '' })} body={t('nearby.emptyBody')} /></Inset>
+          <Inset><InviteBlock /></Inset>
+        </>
+      );
+    }
     return (
       <>
         <Inset><EmptyState icon="eye-outline" title={t('watch.empty.title')} body={t('watch.empty.body')} /></Inset>
@@ -179,7 +210,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               <GrowerSuggestion
                 key={f.growerId}
                 name={f.growerNickname}
-                place={`${f.city} · ${t(DISTANCE_BAND[f.distanceBand])}`}
+                place={placeLabel(t, f.city, f.distanceBand)}
                 detail={`${getPlant(f.plantId).name[locale]} · ${t('home.dayOf', { n: f.day, total: f.totalDays })}`}
                 tag={f.welcomeCrew ? t('sugg.crew') : undefined}
                 state={follows[f.growerId] ?? 'none'}
@@ -206,13 +237,62 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
 
       {tab === 'today' ? <ImpactBlock /> : null}
 
-      {tab === 'discover' && categories.length > 1 ? (
-        <Inset>
-          <View style={styles.chips}>
-            <Chip label={t('watch.all')} selected={filter === 'all'} onPress={() => setFilter('all')} />
-            {categories.map((c) => <Chip key={c} label={t(c)} selected={filter === c} onPress={() => setFilter(c)} />)}
-          </View>
-        </Inset>
+      {tab === 'following' ? (
+        <>
+          <FollowRequestsBlock />
+          <Inset><Txt variant="small" tone="textMuted">{t('following.lead')}</Txt></Inset>
+        </>
+      ) : null}
+
+      {tab === 'nearby' && myCity ? (
+        <View style={styles.head}>
+          <Inset gap={2}>
+            <Txt variant="h3" accessibilityRole="header">{t('nearby.lead', { city: myCity })}</Txt>
+            <Txt variant="small" tone="textMuted">{t('nearby.note')}</Txt>
+          </Inset>
+          <ChipRow>
+            <Chip label={t('watch.all')} selected={band === 'all'} onPress={() => setBand('all')} />
+            {DISTANCE_BANDS.map((b) => (
+              <Chip key={b} label={`${t(DISTANCE_BAND[b])} · ${counts[b]}`} selected={band === b} onPress={() => setBand(b)} />
+            ))}
+          </ChipRow>
+          {shown.length === 0 ? <Inset><Txt tone="textMuted">{t('nearby.bandEmpty')}</Txt></Inset> : null}
+        </View>
+      ) : null}
+
+      {tab === 'discover' ? (
+        <View style={styles.head}>
+          <Inset><Txt variant="small" tone="textMuted">{t('discover.lead')}</Txt></Inset>
+          <FacetRow
+            label={t('discover.plant')}
+            all={t('watch.all')}
+            value={filter.plant}
+            options={facets.plant.map((x) => ({ key: x.key, label: getPlant(x.key as FeedItem['plantId']).name[locale] }))}
+            onPick={(v) => setPicked({ ...filter, plant: v })}
+          />
+          <FacetRow
+            label={t('discover.stage')}
+            all={t('watch.all')}
+            value={filter.stage}
+            options={facets.stage.map((x) => ({ key: x.key, label: t(`stage.${x.key}` as MessageKey) }))}
+            onPick={(v) => setPicked({ ...filter, stage: v })}
+          />
+          <FacetRow
+            label={t('discover.language')}
+            all={t('watch.all')}
+            value={filter.language}
+            options={facets.language.map((x) => ({ key: x.key, label: LOCALE_LABEL[x.key as Locale] ?? x.key }))}
+            onPick={(v) => setPicked({ ...filter, language: v })}
+          />
+          <Inset>
+            <View style={styles.countRow}>
+              <Txt variant="small" tone="textMuted" style={styles.flex}>{shown.length === 1 ? t('discover.countOne') : t('discover.count', { count: shown.length })}</Txt>
+              {filter.plant !== 'all' || filter.stage !== 'all' || filter.language !== 'all' ? (
+                <Chip label={t('discover.clear')} icon="close" selected={false} onPress={() => setPicked(DISCOVER_ALL)} />
+              ) : null}
+            </View>
+          </Inset>
+        </View>
       ) : null}
 
       {shown.map((f, i) => {
@@ -222,10 +302,10 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
         return (
           <View key={f.id}>
             {/* Today opens on the impact card, so its first post needs no line above it. */}
-            {i > 0 || tab === 'discover' ? <Divider /> : null}
+            {i > 0 || tab !== 'today' ? <Divider /> : null}
             <FeedPost
               grower={f.growerNickname}
-              place={`${f.city} · ${t(DISTANCE_BAND[f.distanceBand])}`}
+              place={placeLabel(t, f.city, f.distanceBand)}
               live={t('watch.live', { time: formatIstClock(new Date(f.postedAt)) })}
               source={plantPhoto(f.plantId)}
               photoLabel={`${f.growerNickname}, ${plant}`}
@@ -256,6 +336,30 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   );
 }
 
+/** A row of chips that scrolls sideways, starting at the page gutter. */
+function ChipRow({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+      {children}
+    </ScrollView>
+  );
+}
+
+/** One Discover filter (plant, stage or language): a small label, then All and each choice that has posts. */
+function FacetRow({ label, all, value, options, onPick }: {
+  label: string; all: string; value: string; options: Array<{ key: string; label: string }>; onPick: (key: string) => void;
+}) {
+  return (
+    <View style={styles.facet} accessibilityLabel={label}>
+      <Inset><Txt variant="smallStrong" tone="textMuted">{label}</Txt></Inset>
+      <ChipRow>
+        <Chip label={all} selected={value === 'all'} onPress={() => onPick('all')} />
+        {options.map((o) => <Chip key={o.key} label={o.label} selected={value === o.key} onPress={() => onPick(o.key)} />)}
+      </ChipRow>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   lead: { gap: space.xxs },
@@ -265,5 +369,8 @@ const styles = StyleSheet.create({
   dotOn: { backgroundColor: colors.accentText },
   feed: { gap: 0 },
   sprouts: { gap: space.sm, paddingBottom: space.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: space.sm },
+  head: { gap: space.sm, paddingBottom: space.sm },
+  chipRow: { gap: space.xs, paddingHorizontal: space.gutter },
+  facet: { gap: space.xxs },
+  countRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
 });

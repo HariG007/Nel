@@ -5,8 +5,8 @@ import { sampleFeed } from '../src/services/mock/data.ts';
 import type { PlantId } from '../src/domain/plants.ts';
 
 const ctx = { meId: 'u_me', city: 'Bengaluru', following: new Set(['u_meena']), myPlants: new Set<PlantId>(['mustard', 'coriander']) };
-const item = (id: string, growerId: string, o: Partial<{ city: string; band: 'same_city' | 'within_10km' | 'within_25km'; plant: PlantId; at: string }> = {}) => ({
-  id, growerId, city: o.city ?? 'Chennai', distanceBand: o.band ?? 'same_city', plantId: o.plant ?? 'methi', postedAt: o.at ?? '2026-12-13T02:00:00.000Z',
+const item = (id: string, growerId: string, o: Partial<{ city: string; band: 'under_1km' | '1_to_5km' | 'over_5km'; plant: PlantId; at: string }> = {}) => ({
+  id, growerId, city: o.city ?? 'Chennai', distanceBand: o.band ?? null, plantId: o.plant ?? 'methi', postedAt: o.at ?? '2026-12-13T02:00:00.000Z',
 });
 
 test('about 30 seconds: 3-second loops, at most 10 sprouts', () => {
@@ -27,10 +27,10 @@ test('queue: order by reason, nearest band, then newest; own posts out; one per 
   const q = sproutQueue([
     item('more', 'u_z'),
     item('similar', 'u_y', { plant: 'mustard' }),
-    item('far', 'u_far', { city: 'Bengaluru', band: 'within_25km' }),
-    item('near-old', 'u_near', { city: 'Bengaluru', band: 'same_city', at: '2026-12-13T01:00:00.000Z' }),
-    item('near-new', 'u_near', { city: 'Bengaluru', band: 'same_city', at: '2026-12-13T03:00:00.000Z' }),
-    item('mid', 'u_mid', { city: 'Bengaluru', band: 'within_10km' }),
+    item('far', 'u_far', { city: 'Bengaluru', band: 'over_5km' }),
+    item('near-old', 'u_near', { city: 'Bengaluru', band: 'under_1km', at: '2026-12-13T01:00:00.000Z' }),
+    item('near-new', 'u_near', { city: 'Bengaluru', band: 'under_1km', at: '2026-12-13T03:00:00.000Z' }),
+    item('mid', 'u_mid', { city: 'Bengaluru', band: '1_to_5km' }),
     item('mine', 'u_me', { city: 'Bengaluru' }),
     item('followed', 'u_meena'),
   ], ctx);
@@ -43,7 +43,8 @@ test('queue: capped at 10, and the sample feed plays all nine growers', () => {
   assert.equal(sproutQueue(many, ctx).length, 10);
   const sample = sproutQueue(sampleFeed, { ...ctx, following: new Set(['u_karthik', 'u_meena']) });
   assert.equal(sample.length, 9);
-  assert.deepEqual(sample.slice(0, 2).map((x) => x.growerNickname), ['Meena', 'Karthik']);
+  // Both followed: Karthik is in your city (1 to 5 km), Meena in Chennai, so Karthik plays first.
+  assert.deepEqual(sample.slice(0, 2).map((x) => x.growerNickname), ['Karthik', 'Meena']);
 });
 
 test('playback: data saver means stills and wifi-only autoplay; Lite keeps the timed advance', () => {

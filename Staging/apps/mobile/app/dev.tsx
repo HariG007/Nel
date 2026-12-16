@@ -63,6 +63,22 @@ export default function DevPanel() {
         </Row>
         <Txt variant="small" tone="textMuted">Data saver shows stills in Today's Sprouts and autoplays only on wifi. Settings gets the switch in Part 28.</Txt>
       </Section>
+      <Section title="Account">
+        <Row wrap gap={8}>
+          {(['public', 'followers'] as const).map((mode) => (
+            <Chip
+              key={mode}
+              label={mode === 'public' ? 'Public' : 'Followers-only'}
+              icon={mode === 'public' ? 'people-outline' : 'lock-closed'}
+              selected={me.data?.privacy === mode}
+              onPress={() => {
+                service.setPrivacy(mode).then(() => qc.invalidateQueries()).catch(() => undefined);
+              }}
+            />
+          ))}
+        </Row>
+        <Txt variant="small" tone="textMuted">Followers-only shows the sample follow requests at the top of Watch, Following. Settings gets the switch in Part 28.</Txt>
+      </Section>
       <Section title="Harvest">
         <Row wrap>
           <Chip

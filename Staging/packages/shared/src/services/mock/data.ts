@@ -10,6 +10,7 @@ import type {
 import type { IntroStory } from '../../domain/profile.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import type { FailReason } from '../../domain/failure.ts';
+import type { FollowRequest } from '../../domain/discover.ts';
 
 export const SAMPLE_TODAY = '2026-12-13';
 
@@ -107,18 +108,27 @@ const WELCOME_CREW = new Set(['Divya', 'Nandini Subramaniam']);
 
 /** Nine growers, so Today's Sprouts plays about 30 seconds (PRD 6.1). Posting times are server times (UTC). */
 export const sampleFeed: FeedItem[] = [
-  f('f_1', 'Karthik', 'Bengaluru', 'within_10km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'),
-  f('f_2', 'Meena', 'Chennai', 'same_city', 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta', 71, '2026-12-13T01:55:00.000Z'),
-  f('f_3', 'Divya', 'Coimbatore', 'same_city', 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'),
-  f('f_4', 'Arjun', 'Bengaluru', 'within_25km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn', 62, '2026-12-13T01:20:00.000Z'),
-  f('f_5', 'Lakshmi', 'Bengaluru', 'same_city', 'radish', 4, 7, 'Pink stems showing off today.', 12, 'sprouted', 'kn', 80, '2026-12-13T03:05:00.000Z'),
-  f('f_6', 'Farhan', 'Bengaluru', 'within_10km', 'coriander', 11, 25, 'Slow and steady, like good rasam.', 7, 'first_leaves', 'en', 58, '2026-12-13T00:50:00.000Z'),
-  f('f_7', 'Priya', 'Madurai', 'same_city', 'mustard', 2, 8, 'Seeds cracked open overnight.', 4, 'sown', 'ta', 66, '2026-12-13T02:25:00.000Z'),
-  f('f_8', 'Nandini Subramaniam', 'Mysuru', 'same_city', 'pudina', 14, 30, 'New runners every morning on my windowsill.', 15, 'first_leaves', 'kn', 76, '2026-12-13T01:35:00.000Z'),
-  f('f_9', 'Ravi', 'Chennai', 'within_25km', 'moong', 2, 3, 'Tails out. Tomorrow I am breakfast.', 21, 'sprouted', 'ta', 47, '2026-12-13T03:15:00.000Z'),
+  f('f_1', 'Karthik', 'Bengaluru', '1_to_5km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'),
+  f('f_2', 'Meena', 'Chennai', null, 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta', 71, '2026-12-13T01:55:00.000Z'),
+  f('f_3', 'Divya', 'Coimbatore', null, 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'),
+  f('f_4', 'Arjun', 'Bengaluru', 'over_5km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn', 62, '2026-12-13T01:20:00.000Z'),
+  f('f_5', 'Lakshmi', 'Bengaluru', 'under_1km', 'radish', 4, 7, 'Pink stems showing off today.', 12, 'sprouted', 'kn', 80, '2026-12-13T03:05:00.000Z'),
+  f('f_6', 'Farhan', 'Bengaluru', '1_to_5km', 'coriander', 11, 25, 'Slow and steady, like good rasam.', 7, 'first_leaves', 'en', 58, '2026-12-13T00:50:00.000Z'),
+  f('f_7', 'Priya', 'Madurai', null, 'mustard', 2, 8, 'Seeds cracked open overnight.', 4, 'sown', 'ta', 66, '2026-12-13T02:25:00.000Z'),
+  f('f_8', 'Nandini Subramaniam', 'Mysuru', null, 'pudina', 14, 30, 'New runners every morning on my windowsill.', 15, 'first_leaves', 'kn', 76, '2026-12-13T01:35:00.000Z'),
+  f('f_9', 'Ravi', 'Chennai', null, 'moong', 2, 3, 'Tails out. Tomorrow I am breakfast.', 21, 'sprouted', 'ta', 47, '2026-12-13T03:15:00.000Z'),
 ];
 
 export const FOLLOWING = new Set(['u_karthik', 'u_meena']);
+
+/** Two people asked to follow you while your account was followers-only (PRD 6.2). Shown only while it still is. */
+export function sampleFollowRequests(now: Date): FollowRequest[] {
+  const ago = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
+  return [
+    { id: 'fr_suresh', fromId: 'u_suresh', nickname: 'Suresh', city: 'Bengaluru', at: ago(2) },
+    { id: 'fr_kavya', fromId: 'u_kavya', nickname: 'Kavya', city: null, at: ago(20) },
+  ];
+}
 
 /** Grower intro stories (PRD 7.9). Divya's is this week's featured story. */
 const INTROS: Record<string, IntroStory> = {

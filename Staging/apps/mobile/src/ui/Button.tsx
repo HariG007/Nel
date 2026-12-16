@@ -24,16 +24,18 @@ export interface ButtonProps {
   disabled?: boolean;
   full?: boolean;
   accessibilityHint?: string;
+  /** When the visible label is not enough on its own ("Approve" next to a name: "Approve Suresh"). */
+  accessibilityLabel?: string;
   style?: ViewStyle;
 }
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading, disabled, full, accessibilityHint, style }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading, disabled, full, accessibilityHint, accessibilityLabel, style }: ButtonProps) {
   const look = LOOK[variant];
   const off = disabled || loading;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}

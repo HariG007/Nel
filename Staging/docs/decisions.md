@@ -684,3 +684,19 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   still open are void and keep their 2 points. Deleted, blocked or no longer shared: one neutral message.
 - Until the Inbox (Part 27) carries the "Harvest reveal" notification, Watch Today lists the week's reveals at the
   top, one row each.
+
+## Part 23: Following, Nearby and Discover (S10 to S12)
+
+- Distance bands now match the PRD (6.1, 15.7): under 1 km, 1 to 5 km, over 5 km (`domain/area.ts`, tested),
+  and only for growers in your own city. Elsewhere the city label stands alone. The server bands coarse area
+  cells; the app never sees a distance. `placeLabel` is the one way the app writes a place.
+- Following (S10): newest check-in first. Follow requests to a followers-only account sit on top with Approve
+  and Decline; declining is silent. A public account has none to show. Nobody followed yet: an empty state that
+  opens Discover. Preview controls switch the sample account between Public and Followers-only.
+- Nearby (S11): your city only, nearest band first, then newest; band chips with counts narrow it. The lead says
+  in words that only a city and a band are ever shown. Browse-only accounts (no location) get a plain empty state
+  that points to Discover.
+- Discover (S12): plant, stage and language rows. Each row offers only choices that still lead to posts under the
+  other two, stages in growth order, languages by their own names; a count and Clear filters. A choice that runs
+  out of posts after a refresh falls back to All.
+- "Find growers" (top right of Watch) opens Discover instead of a placeholder.

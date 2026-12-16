@@ -8,7 +8,7 @@ import {
 import { failureOf, useReveal } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
-import { DISTANCE_BAND } from '../../src/lib/place';
+import { placeLabel } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import {
@@ -56,7 +56,7 @@ function Reveal({ r }: { r: HarvestReveal }) {
   const plant = getPlant(r.plantId).name[locale];
   const g = r.grower;
   const failed = r.outcome === 'failed';
-  const place = g.city ? `${g.city} · ${g.band ? t(DISTANCE_BAND[g.band]) : ''}`.replace(/ · $/, '') : t('grower.areaHidden');
+  const place = g.city ? placeLabel(t, g.city, g.band) : t('grower.areaHidden');
   const frames: GlowFrame[] = r.reel.map((d) => ({
     day: d.day,
     source: d.photoUrl ? { uri: d.photoUrl } : plantPhoto(r.plantId),
