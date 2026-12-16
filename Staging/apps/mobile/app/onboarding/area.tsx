@@ -5,7 +5,7 @@ import { useSession } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { approximateArea, openPhoneSettings } from '../../src/lib/location';
 import { afterArea, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
-import { Button, Card, Chip, FlowScreen, Icon, Note, Sheet, TextField, Txt } from '../../src/ui';
+import { Button, Card, Chip, FlowScreen, Note, PinDrop, Sheet, TextField, Txt } from '../../src/ui';
 
 type Choice = { source: 'gps' | 'pincode' | 'city'; city: string; pincode?: string };
 
@@ -85,7 +85,7 @@ export default function AreaScreen() {
       {choice ? (
         <Card tone="outline" accessibilityLabel={`${t('onb.area.youAre')}: ${label(choice.city)}. ${source[choice.source]}`}>
           <View style={styles.chosen}>
-            <View style={styles.pin}><Icon name="location" size={20} tone="textOnAccent" /></View>
+            <PinDrop playKey={`${choice.source}:${choice.city}`} lockLabel={t('onb.area.cityOnly')} />
             <View style={styles.flex}>
               <Txt variant="caption" tone="textMuted">{t('onb.area.youAre')}</Txt>
               <Txt variant="h3">{label(choice.city)}</Txt>

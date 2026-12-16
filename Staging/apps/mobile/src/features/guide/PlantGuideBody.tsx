@@ -5,7 +5,7 @@ import {
 } from '@nel/shared';
 import { usePrefs } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
-import { Button, ChoiceRow, Chip, DetailRows, FlowSection, Icon, Note, Segmented, Stepper, Txt, type IconName } from '../../ui';
+import { Button, ChoiceRow, Chip, DetailRows, FlowSection, GlowOnce, Icon, Note, Segmented, Stepper, Txt, type IconName } from '../../ui';
 
 const FEED_BODY: Record<FertiliserChoice, MessageKey> = { natural: 'fert.naturalBody', artificial: 'fert.artificialBody', later: 'fert.laterBody' };
 
@@ -59,7 +59,7 @@ export function PlantGuideBody({ plant, value, onChange }: { plant: Plant; value
     <>
       <Note icon="info-outline">{locale === 'en' ? t('guide.draft') : `${t('guide.draft')} ${t('guide.englishOnly')}`}</Note>
 
-      {steps.length ? <DetailRows items={steps} /> : null}
+      {steps.length ? <GlowOnce radius={24}><DetailRows items={steps} /></GlowOnce> : null}
 
       <FlowSection title={options.length ? t('fert.title') : note === 'expert' ? t('home.care.feed.title') : t('fert.none')}>
         {options.length ? (

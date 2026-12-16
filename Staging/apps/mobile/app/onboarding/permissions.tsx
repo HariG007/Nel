@@ -53,6 +53,7 @@ export default function PermissionsScreen() {
             body={t(`onb.perm.${r.key}Body` as MessageKey)}
             tag={r.key === 'camera' ? t('onb.perm.needed') : undefined}
             value={c[r.key]}
+            leaf
             onChange={(v) => setC({ ...c, [r.key]: v })}
           />
         ))}

@@ -4,7 +4,7 @@ import { checkReminderTime, DEFAULT_QUIET, formatClock, inMorningWindow, inQuiet
 import { useSession, type ReminderPlan } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { afterReminders, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
-import { Button, Chip, FlowScreen, FlowSection, ListGroup, Note, SwitchRow, Txt } from '../../src/ui';
+import { Button, Chip, FlowScreen, FlowSection, ListGroup, Note, SunArc, SwitchRow, Txt } from '../../src/ui';
 
 const TIMES = ['06:30', '07:00', '07:30', '08:00', '09:00', '12:30', '18:00', '20:00'] as const;
 const QUIETS: QuietHours[] = [DEFAULT_QUIET, { start: '21:00', end: '07:00' }, { start: '23:00', end: '06:00' }];
@@ -41,6 +41,7 @@ export default function RemindersScreen() {
       backLabel={t('onb.back')}
       title={t('rem.title')}
       body={grower ? t('rem.body') : t('rem.bodyWatcher')}
+      top={grower ? <SunArc time={time} label={formatClock(time)} /> : undefined}
       footer={
         <Button
           label={t('rem.finish')}

@@ -1615,4 +1615,5 @@ export const ta: Messages = {
   'wl.e.festival_quest': 'பண்டிகை சவால்கள்',
   'wl.dev.neg': 'Wallet: apply a correction',
   'wl.dev.fix': 'Wallet: clear it',
+  'onb.area.cityOnly': 'உங்கள் நகரம் மட்டுமே சேமிக்கப்படும்',
 };

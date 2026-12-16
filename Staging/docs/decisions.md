@@ -922,3 +922,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   with hairlines between rows, and rows no longer repeat a time.
 - Second review: the pocket says "Earned this month" and "Spent this month" (in and out were unclear). Each
   day of Activity is one card with the day printed small inside its top; days sit 8 dp apart.
+
+## Onboarding motion, remaining highlights
+
+- Area: when a city is chosen (GPS, pincode or a city chip) the pin drops into the card, squashes as it lands,
+  sends one ring out, and a small lock pops on it: only the city is kept.
+- Plant guide: the key tips (setup, water, light, watch out, harvest) glow once with a soft green ring, then rest.
+- Reminders: a sun arc above the times, from 6 am on the left to 7 pm on the right; the sun springs along it to
+  the time picked, and after dark it sinks below the horizon as a pale moon. Growers only.
+- Consent switches: a small leaf unfurls on the switch's thumb when it turns on and folds away when it turns off.
+- All still in Lite mode and with Reduce Motion.

@@ -1615,4 +1615,5 @@ export const kn: Messages = {
   'wl.e.festival_quest': 'ಹಬ್ಬದ ಸವಾಲುಗಳು',
   'wl.dev.neg': 'Wallet: apply a correction',
   'wl.dev.fix': 'Wallet: clear it',
+  'onb.area.cityOnly': 'ನಿಮ್ಮ ನಗರ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ',
 };

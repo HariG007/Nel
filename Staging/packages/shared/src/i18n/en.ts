@@ -1616,6 +1616,7 @@ export const en = {
   'wl.e.festival_quest': 'Festival quests',
   'wl.dev.neg': 'Wallet: apply a correction',
   'wl.dev.fix': 'Wallet: clear it',
+  'onb.area.cityOnly': 'Only your city is kept',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -422,6 +422,8 @@ try {
     if (dis !== 'true') errors.push(`6:30 am should be disabled inside 9 pm to 7 am quiet hours, aria-disabled=${dis}`);
   }
   await tap('8:00 am · Double XP', 'button');
+  await page.waitForTimeout(700);
+  if (!(await page.locator('[aria-label="8:00 am"]').count())) errors.push('the sun arc should follow the reminder time (8:00 am)');
   await tap('Evening misting reminder', 'switch');
   await shot('onb-reminders-set');
   await tap('Finish setup', 'button');

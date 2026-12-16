@@ -36,8 +36,9 @@ export { FactCard, StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOpt
 export { ProfileHeader, IntroCards, CheerWall, ProfileGate, StreakCard, LevelCard, BadgeGrid, BadgeTile, Sticker, StickerShowcase, stickerTilt } from './Profile';
 export { Splash } from './Splash';
 export { Scene, type SceneKind } from './Scene';
-export { Pop, Reveal, Nudge, useShake, useStill } from './Motion';
+export { Pop, Reveal, Nudge, GlowOnce, PinDrop, useShake, useStill } from './Motion';
 export { Podium, CountUp, LeafBurst, type PodiumEntry } from './Podium';
 export { BoardRowView, BoardBreak, MovePill, MeBar, Stage, ChipScroll, InfoTag } from './Board';
 export { RankReveal, type RevealInfo } from './RankReveal';
 export { CreditCard, CardPocket, WeekBars, ActivityCard, formatCredits, type ActivityLine } from './Wallet';
+export { SunArc } from './SunArc';
