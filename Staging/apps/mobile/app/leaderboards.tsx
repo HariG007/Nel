@@ -139,7 +139,7 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
         <>
           <Stage>
             <View style={styles.stageHead}>
-              <Txt variant="h3" style={styles.flex} numberOfLines={1}>{monthLabel(board.month, locale)}</Txt>
+              <Txt variant="h3" style={styles.flex} numberOfLines={2}>{monthLabel(board.month, locale)}</Txt>
               <InfoTag icon="time-outline" text={resetText} />
             </View>
             <Podium

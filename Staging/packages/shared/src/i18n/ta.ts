@@ -1305,7 +1305,7 @@ export const ta: Messages = {
   // Part 25: leaderboards (S47)
   'lb.title': 'தரவரிசைகள்',
   'lb.growers': 'வளர்ப்பவர்கள்',
-  'lb.watchers': 'பார்வையாளர்கள்',
+  'lb.watchers': 'பார்வையாளர்',
   'lb.scopes': 'பலகைகள்',
   'lb.scope.city': 'நகரம்',
   'lb.scope.state': 'மாநிலம்',
