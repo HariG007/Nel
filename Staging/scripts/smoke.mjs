@@ -92,7 +92,11 @@ async function tapTop(label) {
   // brought into view, then tried again.
   let at = await topPoint(label);
   if (!at) {
-    await page.locator(`[aria-label="${label}"]:visible`).last().scrollIntoViewIfNeeded({ timeout: 1500 }).catch(() => undefined);
+    // Centred, so a floating bar at the bottom does not cover it.
+    await page.evaluate((l) => {
+      const all = [...document.querySelectorAll(`[aria-label="${l}"]`)].filter((el) => el.getBoundingClientRect().width > 0);
+      all.at(-1)?.scrollIntoView({ block: 'center', inline: 'center' });
+    }, label);
     await page.waitForTimeout(200);
   }
   // Retry for a few seconds: the control may still be re-rendering after the last action.
