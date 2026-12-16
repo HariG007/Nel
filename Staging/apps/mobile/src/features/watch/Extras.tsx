@@ -5,13 +5,12 @@ import { router } from 'expo-router';
 import {
   CREDIT_EARN, formatIstClock, space, getPlant, istDayKey, STAKE_RESOLVE_HOURS, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
 } from '@nel/shared';
-import { failureOf, useFactOfDay, useImpact, usePickStake, useReveals } from '../../services';
+import { failureOf, useFactOfDay, usePickStake, useReveals } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs, useToast } from '../../state/prefs';
-import { Divider, FactCard, GroupRow, ImpactStrip, InviteRow, ListGroup, StakeCard, Txt, type IconName } from '../../ui';
+import { Divider, FactCard, GroupRow, InviteRow, ListGroup, StakeCard, Txt, type IconName } from '../../ui';
 
-const n = (v: number) => v.toLocaleString('en-IN');
 
 const WEATHER_ICON: Record<StakeWeather, IconName> = { heat: 'thermometer-outline', heavy_rain: 'rainy-outline', humid: 'water-outline' };
 const PICK: Record<StakePick, MessageKey> = { survive: 'stake.survive', struggle: 'stake.struggle' };
@@ -77,27 +76,6 @@ export function StakeBlock({ stake: s }: { stake: WeatherStake }) {
         onSuccess: () => useToast.getState().show(t('stake.done', { pick: t(PICK[k as StakePick]) })),
         onError: (e) => useToast.getState().show(failureOf(e).message),
       })}
-    />
-  );
-}
-
-/** "Your cheers helped N plants this month", beside two community counters (PRD 6.10). */
-export function ImpactBlock({ inset = true }: { inset?: boolean } = {}) {
-  const t = useT();
-  const impact = useImpact();
-  const d = impact.data;
-  if (!d) return null;
-  // One- or two-word labels on screen; the full sentence ("this month" included) is what screen readers hear.
-  return (
-    <ImpactStrip
-      inset={inset}
-      label={t('impact.a11y', { count: d.helped, growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) })}
-      items={[
-        { value: n(d.helped), label: t('impact.helped'), icon: 'heart-outline' },
-        { value: n(d.growingNow), label: t('impact.growing'), icon: 'seedling-outline' },
-        { value: n(d.harvestsThisMonth), label: t('impact.harvests'), icon: 'scissors-outline' },
-      ]}
-      note={d.helped === 0 ? t('impact.zero') : undefined}
     />
   );
 }

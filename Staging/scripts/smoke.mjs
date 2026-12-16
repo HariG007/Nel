@@ -828,6 +828,30 @@ try {
   await shot('play');
   await tap('Profile', 'tab');
   await shot('profile');
+  // S46 (Part 24): both streaks, level and XP, impact, and the badge shelf with details.
+  {
+    await expectText('Grower streak', 'the grower streak on Profile');
+    await expectText('Watcher streak', 'the watcher streak on Profile');
+    await expectText('Level 1 · Seedling', 'the level on Profile');
+    await page.getByText(/^[0-9]+ XP to Level 2, Sprouter$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level card should say how far Level 2 is'));
+    await page.getByText(/^[0-9]+ of 10$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge shelf should count earned badges'));
+    const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
+    if (tiles !== 10) errors.push(`the badge shelf should show 10 badges (saw ${tiles})`);
+    const first = await page.locator('[data-testid="badge-tile"]:visible').first().getAttribute('aria-label');
+    if (!/, earned$/.test(first ?? '')) errors.push(`earned badges should come first (first is "${first}")`);
+    await scrollShot('profile', 3);
+    await page.getByLabel(/^Garden Guardian, [0-6] of 7$/).first().click().catch(() => errors.push('Garden Guardian should show its progress toward 7'));
+    await page.getByText('Keep your watcher streak for 7 days.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a badge should open how to earn it'));
+    await page.getByText(/^[0-6] of 7 · [1-7] to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge sheet should show progress and what is left'));
+    await shot('profile-badge-sheet');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await scrollTop();
+    await tapRx('button', /^Grower streak:/);
+    await page.getByText('Streak and freezes').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the grower streak card should open Streak and freezes'));
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   await tap('Component gallery');
   await shot('gallery');
   await scrollShot('gallery', 8);
@@ -1303,6 +1327,8 @@ try {
     await scenario(s);
     await tap('Garden', 'tab');
     await shot(`garden-${s.toLowerCase().replace(' ', '-')}`);
+    await tap('Profile', 'tab');
+    await shot(`profile-${s.toLowerCase().replace(' ', '-')}`);
   }
   await scenario('Normal');
   await tap('Profile', 'tab');
@@ -1325,6 +1351,8 @@ try {
   await shot('garden-tamil-large');
   await tap('பார்க்க', 'tab');
   await shot('watch-tamil-large');
+  await tap('சுயவிவரம்', 'tab');
+  await scrollShot('profile-tamil-large', 2);
 } catch (e) {
   errors.push(`smoke run stopped: ${e.message}`);
 }

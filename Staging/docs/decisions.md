@@ -723,3 +723,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   slow crop does not count); screen readers hear "plants are waiting for today's snap".
 - Discover: with filters on, the Filters button becomes a split button: the main half opens the sheet, the
   narrow close half clears every filter. No separate Clear filters row.
+
+## Part 24: your profile (S46)
+
+- Order: who you are (nickname, city only, role, privacy, follower counts), Streaks, Level, Your impact, Badges.
+  Settings, credits and boards come with their own parts (25, 26, 28), so the profile has no dead links.
+- Both streaks side by side (they stack with Large text). Each shows the count, then "Your best yet" when the
+  current streak equals the best, or "Best: N days". The grower card shows Freezes ready and opens Streak and
+  freezes; the watcher card shows today's cheers toward 3 and opens Watch, Today.
+- Level and XP are one card (level name, XP, bar, XP to the next level by name) instead of two tiles and a bar.
+- Your impact is about you: plants grown, harvests, plants your cheers helped. The community numbers (growing
+  now, harvests this month) are one quiet line under it.
+- Badges: the six watcher badges from PRD 6.4 (Sprout Scout, Garden Guardian, Green 30, Mist Captain, Sunrise
+  Cheerer, Harvest Witness) and four grower milestones (First Sprout, Week Warrior, First Harvest, Brave Sower).
+  Rules in `@nel/shared` `badges.ts`: goals, the shelf order (earned newest first, then closest, then not
+  started), Mist Captain over the 7 IST days ending today, Sunrise before 10 am IST. A badge once earned stays
+  earned. Each opens a sheet with how to earn it and what is left. Rescue Hero and Plant Medic arrive with
+  Plant SOS (Phase 2).
+- Harvest Witness counts harvest reveals of plants you followed; the server will count the reveal events
+  themselves (the sample only sees the last week).

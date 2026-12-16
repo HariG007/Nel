@@ -169,7 +169,7 @@ export function useHarvest() {
     mutationFn: (v: { growId: string; amount: HarvestAmount }) => call(scenario, () => service.harvest(v.growId, { amount: v.amount }, `${v.growId}:harvest`)),
     onSuccess: (r) => {
       qc.setQueryData(['harvest', r.growId, scenario], r);
-      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'plantInsights', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['garden', 'grow', 'me', 'badges', 'pastCrops', 'plantInsights', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -193,7 +193,7 @@ export function useFailGrow() {
     mutationFn: (v: { growId: string; reason: FailReason }) => call(scenario, () => service.failGrow(v.growId, v.reason, `${v.growId}:fail`)),
     onSuccess: (r) => {
       qc.setQueryData(['failure', r.growId, scenario], r);
-      for (const key of ['garden', 'grow', 'me', 'pastCrops', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['garden', 'grow', 'me', 'badges', 'pastCrops', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -241,7 +241,7 @@ function useStreakWrite<V, R>(write: (v: V) => Promise<Result<R>>) {
   return useMutation({
     mutationFn: (v: V) => call(scenario, () => write(v)),
     onSuccess: () => {
-      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ['streakInfo', 'garden', 'grow', 'me', 'badges', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -349,7 +349,7 @@ export function useCheer() {
     onError: (_e, _v, ctx) => { if (ctx?.prev) qc.setQueryData(ctx.key, ctx.prev); },
     onSuccess: (r, _v, ctx) => {
       if (ctx) qc.setQueryData(ctx.key, r.state);
-      for (const k of ['impact', 'feed', 'grower', 'plantPage', 'me']) qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ['impact', 'feed', 'grower', 'plantPage', 'me', 'badges']) qc.invalidateQueries({ queryKey: [k] });
     },
   });
 }
@@ -386,6 +386,12 @@ export function useReveals() {
 export function useReveal(growId: string | undefined) {
   const scenario = useScenario();
   return useQuery({ queryKey: ['reveal', growId, scenario], enabled: !!growId, queryFn: () => call(scenario, () => service.getReveal(growId ?? '')) });
+}
+
+/** The badge shelf (PRD 6.4, S46). Refreshed after check-ins, harvests, failed crops and cheers. */
+export function useBadges() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['badges', scenario], queryFn: () => call(scenario, () => service.getBadges()) });
 }
 
 export function useImpact() {
@@ -539,6 +545,7 @@ export function useCheckInMutation() {
       if (out.kind === 'queued') return;
       qc.invalidateQueries({ queryKey: ['garden'] });
       qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['badges'] });
       qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['grow'] });
     },

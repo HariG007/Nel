@@ -5,7 +5,7 @@ import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
 import { predictionFor } from '../../domain/predictions.ts';
 import type {
-  Badge, BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
+  BoardRow, Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
 import type { IntroStory } from '../../domain/profile.ts';
 import type { PlantId } from '../../domain/plants.ts';
@@ -35,6 +35,7 @@ export const sampleMe: Me = {
   followers: 12,
   following: 4,
   badges: ['sprout_scout'],
+  plantsGrown: 2,
   pauseUsed: false,
 };
 
@@ -207,16 +208,9 @@ export const sampleLedger: LedgerEntry[] = [
   { id: 'l_3', at: '2026-12-10T03:00:00.000Z', amount: 10, reason: 'watcher_streak_week', ref: 'wstreak:u_me:2026-W50' },
 ];
 
-export const sampleBadges: Badge[] = [
-  { id: 'sprout_scout', name: 'Sprout Scout', description: 'A 3-day watcher streak.', earnedAt: '2026-12-04T03:00:00.000Z', progress: 1 },
-  { id: 'garden_guardian', name: 'Garden Guardian', description: 'A 7-day watcher streak.', earnedAt: null, progress: 2 / 7 },
-  { id: 'first_sprout', name: 'First Sprout', description: 'Your first plant came up.', earnedAt: null, progress: 0 },
-  { id: 'week_warrior', name: 'Week Warrior', description: 'Check in 7 days in a row.', earnedAt: null, progress: 4 / 7 },
-  { id: 'first_harvest', name: 'First Harvest', description: 'Harvest your first plant.', earnedAt: null, progress: 0 },
-  { id: 'mist_captain', name: 'Mist Captain', description: '30 cheers in a week.', earnedAt: null, progress: 11 / 30 },
-  { id: 'sunrise_cheerer', name: 'Sunrise Cheerer', description: 'Cheer before 10 am five times.', earnedAt: null, progress: 2 / 5 },
-  { id: 'brave_sower', name: 'Brave Sower', description: 'Log a failed crop honestly.', earnedAt: null, progress: 0 },
-];
+/** Earned badges with when (ISO), and the watcher counts the sample account starts with (PRD 6.4). */
+export const sampleBadgeEarned: Record<string, string> = { sprout_scout: '2026-12-04T03:00:00.000Z' };
+export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1 };
 
 export const samplePolls: Poll[] = [
   {

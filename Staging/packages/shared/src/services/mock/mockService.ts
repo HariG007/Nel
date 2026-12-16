@@ -20,6 +20,7 @@ import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/t
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
+import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
@@ -30,12 +31,12 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Badge, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, BoardRow, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem,
 } from '../types.ts';
 import {
-  sampleBadges, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoard, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -111,7 +112,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   };
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
-  let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badges: Badge[];
+  let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
@@ -152,7 +153,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     polls = clone(samplePolls);
     inbox = clone(sampleInbox);
     ledger = clone(sampleLedger);
-    badges = clone(sampleBadges);
+    badgeEarned = new Map(Object.entries(sampleBadgeEarned));
+    badgeSeed = { ...sampleBadgeSeed };
     cheers = [];
     stakes = sampleStakes(options.now());
     reveals = sampleReveals(options.now());
@@ -232,9 +234,26 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     me.credits += amount;
   };
   const earn = (badgeId: string) => {
-    const b = badges.find((x) => x.id === badgeId);
-    if (b && !b.earnedAt) { b.earnedAt = options.now().toISOString(); b.progress = 1; }
+    if (!badgeEarned.has(badgeId)) badgeEarned.set(badgeId, options.now().toISOString());
     if (!me.badges.includes(badgeId)) me.badges.push(badgeId);
+  };
+  /** What badges are measured against (PRD 6.4); every value only grows. */
+  const badgeStats = (): BadgeStats => {
+    const times = cheers.map((c) => c.at);
+    return {
+      growerStreakBest: me.streak.longest,
+      watcherStreakBest: me.watcherStreak.longest,
+      sprouts: [...sprouted].filter((gid) => grows.has(gid)).length,
+      harvests: me.harvests,
+      failedLogged: [...grows.values()].filter((g) => g.status === 'failed').length,
+      weekCheers: badgeSeed.weekCheers + cheersInWeek(times, options.now()),
+      sunriseCheers: badgeSeed.sunriseCheers + sunriseCheers(times),
+      harvestsWatched: badgeSeed.harvestsWatched + reveals.filter((r) => r.outcome === 'harvested' && growers.get(r.growerId)?.follow === 'following').length,
+    };
+  };
+  /** Records any badge whose goal is now reached; the server does the same after each counted action. */
+  const syncBadges = () => {
+    for (const b of newlyEarned(badgeStats(), new Set(badgeEarned.keys()))) earn(b);
   };
   /** Re-derives Day N and the snap state from server time (PRD 5.2, 16.4); harvested and failed plants are left as they are. */
   const refresh = (g: GrowDetail): GrowDetail => {
@@ -392,6 +411,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!onboarded) {
         grows.clear();
         me.xp = 0; me.harvests = 0; me.credits = 0; me.badges = [];
+        badgeEarned.clear();
+        badgeSeed = { weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0 };
         me.streak = { current: 0, longest: 0, freezes: 0 };
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
@@ -409,7 +430,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Me, settings, privacy ──────────────────────────────────────────────
-    getMe: () => run(() => me),
+    getMe: () => run(() => { syncBadges(); me.plantsGrown = grows.size; return me; }),
     getSettings: () => run(() => settings),
     updateSettings: (patch) => run<Settings>(() => {
       const quiet = patch.quietHours ?? settings.quietHours;
@@ -1073,7 +1094,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return scope === 'friends' ? rows.filter((r) => r.isMe || growers.get(r.userId)?.follow === 'following') : rows;
     }, []),
     getLedger: () => run(() => ledger, []),
-    getBadges: () => run(() => badges),
+    getBadges: () => run<BadgeShelf>(() => { syncBadges(); return badgeShelf(badgeStats(), Object.fromEntries(badgeEarned)); }),
     getPolls: () => run(() => polls, []),
     vote: (pollId, optionId) => run<Poll>(() => {
       const p = polls.find((x) => x.id === pollId);

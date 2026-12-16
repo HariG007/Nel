@@ -33,5 +33,5 @@ export { CompareSlider, type CompareSide } from './Compare';
 export { FilterBar, FilterButton } from './FilterBar';
 export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, CameraReactions, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';
 export { FactCard, StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
-export { ProfileHeader, IntroCards, CheerWall, ProfileGate } from './Profile';
+export { ProfileHeader, IntroCards, CheerWall, ProfileGate, StreakCard, LevelCard, BadgeGrid, BadgeTile, BadgeMedal } from './Profile';
 export { Splash } from './Splash';

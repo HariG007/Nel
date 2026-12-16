@@ -15,6 +15,7 @@ import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
+import type { BadgeShelf } from '../domain/badges.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -67,6 +68,8 @@ export interface Me {
   followers: number;
   following: number;
   badges: string[]; // earned badge ids
+  /** Plants started on this account, harvested and failed ones included (the profile's impact counter). */
+  plantsGrown: number;
   pauseUsed: boolean; // the 3-day pause for the current crop cycle (PRD 2.4)
 }
 
@@ -499,7 +502,6 @@ export interface Poll {
   notifyMe: boolean; // interest signal (PRD 7.6)
 }
 
-export interface Badge { id: string; name: string; description: string; earnedAt: string | null; progress: number /* 0..1 */ }
 
 export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner';
 export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
@@ -617,7 +619,8 @@ export interface NelService {
   // Community and rewards (S34, S46 to S49, S56, S57)
   getBoard(scope: BoardScope, who: Role): Promise<Result<BoardRow[]>>;
   getLedger(): Promise<Result<LedgerEntry[]>>;
-  getBadges(): Promise<Result<Badge[]>>;
+  /** The badge shelf (PRD 6.4, S46): earned first, then under way, with progress toward each goal. */
+  getBadges(): Promise<Result<BadgeShelf>>;
   getPolls(): Promise<Result<Poll[]>>;
   vote(pollId: string, optionId: string): Promise<Result<Poll>>;
   setNotifyMe(pollId: string, on: boolean): Promise<Result<Poll>>;

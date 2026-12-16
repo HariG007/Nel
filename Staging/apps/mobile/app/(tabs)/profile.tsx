@@ -1,44 +1,40 @@
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import { levelFor } from '@nel/shared';
+import type { PrivacyMode } from '@nel/shared';
 import { useMe, failureOf } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
-import { ImpactBlock } from '../../src/features/watch/Extras';
-import { Card, ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProgressBar, Row, Screen, Section, StatTile, Txt } from '../../src/ui';
+import { ProfileBadges, ProfileImpact, ProfileLevel, ProfileStreaks } from '../../src/features/profile/ProfileParts';
+import { ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProfileHeader, Row, Screen, Section, Txt, type IconName } from '../../src/ui';
 
+const PRIVACY_ICON: Record<PrivacyMode, IconName> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
+
+/**
+ * S46 Your profile (PRD 6.2, 6.4, 10.1): who you are (nickname, city only, role, privacy), both streaks, level and
+ * XP, your impact, and the badge shelf. Settings, credits and boards join in their own parts.
+ */
 export default function ProfileScreen() {
   const t = useT();
   const me = useMe();
+  const d = me.data;
   return (
     <Screen nav="menu" title={t('tab.profile')} onRefresh={() => me.refetch()} refreshing={me.isRefetching}>
-      {me.isPending ? <LoadingState rows={2} /> : null}
+      {me.isPending ? <LoadingState rows={3} /> : null}
       {me.isError ? <ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /> : null}
-      {me.data ? (() => {
-        const lv = levelFor(me.data.xp);
-        return (
-          <>
-            <Card>
-              <Txt variant="h2">{me.data.nickname}</Txt>
-              <Row>
-                <Pill label={me.data.city} icon="location-outline" />
-                <Pill label={me.data.role === 'grower' ? 'Grower' : 'Watcher'} tone="accent" />
-              </Row>
-            </Card>
-            <Row gap={12}>
-              <StatTile label="Level" value={String(lv.n)} unit={lv.name} />
-              <StatTile label="XP" value={String(me.data.xp)} unit="xp" tone="tinted" />
+      {d ? (
+        <>
+          <ProfileHeader name={d.nickname} place={d.city}>
+            <Row wrap gap={8}>
+              <Pill label={d.role === 'grower' ? t('profile.role.grower') : t('profile.role.watcher')} icon={d.role === 'grower' ? 'seedling-outline' : 'eye-outline'} tone="accent" />
+              <Pill label={t(`profile.privacy.${d.privacy}`)} icon={PRIVACY_ICON[d.privacy]} />
             </Row>
-            <Card>
-              <Txt variant="small" tone="textMuted">{lv.nextAt ? `${lv.nextAt - me.data.xp} XP to level ${lv.n + 1}` : 'Top level reached'}</Txt>
-              <ProgressBar value={lv.progress} tone="dark" label="Progress to next level" />
-            </Card>
-            {/* Your impact as a watcher (PRD 6.4): moved here from Watch, where it competed with the feed. */}
-            <Section title={t('impact.title')}>
-              <ImpactBlock inset={false} />
-            </Section>
-          </>
-        );
-      })() : null}
+            <Txt variant="small" tone="textMuted">{t('profile.follows', { followers: d.followers, following: d.following })}</Txt>
+          </ProfileHeader>
+          <ProfileStreaks me={d} />
+          <ProfileLevel xp={d.xp} />
+          <ProfileImpact me={d} />
+          <ProfileBadges />
+        </>
+      ) : null}
 
       <Section title="Staging tools">
         <ListGroup>
