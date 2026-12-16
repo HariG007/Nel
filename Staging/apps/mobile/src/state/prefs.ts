@@ -28,6 +28,10 @@ interface PrefsState {
   setLargeText: (v: boolean) => void;
   setLite: (v: boolean) => void;
   setScenario: (s: Scenario) => void;
+  /** One-time tips the person closed (the Nearby privacy banner, ...). Saved, so a closed tip stays closed. */
+  tips: Record<string, true>;
+  dismissTip: (id: string) => void;
+  resetTips: () => void;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -49,11 +53,14 @@ export const usePrefs = create<PrefsState>()(
       setLargeText: (largeText) => set({ largeText }),
       setLite: (lite) => set({ lite }),
       setScenario: (scenario) => set({ scenario }),
+      tips: {},
+      dismissTip: (id) => set((st) => ({ tips: { ...st.tips, [id]: true } })),
+      resetTips: () => set({ tips: {} }),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips }),
     },
   ),
 );

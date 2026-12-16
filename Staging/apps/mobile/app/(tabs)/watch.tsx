@@ -7,25 +7,26 @@ import {
   nearbyPosts, settleFilter, space, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
-import { useFeed, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
+import { useFeed, useFollowRequests, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
 import { useDrawer } from '../../src/state/drawer';
+import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
-import { FactBlock, ImpactBlock, InviteBlock, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
+import { FactBlock, InviteBlock, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
-import { FollowRequestsBlock } from '../../src/features/watch/Requests';
 import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
 import {
-  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
+  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
 
-type Tab = 'today' | 'following' | 'nearby' | 'discover';
-const TABS: Tab[] = ['today', 'following', 'nearby', 'discover'];
+// Following lives on its own page (the people button, top right); Watch keeps three tabs that do not swipe.
+type Tab = 'today' | 'nearby' | 'discover';
+const TABS: Tab[] = ['today', 'nearby', 'discover'];
 
 /**
  * Watch (PRD 6.1 to 6.4): flat and minimal. A title with today's watcher-streak progress, text tabs with a
@@ -50,7 +51,6 @@ export default function WatchScreen() {
 
   const items: Category[] = [
     { key: 'today', label: t('watch.tab.today') },
-    { key: 'following', label: t('watch.tab.following') },
     { key: 'nearby', label: t('watch.tab.nearby') },
     { key: 'discover', label: t('watch.tab.discover') },
   ];
@@ -61,17 +61,26 @@ export default function WatchScreen() {
   useEffect(() => {
     if (followingFeed.isSuccess && followingFeed.data.length === 0) setColdStart(true);
   }, [followingFeed.isSuccess, followingFeed.data]);
-  // "Find growers" and an empty Following both open Discover.
-  const [show, setShow] = useState<{ index: number; id: number } | null>(null);
-  const openDiscover = () => setShow({ index: TABS.indexOf('discover'), id: Date.now() });
-  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} picks={picks} onReact={react} onFind={openDiscover} />;
+  // Another screen can ask for a page (the Following page's "Discover growers").
+  const request = useWatchNav((s) => s.request);
+  const show = request ? { index: TABS.indexOf(request.tab), id: request.id } : null;
+  const requests = useFollowRequests();
+  const pending = requests.data?.length ?? 0;
+  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} picks={picks} onReact={react} />;
 
   return (
     <CategoryPager
       bar={{
         title: t('tab.watch'),
         leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />,
-        actions: <RoundButton icon="person-add-outline" label={t('watch.findGrowers')} onPress={openDiscover} />,
+        actions: (
+          <RoundButton
+            icon="people-outline"
+            label={pending === 0 ? t('following.title') : pending === 1 ? t('following.a11yOne') : t('following.a11y', { count: pending })}
+            badge={pending}
+            onPress={() => router.push('/following')}
+          />
+        ),
       }}
       sub={
         <View style={styles.lead}>
@@ -94,20 +103,23 @@ export default function WatchScreen() {
       onRefresh={refresh}
       refreshing={refreshing}
       show={show}
+      swipe={false}
       pages={TABS.map(page)}
     />
   );
 }
 
-function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
+function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
   onReact: (item: FeedItem, r: CheerReaction) => void;
-  onFind: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const feed = useFeed(tab);
   const [band, setBand] = useState<DistanceBand | 'all'>('all');
+  const tips = usePrefs((s) => s.tips);
+  const dismissTip = usePrefs((s) => s.dismissTip);
+  const openWatch = useWatchNav((s) => s.open);
   const [picked, setPicked] = useState<DiscoverFilter>(DISCOVER_ALL);
   const follow = useSetFollow();
   const [follows, setFollows] = useState<Record<string, FollowState>>({});
@@ -154,17 +166,9 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
   }
   if (feed.isError) return <Inset><ErrorState failure={failureOf(feed.error)} onRetry={() => feed.refetch()} /></Inset>;
   if (data.length === 0) {
-    if (tab === 'following') {
-      return (
-        <>
-          <FollowRequestsBlock />
-          <Inset><EmptyState icon="people-outline" title={t('following.empty')} body={t('following.emptyBody')} action={{ label: t('following.find'), onPress: onFind }} /></Inset>
-        </>
-      );
-    }
     if (tab === 'nearby') {
       return me?.browseOnly ? (
-        <Inset><EmptyState icon="location-outline" title={t('nearby.noArea')} body={t('nearby.noAreaBody')} action={{ label: t('following.find'), onPress: onFind }} /></Inset>
+        <Inset><EmptyState icon="location-outline" title={t('nearby.noArea')} body={t('nearby.noAreaBody')} action={{ label: t('following.find'), onPress: () => openWatch('discover') }} /></Inset>
       ) : (
         <>
           <Inset><EmptyState icon="location-outline" title={t('nearby.empty', { city: me?.city ?? '' })} body={t('nearby.emptyBody')} /></Inset>
@@ -239,21 +243,14 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
         </View>
       ) : null}
 
-      {tab === 'today' ? <ImpactBlock /> : null}
-
-      {tab === 'following' ? (
-        <>
-          <FollowRequestsBlock />
-          <Inset><Txt variant="small" tone="textMuted">{t('following.lead')}</Txt></Inset>
-        </>
-      ) : null}
-
       {tab === 'nearby' && myCity ? (
         <View style={styles.head}>
-          <Inset gap={2}>
-            <Txt variant="h3" accessibilityRole="header">{t('nearby.lead', { city: myCity })}</Txt>
-            <Txt variant="small" tone="textMuted">{t('nearby.note')}</Txt>
-          </Inset>
+          {/* Shown until closed once: where Nearby's places come from, and what is never shown. */}
+          {!tips.nearbyPrivacy ? (
+            <Inset>
+              <TipBanner icon="location-outline" text={t('nearby.tip', { city: myCity })} dismissLabel={t('tip.dismiss')} onDismiss={() => dismissTip('nearbyPrivacy')} />
+            </Inset>
+          ) : null}
           <ChipRow>
             <Chip label={t('watch.all')} selected={band === 'all'} onPress={() => setBand('all')} />
             {DISTANCE_BANDS.map((b) => (
@@ -302,7 +299,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
         const picked = picks[f.growId];
         return (
           <View key={f.id}>
-            {/* Today opens on the impact card, so its first post needs no line above it. */}
+            {/* Today's first post follows the sprouts strip directly; posts after it get a hairline. */}
             {i > 0 || tab !== 'today' ? <Divider /> : null}
             <FeedPost
               grower={f.growerNickname}
@@ -340,7 +337,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
 /** A row of chips that scrolls sideways, starting at the page gutter. */
 function ChipRow({ children }: { children: ReactNode }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+    <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
       {children}
     </ScrollView>
   );

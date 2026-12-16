@@ -372,6 +372,8 @@ try {
   await expectText('Day 1 of', 'the other plant starts today');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
+  // A quiet dot on Snap while a plant still needs today's snap.
+  if (!(await page.locator('[data-testid="tab-dot-snap"]:visible').count())) errors.push('Snap should carry a dot while a plant needs today’s snap');
   // Every icon draws from the current icon font: a glyph drawn in any other font shows as a stray character.
   {
     const bad = await page.evaluate(() => [...document.querySelectorAll('div, span')].filter((el) => {
@@ -532,7 +534,6 @@ try {
   // Feed extras (PRD 6.1 cold start, 6.7, 6.9, 6.10).
   await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
   await expectText('Invite a friend to grow', 'the cold-start invite');
-  await page.getByText('you helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the impact card should say "you helped"'));
   {
     const survive = page.getByRole('radio', { name: 'Survive', exact: true }).first();
     await survive.scrollIntoViewIfNeeded().catch(() => errors.push('a weather stake should show in the feed'));
@@ -688,8 +689,12 @@ try {
   await tap('Nearby', 'tab');
   await shot('watch-nearby');
   // S11 Nearby (PRD 6.1, 15.7): your city only, nearest band first, a city and a band and nothing finer.
-  await expectText('Growers near Bengaluru', 'the Nearby lead');
-  await expectText('We show the city and a distance band only.', 'the Nearby privacy line');
+  // A one-time banner explains the city-and-band rule; Dismiss closes it for good.
+  await page.getByText(/^Growers near Bengaluru\. We show only a city and a distance band/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Nearby should open with its privacy banner'));
+  await shot('watch-nearby-tip');
+  await tapTop('Dismiss');
+  await page.waitForTimeout(300);
+  if (await page.getByText(/^Growers near Bengaluru\. We show only/).count()) errors.push('Dismiss should close the Nearby banner');
   await tapRx('button', /^Over 5 km · [0-9]+$/);
   await page.waitForTimeout(300);
   {
@@ -712,10 +717,15 @@ try {
   await page.goBack();
   await page.waitForTimeout(400);
   await tap('Watch', 'tab');
-  await tap('Following', 'tab');
-  await page.getByText('2 follow requests').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a followers-only account should see its follow requests'));
-  await expectText('Growers you follow, newest check-in first.', 'the Following lead');
-  await shot('watch-following-requests');
+  // Following is its own page behind the people button; the button counts waiting requests.
+  await page.getByLabel('Following, 2 follow requests', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the people button should say 2 follow requests'));
+  if ((await page.locator('[data-testid="round-badge"]:visible').first().innerText().catch(() => '')) !== '2') errors.push('the people button should show a 2 badge');
+  await clipShot('watch-people-badge', 0, 140);
+  await tapTop('Following, 2 follow requests');
+  await page.getByText('2 follow requests').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Following page should list the follow requests'));
+  await expectText('Growers you follow', 'the followed growers on the Following page');
+  if (await page.getByText('Growers you follow, newest check-in first.').count()) errors.push('the Following lead line should be gone');
+  await shot('following-requests');
   await tap('Approve Suresh', 'button');
   await page.getByText('Suresh now follows you').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Approve should say Suresh now follows you'));
   await page.getByText('1 follow request', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('one request should be left'));
@@ -723,14 +733,32 @@ try {
   await page.getByText('Declined. Kavya is not told.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Decline should be silent and say so'));
   await page.waitForTimeout(600);
   if (await page.getByText(/follow requests?$/).locator(':visible').count()) errors.push('the requests card should go once both are answered');
+  await shot('following');
+  await page.goBack();
+  await page.waitForTimeout(500);
+  await page.getByLabel('Following', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('with no requests left the people button should drop its badge'));
+  // Watch's tabs change only from the tabs (no swiping between pages).
+  {
+    const locked = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('div')].find((d) => d.scrollWidth > d.clientWidth * 2.5 && d.clientWidth > 300);
+      return el ? getComputedStyle(el).overflowX : 'none';
+    });
+    if (locked !== 'hidden') errors.push(`Watch pages should not swipe (overflow-x ${locked})`);
+  }
+  // The impact card moved to Profile.
+  await tap('Profile', 'tab');
+  await page.getByText('you helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Profile should show the impact card ("you helped")'));
+  await expectText('Your impact', 'the impact section on Profile');
+  await scrollShot('profile-impact', 1);
+  await scrollTop();
   await tap('Profile', 'tab');
   await tap('Preview controls');
   await tap('Public', 'button');
   await page.goBack();
   await page.waitForTimeout(400);
   await tap('Watch', 'tab');
-  await swipeTo(0);
-  await shot('watch-swiped-back');
+  await tap('Today', 'tab');
+  await shot('watch-today-again');
   await expectSelected('Today');
 
   // S09 Today's Sprouts player (PRD 6.1): opens at the tapped sprout, plays 3-second loops, pauses, swipes, ends.
@@ -800,7 +828,7 @@ try {
   await scrollShot('gallery', 8);
   await page.goBack();
   // S30 camera and S31 result: two plants due (mustard Day 6, coriander Day 1), both first snaps.
-  await tap('Snap', 'button');
+  await tapRx('button', /^Snap(,|$)/);
   await page.getByText('Hold for 3 seconds').first().waitFor({ timeout: 12000 }).catch(() => errors.push('camera did not open (no "Hold for 3 seconds")'));
   await page.waitForTimeout(1500); // let the live preview start
   await expectText('Live camera only. Gallery is off.', 'live-only rule on the camera');
@@ -866,7 +894,7 @@ try {
   await tap('Offline');
   await page.goBack();
   await page.waitForTimeout(400);
-  await tap('Snap', 'button');
+  await tapRx('button', /^Snap(,|$)/);
   await page.getByText(/You are offline\. Your snap stays on this phone/).first().waitFor({ timeout: 12000 }).catch(() => errors.push('offline camera should open with the offline note'));
   await expectText('Day 1 of', 'only coriander is left to snap');
   await page.waitForFunction(() => {
@@ -896,7 +924,7 @@ try {
   await tap('Garden', 'tab');
   await page.waitForTimeout(800);
   if (await page.getByText('1 snap waiting to send').count()) errors.push('garden banner should go once the queue is sent');
-  await tap('Snap', 'button');
+  await tapRx('button', /^Snap(,|$)/);
   await page.getByText('All snapped for today').first().waitFor({ timeout: 10000 }).catch(() => errors.push('camera should say all snapped for today'));
   await shot('camera-all-done');
   await tap('Done', 'button');

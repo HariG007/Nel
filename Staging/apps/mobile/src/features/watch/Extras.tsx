@@ -82,7 +82,7 @@ export function StakeBlock({ stake: s }: { stake: WeatherStake }) {
 }
 
 /** "Your cheers helped N plants this month", beside two community counters (PRD 6.10). */
-export function ImpactBlock() {
+export function ImpactBlock({ inset = true }: { inset?: boolean } = {}) {
   const t = useT();
   const impact = useImpact();
   const d = impact.data;
@@ -90,6 +90,7 @@ export function ImpactBlock() {
   // One- or two-word labels on screen; the full sentence ("this month" included) is what screen readers hear.
   return (
     <ImpactStrip
+      inset={inset}
       label={t('impact.a11y', { count: d.helped, growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) })}
       items={[
         { value: n(d.helped), label: t('impact.helped'), icon: 'heart-outline' },
@@ -148,5 +149,6 @@ export function InviteBlock() {
 }
 
 const styles = StyleSheet.create({
-  reveals: { paddingHorizontal: space.gutter, gap: space.sm },
+  // Room before whatever follows (Growers to follow, Today's Sprouts): the group ends a section.
+  reveals: { paddingHorizontal: space.gutter, gap: space.sm, paddingBottom: space.lg },
 });

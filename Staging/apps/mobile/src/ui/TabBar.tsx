@@ -18,6 +18,8 @@ import { Icon, type IconName } from './Icon';
 export interface TabBarProps {
   state: { index: number; routes: Array<{ key: string; name: string }> };
   onSnap: () => void;
+  /** A small dot on a tab, with what it means for screen readers (Snap: plants waiting for today's snap). */
+  dots?: Partial<Record<string, string>>;
 }
 
 const TABS: Record<string, { icon: IconName; iconOn: IconName; label: MessageKey }> = {
@@ -37,7 +39,7 @@ const PAD = 6;
  * At the top of a tab it is the solid white pill; once that tab's content scrolls under it, it turns to glass
  * (GlassChrome), and grey labels turn black so they stay AA over any photo.
  */
-export function TabBar({ state, onSnap }: TabBarProps) {
+export function TabBar({ state, onSnap, dots }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
   const lite = usePrefs((s) => s.lite);
@@ -77,13 +79,14 @@ export function TabBar({ state, onSnap }: TabBarProps) {
           const isSnap = route.name === 'snap';
           const on = !isSnap && state.index === i;
           const label = t(tab.label);
+          const dot = dots?.[route.name];
           return (
             <Pressable
               key={route.key}
               accessibilityRole={isSnap ? 'button' : 'tab'}
               accessibilityState={isSnap ? undefined : { selected: on }}
               aria-selected={isSnap ? undefined : on}
-              accessibilityLabel={label}
+              accessibilityLabel={dot ?? label}
               onPress={() => {
                 tapFeedback('light', lite);
                 if (isSnap) onSnap();
@@ -91,7 +94,10 @@ export function TabBar({ state, onSnap }: TabBarProps) {
               }}
               style={({ pressed }) => [styles.item, { width: itemW || undefined, flex: itemW ? undefined : 1, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed && !lite ? 0.96 : 1 }] }]}
             >
-              <Icon name={on ? tab.iconOn : tab.icon} size={22} tone={on || (isSnap && !glass) ? 'accentText' : glass ? 'textOnGlass' : 'textMuted'} />
+              <View>
+                <Icon name={on ? tab.iconOn : tab.icon} size={22} tone={on || (isSnap && !glass) ? 'accentText' : glass ? 'textOnGlass' : 'textMuted'} />
+                {dot ? <View testID={`tab-dot-${route.name}`} style={styles.dot} /> : null}
+              </View>
               <Txt variant="caption" fixed tone={on ? 'accentText' : glass ? 'textOnGlass' : 'textMuted'} numberOfLines={1} allowFontScaling={false}>{label}</Txt>
             </Pressable>
           );
@@ -102,6 +108,7 @@ export function TabBar({ state, onSnap }: TabBarProps) {
 }
 
 const styles = StyleSheet.create({
+  dot: { position: 'absolute', top: -1, right: -3, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1, borderColor: colors.surface },
   wrap: { position: 'absolute', left: space.md, right: space.md, zIndex: zIndex.tabBar },
   // The bar itself is see-through: the solid pill and the glass are layers under the tabs. Its 1 px of
   // extra padding stands in for the solid pill's border, so the size is unchanged. The outset shadow is drawn

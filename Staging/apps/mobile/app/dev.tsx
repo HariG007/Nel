@@ -77,7 +77,10 @@ export default function DevPanel() {
             />
           ))}
         </Row>
-        <Txt variant="small" tone="textMuted">Followers-only shows the sample follow requests at the top of Watch, Following. Settings gets the switch in Part 28.</Txt>
+        <Txt variant="small" tone="textMuted">Followers-only shows the sample follow requests on the Following page (the people button on Watch). Settings gets the switch in Part 28.</Txt>
+        <Row wrap gap={8}>
+          <Chip label="Show one-time tips again" icon="info-outline" selected={false} onPress={() => { p.resetTips(); useToast.getState().show('One-time tips will show again'); }} />
+        </Row>
       </Section>
       <Section title="Harvest">
         <Row wrap>

@@ -112,7 +112,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
  * underline with the finger. Lite mode jumps between pages without animation. Every page scrolls on its
  * own, pulls to refresh and shows the offline banner.
  */
-export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false, show }: {
+export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false, show, swipe = true }: {
   /**
    * The app's top bar row (menu button, small title, round actions). The small title shows while the sub line
    * (which then carries the large title) is tucked away.
@@ -130,6 +130,11 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
   refreshing?: boolean;
   /** Ask the pager to open a page from outside ("Discover growers"); a new `id` asks again. */
   show?: { index: number; id: number } | null;
+  /**
+   * Swipe between pages. Off: pages change only from the tabs, and sideways rows inside a page (chips,
+   * carousels) get every horizontal drag.
+   */
+  swipe?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const lite = usePrefs((s) => s.lite);
@@ -286,6 +291,7 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
       <Animated.ScrollView
         ref={pager}
         horizontal
+        scrollEnabled={swipe}
         pagingEnabled
         bounces={false}
         directionalLockEnabled

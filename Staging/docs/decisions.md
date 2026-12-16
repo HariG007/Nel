@@ -707,3 +707,17 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   closing keeps what was there. Chips that scroll under the fixed button fade into a small frosted patch
   (`FilterBar`, local glass: a real blur on Android 12+, iOS and the web; the page colour in Lite mode or with
   Reduce Transparency). `color.pageVeil` and `color.pageClear` are the page colour with less opacity (tested).
+
+## Watch, tidied (after Part 23)
+
+- Watch has three tabs that do not swipe (Today, Nearby, Discover): pages change only from the tabs, so sideways
+  rows inside a page (band chips, filter chips, sprouts) get every horizontal drag.
+- Following moved to its own page behind the people button (top right of Watch): follow requests first, then the
+  growers you follow, newest check-in first, with Following to unfollow. The button shows a count badge while
+  requests wait. An empty Following opens Discover on Watch.
+- The impact card moved from Today to Profile ("Your impact"): on Today it competed with the feed.
+- Nearby: the heading and its line became a one-time banner (icon, text, close), flat on the page; closing it is
+  remembered on the phone (`usePrefs().tips`). Preview controls can show one-time tips again.
+- More room after the reveal rows on Today.
+- Snap in the tab bar carries a quiet green dot while any plant still needs today's snap (an optional snap for a
+  slow crop does not count); screen readers hear "plants are waiting for today's snap".

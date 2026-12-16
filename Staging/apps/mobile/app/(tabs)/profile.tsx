@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { levelFor } from '@nel/shared';
 import { useMe, failureOf } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
+import { ImpactBlock } from '../../src/features/watch/Extras';
 import { Card, ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProgressBar, Row, Screen, Section, StatTile, Txt } from '../../src/ui';
 
 export default function ProfileScreen() {
@@ -31,6 +32,10 @@ export default function ProfileScreen() {
               <Txt variant="small" tone="textMuted">{lv.nextAt ? `${lv.nextAt - me.data.xp} XP to level ${lv.n + 1}` : 'Top level reached'}</Txt>
               <ProgressBar value={lv.progress} tone="dark" label="Progress to next level" />
             </Card>
+            {/* Your impact as a watcher (PRD 6.4): moved here from Watch, where it competed with the feed. */}
+            <Section title={t('impact.title')}>
+              <ImpactBlock inset={false} />
+            </Section>
           </>
         );
       })() : null}

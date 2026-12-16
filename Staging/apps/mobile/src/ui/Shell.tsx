@@ -20,13 +20,15 @@ export const HEADER_BAR = ROUND_BUTTON + 2 * space.xs;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 /** A 48 px circle with one icon: menu, back, more, close. Press feedback is a small scale and a darker fill. */
-export function RoundButton({ icon, label, onPress, disabled, dot, testID }: {
+export function RoundButton({ icon, label, onPress, disabled, dot, badge, testID }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   disabled?: boolean;
   /** A small green dot at the top right (something new inside). */
   dot?: boolean;
+  /** A count at the top right (follow requests waiting); 0 shows nothing, over 9 shows 9+. */
+  badge?: number;
   testID?: string;
 }) {
   return (
@@ -41,7 +43,11 @@ export function RoundButton({ icon, label, onPress, disabled, dot, testID }: {
       style={({ pressed }) => [styles.round, pressed && styles.roundPressed, disabled && styles.roundDisabled]}
     >
       <Icon name={icon} size={24} tone={disabled ? 'textFaint' : 'text'} />
-      {dot ? <View style={styles.dot} /> : null}
+      {badge ? (
+        <View style={styles.badge} testID="round-badge">
+          <Txt variant="caption" tone="textOnAccent" fixed style={styles.badgeText}>{badge > 9 ? '9+' : String(badge)}</Txt>
+        </View>
+      ) : dot ? <View style={styles.dot} /> : null}
     </Pressable>
   );
 }
@@ -244,6 +250,11 @@ const styles = StyleSheet.create({
   round: { width: ROUND_BUTTON, height: ROUND_BUTTON, borderRadius: ROUND_BUTTON / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   roundPressed: { backgroundColor: colors.surfaceMuted, transform: [{ scale: 0.96 }] },
   roundDisabled: { opacity: 0.6 },
+  badge: {
+    position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.shell,
+  },
+  badgeText: { fontSize: 10, lineHeight: 12 },
   dot: { position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.surface },
   corner: { position: 'absolute', top: 0, overflow: 'hidden' },
   ringAbs: { position: 'absolute' },

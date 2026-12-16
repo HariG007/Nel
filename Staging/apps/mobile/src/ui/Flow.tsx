@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -77,6 +77,22 @@ export function Note({ icon = 'shield-checkmark', children }: { icon?: IconName;
 }
 
 /**
+ * A one-time tip: flat, the icon on the left, a close button on the right. The caller remembers that it was
+ * closed (usePrefs().dismissTip) and stops rendering it.
+ */
+export function TipBanner({ icon = 'info-outline', text, dismissLabel, onDismiss }: { icon?: IconName; text: string; dismissLabel: string; onDismiss: () => void }) {
+  return (
+    <View style={styles.tip} accessibilityRole="summary">
+      <Icon name={icon} size={18} tone="accentText" />
+      <Txt variant="small" style={styles.flex}>{text}</Txt>
+      <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={dismissLabel} hitSlop={10} style={({ pressed }) => [styles.tipClose, pressed && styles.tipPressed]}>
+        <Icon name="close" size={16} tone="textMuted" />
+      </Pressable>
+    </View>
+  );
+}
+
+/**
  * Icon, label and text rows (guides, care steps, plant facts) as a grouped list. `bare` keeps them flat with
  * hairlines between, for rows that already sit inside a card.
  */
@@ -135,6 +151,9 @@ const styles = StyleSheet.create({
   foot: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.sm, backgroundColor: colors.bg },
   brand: { alignItems: 'flex-start', gap: 6, paddingTop: space.lg },
   mark: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  tip: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.xs, paddingVertical: space.xs, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface },
+  tipClose: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  tipPressed: { backgroundColor: colors.surfaceMuted },
   detail: { flexDirection: 'row', gap: space.sm, paddingVertical: 14, alignItems: 'flex-start' },
   detailInGroup: { paddingHorizontal: space.md },
   detailLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

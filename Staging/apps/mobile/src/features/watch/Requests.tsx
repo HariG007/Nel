@@ -10,7 +10,7 @@ import { Avatar, Button, ListGroup, Txt } from '../../ui';
  * Approve and Decline. Declining is silent; the other person is not told. A public account has none, so nothing
  * shows. Only a nickname and a city (or "Area hidden") are shown.
  */
-export function FollowRequestsBlock() {
+export function FollowRequestsBlock({ inset = true }: { inset?: boolean } = {}) {
   const t = useT();
   const toast = useToast((s) => s.show);
   const requests = useFollowRequests();
@@ -24,7 +24,7 @@ export function FollowRequestsBlock() {
       onError: (e) => toast(failureOf(e).message),
     });
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, inset && styles.inset]}>
       <View>
         <Txt variant="h3" accessibilityRole="header">{list.length === 1 ? t('requests.titleOne') : t('requests.title', { count: list.length })}</Txt>
         <Txt variant="small" tone="textMuted">{t('requests.why')}</Txt>
@@ -67,7 +67,8 @@ export function FollowRequestsBlock() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  wrap: { paddingHorizontal: space.gutter, gap: space.sm, paddingBottom: space.md },
+  wrap: { gap: space.sm },
+  inset: { paddingHorizontal: space.gutter, paddingBottom: space.md },
   row: { padding: space.md, gap: space.sm },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actions: { flexDirection: 'row', gap: space.xs },
