@@ -1,8 +1,10 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import { color as colors, radius, shadow, space, type WalletWeek } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
+import { selectFeedback } from '../lib/haptics';
+import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
 import { CARD } from './walletGeometry';
 
@@ -174,14 +176,41 @@ function Roll({ value, run, size }: { value: number; run: boolean; size: number 
 }
 
 /**
- * The last 8 weeks: credits in rise above the line (green), credits out hang below it (black). Bars grow from the
- * line once, one after another.
+ * The pocket the card sits in: credits in and out this month, two even halves joined under the card's lower edge.
  */
-export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLabel }: {
+export function CardPocket({ inLabel, inValue, outLabel, outValue, caption }: { inLabel: string; inValue: string; outLabel: string; outValue: string; caption: string }) {
+  return (
+    <View style={styles.pocket}>
+      <View style={styles.half2} accessible accessibilityLabel={`${caption}, ${inLabel} ${inValue}`}>
+        <View style={styles.pocketHead}>
+          <View style={[styles.legend, styles.legendIn]} />
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{inLabel}</Txt>
+        </View>
+        <Txt variant="h3" tone="accentText" numberOfLines={1}>{inValue}</Txt>
+      </View>
+      <View style={styles.divider} />
+      <View style={styles.half2} accessible accessibilityLabel={`${caption}, ${outLabel} ${outValue}`}>
+        <View style={styles.pocketHead}>
+          <View style={[styles.legend, styles.legendOut]} />
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{outLabel}</Txt>
+        </View>
+        <Txt variant="h3" numberOfLines={1}>{outValue}</Txt>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The last 8 weeks: credits in rise above the line (green), credits out hang below it (black). Tap a week to read
+ * it; the chosen week stays strong and the rest soften. Bars grow from the line once, one after another.
+ */
+export const WeekBars = memo(function WeekBars({ weeks, labels, selected, onSelect, weekA11y }: {
   weeks: readonly WalletWeek[];
   /** Per week: the day the week starts, and its month when it differs from the week before (or for the first). */
   labels: ReadonlyArray<{ day: string; month: string | null }>;
-  accessibilityLabel: string;
+  selected: number;
+  onSelect: (i: number) => void;
+  weekA11y: (i: number) => string;
 }) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
@@ -196,30 +225,38 @@ export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLab
   const max = Math.max(1, ...weeks.map((wk) => Math.max(wk.earned, wk.spent)));
   const HALF = 46;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={styles.chart}>
+    <View style={styles.chart}>
       <View style={[styles.bars, { height: HALF * 2 + 1 }]}>
         <View style={[styles.axis, { top: HALF }]} />
         {weeks.map((wk, i) => {
           const up = wk.earned > 0 ? Math.max(3, (wk.earned / max) * (HALF - 2)) : 0;
           const down = wk.spent > 0 ? Math.max(3, (wk.spent / max) * (HALF - 2)) : 0;
-          const last = i === weeks.length - 1;
+          const on = i === selected;
           return (
-            <View key={wk.start} style={styles.col}>
+            <Pressable
+              key={wk.start}
+              style={[styles.col, on && styles.colOn]}
+              onPress={() => { if (!on) { selectFeedback(lite); onSelect(i); } }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={weekA11y(i)}
+              hitSlop={{ top: 6, bottom: 30 }}
+            >
               <View style={[styles.half, { height: HALF, justifyContent: 'flex-end' }]}>
-                {up ? <Animated.View style={[styles.bar, styles.barIn, { height: up, opacity: last ? 1 : 0.88, transformOrigin: 'bottom', transform: [{ scaleY: grow[i] ?? 1 }] }]} /> : <View style={styles.tick} />}
+                {up ? <Animated.View style={[styles.bar, styles.barIn, { height: up, opacity: on ? 1 : 0.38, transformOrigin: 'bottom', transform: [{ scaleY: grow[i] ?? 1 }] }]} /> : <View style={styles.tick} />}
               </View>
               <View style={{ height: 1 }} />
               <View style={[styles.half, { height: HALF }]}>
-                {down ? <Animated.View style={[styles.bar, styles.barOut, { height: down, transformOrigin: 'top', transform: [{ scaleY: grow[i] ?? 1 }] }]} /> : null}
+                {down ? <Animated.View style={[styles.bar, styles.barOut, { height: down, opacity: on ? 1 : 0.3, transformOrigin: 'top', transform: [{ scaleY: grow[i] ?? 1 }] }]} /> : null}
               </View>
-            </View>
+            </Pressable>
           );
         })}
       </View>
-      <View style={styles.labels}>
+      <View style={styles.labels} pointerEvents="none">
         {labels.map((l, i) => (
           <View key={i} style={styles.label}>
-            <Txt variant="caption" tone={i === labels.length - 1 ? 'text' : 'textMuted'} align="center" numberOfLines={1} fixed>{l.day}</Txt>
+            <Txt variant="caption" tone={i === selected ? 'text' : 'textFaint'} align="center" numberOfLines={1} fixed>{l.day}</Txt>
             <Txt variant="caption" tone="textFaint" align="center" numberOfLines={1} fixed>{l.month ?? ' '}</Txt>
           </View>
         ))}
@@ -228,8 +265,32 @@ export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLab
   );
 });
 
+export interface ActivityLine { key: string; icon: IconName; title: string; amount: string; tone: 'accentText' | 'text' | 'danger'; soft: boolean }
+
+/** One day of history in a quiet settings-style card: icon, what it was, the amount; hairlines between rows. */
+export const ActivityCard = memo(function ActivityCard({ day, lines }: { day: string; lines: readonly ActivityLine[] }) {
+  return (
+    <View style={styles.dayBlock}>
+      <Txt variant="small" tone="textMuted" accessibilityRole="header" style={styles.dayLabel}>{day}</Txt>
+      <View style={styles.dayCard}>
+        {lines.map((l, i) => (
+          <View key={l.key} style={styles.lineRow} accessible accessibilityLabel={`${l.title}, ${l.amount}`}>
+            <View style={[styles.lineIcon, l.soft ? styles.lineIconIn : styles.lineIconOut]}>
+              <Icon name={l.icon} size={16} tone={l.soft ? 'accentText' : 'text'} />
+            </View>
+            <View style={[styles.lineBody, i > 0 && styles.lineRule]}>
+              <Txt variant="body" numberOfLines={2} style={styles.flex}>{l.title}</Txt>
+              <Txt variant="bodyStrong" tone={l.tone}>{l.amount}</Txt>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+});
+
 const styles = StyleSheet.create({
-  slot: { alignSelf: 'stretch' },
+  slot: { alignSelf: 'stretch', zIndex: 1 },
   lift: { borderRadius: 18, ...shadow.cardLift },
   face: { overflow: 'hidden', borderCurve: 'continuous' },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
@@ -244,7 +305,8 @@ const styles = StyleSheet.create({
   chart: { gap: 6 },
   bars: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   axis: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: colors.border },
-  col: { flex: 1, alignItems: 'center' },
+  col: { flex: 1, alignItems: 'center', borderRadius: 10 },
+  colOn: { backgroundColor: colors.surfaceMuted },
   half: { alignSelf: 'stretch', alignItems: 'center' },
   bar: { width: '62%', maxWidth: 22, borderRadius: 5 },
   barIn: { backgroundColor: colors.accent },
@@ -252,4 +314,23 @@ const styles = StyleSheet.create({
   tick: { width: '62%', maxWidth: 22, height: 2, borderRadius: 1, backgroundColor: colors.border },
   labels: { flexDirection: 'row', gap: 8 },
   label: { flex: 1, alignItems: 'center' },
+  pocket: {
+    flexDirection: 'row', alignItems: 'stretch', marginTop: -30, paddingTop: 30 + 14, paddingBottom: 14, paddingHorizontal: 18,
+    backgroundColor: colors.surface, borderRadius: 22, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+  },
+  half2: { flex: 1, gap: 2, alignItems: 'center' },
+  pocketHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  divider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong, marginVertical: 2 },
+  legend: { width: 8, height: 8, borderRadius: 4 },
+  legendIn: { backgroundColor: colors.accent },
+  legendOut: { backgroundColor: colors.walletSpent },
+  dayBlock: { gap: 6 },
+  dayLabel: { paddingHorizontal: 4 },
+  dayCard: { backgroundColor: colors.surface, borderRadius: 18, borderCurve: 'continuous', paddingHorizontal: 14, overflow: 'hidden' },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  lineIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  lineIconIn: { backgroundColor: colors.accentSoft },
+  lineIconOut: { backgroundColor: colors.surfaceMuted },
+  lineBody: { flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  lineRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

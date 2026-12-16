@@ -1526,6 +1526,17 @@ try {
     await expectText('Streaks you can save', 'gift asks from people you follow');
     await expectText('Gifted recently', 'a grower gifted in the last 30 days cannot be gifted again yet');
     await expectText('Last 8 weeks', 'the weekly chart');
+    await expectText('In this month', 'in and out sit in the pocket under the card');
+    // The chart reads one week at a time: tap an earlier week.
+    await tapRx('button', /^Week of /);
+    await page.waitForTimeout(400);
+    if (!(await page.locator('[aria-selected="true"][aria-label^="Week of "], [aria-checked="true"][aria-label^="Week of "]').count())
+      && !(await page.getByText(/^Week of /).count())) errors.push('tapping a week should show that week');
+    await tapTopSel('[data-testid="wallet-info"]', 'the info button in the header');
+    await page.getByText('Earn by growing well and helping others.').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the info button should explain credits briefly'));
+    await shot('wallet-how');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
     await expectText('Welcome to Nel', 'the history goes back to the welcome credits');
     await scrollShot('wallet', 3);
     await scrollTop();

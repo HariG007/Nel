@@ -34,10 +34,13 @@ export interface ScreenProps {
   underHeader?: boolean;
   /** Pinned over the bottom of the page (for example "your place" on a leaderboard); content scrolls clear of it. */
   footer?: ReactNode;
+  /** Pinned under the top of the page once scrolled to (a filter above a long list); `after` scrolls beneath it. */
+  sticky?: ReactNode;
+  after?: ReactNode;
 }
 
 /** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer }: ScreenProps) {
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, sticky, after }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const insets = useSafeAreaInsets();
@@ -81,12 +84,16 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={!barred}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
+      stickyHeaderIndices={sticky ? [2] : undefined}
     >
-      {hero ? hero(insets.top) : null}
+      {/* Always a child (empty without a hero), so the sticky row's index is the same on every platform. */}
+      <View>{hero ? hero(insets.top) : null}</View>
       <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
         {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
         {children}
       </View>
+      {sticky ? <View style={styles.sticky}>{sticky}</View> : null}
+      {sticky || after ? <View style={[styles.content, styles.after]}>{after}</View> : null}
     </ScrollView>
   );
   return (
@@ -164,6 +171,8 @@ const EDGE = StyleSheet.hairlineWidth;
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md },
+  sticky: { paddingHorizontal: space.gutter, paddingTop: space.md, paddingBottom: space.sm, backgroundColor: colors.bg },
+  after: { paddingTop: space.xs },
   afterHero: { marginTop: -space.lg },
   flush: { paddingHorizontal: 0, gap: space.lg },
   inset: { paddingHorizontal: space.gutter },

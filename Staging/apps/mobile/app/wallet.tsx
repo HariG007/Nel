@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
@@ -8,11 +8,11 @@ import {
 import { failureOf, useBuyFreeze, useGiftFreeze, useLedgerPages, useMe, useWallet } from '../src/services';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
-import { clockText, shortDay } from '../src/lib/dates';
+import { shortDay } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import {
-  Avatar, Banner, Button, Card, CreditCard, EmptyState, ErrorState, formatCredits, GroupLabel, GroupRow, Icon, ListGroup, LoadingState,
-  Pill, Row, Screen, Section, Segmented, Sheet, Txt, WeekBars, type IconName,
+  ActivityCard, Avatar, Banner, Button, Card, CardPocket, CreditCard, EmptyState, ErrorState, formatCredits, GroupRow, Icon, ListGroup, LoadingState,
+  Pill, RoundButton, Row, Screen, Section, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
 } from '../src/ui';
 
 type T = ReturnType<typeof useT>;
@@ -68,18 +68,42 @@ function sinceText(me: Me | undefined): string {
  */
 export default function WalletScreen() {
   const t = useT();
+  const lite = usePrefs((s) => s.lite);
   const me = useMe();
   const wallet = useWallet();
   const w = wallet.data;
   const [sheet, setSheet] = useState<null | 'earn' | 'use' | 'how'>(null);
   const [buying, setBuying] = useState(false);
   const [gift, setGift] = useState<GiftRequest | null>(null);
+  const [filter, setFilter] = useState<LedgerFilter>('all');
 
   const refresh = () => { wallet.refetch(); me.refetch(); };
+  const ready = !!w && !wallet.isPending;
   return (
     <>
-      <Stack.Screen options={{ title: t('wl.title') }} />
-      <Screen withTabBar={false} underHeader onRefresh={refresh} refreshing={wallet.isRefetching}>
+      <Stack.Screen
+        options={{
+          title: t('wl.title'),
+          headerRight: () => <RoundButton icon="info-outline" label={t('wl.how')} onPress={() => setSheet('how')} testID="wallet-info" />,
+        }}
+      />
+      <Screen
+        withTabBar={false}
+        underHeader
+        onRefresh={refresh}
+        refreshing={wallet.isRefetching}
+        sticky={ready ? (
+          <View style={styles.stickyHead}>
+            <Txt variant="h3" accessibilityRole="header">{t('wl.activity')}</Txt>
+            <Segmented
+              options={LEDGER_FILTERS.map((k) => ({ key: k, label: t(`wl.filter.${k}`) }))}
+              value={filter}
+              onChange={(k) => { selectFeedback(lite); setFilter(k); }}
+            />
+          </View>
+        ) : undefined}
+        after={ready ? <Activity filter={filter} onEarn={() => setSheet('earn')} /> : undefined}
+      >
         {wallet.isPending ? (
           <>
             <CreditCard balance={null} holder={me.data?.nickname ?? ''} since={sinceText(me.data)} negative={false} {...cardWords(t)} accessibilityLabel={t('wl.title')} />
@@ -91,9 +115,8 @@ export default function WalletScreen() {
           <WalletBody
             w={w}
             me={me.data}
-            onEarn={() => { tapFeedback('light'); setSheet('earn'); }}
-            onUse={() => { tapFeedback('light'); setSheet('use'); }}
-            onHow={() => setSheet('how')}
+            onEarn={() => { tapFeedback('light', lite); setSheet('earn'); }}
+            onUse={() => { tapFeedback('light', lite); setSheet('use'); }}
             onGift={setGift}
           />
         ) : null}
@@ -148,12 +171,13 @@ function cardWords(t: T) {
   return { label: t('wl.card.label'), unit: t('wl.card.unit'), sinceLabel: t('wl.card.since'), pausedLabel: t('wl.card.paused') };
 }
 
-function WalletBody({ w, me, onEarn, onUse, onHow, onGift }: {
-  w: Wallet; me: Me | undefined; onEarn: () => void; onUse: () => void; onHow: () => void; onGift: (r: GiftRequest) => void;
+function WalletBody({ w, me, onEarn, onUse, onGift }: {
+  w: Wallet; me: Me | undefined; onEarn: () => void; onUse: () => void; onGift: (r: GiftRequest) => void;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const holder = me?.nickname ?? '';
+  const [week, setWeek] = useState(w.weeks.length - 1);
   const weekLabels = useMemo(() => w.weeks.map((wk, i) => {
     const month = wk.start.slice(0, 7);
     const showMonth = i === 0 || w.weeks[i - 1]!.start.slice(0, 7) !== month;
@@ -161,19 +185,30 @@ function WalletBody({ w, me, onEarn, onUse, onHow, onGift }: {
     const day = String(Number(wk.start.slice(8, 10)));
     return { day, month: showMonth ? full.replace(day, '').replace(/^[\s.]+|[\s.]+$/g, '') || null : null };
   }), [w.weeks, locale]);
+  const weekName = (i: number) => (i === w.weeks.length - 1 ? t('wl.thisWeek') : t('wl.weekOf', { date: shortDay(w.weeks[i]!.start, locale) }));
+  const weekA11y = (i: number) => t('wl.week.a11y', { date: weekName(i), earned: w.weeks[i]!.earned, spent: w.weeks[i]!.spent });
+  const chosen = w.weeks[Math.min(week, w.weeks.length - 1)]!;
   // Asks you can answer, and ones you cannot yet for a reason worth saying (recently gifted, credits, paused).
   const asks = w.giftRequests.filter((r) => r.check.ok || r.check.reason === 'recently_gifted' || r.check.reason === 'credits' || r.check.reason === 'negative');
-  const chartA11y = w.weeks.map((wk) => t('wl.week.a11y', { date: shortDay(wk.start, locale), earned: wk.earned, spent: wk.spent })).join('. ');
   return (
     <>
-      <CreditCard
-        balance={w.balance}
-        holder={holder}
-        since={sinceText(me)}
-        negative={w.negative}
-        {...cardWords(t)}
-        accessibilityLabel={t('wl.card.a11y', { name: holder, count: formatCredits(w.balance) })}
-      />
+      <View>
+        <CreditCard
+          balance={w.balance}
+          holder={holder}
+          since={sinceText(me)}
+          negative={w.negative}
+          {...cardWords(t)}
+          accessibilityLabel={t('wl.card.a11y', { name: holder, count: formatCredits(w.balance) })}
+        />
+        <CardPocket
+          caption={t('wl.month')}
+          inLabel={t('wl.inMonth')}
+          inValue={w.monthEarned ? `+${formatCredits(w.monthEarned)}` : '0'}
+          outLabel={t('wl.outMonth')}
+          outValue={w.monthSpent ? `${MINUS}${formatCredits(w.monthSpent)}` : '0'}
+        />
+      </View>
       <View style={styles.actions}>
         <Button label={t('wl.earn')} icon="add-circle" variant="secondary" onPress={onEarn} style={styles.flex} />
         <Button label={t('wl.use')} icon="sparkles-outline" onPress={onUse} style={styles.flex} />
@@ -189,36 +224,18 @@ function WalletBody({ w, me, onEarn, onUse, onHow, onGift }: {
         </Section>
       ) : null}
 
-      <Section title={t('wl.month')}>
+      <Section title={t('wl.weeks')}>
         <Card>
-          <View style={styles.month}>
-            <MonthFigure label={t('wl.in')} value={w.monthEarned ? `+${formatCredits(w.monthEarned)}` : '0'} tone="accentText" dot="in" />
-            <MonthFigure label={t('wl.out')} value={w.monthSpent ? `${MINUS}${formatCredits(w.monthSpent)}` : '0'} tone="text" dot="out" />
+          <View style={styles.weekHead} accessibilityLiveRegion="polite">
+            <Txt variant="smallStrong" style={styles.flex} numberOfLines={1}>{weekName(week)}</Txt>
+            <Txt variant="smallStrong" tone="accentText">{chosen.earned ? `+${formatCredits(chosen.earned)}` : '0'}</Txt>
+            <Txt variant="small" tone="textFaint">{'\u00b7'}</Txt>
+            <Txt variant="smallStrong">{chosen.spent ? `${MINUS}${formatCredits(chosen.spent)}` : '0'}</Txt>
           </View>
-          <Txt variant="small" tone="textMuted">{t('wl.weeks')}</Txt>
-          <WeekBars weeks={w.weeks} labels={weekLabels} accessibilityLabel={chartA11y} />
+          <WeekBars weeks={w.weeks} labels={weekLabels} selected={week} onSelect={setWeek} weekA11y={weekA11y} />
         </Card>
       </Section>
-
-      <Activity onEarn={onEarn} />
-
-      <View style={styles.foot}>
-        <Txt variant="small" tone="textMuted" align="center">{t('wl.note')}</Txt>
-        <Button label={t('wl.how')} variant="ghost" icon="info-outline" onPress={onHow} />
-      </View>
     </>
-  );
-}
-
-function MonthFigure({ label, value, tone, dot }: { label: string; value: string; tone: 'accentText' | 'text'; dot: 'in' | 'out' }) {
-  return (
-    <View style={styles.figure} accessible accessibilityLabel={`${label} ${value}`}>
-      <View style={styles.figureHead}>
-        <View style={[styles.legend, dot === 'in' ? styles.legendIn : styles.legendOut]} />
-        <Txt variant="small" tone="textMuted">{label}</Txt>
-      </View>
-      <Txt variant="h2" tone={tone}>{value}</Txt>
-    </View>
   );
 }
 
@@ -238,72 +255,48 @@ function GiftRow({ r, price, onGift }: { r: GiftRequest; price: number; onGift: 
         <Txt variant="bodyStrong" numberOfLines={1}>{r.nickname}</Txt>
         <Txt variant="small" tone="textMuted" numberOfLines={2}>{why ?? t('wl.gift.sub', { count: r.streak })}</Txt>
       </View>
-      <Button label={t('wl.gift.button', { count: price })} icon="gift-outline" variant={c.ok ? 'primary' : 'secondary'} disabled={!c.ok} onPress={onGift} accessibilityLabel={`${t('wl.gift.button', { count: price })}, ${r.nickname}`} />
+      <Button label={t('wl.gift.button', { count: price })} icon="gift-outline" variant="secondary" disabled={!c.ok} onPress={onGift} accessibilityLabel={`${t('wl.gift.button', { count: price })}, ${r.nickname}`} />
     </View>
   );
 }
 
-/** The history: All, Earned or Spent; grouped by day; 20 at a time. */
-function Activity({ onEarn }: { onEarn: () => void }) {
+/** The history for one filter: a quiet card per day, 20 entries at a time. */
+function Activity({ filter, onEarn }: { filter: LedgerFilter; onEarn: () => void }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
-  const lite = usePrefs((s) => s.lite);
-  const [filter, setFilter] = useState<LedgerFilter>('all');
   const pages = useLedgerPages(filter);
   const entries = useMemo(() => (pages.data?.pages ?? []).flatMap((p) => p.entries), [pages.data]);
-  const groups = useMemo(() => groupByDay(entries, new Date()), [entries]);
+  const days = useMemo(() => groupByDay(entries, new Date()).map((g) => ({
+    key: g.key,
+    day: g.label === 'today' ? t('wl.today') : g.label === 'yesterday' ? t('wl.yesterday') : shortDay(g.key, locale),
+    lines: g.items.map((e): ActivityLine => {
+      const kind = entryKind(e);
+      return {
+        key: e.id,
+        icon: REASON_ICON[e.reason] ?? 'wallet-outline',
+        title: entryTitle(t, e),
+        amount: signed(e.amount),
+        tone: kind === 'correction' ? 'danger' : e.amount > 0 ? 'accentText' : 'text',
+        soft: e.amount > 0,
+      };
+    }),
+  })), [entries, t, locale]);
+  if (pages.isPending) return <LoadingState rows={4} />;
+  if (pages.isError && !entries.length) return <ErrorState failure={failureOf(pages.error)} onRetry={() => pages.refetch()} />;
+  if (!entries.length) {
+    return filter === 'all'
+      ? <EmptyState title={t('wl.empty.title')} body={t('wl.empty.body')} action={{ label: t('wl.earn'), onPress: onEarn }} />
+      : <Txt tone="textMuted" align="center" style={styles.none}>{t('wl.empty.filter')}</Txt>;
+  }
   return (
-    <Section title={t('wl.activity')}>
-      <Segmented
-        options={LEDGER_FILTERS.map((k) => ({ key: k, label: t(`wl.filter.${k}`) }))}
-        value={filter}
-        onChange={(k) => { selectFeedback(lite); setFilter(k); }}
-      />
-      {pages.isPending ? (
-        <LoadingState rows={4} />
-      ) : pages.isError && !entries.length ? (
-        <ErrorState failure={failureOf(pages.error)} onRetry={() => pages.refetch()} />
-      ) : !entries.length ? (
-        filter === 'all'
-          ? <EmptyState title={t('wl.empty.title')} body={t('wl.empty.body')} action={{ label: t('wl.earn'), onPress: onEarn }} />
-          : <Txt tone="textMuted" align="center" style={styles.none}>{t('wl.empty.filter')}</Txt>
-      ) : (
-        <>
-          {groups.map((g) => (
-            <View key={g.key} style={styles.day}>
-              <GroupLabel text={g.label === 'today' ? t('wl.today') : g.label === 'yesterday' ? t('wl.yesterday') : shortDay(g.key, locale)} />
-              <ListGroup>
-                {g.items.map((e) => <EntryRow key={e.id} e={e} />)}
-              </ListGroup>
-            </View>
-          ))}
-          {pages.hasNextPage ? (
-            <Button label={t('wl.more')} variant="secondary" loading={pages.isFetchingNextPage} onPress={() => { if (!pages.isFetchingNextPage) pages.fetchNextPage(); }} />
-          ) : null}
-        </>
-      )}
-    </Section>
+    <>
+      {days.map((d) => <ActivityCard key={d.key} day={d.day} lines={d.lines} />)}
+      {pages.hasNextPage ? (
+        <Button label={t('wl.more')} variant="secondary" loading={pages.isFetchingNextPage} onPress={() => { if (!pages.isFetchingNextPage) pages.fetchNextPage(); }} />
+      ) : null}
+    </>
   );
 }
-
-const EntryRow = memo(function EntryRow({ e }: { e: LedgerEntry }) {
-  const t = useT();
-  const kind = entryKind(e);
-  const at = new Date(e.at);
-  const ist = new Date(at.getTime() + 330 * 60_000);
-  const time = clockText(ist.getUTCHours(), ist.getUTCMinutes());
-  const title = entryTitle(t, e);
-  const amount = signed(e.amount);
-  return (
-    <GroupRow
-      icon={REASON_ICON[e.reason] ?? 'wallet-outline'}
-      label={title}
-      sub={time}
-      accessibilityLabel={`${title}, ${amount}, ${time}`}
-      trailing={<Txt variant="bodyStrong" tone={kind === 'correction' ? 'danger' : e.amount > 0 ? 'accentText' : 'text'}>{amount}</Txt>}
-    />
-  );
-});
 
 /** Buy a Streak Freeze: the price, what is left after, and why not when it cannot be bought. */
 function BuySheet({ visible, wallet, onClose }: { visible: boolean; wallet: Wallet; onClose: () => void }) {
@@ -410,16 +403,10 @@ function Problem({ text }: { text: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { flexDirection: 'row', gap: space.sm },
-  month: { flexDirection: 'row', gap: space.md, marginBottom: space.sm },
-  figure: { flex: 1, gap: 2 },
-  figureHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legend: { width: 8, height: 8, borderRadius: 4 },
-  legendIn: { backgroundColor: colors.accent },
-  legendOut: { backgroundColor: colors.walletSpent },
+  stickyHead: { gap: space.sm },
+  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },
   giftRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12 },
-  day: { gap: space.xs },
   none: { paddingVertical: space.lg },
-  foot: { alignItems: 'center', gap: space.xs, paddingTop: space.sm },
   howRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: colors.accent },
   price: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
