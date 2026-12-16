@@ -368,6 +368,25 @@ def sprout_layer(wilted=False):
     return img
 
 
+SPROUT_TIP = (STEM[0] + 1.0, STEM[1] - 31)
+
+
+def sprout_parts():
+    """The upright sprout as three layers for the grow animation: the stem (with its contact shadow) and each
+    seed leaf on its own, so the stem can rise from the soil and the leaves unfold at its tip."""
+    bx, by = STEM
+    tip = SPROUT_TIP
+    stem = np.zeros((H * SS, W * SS, 4), np.float32)
+    y, x = np.mgrid[0:H * SS, 0:W * SS].astype(np.float32) / SS
+    over(stem, np.array([0.12, 0.08, 0.05]), np.exp(-(((x - bx - 2.0) / 3.2) ** 2 + ((y - by - 0.6) / 1.1) ** 2)) * 0.5)
+    paint_stem(stem, bezier((bx, by + 1.0), (bx - 3.5, by - 15), tip), 2.2)
+    left = np.zeros((H * SS, W * SS, 4), np.float32)
+    paint_leaf(left, tip, -160, 20, 17, tone=0.97)
+    right = np.zeros((H * SS, W * SS, 4), np.float32)
+    paint_leaf(right, tip, -22, 21, 17.5, tone=1.02)
+    return stem, left, right
+
+
 # ── Seed tray (teak box with soil, in the same camera) ───────────────────────────────────────────────────
 def tray_layer():
     f = Frame()
@@ -558,10 +577,15 @@ def save(name, rgba):
 if __name__ == '__main__':
     if os.path.isdir(OUT):
         for old in os.listdir(OUT):
-            os.remove(os.path.join(OUT, old))
+            if not old.startswith('wind'):          # the breeze comes from scripts/build-wind.py
+                os.remove(os.path.join(OUT, old))
     save('pot', pot_layer())
     save('sprout', sprout_layer())
     save('wilted', sprout_layer(wilted=True))
+    st, lf, rt = sprout_parts()
+    save('sprout-stem', st)
+    save('sprout-leaf-l', lf)
+    save('sprout-leaf-r', rt)
     save('tray', tray_layer())
     save('plate', plate_layer())
     save('cloche-back', glass(front=False))
@@ -570,7 +594,7 @@ if __name__ == '__main__':
     save('decal-error', pot_layer(((0.95, 0.38, 0.34), (0.74, 0.14, 0.14), 'exclaim')))
     save('decal-offline', pot_layer(((0.52, 0.64, 0.80), (0.25, 0.35, 0.53), 'wifi-off')))
     save('decal-paused', pot_layer(((1.00, 0.76, 0.30), (0.88, 0.50, 0.10), 'pause')))
-    geo = {'width': W, 'height': H, 'baseWidth': BASE_W, 'baseHeight': BASE_H, 'padX': PAD_X, 'padBottom': PAD_B, 'stemX': round(STEM[0], 2), 'stemY': round(STEM[1], 2), 'plateLift': round(PLATE_LIFT * CA, 2),
+    geo = {'width': W, 'height': H, 'baseWidth': BASE_W, 'baseHeight': BASE_H, 'padX': PAD_X, 'padBottom': PAD_B, 'tipX': round(SPROUT_TIP[0], 2), 'tipY': round(SPROUT_TIP[1], 2), 'stemX': round(STEM[0], 2), 'stemY': round(STEM[1], 2), 'plateLift': round(PLATE_LIFT * CA, 2),
            'decalX': CX, 'decalY': round(GROUND - DECAL_H * CA, 2)}
     body = json.dumps(geo, indent=2).replace('"', "'")
     with open(os.path.join(MOBILE, 'src', 'ui', 'sceneGeometry.ts'), 'w') as f:

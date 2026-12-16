@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image } from 'react-native';
+import { color as colors } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { SCENE } from './sceneGeometry';
@@ -33,7 +34,20 @@ const IMG = {
   cloche: require('../../assets/scenes/cloche.png'),
   cloud: require('../../assets/scenes/cloud.png'),
   wind: require('../../assets/scenes/wind.png'),
+  stem: require('../../assets/scenes/sprout-stem.png'),
+  leafL: require('../../assets/scenes/sprout-leaf-l.png'),
+  leafR: require('../../assets/scenes/sprout-leaf-r.png'),
 };
+
+/** Soil crumbs that break away as the sprout comes up: direction (-1 left, 1 right), distance and hop (dp). */
+const CRUMBS: ReadonlyArray<{ dir: number; dist: number; hop: number; size: number; at: number }> = [
+  { dir: -1, dist: 9, hop: 6, size: 2.2, at: 0 },
+  { dir: 1, dist: 11, hop: 7, size: 2.0, at: 0.04 },
+  { dir: -1, dist: 15, hop: 4, size: 1.6, at: 0.08 },
+  { dir: 1, dist: 6, hop: 8, size: 1.7, at: 0.02 },
+  { dir: 1, dist: 16, hop: 4.5, size: 1.4, at: 0.1 },
+  { dir: -1, dist: 5, hop: 7.5, size: 1.5, at: 0.06 },
+];
 
 /** One pass of the breeze, and the quiet between passes (randomised so it never feels like a loop). */
 const PASS_MS = 1500;
@@ -57,7 +71,12 @@ const DECALS = {
   paused: require('../../assets/scenes/decal-paused.png'),
 } as const;
 
-export function Scene({ kind, width = 184, perk = false, wind = false }: { kind: SceneKind; width?: number; perk?: boolean; wind?: boolean }) {
+export function Scene({ kind, width = 184, perk = false, wind = false, grow = false, growDelay = 380 }: {
+  kind: SceneKind; width?: number; perk?: boolean; wind?: boolean;
+  /** The sprout comes up out of the soil (the stem rises, crumbs break away, the seed leaves unfold). */
+  grow?: boolean;
+  growDelay?: number;
+}) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const still = lite || reduceMotion;
@@ -69,6 +88,26 @@ export function Scene({ kind, width = 184, perk = false, wind = false }: { kind:
   const air = useRef(new Animated.Value(0)).current;      // the sprite layer's opacity
   const gust = useRef(new Animated.Value(0)).current;     // how far the sprout is bent (about 0 to 1, below 0 on the rebound)
   const flutter = useRef(new Animated.Value(0)).current;  // fast leaf tremble, scaled by the gust
+  const growing = grow && kind === 'sprout';
+  const rise = useRef(new Animated.Value(growing && !still ? 0 : 1)).current;     // the stem, 0 (in the soil) → 1
+  const unfold = useRef(new Animated.Value(growing && !still ? 0 : 1)).current;   // the seed leaves, closed → open
+  const crumb = useRef(new Animated.Value(growing && !still ? 0 : 1)).current;    // the soil breaking, 0 → 1
+
+  // Growing: the stem pushes up (fast at first, slowing as it reaches height) while soil crumbs hop away; the
+  // closed seed leaves ride up on its tip and, near the top, unfold on a soft spring that overshoots a touch.
+  useEffect(() => {
+    if (!growing || still) { rise.setValue(1); unfold.setValue(1); crumb.setValue(1); return; }
+    const a = Animated.sequence([
+      Animated.delay(growDelay),
+      Animated.parallel([
+        Animated.timing(rise, { toValue: 1, duration: 980, easing: Easing.bezier(0.16, 0.6, 0.2, 1), useNativeDriver: true }),
+        Animated.timing(crumb, { toValue: 1, duration: 560, easing: Easing.linear, useNativeDriver: true }),
+        Animated.sequence([Animated.delay(640), Animated.spring(unfold, { toValue: 1, tension: 52, friction: 6.2, useNativeDriver: true })]),
+      ]),
+    ]);
+    a.start();
+    return () => a.stop();
+  }, [growing, still, growDelay, rise, unfold, crumb]);
   const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
   const sway = useRef(new Animated.Value(0)).current;
   const up = useRef(new Animated.Value(perk ? 1 : 0)).current;
@@ -167,6 +206,12 @@ export function Scene({ kind, width = 184, perk = false, wind = false }: { kind:
   const lifted = { transform: [{ translateY: -lift }] };
   const decalOrigin = `${(SCENE.decalX / SCENE.width) * 100}% ${(SCENE.decalY / SCENE.height) * 100}%`;
   const pivot = `${(SCENE.stemX / SCENE.width) * 100}% ${(SCENE.stemY / SCENE.height) * 100}%`;
+  const tipOrigin = `${(SCENE.tipX / SCENE.width) * 100}% ${(SCENE.tipY / SCENE.height) * 100}%`;
+  // While growing the stem leans a little and straightens; once up, the usual sway takes over.
+  const growLean = Animated.add(
+    Animated.multiply(sway, unfold).interpolate({ inputRange: [-1, 1], outputRange: [-2.5, 2.5] }),
+    rise.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }),
+  ).interpolate({ inputRange: [-45, 45], outputRange: ['-45deg', '45deg'] });
   return (
     <Animated.View
       pointerEvents="none"
@@ -203,7 +248,51 @@ export function Scene({ kind, width = 184, perk = false, wind = false }: { kind:
           }]}
         />
       ) : null}
-      {kind === 'sprout' || kind === 'paused' || kind === 'offline' ? (
+      {growing ? (
+        <>
+          {CRUMBS.map((c, i) => {
+            const t = crumb.interpolate({ inputRange: [c.at, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+            return (
+              <Animated.View
+                key={i}
+                style={{
+                  position: 'absolute', left: SCENE.stemX * scale - c.size / 2, top: SCENE.stemY * scale - c.size / 2,
+                  width: c.size, height: c.size, borderRadius: c.size / 2, backgroundColor: colors.soilCrumb,
+                  opacity: t.interpolate({ inputRange: [0, 0.05, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+                  transform: [
+                    { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, c.dir * c.dist * scale] }) },
+                    // A hop under gravity: up fast, then down (a parabola sampled at five points).
+                    { translateY: t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, -0.75, -1, -0.75, 0.15].map((k) => k * c.hop * scale) }) },
+                  ],
+                }}
+              />
+            );
+          })}
+          <Animated.View style={[layer, { transformOrigin: pivot, transform: [{ rotate: growLean }] }]}>
+            <Animated.Image
+              source={IMG.stem}
+              style={[layer, {
+                transformOrigin: pivot,
+                opacity: rise.interpolate({ inputRange: [0, 0.03], outputRange: [0, 1], extrapolate: 'clamp' }),
+                transform: [{ scaleY: rise.interpolate({ inputRange: [0, 1], outputRange: [0.02, 1] }) }],
+              }]}
+            />
+            <Animated.View style={[layer, {
+              opacity: rise.interpolate({ inputRange: [0.02, 0.2], outputRange: [0, 1], extrapolate: 'clamp' }),
+              transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [(SCENE.stemY - SCENE.tipY) * scale, 0] }) }],
+            }]}>
+              <Animated.Image
+                source={IMG.leafL}
+                style={[layer, { transformOrigin: tipOrigin, transform: [{ rotate: unfold.interpolate({ inputRange: [0, 1], outputRange: ['70deg', '0deg'] }) }, { scale: unfold.interpolate({ inputRange: [0, 1], outputRange: [0.38, 1] }) }] }]}
+              />
+              <Animated.Image
+                source={IMG.leafR}
+                style={[layer, { transformOrigin: tipOrigin, transform: [{ rotate: unfold.interpolate({ inputRange: [0, 1], outputRange: ['-68deg', '0deg'] }) }, { scale: unfold.interpolate({ inputRange: [0, 1], outputRange: [0.38, 1] }) }] }]}
+              />
+            </Animated.View>
+          </Animated.View>
+        </>
+      ) : kind === 'sprout' || kind === 'paused' || kind === 'offline' ? (
         <Animated.Image
           source={IMG.sprout}
           style={[layer, { transformOrigin: pivot, transform: windy ? windBend : [...(kind === 'paused' ? [{ translateY: -lift }] : []), { rotate: kind === 'sprout' ? sway.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] }) : '0deg' }] }]}

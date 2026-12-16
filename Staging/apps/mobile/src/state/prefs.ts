@@ -35,6 +35,9 @@ interface PrefsState {
   /** Badges whose sticker has already "landed" on Profile; a newly earned one plays its landing once. */
   seenBadges: Record<string, true>;
   markBadgesSeen: (ids: readonly string[]) => void;
+  /** Short sound cues (the rank reveal). On by default, always quiet, never in Lite mode. Saved. */
+  sound: boolean;
+  setSound: (v: boolean) => void;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -61,11 +64,13 @@ export const usePrefs = create<PrefsState>()(
       resetTips: () => set({ tips: {}, seenBadges: {} }),
       seenBadges: {},
       markBadgesSeen: (ids) => set((st) => ({ seenBadges: { ...st.seenBadges, ...Object.fromEntries(ids.map((i) => [i, true as const])) } })),
+      sound: true,
+      setSound: (sound) => set({ sound }),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound }),
     },
   ),
 );

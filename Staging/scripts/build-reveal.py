@@ -232,7 +232,8 @@ def spot_cone():
         cy = py * h
         r = rng.uniform(0.6, 1.4)
         dust += np.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / (2 * r * r))) * rng.uniform(0.2, 0.6)
-    a = np.clip(body * streak * 0.34 + src + dust * edge * 0.5 * (1 - smoothstep(0.8, 1.0, t)), 0, 1)
+    # Dust is not baked in: the app floats its own motes through the beam.
+    a = np.clip(body * streak * 0.34 + src, 0, 1)
     a = cv2.GaussianBlur(a, (0, 0), 1.2)
     rgba = np.zeros((h * k, w * k, 4), np.float32)
     rgba[..., :3] = np.array((1.0, 0.98, 0.93), np.float32)
@@ -243,6 +244,40 @@ def spot_cone():
     cv2.imwrite(os.path.join(OUT, 'spot@2x.png'), bgra)
     cv2.imwrite(os.path.join(OUT, 'spot.png'), cv2.resize(bgra, (w, h), interpolation=cv2.INTER_AREA))
     return w, h
+
+
+def fbm(h, w, seed, octaves=5, base=6):
+    rng = np.random.default_rng(seed)
+    out = np.zeros((h, w), np.float32); amp = 1.0; total = 0.0
+    for o in range(octaves):
+        gh, gw = base * 2 ** o, max(2, int(base * 2 ** o * w / h))
+        g = rng.random((gh + 1, gw + 1)).astype(np.float32)
+        out += cv2.resize(g, (w, h), interpolation=cv2.INTER_CUBIC) * amp
+        total += amp; amp *= 0.55
+    out /= total
+    return (out - out.min()) / (out.max() - out.min() + 1e-6)
+
+
+def mist(name, seed):
+    """Slow haze inside the beam: soft noise, stretched along the light, held inside the cone (white, low alpha)."""
+    w, h = 300, 460
+    k = 2
+    y, x = np.mgrid[0:h * k, 0:w * k].astype(np.float32) / k
+    t = y / h
+    half = 20.0 + 108.0 * t
+    inside = (1 - smoothstep(0.35, 0.95, np.abs(x - w / 2) / half)) * smoothstep(0.04, 0.22, t) * (1 - smoothstep(0.72, 1.0, t))
+    n = fbm(h * k // 14, w * k // 4, seed, octaves=4, base=3)   # stretched along the light: soft streaks
+    n = cv2.resize(n, (w * k, h * k), interpolation=cv2.INTER_CUBIC)
+    n = cv2.GaussianBlur(n, (0, 0), 4 * k)
+    wisps = smoothstep(0.40, 0.90, n)
+    a = np.clip(wisps * inside * 0.17, 0, 1)
+    rgba = np.zeros((h * k, w * k, 4), np.float32)
+    rgba[..., :3] = np.array((1.0, 0.98, 0.94), np.float32)
+    rgba[..., 3] = a
+    u8 = (np.clip(rgba, 0, 1) * 255 + 0.5).astype(np.uint8)
+    bgra = cv2.cvtColor(u8, cv2.COLOR_RGBA2BGRA)
+    cv2.imwrite(os.path.join(OUT, f'{name}@2x.png'), bgra)
+    cv2.imwrite(os.path.join(OUT, f'{name}.png'), cv2.resize(bgra, (w, h), interpolation=cv2.INTER_AREA))
 
 
 GLOW = {
@@ -288,6 +323,8 @@ if __name__ == '__main__':
         rgba[..., 3] = np.clip(cov + sh, 0, 1)
         save(f'pedestal-{fin}', rgba)
     sw, sh_ = spot_cone()
+    mist('mist-a', 21)
+    mist('mist-b', 58)
     gw, gh = 0, 0
     for name, rgb in GLOW.items():
         gw, gh = glow(name, rgb)

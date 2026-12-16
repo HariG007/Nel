@@ -879,3 +879,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Scene art now has room around it (14 dp each side, 10 dp below) and every soft shadow fades out before the
   canvas edge, so nothing ends in a straight cut (the paused plate's shadow used to). A scene still takes its
   160 x 140 box in layouts; the extra art spills outside it.
+
+## Rank reveal, second pass: living light, a growing sprout, a quiet sound
+
+- Light: the beam hangs from the lamp and sways a hair (±2.4°, a 10 s cycle) with its pool on the floor following;
+  soft haze (two cone-shaped mist layers) drifts up through it and breathes; 26 dust motes float up and twinkle
+  on their own clocks; a faint flare turns slowly at the lamp. All native-driver loops.
+- Sprout: grows instead of appearing. The stem pushes up out of the soil (fast, then slowing), six soil crumbs hop
+  away under gravity, the closed seed leaves ride up on its tip and unfold on a soft spring near the top, and the
+  stem straightens from a slight lean into its usual sway. The words and the number come in once the leaves are
+  open. (scripts/build-scenes.py now also writes the stem and each leaf as their own layers.)
+- Sound: one 4 s cue, synthesised (scripts/build-sounds.py): an airy swell as the light comes on, a warm pad, a
+  soft rising tone while the sprout grows, three soft bell notes as the leaves open, a faint shimmer as the rank
+  settles. Plays at 42% volume, mixes with the person's music (never pauses or ducks it), stays silent on iOS
+  silent mode, never plays in Lite mode, and fades out if the reveal is skipped. A "Sounds" preference (on by
+  default; in Preview controls for now, in Settings with Part 28). Uses expo-audio (in Expo Go).

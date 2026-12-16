@@ -55,6 +55,7 @@ export default function DevPanel() {
         <Row wrap gap={8}>
           <Chip label="Large text" icon="text-outline" selected={p.largeText} onPress={() => p.setLargeText(!p.largeText)} />
           <Chip label="Lite mode" icon="flash-off-outline" selected={p.lite} onPress={() => p.setLite(!p.lite)} />
+          <Chip label="Sounds" selected={p.sound} onPress={() => p.setSound(!p.sound)} />
         </Row>
       </Section>
       <Section title={t('dev.dataSaver')}>

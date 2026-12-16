@@ -6,6 +6,8 @@ export const SCENE = {
   baseHeight: 140,
   padX: 14,
   padBottom: 10,
+  tipX: 95.0,
+  tipY: 50.34,
   stemX: 94.0,
   stemY: 81.34,
   plateLift: 3.76,

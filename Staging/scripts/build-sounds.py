@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""
+Synthesises Nel's short sound cues (no samples, no licences): numpy oscillators, envelopes and a small synthetic
+room reverb, encoded to AAC with ffmpeg.
+
+reveal.m4a (4 s), for the rank reveal: the light switching on as a soft airy swell, a warm low pad, a gentle
+rising tone while the sprout grows, three soft bell notes as its leaves open (G5, C6, E6), and a faint shimmer as
+the rank settles. Quiet and round: no hard attacks, peaks at -6 dBFS, played at low volume by the app.
+
+    python3 scripts/build-sounds.py
+
+Writes apps/mobile/assets/sounds/*.m4a.
+"""
+import os, subprocess, tempfile
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'apps', 'mobile', 'assets', 'sounds')
+SR = 44100
+rng = np.random.default_rng(7)
+
+
+def env(t, a, d, start=0.0, curve=2.0):
+    """Attack-then-exponential-decay envelope starting at `start` (seconds)."""
+    x = t - start
+    up = np.clip(x / a, 0, 1) ** curve
+    down = np.exp(-np.clip(x - a, 0, None) / d)
+    return np.where(x < 0, 0.0, up * down)
+
+
+def lowpass(x, cutoff):
+    a = np.exp(-2 * np.pi * cutoff / SR)
+    y = np.empty_like(x); acc = 0.0
+    for i, v in enumerate(x):
+        acc = (1 - a) * v + a * acc
+        y[i] = acc
+    return y
+
+
+def band(x, lo, hi):
+    h = lowpass(lowpass(x, hi), hi)
+    return h - lowpass(lowpass(h, lo), lo)
+
+
+def bell(t, f, start, level, decay=1.3):
+    """A soft FM bell (celesta-like): ratio 3.5 modulator that fades faster than the tone."""
+    x = np.clip(t - start, 0, None)
+    on = (t >= start).astype(float)
+    mod = 1.6 * np.exp(-x / 0.25) * np.sin(2 * np.pi * f * 3.5 * x)
+    tone = np.sin(2 * np.pi * f * x + mod) + 0.25 * np.sin(2 * np.pi * f * 2 * x) * np.exp(-x / 0.4)
+    return tone * env(t, 0.006, decay, start, curve=1.0) * on * level
+
+
+def room(x, seconds=1.8, wet=0.32):
+    n = int(SR * seconds)
+    ir = rng.standard_normal(n) * np.exp(-np.linspace(0, 6.5, n))
+    ir = lowpass(ir, 5200)
+    ir[: int(0.012 * SR)] = 0                                 # a little pre-delay
+    ir /= np.sqrt(np.sum(ir ** 2))
+    tail = np.convolve(x, ir)[: len(x)]
+    return x * (1 - wet) + tail * wet * 2.2
+
+
+def reveal():
+    dur = 4.0
+    t = np.arange(int(SR * dur)) / SR
+    out = np.zeros_like(t)
+    # 1. The light switching on: airy noise, band-limited, swelling in and away.
+    air = band(rng.standard_normal(len(t)), 1800, 7000)
+    out += air * env(t, 0.55, 0.6, 0.05) * 0.16
+    # 2. A warm pad under it all (C3, G3, E4, D5 lightly), slightly detuned pairs for width.
+    pad = np.zeros_like(t)
+    for f, lv in ((130.81, 0.30), (196.0, 0.24), (329.63, 0.16), (587.33, 0.06)):
+        for det in (-0.35, 0.35):
+            ph = 2 * np.pi * (f + det) * t
+            pad += (np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * np.sin(3 * ph)) * lv
+    pad *= np.clip(t / 0.7, 0, 1) ** 2 * np.exp(-np.clip(t - 1.6, 0, None) / 1.1)
+    out += lowpass(pad, 2400) * 0.22
+    # 3. The sprout growing: a soft tone rising a fifth, with a little vibrato.
+    g0, g1 = 0.65, 1.55
+    k = np.clip((t - g0) / (g1 - g0), 0, 1)
+    f = 523.25 * (1.5 ** (k * k * (3 - 2 * k)))
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.004 * np.sin(2 * np.pi * 5.5 * t))) / SR
+    out += np.sin(ph) * np.sin(np.pi * k) ** 1.5 * 0.07
+    # 4. The leaves open: three soft bell notes.
+    out += bell(t, 783.99, 1.45, 0.20)
+    out += bell(t, 1046.50, 1.60, 0.17)
+    out += bell(t, 1318.51, 1.77, 0.15, decay=1.6)
+    # 5. The rank settles: a faint shimmer of tiny high pings.
+    for i in range(9):
+        s = 2.35 + i * 0.045 + rng.uniform(0, 0.02)
+        out += bell(t, rng.choice([2093.0, 2349.3, 2637.0, 3136.0]), s, 0.025 * (1 - i / 12), decay=0.5)
+    out = room(out)
+    out *= np.clip((dur - t) / 0.6, 0, 1) ** 2                 # a clean, slow end
+    out *= np.clip(t / 0.02, 0, 1)
+    out = out / np.max(np.abs(out)) * 10 ** (-6 / 20)
+    return out
+
+
+def write(name, x):
+    os.makedirs(OUT, exist_ok=True)
+    pcm = (np.clip(x, -1, 1) * 32767).astype('<i2')
+    with tempfile.TemporaryDirectory() as d:
+        wav = os.path.join(d, 'a.wav')
+        import wave
+        with wave.open(wav, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+        dst = os.path.join(OUT, f'{name}.m4a')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '96k', dst], check=True)
+        print(name, os.path.getsize(dst), 'bytes')
+
+
+if __name__ == '__main__':
+    write('reveal', reveal())

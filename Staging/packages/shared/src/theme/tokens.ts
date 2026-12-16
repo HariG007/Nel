@@ -108,6 +108,7 @@ export const color = {
   revealText: palette.white,
   revealMuted: 'rgba(255,255,255,0.64)',
   revealFaint: 'rgba(255,255,255,0.36)',
+  soilCrumb: '#4B3122', // the soil that breaks as a sprout comes up
 } as const;
 
 export type SemanticColor = keyof typeof color;
