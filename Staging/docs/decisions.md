@@ -769,3 +769,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   invites to Sprout+. The board and points are the same for everyone.
 - Rewards: the pinned bar says when rewards open for an account under 14 days old.
 - Festival boards wait for festival quests; monthly prizes are a later phase (PRD 10.4).
+
+## Ranks tab, Profile in the drawer, sharing your rank (after Part 25)
+
+- The tab bar is Watch, Garden, Snap, Play, Ranks. "Ranks" (Tamil தரவரிசை, Kannada ಶ್ರೇಣಿ) is the short
+  label for Leaderboards, whose page title stays "Leaderboards"; Hall of Fame is the trophy in its top bar.
+- Profile opens from the card at the top of the side drawer (your avatar, name, city, level, "View profile");
+  it is a pushed page with a back button. The card shows even before your details load, so Profile is always
+  reachable. Leaderboards left the drawer (it is a tab now).
+- Sharing your rank is free for everyone: it is how friends find Nel, and Sprout+ never changes the board.
+  It sits as a quiet round share button at the end of the pinned "Your place" bar, the one place your rank is
+  always in view; it hides when you are off public boards. With Sprout+ the message adds how far you climbed
+  ("Up from #23 three weeks ago"). Society and college names are never put in a shared message.
+- Pages with a pinned footer and a tab bar keep the footer just above the floating tab bar.

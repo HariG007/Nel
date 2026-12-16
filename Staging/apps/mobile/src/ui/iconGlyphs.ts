@@ -58,6 +58,7 @@ export const ICON_GLYPHS = {
   'inbox-outline': { cp: 0xe156, fill: false }, // inbox
   'info': { cp: 0xe88e, fill: true }, // info
   'info-outline': { cp: 0xe88e, fill: false }, // info
+  'leaderboard': { cp: 0xf20c, fill: true }, // leaderboard
   'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
   'leaf': { cp: 0xea35, fill: true }, // eco
   'leaf-outline': { cp: 0xea35, fill: false }, // eco
@@ -121,4 +122,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_6c965dee', fill: 'NelSymbolsFill_6c965dee' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_bc576b5b', fill: 'NelSymbolsFill_bc576b5b' } as const;

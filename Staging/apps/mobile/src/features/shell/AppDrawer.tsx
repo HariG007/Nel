@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, usePathname, type Href } from 'expo-router';
 import Constants from 'expo-constants';
-import { hasSproutPlus, levelFor, space } from '@nel/shared';
+import { color as colors, hasSproutPlus, levelFor, radius, space } from '@nel/shared';
 import { useMe } from '../../services';
 import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
-import { Avatar, GroupLabel, GroupRow, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
+import { Avatar, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
 
 interface Item { key: string; icon: IconName; label: string; to?: Href; value?: string }
 
 /**
  * The side drawer behind the menu button on the tab screens (PRD extras that do not earn a tab): who you are,
- * then Inbox, Sprout Credits and Leaderboards; Sprout+ and streak tools; Settings and Help; and in staging the
+ * (the card opens your profile), then Inbox and Sprout Credits; Sprout+ and streak tools; Settings and Help; and in staging the
  * preview controls. Places not built yet are listed, disabled, with "Soon". Only the city is ever shown.
  */
 export function AppDrawer() {
@@ -50,7 +50,6 @@ export function AppDrawer() {
     [
       { key: 'inbox', icon: 'inbox-outline', label: t('drawer.inbox') },
       { key: 'credits', icon: 'wallet-outline', label: t('drawer.credits'), value: m ? String(m.credits) : undefined },
-      { key: 'boards', icon: 'leaderboard-outline', label: t('drawer.leaderboards'), to: '/leaderboards' },
     ],
     [
       { key: 'plus', icon: 'sparkles-outline', label: t('drawer.plus'), to: '/plus', value: m && hasSproutPlus(m.sub) ? t('drawer.plusOn') : undefined },
@@ -73,16 +72,27 @@ export function AppDrawer() {
       <View style={styles.head}>
         <RoundButton icon="close" label={t('nav.closeMenu')} onPress={hide} />
       </View>
-      {m && lv ? (
-        <View style={styles.me} accessible accessibilityLabel={`${m.nickname}, ${m.city}. ${t('drawer.level', { n: lv.n, xp: m.xp })}`}>
-          <Avatar name={m.nickname} size={52} />
-          <View style={styles.flex}>
-            <Txt variant="h3" numberOfLines={1}>{m.nickname}</Txt>
-            <Txt variant="small" tone="textMuted" numberOfLines={1}>{m.city}</Txt>
-            <Txt variant="small" tone="textMuted" numberOfLines={1}>{t('drawer.level', { n: lv.n, xp: m.xp })}</Txt>
-          </View>
+      {/* You, at the top: opens your profile (S46). Shown even before your details load. */}
+      <Pressable
+        onPress={() => go('/profile')}
+        accessibilityRole="button"
+        accessibilityLabel={m && lv ? t('drawer.profileA11y', { name: m.nickname, city: m.city, level: t('drawer.level', { n: lv.n, xp: m.xp }) }) : t('drawer.profile')}
+        testID="drawer-profile"
+        style={({ pressed }) => [styles.me, pressed && styles.pressed]}
+      >
+        <Avatar name={m?.nickname ?? ''} size={52} />
+        <View style={styles.flex}>
+          <Txt variant="h3" numberOfLines={1}>{m?.nickname ?? t('drawer.profile')}</Txt>
+          {m && lv ? (
+            <>
+              <Txt variant="small" tone="textMuted" numberOfLines={1}>{m.city}</Txt>
+              <Txt variant="small" tone="textMuted" numberOfLines={1}>{t('drawer.level', { n: lv.n, xp: m.xp })}</Txt>
+            </>
+          ) : null}
+          <Txt variant="smallStrong" tone="accentText" numberOfLines={1}>{t('drawer.profile')}</Txt>
         </View>
-      ) : null}
+        <Icon name="chevron-forward" size={20} tone="textMuted" />
+      </Pressable>
       {groups.map((g, i) => <ListGroup key={i}>{g.map(row)}</ListGroup>)}
       <GroupLabel text={t('drawer.staging')} />
       <ListGroup>
@@ -96,5 +106,9 @@ export function AppDrawer() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', paddingHorizontal: space.xxs, paddingBottom: space.xs },
-  me: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs, paddingBottom: space.sm },
+  me: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xs,
+    borderRadius: radius.group, borderCurve: 'continuous', backgroundColor: colors.surface,
+  },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 });

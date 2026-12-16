@@ -1,23 +1,25 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
 import type { PrivacyMode } from '@nel/shared';
-import { useMe, failureOf } from '../../src/services';
-import { useT } from '../../src/lib/i18n';
-import { ProfileBadges, ProfileImpact, ProfileLevel, ProfileStreaks } from '../../src/features/profile/ProfileParts';
-import { ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProfileHeader, Row, Screen, Section, Txt, type IconName } from '../../src/ui';
+import { useMe, failureOf } from '../src/services';
+import { useT } from '../src/lib/i18n';
+import { ProfileBadges, ProfileImpact, ProfileLevel, ProfileStreaks } from '../src/features/profile/ProfileParts';
+import { ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProfileHeader, Row, Screen, Section, Txt, type IconName } from '../src/ui';
 
 const PRIVACY_ICON: Record<PrivacyMode, IconName> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
 
 /**
  * S46 Your profile (PRD 6.2, 6.4, 10.1): who you are (nickname, city only, role, privacy), both streaks, level and
- * XP, your impact, and the badge shelf. Settings, credits and boards join in their own parts.
+ * XP, your impact, and the badge shelf. Opened from the side drawer (the card at its top).
  */
 export default function ProfileScreen() {
   const t = useT();
   const me = useMe();
   const d = me.data;
   return (
-    <Screen nav="menu" title={t('tab.profile')} onRefresh={() => me.refetch()} refreshing={me.isRefetching}>
+    <>
+    <Stack.Screen options={{ title: t('tab.profile') }} />
+    <Screen withTabBar={false} underHeader onRefresh={() => me.refetch()} refreshing={me.isRefetching}>
       {me.isPending ? <LoadingState rows={3} /> : null}
       {me.isError ? <ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /> : null}
       {d ? (
@@ -34,7 +36,7 @@ export default function ProfileScreen() {
           <ProfileImpact me={d} />
           <ProfileBadges />
           <ListGroup>
-            <GroupRow icon="leaderboard-outline" label={t('lb.title')} accessibilityLabel={t('lb.title')} onPress={() => router.push('/leaderboards')} />
+            <GroupRow icon="leaderboard-outline" label={t('lb.title')} accessibilityLabel={t('lb.title')} onPress={() => router.navigate('/leaderboards')} />
           </ListGroup>
         </>
       ) : null}
@@ -48,5 +50,6 @@ export default function ProfileScreen() {
       </Section>
       <Txt variant="caption" tone="textFaint" align="center">Nel staging {Constants.expoConfig?.version ?? ''}</Txt>
     </Screen>
+    </>
   );
 }

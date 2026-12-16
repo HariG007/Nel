@@ -27,10 +27,12 @@ const TABS: Record<string, { icon: IconName; iconOn: IconName; label: MessageKey
   garden: { icon: 'leaf-outline', iconOn: 'leaf', label: 'tab.gardenShort' },
   snap: { icon: 'camera-outline', iconOn: 'camera', label: 'tab.snap' },
   play: { icon: 'game-controller-outline', iconOn: 'game-controller', label: 'tab.play' },
-  profile: { icon: 'person-outline', iconOn: 'person', label: 'tab.profile' },
+  leaderboards: { icon: 'leaderboard-outline', iconOn: 'leaderboard', label: 'tab.ranks' },
 };
 
 const PAD = 6;
+/** The floating bar's height (tab row plus its padding); pages pin footers just above it. */
+export const TAB_BAR_HEIGHT = 58 + 2 * (PAD + 1);
 
 /**
  * Minimal floating tab bar: white pill, icon over label, and a soft green highlight that glides

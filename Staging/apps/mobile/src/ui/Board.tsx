@@ -76,29 +76,30 @@ export function BoardBreak({ label }: { label: string }) {
   );
 }
 
-/** Your place, pinned over the bottom of the board. */
-export function MeBar({ rank, title, detail, score, unit, move, onPress, accessibilityLabel }: {
-  rank: string; title: string; detail: string; score: string; unit: string; move?: ReactNode; onPress?: () => void; accessibilityLabel: string;
+/** Your place, pinned over the bottom of the board, with an optional quiet share button at its end. */
+export function MeBar({ rank, title, detail, score, unit, move, onShare, shareLabel, accessibilityLabel }: {
+  rank: string; title: string; detail: string; score: string; unit: string; move?: ReactNode;
+  onShare?: () => void; shareLabel?: string; accessibilityLabel: string;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : 'summary'}
-      accessibilityLabel={accessibilityLabel}
-      testID="board-mebar"
-      style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
-    >
-      <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnPrimary" fixed numberOfLines={1}>{rank}</Txt></View>
-      <View style={styles.who}>
-        <Txt variant="bodyStrong" numberOfLines={1}>{title}</Txt>
-        <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
+    <View style={styles.bar} testID="board-mebar">
+      <View style={styles.barMain} accessible accessibilityRole="summary" accessibilityLabel={accessibilityLabel}>
+        <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnPrimary" fixed numberOfLines={1}>{rank}</Txt></View>
+        <View style={styles.who}>
+          <Txt variant="bodyStrong" numberOfLines={1}>{title}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
+        </View>
+        <View style={styles.right}>
+          <Txt variant="bodyStrong" fixed>{score}<Txt variant="caption" tone="textMuted" fixed>{` ${unit}`}</Txt></Txt>
+          {move}
+        </View>
       </View>
-      <View style={styles.right}>
-        <Txt variant="bodyStrong" fixed>{score}<Txt variant="caption" tone="textMuted" fixed>{` ${unit}`}</Txt></Txt>
-        {move}
-      </View>
-    </Pressable>
+      {onShare ? (
+        <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={shareLabel} hitSlop={6} testID="board-share" style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
+          <Icon name="share-outline" size={18} tone="text" />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -148,9 +149,11 @@ const styles = StyleSheet.create({
   break: { flexDirection: 'row', alignSelf: 'center', gap: 6, paddingVertical: space.xs },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong },
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingLeft: space.xs, paddingRight: space.md,
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingLeft: space.xs, paddingRight: space.sm,
     borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
   },
+  barMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  share: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   barRank: { minWidth: 44, height: 44, paddingHorizontal: space.xs, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   stage: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.shell, paddingTop: space.md, paddingBottom: space.xs, paddingHorizontal: space.sm, overflow: 'hidden', gap: space.xs },
   bleed: { marginHorizontal: -space.gutter, flexGrow: 0 },

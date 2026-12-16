@@ -1162,7 +1162,6 @@ export const ta: Messages = {
   'nav.closeMenu': 'மெனுவை மூடு',
   'drawer.inbox': 'இன்பாக்ஸ்',
   'drawer.credits': 'ஸ்ப்ரவுட் கிரெடிட்ஸ்',
-  'drawer.leaderboards': 'தரவரிசை',
   'drawer.plus': 'Sprout+',
   'drawer.plusOn': 'செயலில்',
   'drawer.streak': 'தொடர் மற்றும் ஃப்ரீஸ்',
@@ -1381,4 +1380,13 @@ export const ta: Messages = {
   'lb.hall.empty': 'இன்னும் வெற்றியாளர்கள் இல்லை. முதல் புகழ் மண்டபம் 1-ஆம் தேதி திறக்கும்.',
   'lb.hall.winner': 'வெற்றியாளர்',
   'lb.privacyNote': 'புனைப்பெயர்களும் நகரங்களும் மட்டும்.',
+  // Ranks tab, profile in the drawer, sharing your rank
+  'tab.ranks': 'தரவரிசை',
+  'drawer.profile': 'சுயவிவரம் பார்க்க',
+  'drawer.profileA11y': 'உங்கள் சுயவிவரம்: {name}, {city}. {level}',
+  'lb.share.grower': '{month}-இல் Nel-இன் {board} பலகையில் {total} வளர்ப்பவர்களில் நான் #{rank}.',
+  'lb.share.watcher': '{month}-இல் Nel-இன் {board} பலகையில் {total} பார்வையாளர்களில் நான் #{rank}.',
+  'lb.share.climb': 'மூன்று வாரங்களுக்கு முன் #{from}-இலிருந்து மேலே வந்தேன்.',
+  'lb.share.invite': 'என்னுடன் வளருங்கள்:',
+  'lb.share.a11y': 'உங்கள் தரவரிசையைப் பகிருங்கள்',
 };

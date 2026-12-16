@@ -1161,7 +1161,6 @@ export const en = {
   'nav.closeMenu': 'Close menu',
   'drawer.inbox': 'Inbox',
   'drawer.credits': 'Sprout Credits',
-  'drawer.leaderboards': 'Leaderboards',
   'drawer.plus': 'Sprout+',
   'drawer.plusOn': 'Active',
   'drawer.streak': 'Streak and freezes',
@@ -1382,6 +1381,15 @@ export const en = {
   'lb.hall.empty': 'No winners yet. The first Hall of Fame opens on the 1st.',
   'lb.hall.winner': 'Winner',
   'lb.privacyNote': 'Nicknames and cities only.',
+  // Ranks tab, profile in the drawer, sharing your rank
+  'tab.ranks': 'Ranks',
+  'drawer.profile': 'View profile',
+  'drawer.profileA11y': 'Your profile: {name}, {city}. {level}',
+  'lb.share.grower': 'I\'m #{rank} of {total} growers on the {board} board on Nel in {month}.',
+  'lb.share.watcher': 'I\'m #{rank} of {total} watchers on the {board} board on Nel in {month}.',
+  'lb.share.climb': 'Up from #{from} three weeks ago.',
+  'lb.share.invite': 'Grow with me:',
+  'lb.share.a11y': 'Share your rank',
 } as const;
 
 export type MessageKey = keyof typeof en;

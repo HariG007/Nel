@@ -31,7 +31,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="garden" />
       <Tabs.Screen name="snap" />
       <Tabs.Screen name="play" />
-      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="leaderboards" />
     </Tabs>
     </DrawerScene>
     <AppDrawer />

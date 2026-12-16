@@ -225,6 +225,10 @@
       "info",
       false
     ],
+    "leaderboard": [
+      "leaderboard",
+      true
+    ],
     "leaderboard-outline": [
       "leaderboard",
       false

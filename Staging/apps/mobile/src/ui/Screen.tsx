@@ -12,6 +12,7 @@ import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, useGlassState } from './GlassChrome';
 import { HEADER_BAR, RoundButton, TopBar } from './Shell';
+import { TAB_BAR_HEIGHT } from './TabBar';
 
 export interface ScreenProps {
   /** A tab screen's title, shown in its top bar (inner pages take theirs from the stack header). */
@@ -52,6 +53,10 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const y = useRef(0);
   const [footerH, setFooterH] = useState(0);
+  // A pinned footer sits just above the floating tab bar, or at the bottom edge on pages without one.
+  const footerPos = withTabBar
+    ? { bottom: Math.max(insets.bottom, space.sm) + space.xs + TAB_BAR_HEIGHT + space.xs, paddingBottom: 0 }
+    : { bottom: 0, paddingBottom: insets.bottom + space.sm };
   // A screen opens scrolled to the top: clear what an earlier visit to the same path left behind.
   useEffect(() => { report(path, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Coming back to a screen (a tab, or Back from a pushed page), its bars follow where it really is: content that
@@ -72,7 +77,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         y.current = e.nativeEvent.contentOffset.y;
         report(path, y.current);
       }}
-      contentContainerStyle={{ paddingTop: top, paddingBottom: Math.max(withTabBar ? 128 : space.xl, footer ? footerH + space.md : 0) }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: (withTabBar ? 128 : space.xl) + (footer ? footerH + space.xs : 0) }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={!barred}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
@@ -93,7 +98,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left - EDGE, right: insets.right - EDGE }]}>
           <View testID="page-frame" style={styles.frameFill}>{scroll}</View>
           {footer ? (
-            <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
+            <View style={[styles.footer, footerPos]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
               {footer}
             </View>
           ) : null}
@@ -102,7 +107,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         <GlassTarget path={path} style={styles.flex}>
           {scroll}
           {footer ? (
-            <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
+            <View style={[styles.footer, footerPos]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
               {footer}
             </View>
           ) : null}
@@ -113,7 +118,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
           <TopBar
             testID="appbar"
             title={title}
-            leading={<RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />}
+            leading={<RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />}
             actions={actions}
           />
         </View>

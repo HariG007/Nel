@@ -1162,7 +1162,6 @@ export const kn: Messages = {
   'nav.closeMenu': 'ಮೆನು ಮುಚ್ಚಿ',
   'drawer.inbox': 'ಇನ್‌ಬಾಕ್ಸ್',
   'drawer.credits': 'ಸ್ಪ್ರೌಟ್ ಕ್ರೆಡಿಟ್‌ಗಳು',
-  'drawer.leaderboards': 'ಶ್ರೇಯಾಂಕ ಪಟ್ಟಿ',
   'drawer.plus': 'Sprout+',
   'drawer.plusOn': 'ಸಕ್ರಿಯ',
   'drawer.streak': 'ಸರಣಿ ಮತ್ತು ಫ್ರೀಜ್‌ಗಳು',
@@ -1381,4 +1380,13 @@ export const kn: Messages = {
   'lb.hall.empty': 'ಇನ್ನೂ ವಿಜೇತರಿಲ್ಲ. ಮೊದಲ ಕೀರ್ತಿ ಮಂದಿರ 1ನೇ ತಾರೀಖು ತೆರೆಯುತ್ತದೆ.',
   'lb.hall.winner': 'ವಿಜೇತ',
   'lb.privacyNote': 'ಅಡ್ಡಹೆಸರುಗಳು ಮತ್ತು ನಗರಗಳು ಮಾತ್ರ.',
+  // Ranks tab, profile in the drawer, sharing your rank
+  'tab.ranks': 'ಶ್ರೇಣಿ',
+  'drawer.profile': 'ಪ್ರೊಫೈಲ್ ನೋಡಿ',
+  'drawer.profileA11y': 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್: {name}, {city}. {level}',
+  'lb.share.grower': '{month}ರಲ್ಲಿ Nel‌ನ {board} ಬೋರ್ಡ್‌ನಲ್ಲಿ {total} ಬೆಳೆಗಾರರಲ್ಲಿ ನಾನು #{rank}.',
+  'lb.share.watcher': '{month}ರಲ್ಲಿ Nel‌ನ {board} ಬೋರ್ಡ್‌ನಲ್ಲಿ {total} ವೀಕ್ಷಕರಲ್ಲಿ ನಾನು #{rank}.',
+  'lb.share.climb': 'ಮೂರು ವಾರಗಳ ಹಿಂದೆ #{from} ಇಂದ ಮೇಲೇರಿದ್ದೇನೆ.',
+  'lb.share.invite': 'ನನ್ನೊಂದಿಗೆ ಬೆಳೆಸಿ:',
+  'lb.share.a11y': 'ನಿಮ್ಮ ಶ್ರೇಣಿ ಹಂಚಿಕೊಳ್ಳಿ',
 };

@@ -248,9 +248,49 @@ async function expectText(text, why) {
   if (!n) errors.push(`expected to see "${text}" (${why})`);
 }
 
+/** Taps the topmost visible element matching a CSS selector (tab screens stay mounted behind each other). */
+async function tapTopSel(sel, why) {
+  let at = null;
+  for (let i = 0; i < 12 && !at; i++) {
+    if (i) await page.waitForTimeout(250);
+    at = await page.evaluate((q) => {
+      for (const el of document.querySelectorAll(q)) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.left < 0 || r.right > innerWidth + 1) continue;
+        const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && (el === hit || el.contains(hit))) return { x, y };
+      }
+      return null;
+    }, sel);
+  }
+  if (!at) { errors.push(`could not tap ${why}`); return; }
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(400);
+}
+
+/** The side drawer, from the menu button of the tab on screen. */
+async function openMenu() {
+  await tapTopSel('[data-testid="menu-button"]', 'the menu button');
+  await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu should open the side drawer'));
+  await page.waitForTimeout(350);
+}
+
+/** Profile lives in the side drawer (the card at its top). Back returns to the tab. */
+async function openProfile() {
+  await openMenu();
+  await tapTopSel('[data-testid="drawer-profile"]', 'the profile card in the drawer');
+  await page.waitForTimeout(500);
+}
+
+/** Preview controls, from the drawer's staging group. Back returns to the tab. */
+async function openDev() {
+  await openMenu();
+  await tapTop('Preview controls');
+}
+
 async function scenario(label) {
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap(label);
   await page.goBack();
   await page.waitForTimeout(300);
@@ -420,7 +460,7 @@ try {
     if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
   }
   if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
-  if (!(await page.getByRole('button', { name: 'Leaderboards', exact: true }).count())) errors.push('the drawer should open Leaderboards');
+  if (!(await page.locator('[data-testid="drawer-profile"]:visible').count())) errors.push('the drawer should open your profile from its top card');
   await page.waitForTimeout(400);
   {
     // Behind the open drawer the app scene zooms out and slides right with round corners.
@@ -735,8 +775,7 @@ try {
   }
   await shot('watch-nearby-band');
   // S10 Following (PRD 6.2): follow requests to a followers-only account; approve or decline (silently).
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Followers-only', 'button');
   await page.goBack();
   await page.waitForTimeout(400);
@@ -770,13 +809,13 @@ try {
     if (locked !== 'hidden') errors.push(`Watch pages should not swipe (overflow-x ${locked})`);
   }
   // The impact card moved to Profile.
-  await tap('Profile', 'tab');
+  await openProfile();
   await page.getByText('you helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Profile should show the impact card ("you helped")'));
   await expectText('Your impact', 'the impact section on Profile');
   await scrollShot('profile-impact', 1);
-  await scrollTop();
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await openDev();
   await tap('Public', 'button');
   await page.goBack();
   await page.waitForTimeout(400);
@@ -820,8 +859,7 @@ try {
   await tapTop('Back to Watch');
   await page.waitForTimeout(600);
   // Data saver on mobile data: stills, and autoplay waits for wifi.
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Data saver', 'button');
   await tap('On mobile data', 'button');
   await page.goBack();
@@ -837,15 +875,17 @@ try {
   await shot('sprouts-data-saver');
   await tapTop('Close');
   await page.waitForTimeout(500);
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Data saver', 'button');
   await tap('On mobile data', 'button');
   await page.goBack();
   await page.waitForTimeout(400);
   await tap('Play', 'tab');
   await shot('play');
-  await tap('Profile', 'tab');
+  // Profile moved from the tab bar into the drawer; Ranks took its tab.
+  if (await page.getByRole('tab', { name: 'Profile', exact: true }).count()) errors.push('Profile should no longer be a tab');
+  if (!(await page.getByRole('tab', { name: 'Ranks', exact: true }).count())) errors.push('the tab bar should have Ranks');
+  await openProfile();
   await shot('profile');
   // S46 (Part 24): both streaks, level and XP, impact, and the badge shelf with details.
   {
@@ -873,8 +913,10 @@ try {
   }
   // S47 Leaderboards (Part 25): the wooden podium, ranked rows with movement, your place pinned, scopes,
   // opt-in society board, how points work, and the Hall of Fame.
+  await page.goBack(); // Profile, back to the tab
+  await page.waitForTimeout(400);
   {
-    await tap('Leaderboards', 'button');
+    await tap('Ranks', 'tab');
     await page.locator('[data-testid="podium"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Leaderboards should open with the podium'));
     await page.waitForTimeout(2600); // blocks rise, growers pop in, the crown lands
     await shot('leaderboards');
@@ -926,10 +968,12 @@ try {
     await shot('hall-of-fame');
     await page.goBack();
     await page.waitForTimeout(400);
-    await page.goBack();
-    await page.waitForTimeout(400);
+    // Share your rank: a quiet button at the end of your pinned place.
+    if (!(await page.locator('[data-testid="board-share"]:visible').count())) errors.push('your place should offer to share your rank');
+    await clipShot('leaderboards-mebar', 640, 204);
   }
-  await tap('Component gallery');
+  await openMenu();
+  await tapTop('Component gallery');
   await shot('gallery');
   await scrollShot('gallery', 8);
   await page.goBack();
@@ -995,8 +1039,7 @@ try {
   await page.waitForTimeout(800);
 
   // Offline: the camera still opens (same-day session), the snap waits in the queue (S55) and sends when online.
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Offline');
   await page.goBack();
   await page.waitForTimeout(400);
@@ -1022,8 +1065,7 @@ try {
   await tap('Garden', 'tab');
   await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
   await shot('garden-queued');
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Normal');
   await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
   await page.goBack();
@@ -1150,8 +1192,7 @@ try {
   await page.goBack();
   await page.waitForTimeout(500);
   // Sponsored card (PRD 4.5.6, 22.7): behind the feature flag, matches the artificial choice, and "Not interested" sticks.
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Partner cards (feature flag)');
   await page.goBack();
   await page.waitForTimeout(300);
@@ -1176,8 +1217,7 @@ try {
   await expectText('Plant slots: 2 of 2 used.', 'slots line under the garden');
 
   // S23 Harvest, S40 Share (PRD 5.4, 7.10, 7.11): mustard jumps to its harvest day (today's snap stays the final photo).
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Plant to harvest day');
   await page.goBack();
   await page.waitForTimeout(400);
@@ -1334,8 +1374,7 @@ try {
     await page.waitForTimeout(500);
   }
   await tap('My garden', 'tab');
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Reset');
   const resetDay = istDay();
   await tap('9:30 pm');
@@ -1350,8 +1389,7 @@ try {
   await page.getByRole('button', { name: /^Plant to snap: Mustard/ }).first().waitFor({ timeout: 10000 }).catch(() => errors.push('the at-risk banner should open the camera on mustard'));
   await shot('camera-from-banner');
   await tap('Close', 'button');
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   await tap('Now');
   await page.goBack();
   await tap('Garden', 'tab');
@@ -1404,12 +1442,13 @@ try {
     await scenario(s);
     await tap('Garden', 'tab');
     await shot(`garden-${s.toLowerCase().replace(' ', '-')}`);
-    await tap('Profile', 'tab');
+    await openProfile();
     await shot(`profile-${s.toLowerCase().replace(' ', '-')}`);
+    await page.goBack();
+    await page.waitForTimeout(300);
   }
   await scenario('Normal');
-  await tap('Profile', 'tab');
-  await tap('Preview controls');
+  await openDev();
   // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
   await tapTop('தமிழ்');
   await tapTop('Large text');
@@ -1428,9 +1467,14 @@ try {
   await shot('garden-tamil-large');
   await tap('பார்க்க', 'tab');
   await shot('watch-tamil-large');
-  await tap('சுயவிவரம்', 'tab');
+  await openMenu();
+  await shot('drawer-tamil-large');
+  await tapTopSel('[data-testid="drawer-profile"]', 'the profile card in the drawer');
+  await page.waitForTimeout(500);
   await scrollShot('profile-tamil-large', 2);
-  await tapTop('தரவரிசைகள்');
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('தரவரிசை', 'tab');
   await page.waitForTimeout(2600);
   await shot('leaderboards-tamil-large');
   await scrollShot('leaderboards-tamil-large', 2);

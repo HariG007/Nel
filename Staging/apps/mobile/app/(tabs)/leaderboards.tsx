@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { Share, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { createURL } from 'expo-linking';
 import {
   BOARD_SCOPES, boardLayout, getPlant, LAUNCH_PLANT_IDS, rankMove, resetLabelParts, space,
   type Board, type BoardRow, type BoardScope, type MessageKey, type PlantId, type RankMove,
 } from '@nel/shared';
-import { failureOf, useBoard, useBoardGroups, useGarden, useJoinBoardGroup, useMe } from '../src/services';
-import { useT } from '../src/lib/i18n';
-import { monthLabel } from '../src/lib/dates';
-import { selectFeedback } from '../src/lib/haptics';
-import { usePrefs, useToast } from '../src/state/prefs';
+import { failureOf, useBoard, useBoardGroups, useGarden, useJoinBoardGroup, useMe } from '../../src/services';
+import { useT } from '../../src/lib/i18n';
+import { monthLabel } from '../../src/lib/dates';
+import { selectFeedback } from '../../src/lib/haptics';
+import { usePrefs, useToast } from '../../src/state/prefs';
 import {
   ActionCard, BoardBreak, BoardRowView, Button, Chip, ChipScroll, EmptyState, ErrorState, GroupRow, Icon, InfoTag, ListGroup, LoadingState,
   MeBar, MovePill, Podium, RoundButton, Screen, Segmented, Sheet, Stage, Txt, type IconName, type PodiumEntry,
-} from '../src/ui';
+} from '../../src/ui';
 
 type Who = 'grower' | 'watcher';
 /** The leaves burst on the podium once per app session. */
@@ -49,15 +50,10 @@ export default function LeaderboardsScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: t('lb.title'),
-          headerRight: () => <RoundButton icon="trophy-outline" label={t('lb.hall')} onPress={() => router.push(`/hall-of-fame?who=${who}`)} />,
-        }}
-      />
       <Screen
-        withTabBar={false}
-        underHeader
+        nav="menu"
+        title={t('lb.title')}
+        actions={<RoundButton icon="trophy-outline" label={t('lb.hall')} onPress={() => router.push(`/hall-of-fame?who=${who}`)} />}
         onRefresh={() => board.refetch()}
         refreshing={board.isRefetching && !board.isPlaceholderData}
         footer={b && b.state === 'ok' && b.me ? <YourPlace board={b} /> : undefined}
@@ -203,25 +199,49 @@ function Row({ r, index, playKey, who, showCity }: { r: BoardRow; index: number;
   );
 }
 
-/** Your place, pinned over the bottom: rank, points, movement, and the one thing worth knowing. */
+/**
+ * Your place, pinned over the bottom: rank, points, movement, and the one thing worth knowing. Sharing your rank
+ * is free for everyone (it brings friends in); with Sprout+ the message also says how far you climbed.
+ */
 function YourPlace({ board }: { board: Board }) {
   const t = useT();
-  const me = board.me!;
-  const m = me.rank !== null ? rankMove(me.prevRank, me.rank) : null;
-  const detail = !me.shown
+  const locale = usePrefs((s) => s.locale);
+  const me = useMe();
+  const show = useToast((s) => s.show);
+  const mine = board.me!;
+  const m = mine.rank !== null ? rankMove(mine.prevRank, mine.rank) : null;
+  const detail = !mine.shown
     ? board.scope === 'rising' ? t('lb.me.notRising') : board.scope === 'plant' ? t('lb.me.notPlant') : t('lb.me.hidden')
-    : !me.reward.ok && me.reward.reason === 'new_account' ? t('lb.me.newAccount', { count: me.reward.inDays })
-    : t('lb.me.of', { rank: me.rank ?? '–', total: board.rows.length });
-  const rank = me.rank !== null ? `#${me.rank}` : '–';
+    : !mine.reward.ok && mine.reward.reason === 'new_account' ? t('lb.me.newAccount', { count: mine.reward.inDays })
+    : t('lb.me.of', { rank: mine.rank ?? '–', total: board.rows.length });
+  const rank = mine.rank !== null ? `#${mine.rank}` : '–';
+  // Never names a society or college (only you see which one you joined).
+  const boardName = board.scope === 'city' ? (me.data?.city ?? t('lb.scope.city'))
+    : board.scope === 'plant' && board.plantId ? getPlant(board.plantId).name[locale]
+    : t(`lb.scope.${board.scope}` as MessageKey);
+  const share = async () => {
+    if (mine.rank === null) return;
+    const from = board.insights?.history[0];
+    const climb = from && from > mine.rank ? ` ${t('lb.share.climb', { from })}` : '';
+    const text = t(board.who === 'grower' ? 'lb.share.grower' : 'lb.share.watcher', { rank: mine.rank, total: board.rows.length, board: boardName, month: monthLabel(board.month, locale) });
+    try {
+      const r = await Share.share({ message: `${text}${climb} ${t('lb.share.invite')} ${createURL('/leaderboards')}` });
+      if (r.action === Share.sharedAction) show(t('share.done'));
+    } catch {
+      // the share sheet was closed
+    }
+  };
   return (
     <MeBar
       rank={rank}
       title={t('lb.me.title')}
       detail={detail}
-      score={me.score.toLocaleString('en-IN')}
+      score={mine.score.toLocaleString('en-IN')}
       unit={t('lb.pts')}
       move={m ? <MovePill move={m} newLabel={t('lb.new')} label={moveText(t, m)} /> : undefined}
-      accessibilityLabel={t('lb.me.a11y', { rank: me.rank !== null ? me.rank : t('lb.me.noRank'), score: me.score, detail })}
+      onShare={mine.shown && mine.rank !== null ? share : undefined}
+      shareLabel={t('lb.share.a11y')}
+      accessibilityLabel={t('lb.me.a11y', { rank: mine.rank !== null ? mine.rank : t('lb.me.noRank'), score: mine.score, detail })}
     />
   );
 }
