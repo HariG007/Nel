@@ -8,6 +8,7 @@ import { useSavedInsights } from '../src/state/insights';
 import { usePartners } from '../src/state/partners';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
+import { revealSession } from '../src/state/reveal';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
 
 const SUBS: SubState[] = ['free', 'trial', 'active', 'grace', 'hold', 'expired', 'refunded', 'pending', 'billing_unavailable'];
@@ -80,6 +81,7 @@ export default function DevPanel() {
         <Txt variant="small" tone="textMuted">Followers-only shows the sample follow requests on the Following page (the people button on Watch). Settings gets the switch in Part 28.</Txt>
         <Row wrap gap={8}>
           <Chip label="Show one-time tips again" icon="info-outline" selected={false} onPress={() => { p.resetTips(); useToast.getState().show('One-time tips will show again'); }} />
+          <Chip label={t('rv.replay')} icon="leaderboard-outline" selected={false} onPress={() => { revealSession.reset(); useToast.getState().show(t('rv.replayed')); }} />
         </Row>
       </Section>
       <Section title="Harvest">

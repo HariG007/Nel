@@ -3,17 +3,19 @@ import { Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  BOARD_SCOPES, boardLayout, getPlant, LAUNCH_PLANT_IDS, rankMove, resetLabelParts, space,
-  type Board, type BoardRow, type BoardScope, type MessageKey, type PlantId, type RankMove,
+  BOARD_SCOPES, boardLayout, getPlant, LAUNCH_PLANT_IDS, rankMove, resetLabelParts, REVEAL_WAIT_MS, revealTier, shouldReveal, space,
+  type Board, type BoardRow, type BoardScope, type Me, type MessageKey, type PlantId, type RankMove,
 } from '@nel/shared';
 import { failureOf, useBoard, useBoardGroups, useGarden, useJoinBoardGroup, useMe } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { monthLabel } from '../../src/lib/dates';
 import { selectFeedback } from '../../src/lib/haptics';
 import { usePrefs, useToast } from '../../src/state/prefs';
+import { revealSession } from '../../src/state/reveal';
+import { useSystemFlag } from '../../src/lib/a11y';
 import {
   ActionCard, BoardBreak, BoardRowView, Button, Chip, ChipScroll, EmptyState, ErrorState, GroupRow, Icon, InfoTag, ListGroup, LoadingState,
-  MeBar, MovePill, Podium, RoundButton, Screen, Segmented, Sheet, Stage, Txt, type IconName, type PodiumEntry,
+  MeBar, MovePill, Podium, RankReveal, RoundButton, Screen, Segmented, Sheet, Stage, Txt, type IconName, type PodiumEntry, type RevealInfo,
 } from '../../src/ui';
 
 type Who = 'grower' | 'watcher';
@@ -47,6 +49,8 @@ export default function LeaderboardsScreen() {
   const board = useBoard({ who, scope, plantId: scope === 'plant' ? plantId : null });
   const b = board.data;
   const pick = <K,>(set: (k: K) => void) => (k: K) => { selectFeedback(lite); set(k); };
+  const reveal = useRankReveal({ me: me.data, meFailed: me.isError && !me.data, ready: seeded, board: b, boardFailed: board.isError && !b, who, scope });
+  const held = reveal.phase === 'on';
 
   return (
     <>
@@ -56,7 +60,7 @@ export default function LeaderboardsScreen() {
         actions={<RoundButton icon="trophy-outline" label={t('lb.hall')} onPress={() => router.push(`/hall-of-fame?who=${who}`)} />}
         onRefresh={() => board.refetch()}
         refreshing={board.isRefetching && !board.isPlaceholderData}
-        footer={b && b.state === 'ok' && b.me ? <YourPlace board={b} /> : undefined}
+        footer={!held && b && b.state === 'ok' && b.me ? <YourPlace board={b} /> : undefined}
       >
         <Segmented
           options={[{ key: 'grower', label: t('lb.growers') }, { key: 'watcher', label: t('lb.watchers') }]}
@@ -70,7 +74,7 @@ export default function LeaderboardsScreen() {
         </ChipScroll>
         {scope === 'plant' ? <PlantChips value={plantId ?? b?.plantId ?? null} onChange={pick(setPlantId)} /> : null}
 
-        {board.isPending ? (
+        {held ? null : board.isPending ? (
           <LoadingState rows={5} />
         ) : board.isError && !b ? (
           <ErrorState failure={failureOf(board.error)} onRetry={() => board.refetch()} />
@@ -79,10 +83,83 @@ export default function LeaderboardsScreen() {
         ) : null}
       </Screen>
 
+      {reveal.phase !== 'off' ? (
+        <RankReveal
+          info={reveal.info}
+          cancelled={reveal.cancelled}
+          onOpening={reveal.onOpening}
+          onDone={reveal.onDone}
+          tapLabel={t('rv.tap')}
+          findingLabel={t('rv.finding')}
+        />
+      ) : null}
       <HowSheet visible={how} onClose={() => setHow(false)} />
       <JoinSheet kind={join} current={b?.group ?? null} onClose={() => setJoin(null)} />
     </>
   );
+}
+
+type RevealPhase = 'off' | 'on' | 'opening';
+
+/**
+ * The rank reveal (PRD 28a): decided once when the tab opens (once per session; never in Lite mode, with Reduce
+ * Motion or a screen reader). It waits for the board the tab opens on for at most REVEAL_WAIT_MS; if the rank is
+ * not in by then, or cannot be had (offline, an error, no board for this account), the stage just fades and the
+ * board shows as usual. The board stays unmounted under the stage and rises as the stage lifts.
+ */
+function useRankReveal({ me, meFailed, ready, board, boardFailed, who, scope }: {
+  me: Me | undefined; meFailed: boolean; ready: boolean; board: Board | undefined; boardFailed: boolean; who: Who; scope: BoardScope;
+}) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const reader = useSystemFlag('screenReader');
+  const [phase, setPhase] = useState<RevealPhase>(() => {
+    const play = shouldReveal({ playedThisSession: revealSession.played(), lite, reduceMotion: false, screenReader: false });
+    if (play) revealSession.mark();
+    return play ? 'on' : 'off';
+  });
+  const [timedOut, setTimedOut] = useState(false);
+  const [info, setInfo] = useState<RevealInfo | null>(null);
+
+  useEffect(() => {
+    if (phase !== 'on') return;
+    const timer = setTimeout(() => setTimedOut(true), REVEAL_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const matches = !!board && ready && board.who === who && board.scope === scope;
+  const usable = matches && board.state === 'ok' && !!board.me;
+
+  useEffect(() => {
+    if (phase !== 'on' || info || timedOut || !usable || !me || !board?.me) return;
+    const place = scope === 'city' ? (me.city || t('lb.scope.city')) : t(`lb.scope.${scope}` as MessageKey);
+    const where = t('rv.where', { place, month: monthLabel(board.month, locale) });
+    const { rank, score } = board.me;
+    const tier = revealTier(rank, score);
+    const base = { tier, label: t('rv.label'), where };
+    if (rank === null || tier === 'unranked' || tier === 'hidden') {
+      const title = tier === 'hidden' ? t('rv.hidden.title') : t('rv.first.title');
+      const line = tier === 'hidden' ? t('rv.hidden.body', { count: score }) : t(`rv.first.${who}`);
+      setInfo({ ...base, rank: null, title, line, accessibilityLabel: `${title}. ${line}` });
+      return;
+    }
+    const top = board.insights?.topPercent ?? null;
+    const line = rank <= 3 ? t(`rv.podium.${who}`, { place })
+      : top !== null && top <= 50 ? t(`rv.top.${who}`, { count: top })
+      : t('rv.pts', { count: score.toLocaleString('en-IN') });
+    setInfo({ ...base, rank, line, accessibilityLabel: t('rv.a11y', { rank: `#${rank}`, place }) });
+  }, [phase, info, timedOut, usable, me, board, scope, who, t, locale]);
+
+  const cancelled = phase === 'on' && !info && (timedOut || meFailed || boardFailed || (matches && !usable) || reduceMotion || reader);
+  return {
+    phase,
+    info,
+    cancelled,
+    onOpening: () => setPhase((p) => (p === 'on' ? 'opening' : p)),
+    onDone: () => setPhase('off'),
+  };
 }
 
 function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {

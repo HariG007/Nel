@@ -971,6 +971,19 @@ try {
   await page.waitForTimeout(400);
   {
     await tap('Ranks', 'tab');
+    // PRD 28a: the first visit in a session opens on the rank reveal: the light comes on, your sprout rises on a
+    // pedestal finished for your rank and the number rolls to your place; then the board opens by itself.
+    await page.locator('[data-testid="rank-reveal"]').first().waitFor({ timeout: 3000 }).catch(() => errors.push('the first visit to Ranks should open on the rank reveal'));
+    await page.getByText('YOUR RANK THIS MONTH').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the reveal should show your rank'));
+    await page.waitForTimeout(1200);
+    await shot('rank-reveal');
+    {
+      const n = await page.evaluate(() => [...document.querySelectorAll('[data-testid="rank-reveal"] div')].map((d) => d.textContent).find((x) => /^#[0-9]+$/.test(x ?? '')) ?? null);
+      if (!n) errors.push('the reveal should settle on "#<rank>"');
+      const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /pedestal-|spot|glow-/.test(i.src)).map((i) => i.naturalWidth));
+      if (art.length < 3 || art.some((w) => !w)) errors.push(`the reveal art should load (${JSON.stringify(art)})`);
+    }
+    await page.locator('[data-testid="rank-reveal"]').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => errors.push('the reveal should open the board by itself'));
     await page.locator('[data-testid="podium"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Leaderboards should open with the podium'));
     await page.waitForTimeout(2600); // blocks rise, growers pop in, the crown lands
     await shot('leaderboards');

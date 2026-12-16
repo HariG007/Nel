@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -63,6 +63,7 @@ export default function DeleteAccount() {
 
   // Android Back walks the steps; after deleting it closes like the button does.
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => sub.remove();
   });
@@ -100,11 +101,15 @@ export default function DeleteAccount() {
 
   if (step === 1) {
     const plants = me.plantsGrown ?? 0;
+    const longest = me.streak?.longest ?? 0;
+    const badges = me.badges?.length ?? 0;
+    const credits = me.credits ?? 0;
     const lines: Array<{ icon: IconName; text: string }> = known
       ? [
-          { icon: 'plant-outline', text: plants === 1 ? t('del.s1.plantOne') : t('del.s1.plants', { count: plants }) },
-          { icon: 'flame-outline', text: t('del.s1.streak', { count: me.streak?.longest ?? 0, badges: me.badges?.length ?? 0 }) },
-          { icon: 'wallet-outline', text: t('del.s1.credits', { count: me.credits ?? 0 }) },
+          { icon: 'plant-outline', text: plants === 1 ? t('del.s1.plantOne') : plants > 1 ? t('del.s1.plants', { count: plants }) : t('del.s1.plantsAny') },
+          ...(longest > 0 ? [{ icon: 'flame-outline' as const, text: t('del.s1.streak', { count: longest }) }] : []),
+          ...(badges > 0 ? [{ icon: 'medal' as const, text: badges === 1 ? t('del.s1.badgeOne') : t('del.s1.badges', { count: badges }) }] : []),
+          { icon: 'wallet-outline', text: credits > 0 ? t('del.s1.credits', { count: credits }) : t('del.s1.boards') },
           { icon: 'heart-outline', text: t('del.s1.cheers') },
         ]
       : [
@@ -130,7 +135,7 @@ export default function DeleteAccount() {
       >
         <ListGroup>
           {lines.map((l, i) => (
-            <Reveal key={l.icon} delay={i * 70}>
+            <Reveal key={l.text} delay={i * 70}>
               <GroupRow icon={l.icon} label={l.text} />
             </Reveal>
           ))}
@@ -243,7 +248,6 @@ export default function DeleteAccount() {
       backLabel={t('common.back')}
       title={t('del.s4.title')}
       body={t('del.s4.body', { date: due })}
-      top={<View style={styles.scene}><Scene kind="wilted" width={150} /></View>}
       footer={
         <>
           {problem ? (

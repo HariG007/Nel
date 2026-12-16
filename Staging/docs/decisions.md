@@ -849,3 +849,20 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   erase date). "Keep my garden" is always the main button. The account pauses at once and is erased after 7
   days; signing in before then restores it. Needs the network; Android Back walks back through the steps.
 - Copy is warm and plain, never guilt or countdowns.
+
+## Rank reveal on the Ranks tab (PRD 28a)
+
+- The first visit to Ranks in an app session opens on a dark stage for a moment: a spotlight switches on with a
+  soft flicker and breathes, your sprout rises on a round pedestal and the number rolls down to your place.
+  The pedestal's finish follows the rank: gold for 1st, silver 2nd, bronze 3rd, jade enamel for 4th to 10th,
+  teak for everyone else; the glow and the number take the same colour. Under the number: where and which
+  month, then "On the podium in …", "Top n% of growers" (when it is 50% or better) or your points.
+- No rank yet: "Your first rank is waiting" with what to do today. Off public boards with points: "Your place is
+  just for you" with your points.
+- Never a hang: it waits for your rank at most 1.2 s (REVEAL_WAIT_MS); slow network, an error, offline or a
+  board that does not apply just fade the stage away and show the board as usual. A tap skips it at any moment;
+  it opens the board by itself after about 3 s. The board stays unmounted under the stage and its podium rises
+  as the stage lifts. Lite mode, Reduce Motion and screen readers skip it. Preview controls can play it again.
+- Art: scripts/build-reveal.py renders the pedestal (same camera as the fallback scenes, so the potted sprout
+  stands on it at the same scale; metals reflect a studio with the overhead spot), the light cone and the
+  coloured glows.
