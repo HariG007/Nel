@@ -1616,4 +1616,16 @@ export const kn: Messages = {
   'wl.dev.neg': 'Wallet: apply a correction',
   'wl.dev.fix': 'Wallet: clear it',
   'onb.area.cityOnly': 'ನಿಮ್ಮ ನಗರ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ',
+  // Sprout+ plans, restructured
+  'plus.hero.title': 'ಸ್ಪ್ರೌಟ್+ ಜೊತೆ ಇನ್ನಷ್ಟು ಬೆಳೆಸಿ',
+  'plus.hero.on': 'ಸ್ಪ್ರೌಟ್+ ಆನ್ ಆಗಿದೆ',
+  'plus.badge.trial': '{days} ದಿನ ಉಚಿತ',
+  'plus.b.plants': 'ಚಂದಾ ಇರುವವರೆಗೆ ಎಲ್ಲಾ ಗಿಡಗಳೂ ತೆರೆದಿರುತ್ತವೆ',
+  'plus.b.insights': 'ನೀವು ಬೆಳೆಸುವುದರ ಬಗ್ಗೆ ಆಳವಾದ ಒಳನೋಟ',
+  'plus.b.boards': 'ಶ್ರೇಣಿ ಇತಿಹಾಸ ಮತ್ತು ನಿಮ್ಮ ಶೇಕಡಾವಾರು',
+  'plus.b.extras': 'HD ರೀಲ್‌ಗಳು, ಹೆಚ್ಚುವರಿ ಫ್ರೀಜ್‌ಗಳು, ಥೀಮ್‌ಗಳು',
+  'plus.freeNote': 'ಉಚಿತವೂ ಪೂರ್ಣ: XP ಮತ್ತು ಕೊಯ್ಲುಗಳು ಎಲ್ಲಾ ಗಿಡಗಳನ್ನು ತೆರೆಯುತ್ತವೆ.',
+  'plus.save': '{pct}% ಉಳಿತಾಯ',
+  'plus.aboutMonth': 'ತಿಂಗಳಿಗೆ ಸುಮಾರು ₹{month}',
+  'plus.choose': 'ಒಂದು ಯೋಜನೆ ಆರಿಸಿ',
 };

@@ -111,6 +111,12 @@ export const color = {
   soilCrumb: '#4B3122', // the soil that breaks as a sprout comes up
   seed: '#8A5A33', // the seed that drops in the opening moment
   // Credits wallet (S48): text and marks printed on the green card, and the skeleton shimmer on it.
+  // Sprout+ (S56): the deep green of the plans hero, white ink on it (never on Magic Green), a touch of gold.
+  plusDeep: palette.green900,
+  plusMid: palette.green700,
+  plusInk: palette.white,
+  plusInkMuted: 'rgba(255,255,255,0.76)',
+  plusBadge: 'rgba(251,239,200,0.16)',
   cardInk: palette.black,
   cardInkMuted: 'rgba(17,17,17,0.62)',
   cardPlaceholder: 'rgba(255,255,255,0.45)',

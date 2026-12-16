@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
-  addDays, hasSproutPlus, istDayKey, PLUS_PLANS, PLUS_TRIAL_DAYS, space, type MessageKey, type PlusPlanId, type SubState,
+  addDays, color as colors, hasSproutPlus, istDayKey, PLUS_PLANS, PLUS_TRIAL_DAYS, space, type MessageKey, type PlusPlanId, type SubState,
 } from '@nel/shared';
 import { failureOf, useMe, usePurchase, useRestorePurchases } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { shortDay } from '../src/lib/dates';
-import { Banner, Button, DetailRows, ErrorState, FlowSection, LoadingState, Note, Screen, Segmented, Txt, type IconName } from '../src/ui';
+import { Banner, Button, ErrorState, Icon, LoadingState, PlanCard, PlusHero, Screen, Section, Txt, type IconName } from '../src/ui';
 
 const PLAY_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions';
 
@@ -21,11 +21,11 @@ const NEXT_LABEL: Record<Exclude<Next, null | 'trial'>, MessageKey> = {
   subscribe: 'plus.cta.subscribe', manage: 'plus.manage', update: 'plus.cta.update', fix: 'plus.cta.fix', check: 'plus.cta.check',
 };
 
-const ROWS: Array<{ icon: IconName; what: MessageKey; free: MessageKey; plus: MessageKey }> = [
-  { icon: 'leaf-outline', what: 'plus.row.plants', free: 'plus.row.plantsFree', plus: 'plus.row.plantsPlus' },
-  { icon: 'trending-up', what: 'plus.row.insights', free: 'plus.row.insightsFree', plus: 'plus.row.insightsPlus' },
-  { icon: 'trophy-outline', what: 'plus.row.boards', free: 'plus.row.boardsFree', plus: 'plus.row.boardsPlus' },
-  { icon: 'movie-outline', what: 'plus.row.extras', free: 'plus.row.extrasFree', plus: 'plus.row.extrasPlus' },
+const BENEFITS: Array<{ icon: IconName; text: MessageKey }> = [
+  { icon: 'leaf-outline', text: 'plus.b.plants' },
+  { icon: 'trending-up', text: 'plus.b.insights' },
+  { icon: 'trophy-outline', text: 'plus.b.boards' },
+  { icon: 'movie-outline', text: 'plus.b.extras' },
 ];
 
 /**
@@ -82,14 +82,22 @@ export default function PlusScreen() {
   const act = next === 'trial' || next === 'subscribe' ? buy : next === 'check' ? check : openPlay;
   const sells = next === 'trial' || next === 'subscribe';
 
+  const monthly = PLUS_PLANS.find((p) => p.id === 'monthly')!;
+  const yearly = PLUS_PLANS.find((p) => p.id === 'yearly')!;
+  const save = Math.round((1 - yearly.price / (monthly.price * 12)) * 100);
+  // Everything about the price is said before any button (PRD 22.8): price, trial, renewal, how to cancel.
+  const terms = [price, firstTime ? t('plus.trial', { days: PLUS_TRIAL_DAYS }) : null, t('plus.renews', { date: shortDay(startsOn, locale), price: perPeriod }), t('plus.cancel')]
+    .filter(Boolean).join(' ');
+
   return (
     <>
       {header}
       <Screen withTabBar={false} underHeader>
-        <View style={styles.lead}>
-          <Txt tone="textMuted">{t('plus.lead')}</Txt>
-        </View>
-        <Note icon="shield-checkmark">{t('plus.fair')}</Note>
+        <PlusHero
+          title={on ? t('plus.hero.on') : t('plus.hero.title')}
+          body={t('plus.lead')}
+          badge={firstTime ? t('plus.badge.trial', { days: PLUS_TRIAL_DAYS }) : undefined}
+        />
 
         {sub !== 'free' ? (
           <Banner
@@ -100,28 +108,35 @@ export default function PlusScreen() {
           />
         ) : null}
 
-        {sells ? (
-          <FlowSection title={t('plus.compare')}>
-            <Segmented<PlusPlanId>
-              value={plan}
-              onChange={setPlan}
-              options={[{ key: 'monthly', label: t('plus.monthly') }, { key: 'yearly', label: t('plus.yearly') }]}
-            />
-            <View style={styles.price} accessible accessibilityLabel={price}>
-              <Txt variant="h2">{price}</Txt>
-              {firstTime ? <Txt variant="bodyStrong">{t('plus.trial', { days: PLUS_TRIAL_DAYS })}</Txt> : null}
-              <Txt tone="textMuted">{t('plus.renews', { date: shortDay(startsOn, locale), price: perPeriod })}</Txt>
-              <Txt tone="textMuted">{t('plus.cancel')}</Txt>
+        <View style={styles.benefits}>
+          {BENEFITS.map((b) => (
+            <View key={b.text} style={styles.benefit}>
+              <View style={styles.check}><Icon name={b.icon} size={16} tone="accentText" /></View>
+              <Txt style={styles.flex}>{t(b.text)}</Txt>
             </View>
-          </FlowSection>
-        ) : null}
+          ))}
+          <View style={styles.benefit}>
+            <View style={[styles.check, styles.checkQuiet]}><Icon name="shield-checkmark" size={16} tone="textMuted" /></View>
+            <Txt tone="textMuted" variant="small" style={styles.flex}>{t('plus.fair')}</Txt>
+          </View>
+        </View>
 
-        <DetailRows
-          items={[
-            ...ROWS.map((r) => ({ icon: r.icon, label: t(r.what), text: `${t('plus.free')}: ${t(r.free)}\n${t('plus.name')}: ${t(r.plus)}` })),
-            { icon: 'shield-checkmark' as const, label: t('plus.row.fair'), text: t('plus.row.fairBoth') },
-          ]}
-        />
+        {sells ? (
+          <Section title={t('plus.choose')}>
+            <View style={styles.plans} accessibilityRole="radiogroup">
+              <PlanCard name={t('plus.monthly')} price={t('plus.priceMonth', { price: monthly.price })} selected={plan === 'monthly'} onPress={() => setPlan('monthly')} />
+              <PlanCard
+                name={t('plus.yearly')}
+                price={t('plus.perPeriod.year', { price: yearly.price })}
+                note={t('plus.aboutMonth', { month: Math.round(yearly.price / 12) })}
+                tag={save > 0 ? t('plus.save', { pct: save }) : undefined}
+                selected={plan === 'yearly'}
+                onPress={() => setPlan('yearly')}
+              />
+            </View>
+            <Txt variant="small" tone="textMuted" accessibilityLiveRegion="polite">{terms}</Txt>
+          </Section>
+        ) : null}
 
         <View style={styles.actions}>
           {next ? (
@@ -139,9 +154,9 @@ export default function PlusScreen() {
         </View>
 
         <View style={styles.notes}>
-          <Txt variant="small" tone="textMuted">{t('plus.billing')}</Txt>
-          <Txt variant="small" tone="textMuted">{t('plus.draft')}</Txt>
-          <Txt variant="small" tone="textMuted">{t('plus.preview')}</Txt>
+          <Txt variant="caption" tone="textFaint" align="center">{t('plus.freeNote')}</Txt>
+          <Txt variant="caption" tone="textFaint" align="center">{t('plus.billing')}</Txt>
+          <Txt variant="caption" tone="textFaint" align="center">{`${t('plus.draft')} ${t('plus.preview')}`}</Txt>
         </View>
       </Screen>
     </>
@@ -149,8 +164,12 @@ export default function PlusScreen() {
 }
 
 const styles = StyleSheet.create({
-  lead: { gap: space.xs },
-  price: { gap: space.xxs },
+  flex: { flex: 1 },
+  benefits: { gap: space.sm, paddingHorizontal: space.xxs },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  check: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  checkQuiet: { backgroundColor: colors.surface },
+  plans: { flexDirection: 'row', gap: space.sm, paddingTop: space.xs },
   actions: { gap: space.sm },
-  notes: { gap: space.xs },
+  notes: { gap: space.xxs, paddingTop: space.xs },
 });

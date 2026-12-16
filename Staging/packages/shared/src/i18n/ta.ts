@@ -1616,4 +1616,16 @@ export const ta: Messages = {
   'wl.dev.neg': 'Wallet: apply a correction',
   'wl.dev.fix': 'Wallet: clear it',
   'onb.area.cityOnly': 'உங்கள் நகரம் மட்டுமே சேமிக்கப்படும்',
+  // Sprout+ plans, restructured
+  'plus.hero.title': 'ஸ்ப்ரவுட்+ உடன் இன்னும் வளருங்கள்',
+  'plus.hero.on': 'ஸ்ப்ரவுட்+ இயக்கத்தில் உள்ளது',
+  'plus.badge.trial': '{days} நாட்கள் இலவசம்',
+  'plus.b.plants': 'சந்தா இருக்கும் வரை எல்லா செடிகளும் திறந்திருக்கும்',
+  'plus.b.insights': 'நீங்கள் வளர்வதைப் பற்றி ஆழமான பார்வைகள்',
+  'plus.b.boards': 'தரவரிசை வரலாறும் உங்கள் சதவீதமும்',
+  'plus.b.extras': 'HD ரீல்கள், கூடுதல் ஃப்ரீஸ்கள், தீம்கள்',
+  'plus.freeNote': 'இலவசமும் முழுமையானது: XP, அறுவடைகள் எல்லா செடிகளையும் திறக்கும்.',
+  'plus.save': '{pct}% சேமிப்பு',
+  'plus.aboutMonth': 'மாதம் சுமார் ₹{month}',
+  'plus.choose': 'ஒரு திட்டத்தைத் தேர்ந்தெடுங்கள்',
 };

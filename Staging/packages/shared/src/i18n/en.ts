@@ -1617,6 +1617,18 @@ export const en = {
   'wl.dev.neg': 'Wallet: apply a correction',
   'wl.dev.fix': 'Wallet: clear it',
   'onb.area.cityOnly': 'Only your city is kept',
+  // Sprout+ plans, restructured
+  'plus.hero.title': 'Grow more with Sprout+',
+  'plus.hero.on': 'Sprout+ is on',
+  'plus.badge.trial': '{days} days free',
+  'plus.b.plants': 'Every plant open while you subscribe',
+  'plus.b.insights': 'Deeper insights into how you grow',
+  'plus.b.boards': 'Rank history and your percentile',
+  'plus.b.extras': 'HD reels, extra Freezes and themes',
+  'plus.freeNote': 'Free stays complete: XP and harvests still unlock every plant.',
+  'plus.save': 'Save {pct}%',
+  'plus.aboutMonth': 'about ₹{month} a month',
+  'plus.choose': 'Choose a plan',
 } as const;
 
 export type MessageKey = keyof typeof en;

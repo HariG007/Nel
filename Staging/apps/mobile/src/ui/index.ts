@@ -43,3 +43,4 @@ export { RankReveal, type RevealInfo } from './RankReveal';
 export { CreditCard, CardPocket, WeekBars, ActivityCard, formatCredits, type ActivityLine } from './Wallet';
 export { SunArc } from './SunArc';
 export { LaunchSplash } from './LaunchSplash';
+export { PlusHero, PlanCard } from './Plus';

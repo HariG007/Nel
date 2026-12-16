@@ -1438,7 +1438,7 @@ try {
   await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));
   await expectText('7 days free, then billed.', 'trial terms before the button');
   await expectText('Cancel any time in Google Play.', 'how to cancel before the button');
-  await tap('Yearly', 'tab');
+  await tapRx('radio', /^Yearly/);
   await expectText('₹399 a year, about ₹33 a month', 'yearly price per month');
   await shot('plus');
   await scrollShot('plus', 1);

@@ -940,3 +940,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   its leaves, and "Nel" with the tagline fades in. About 2.1 s, then it lifts away; a tap skips it. Lite mode and
   Reduce Motion skip it. It reuses the fallback-state scene, so the opening and the empty states are the same
   plant.
+
+## Sprout+ plans, restructured (S56)
+
+- A calm premium hero first: deep green (white ink, never on Magic Green), a soft gold glow, one sweep of light,
+  "Grow more with Sprout+", the lead line and a "7 days free" badge on a first visit. Then four benefits as short
+  lines with icons and the fairness line (points, XP and rank are never sold).
+- Plans are two cards to choose between (Monthly, Yearly with "about ₹33 a month" and "Save 32%"), not a
+  switch. Under them, one small paragraph with the price, the trial, the renewal date and how to cancel, all
+  before any button (PRD 22.8). Then Start free trial, Maybe later (same size), Restore purchases. The fine print
+  (free stays complete, billing through Google Play, draft prices, preview build) sits small at the bottom.
