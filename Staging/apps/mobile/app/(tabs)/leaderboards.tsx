@@ -36,7 +36,8 @@ export default function LeaderboardsScreen() {
   const [plantId, setPlantId] = useState<PlantId | null>(null);
   const [how, setHow] = useState(false);
   const [join, setJoin] = useState<'society' | 'college' | null>(null);
-  const [celebrate] = useState(() => { const first = !celebrated; celebrated = true; return first; });
+  const [celebrate] = useState(() => !celebrated);
+  useEffect(() => { celebrated = true; }, []);
   // Watchers open on the watcher board; a browse-only account opens on Friends (no area for city boards).
   const [seeded, setSeeded] = useState(false);
   useEffect(() => {
@@ -115,11 +116,11 @@ function useRankReveal({ me, meFailed, ready, board, boardFailed, who, scope }: 
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const reader = useSystemFlag('screenReader');
-  const [phase, setPhase] = useState<RevealPhase>(() => {
-    const play = shouldReveal({ playedThisSession: revealSession.played(), lite, reduceMotion: false, screenReader: false });
-    if (play) revealSession.mark();
-    return play ? 'on' : 'off';
-  });
+  // Decided while rendering (no side effects there: a render can be thrown away and run again); marked as played
+  // when the stage starts to lift, so a mount that never got that far does not use up the session's reveal.
+  const [phase, setPhase] = useState<RevealPhase>(() => (
+    shouldReveal({ playedThisSession: revealSession.played(), lite, reduceMotion: false, screenReader: false }) ? 'on' : 'off'
+  ));
   const [timedOut, setTimedOut] = useState(false);
   const [info, setInfo] = useState<RevealInfo | null>(null);
 
@@ -157,7 +158,7 @@ function useRankReveal({ me, meFailed, ready, board, boardFailed, who, scope }: 
     phase,
     info,
     cancelled,
-    onOpening: () => setPhase((p) => (p === 'on' ? 'opening' : p)),
+    onOpening: () => { revealSession.mark(); setPhase((p) => (p === 'on' ? 'opening' : p)); },
     onDone: () => setPhase('off'),
   };
 }
