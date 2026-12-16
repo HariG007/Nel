@@ -680,8 +680,9 @@ try {
     // Closing the sheet without Show keeps what was there.
     await tapTop('Filters, none on');
     await tap('ಕನ್ನಡ', 'button');
-    await tapTop('Close');
-    await page.waitForTimeout(400);
+    // Escape is Android Back on the web: it closes the sheet (onRequestClose).
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
     if ((await countOf()) !== all) errors.push('closing the filter sheet should not apply its draft');
   }
   await tap('Nearby', 'tab');
