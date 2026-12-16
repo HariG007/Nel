@@ -53,23 +53,42 @@ export function FilterBar({ children, action }: { children: ReactNode; action: R
   );
 }
 
-/** The fixed Filters button: an icon, a label and how many filters are on. */
-export function FilterButton({ label, count, accessibilityLabel, onPress }: { label: string; count: number; accessibilityLabel: string; onPress: () => void }) {
+/**
+ * The fixed Filters button. With filters on it becomes a split button: the main half (icon, label, count) opens
+ * the filter sheet, and a narrow close half beside it clears every filter in one tap.
+ */
+export function FilterButton({ label, count, accessibilityLabel, onPress, clearLabel, onClear }: {
+  label: string; count: number; accessibilityLabel: string; onPress: () => void; clearLabel?: string; onClear?: () => void;
+}) {
   const on = count > 0;
+  const split = on && !!onClear;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={6}
-      style={({ pressed }) => [styles.button, on && styles.buttonOn, pressed && styles.pressed]}
-    >
-      <Icon name="options-outline" size={18} tone={on ? 'textOnPrimary' : 'text'} />
-      <Txt variant="smallStrong" tone={on ? 'textOnPrimary' : 'text'}>{label}</Txt>
-      {on ? (
-        <View style={styles.badge}><Txt variant="caption" tone="textOnAccent" fixed>{String(count)}</Txt></View>
+    <View style={styles.split}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        hitSlop={split ? { top: 6, bottom: 6, left: 6 } : 6}
+        style={({ pressed }) => [styles.button, on && styles.buttonOn, split && styles.mainHalf, pressed && styles.pressed]}
+      >
+        <Icon name="options-outline" size={18} tone={on ? 'textOnPrimary' : 'text'} />
+        <Txt variant="smallStrong" tone={on ? 'textOnPrimary' : 'text'}>{label}</Txt>
+        {on ? (
+          <View style={styles.badge}><Txt variant="caption" tone="textOnAccent" fixed>{String(count)}</Txt></View>
+        ) : null}
+      </Pressable>
+      {split ? (
+        <Pressable
+          onPress={onClear}
+          accessibilityRole="button"
+          accessibilityLabel={clearLabel}
+          hitSlop={{ top: 6, bottom: 6, right: 6 }}
+          style={({ pressed }) => [styles.button, styles.buttonOn, styles.clearHalf, pressed && styles.pressed]}
+        >
+          <Icon name="close" size={18} tone="textOnPrimary" />
+        </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -87,6 +106,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong,
   },
   buttonOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  split: { flexDirection: 'row', alignItems: 'stretch', gap: space.hair },
+  mainHalf: { borderTopRightRadius: radius.xs, borderBottomRightRadius: radius.xs, paddingRight: space.xs },
+  clearHalf: { width: 40, paddingHorizontal: 0, justifyContent: 'center', borderTopLeftRadius: radius.xs, borderBottomLeftRadius: radius.xs },
   pressed: { opacity: 0.8 },
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
 });

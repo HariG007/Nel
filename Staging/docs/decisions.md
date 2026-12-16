@@ -721,3 +721,5 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - More room after the reveal rows on Today.
 - Snap in the tab bar carries a quiet green dot while any plant still needs today's snap (an optional snap for a
   slow crop does not count); screen readers hear "plants are waiting for today's snap".
+- Discover: with filters on, the Filters button becomes a split button: the main half opens the sheet, the
+  narrow close half clears every filter. No separate Clear filters row.

@@ -676,7 +676,12 @@ try {
     await tapTop('Remove First leaves');
     const widened = await countOf();
     if (!(widened > narrowed)) errors.push(`removing a quick filter chip should widen the list (${narrowed} to ${widened})`);
-    await tap('Clear filters', 'button');
+    // Filters on: the Filters button splits, and its close half clears everything (no separate Clear row).
+    if ((await page.getByLabel('Clear filters', { exact: true }).count()) !== 1) errors.push('Clear filters should live only in the split Filters button');
+    await clipShot('watch-discover-split', 150, 260);
+    await tapTop('Clear filters');
+    await page.waitForTimeout(300);
+    if (await page.getByLabel('Clear filters', { exact: true }).count()) errors.push('with no filters on the Filters button should be whole again');
     if ((await countOf()) !== all) errors.push('Clear filters should bring every post back');
     // Closing the sheet without Show keeps what was there.
     await tapTop('Filters, none on');

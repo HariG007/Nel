@@ -272,6 +272,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
                 count={active}
                 accessibilityLabel={active ? t('discover.filtersA11y', { count: active }) : t('discover.filtersNone')}
                 onPress={() => setSheet(true)}
+                clearLabel={t('discover.clear')}
+                onClear={() => setPicked(DISCOVER_ALL)}
               />
             )}
           >
@@ -284,10 +286,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
             ))}
           </FilterBar>
           <Inset>
-            <View style={styles.countRow}>
-              <Txt variant="small" tone="textMuted" style={styles.flex}>{shown.length === 1 ? t('discover.countOne') : t('discover.count', { count: shown.length })}</Txt>
-              {active ? <Chip label={t('discover.clear')} icon="close" selected={false} onPress={() => setPicked(DISCOVER_ALL)} /> : null}
-            </View>
+            <Txt variant="small" tone="textMuted">{shown.length === 1 ? t('discover.countOne') : t('discover.count', { count: shown.length })}</Txt>
           </Inset>
           <DiscoverFilterSheet visible={sheet} onClose={() => setSheet(false)} items={data} value={filter} onApply={setPicked} />
         </View>
@@ -354,5 +353,4 @@ const styles = StyleSheet.create({
   sprouts: { gap: space.sm, paddingBottom: space.md },
   head: { gap: space.sm, paddingBottom: space.sm },
   chipRow: { gap: space.xs, paddingHorizontal: space.gutter },
-  countRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
 });
