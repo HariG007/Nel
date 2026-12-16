@@ -72,7 +72,7 @@ export default function WatchScreen() {
     <CategoryPager
       bar={{
         title: t('tab.watch'),
-        leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} />,
+        leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />,
         actions: (
           <RoundButton
             icon="people-outline"
