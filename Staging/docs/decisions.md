@@ -932,3 +932,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   the time picked, and after dark it sinks below the horizon as a pale moon. Growers only.
 - Consent switches: a small leaf unfurls on the switch's thumb when it turns on and folds away when it turns off.
 - All still in Lite mode and with Reduce Motion.
+
+## Opening moment (splash)
+
+- Once per cold start, over the app (which is already mounted underneath): on the beige page the pot settles, a
+  seed falls into the soil (gravity: slow, then fast), the sprout pushes up with crumbs hopping away and opens
+  its leaves, and "Nel" with the tagline fades in. About 2.1 s, then it lifts away; a tap skips it. Lite mode and
+  Reduce Motion skip it. It reuses the fallback-state scene, so the opening and the empty states are the same
+  plant.

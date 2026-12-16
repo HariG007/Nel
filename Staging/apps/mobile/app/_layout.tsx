@@ -13,7 +13,7 @@ import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/70
 import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400Regular';
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
 import { color as colors, font } from '@nel/shared';
-import { Button, GlassHeader, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
+import { Button, GlassHeader, LaunchSplash, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { FeedbackSync } from '../src/features/account/feedbackSync';
 import { useHydrated } from '../src/state/session';
@@ -52,6 +52,8 @@ export default function RootLayout() {
     [font.kannada]: NotoSansKannada_400Regular,
   });
   const hydrated = useHydrated(); // saved language, display settings and first-launch progress
+  // The opening moment plays once per cold start; the app is already mounted under it.
+  const [opening, setOpening] = useState(true);
   const ready = (loaded || !!error) && hydrated;
 
   useEffect(() => {
@@ -122,6 +124,7 @@ export default function RootLayout() {
           <ToastHost />
           <QueueSync />
           <FeedbackSync />
+          {opening ? <LaunchSplash tagline={t('onb.tagline')} onDone={() => setOpening(false)} /> : null}
         </View>
       </QueryClientProvider>
     </SafeAreaProvider>

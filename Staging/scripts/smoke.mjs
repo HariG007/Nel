@@ -298,6 +298,17 @@ async function scenario(label) {
 
 try {
   await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
+  // The opening moment: a seed drops, the sprout comes up, "Nel" fades in; then it lifts away by itself.
+  {
+    const splash = page.locator('[data-testid="launch-splash"]').first();
+    if (await splash.count()) {
+      for (const [i, ms] of [[1, 150], [2, 550], [3, 600]]) {
+        await page.waitForTimeout(ms);
+        await page.screenshot({ path: `${OUT}/00-launch-splash-${i}.png` }).catch(() => undefined);
+      }
+      await splash.waitFor({ state: 'detached', timeout: 6000 }).catch(() => errors.push('the opening splash should lift away by itself'));
+    }
+  }
   // First launch (S01, S02): language, phone number, code
   await shot('onb-language');
   // The 3D sprout scene in the mark has risen in (fully visible), not stuck at the start of its entrance.
