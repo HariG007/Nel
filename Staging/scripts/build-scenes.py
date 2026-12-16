@@ -2,8 +2,8 @@
 """
 Renders the small scenes behind Nel's fallback states, in 3D: a terracotta pot (a true lathe profile with its
 rolled rim, inner wall and soil), a mustard sprout (heart-shaped seed leaves, upright and drooping), a teak
-seed tray, a glass cloche on a walnut plate (front and back halves, so the pot sits inside it), a cumulus
-cloud, and glossy 3D status badges (error, offline, paused).
+seed tray, a glass cloche on a walnut plate (front and back halves, so the pot sits inside it), a small
+cumulus cloud, and enamel status decals printed on the pot (error, offline, paused).
 
 How: a small point-splat renderer with a z-buffer and deferred shading. Surfaces are sampled densely, projected
 through one camera (looking down 20 degrees), lit by a key light from the upper left, a fill light, sky
@@ -51,8 +51,9 @@ class Frame:
         self.nrm = np.zeros((self.h, self.w, 3), np.float32)
         self.alb = np.zeros((self.h, self.w, 3), np.float32)
         self.mat = np.zeros((self.h, self.w, 3), np.float32)      # spec, shininess, ao
+        self.extra = np.zeros((self.h, self.w), np.float32)       # decal coverage
 
-    def splat(self, P, N, A, M, lift=0.0):
+    def splat(self, P, N, A, M, lift=0.0, E=None):
         """P, N: (n,3) world points and normals; A: (n,3) albedo; M: (n,3) spec, shininess, ao."""
         x, y, z = P[:, 0], P[:, 1] + lift, P[:, 2]
         sx = (CX + x) * SS
@@ -60,7 +61,8 @@ class Frame:
         d = z * CA + y * SA
         ix, iy = np.round(sx).astype(np.int64), np.round(sy).astype(np.int64)
         ok = (ix >= 0) & (ix < self.w) & (iy >= 0) & (iy < self.h)
-        ix, iy, d, N, A, M = ix[ok], iy[ok], d[ok], N[ok], A[ok], M[ok]
+        E = np.zeros(len(P), np.float32) if E is None else E
+        ix, iy, d, N, A, M, E = ix[ok], iy[ok], d[ok], N[ok], A[ok], M[ok], E[ok]
         key = iy * self.w + ix
         order = np.lexsort((-d, key))
         key, d = key[order], d[order]
@@ -73,6 +75,7 @@ class Frame:
         self.nrm.reshape(-1, 3)[key] = N[idx]
         self.alb.reshape(-1, 3)[key] = A[idx]
         self.mat.reshape(-1, 3)[key] = M[idx]
+        self.extra.reshape(-1)[key] = E[idx]
 
     def coverage(self):
         m = np.isfinite(self.depth).astype(np.float32)
@@ -151,9 +154,15 @@ def soil_tex():
     return np.clip(tex, 0, 1), crumbs
 
 
-def pot_layer():
+DECAL_H, DECAL_R = 22.0, 10.8     # dp: decal centre height on the body, and its radius along the surface
+T_CACHE = {}
+
+
+def pot_layer(decal=None):
+    """The pot. With `decal` (top colour, bottom colour, icon) it returns only the enamel decal printed on the
+    pot's front (shaded on the pot's own curved surface), for the app to lay over the plain pot."""
     f = Frame()
-    T = terracotta_tex()
+    T = T_CACHE.setdefault('t', terracotta_tex())
     phis = np.linspace(0, 2 * np.pi, 3200, endpoint=False)
     # Outer wall.
     P, N, ph, hh = lathe(pot_profile, np.linspace(0, POT_H - 1.2, 760), phis)
@@ -161,7 +170,33 @@ def pot_layer():
     under_rim = 1 - 0.38 * np.exp(-np.clip(POT_H - RIM_H - hh, 0, None) / 2.4) * (hh < POT_H - RIM_H + 0.5)
     foot = 1 - 0.18 * np.exp(-hh / 3.0)
     M = np.stack([np.full_like(hh, 0.05), np.full_like(hh, 9.0), under_rim * foot], -1)
-    f.splat(P, N, A, M)
+    E = None
+    if decal:
+        top, bottom, icon = decal
+        r = pot_profile(hh)
+        s_arc = (ph - np.pi / 2) * r                      # along the surface from the front centre
+        dh = hh - DECAL_H
+        dist = np.hypot(s_arc, dh)
+        E = smoothstep(DECAL_R + 0.35, DECAL_R - 0.35, dist).astype(np.float32)
+        t = np.clip((DECAL_H + DECAL_R - hh) / (2 * DECAL_R), 0, 1)[:, None]
+        enamel = np.array(top) * (1 - t) + np.array(bottom) * t
+        ring = smoothstep(DECAL_R - 1.6, DECAL_R - 1.1, dist) * smoothstep(DECAL_R + 0.1, DECAL_R - 0.4, dist)
+        g = GLYPHS.setdefault(icon, glyph(icon, 15 * 20, 24 * 20))
+        gi = np.clip(((-dh) / 24 + 0.5) * (g.shape[0] - 1), 0, g.shape[0] - 1).astype(int)
+        gj = np.clip((s_arc / 24 + 0.5) * (g.shape[1] - 1), 0, g.shape[1] - 1).astype(int)
+        ic = g[gi, gj] * (dist < DECAL_R - 1.8)
+        white = np.array([0.99, 0.97, 0.94])
+        dec = enamel * (1 - ic[:, None]) + white * ic[:, None]
+        dec = dec * (1 - ring[:, None]) + np.array([0.98, 0.93, 0.84]) * ring[:, None]
+        A = A * (1 - E[:, None]) + np.clip(dec * 1.18, 0, 1) * E[:, None]
+        # A domed enamel: the normal leans outward near the edge, and it is glossy.
+        lean = smoothstep(DECAL_R - 3.5, DECAL_R, dist) * E * 0.9
+        ux = np.where(dist > 1e-6, s_arc / np.maximum(dist, 1e-6), 0)
+        uy = np.where(dist > 1e-6, dh / np.maximum(dist, 1e-6), 0)
+        tang = np.stack([-np.sin(ph), np.zeros_like(ph), np.cos(ph)], -1)
+        N = norm(N + lean[:, None] * (ux[:, None] * tang + uy[:, None] * np.array([0, 1.0, 0])))
+        M = M * (1 - E[:, None]) + np.stack([np.full_like(hh, 0.75), np.full_like(hh, 70.0), np.ones_like(hh)], -1) * E[:, None]
+    f.splat(P, N, A, M, E=E)
     # Rolled lip: a half-round from the outer rim over to the inner wall.
     lip_r = WALL / 2
     lip_c = RIM_R - lip_r
@@ -196,7 +231,20 @@ def pot_layer():
     M = np.stack([np.full_like(y, 0.03), np.full_like(y, 6.0), edge], -1)
     f.splat(P, N, A, M)
     col, cov = f.shade()
+    if decal:
+        # Only the decal, with a soft gloss window across the enamel.
+        y, x = np.mgrid[0:H * SS, 0:W * SS].astype(np.float32) / SS
+        cyd = GROUND - DECAL_H * CA
+        gloss = np.exp(-(((x - CX + 2.5) / 6.5) ** 2 + ((y - cyd + 4.2) / 2.6) ** 2) ** 1.4) * 0.35
+        out = np.zeros((H * SS, W * SS, 4), np.float32)
+        a = cv2.GaussianBlur(f.extra, (0, 0), 0.6) * cov
+        out[..., :3] = np.clip(col + gloss[..., None] * a[..., None], 0, 1)
+        out[..., 3] = a
+        return out
     return finish(col, cov, shadow=ground_shadow(BASE_R + 6, 7.0, 0.42))
+
+
+GLYPHS = {}
 
 
 def ground_shadow(rx, ry, strength, cx=0.0):
@@ -445,9 +493,10 @@ def glass(front):
 
 
 # ── Cumulus cloud ────────────────────────────────────────────────────────────────────────────────────────
-def cloud_layer():
+def cloud_layer(scale=1.0, dx=0.0, dy=0.0, ground=True):
     y, x = np.mgrid[0:H * SS, 0:W * SS].astype(np.float32) / SS
-    puffs = [(56, 84, 19), (76, 70, 24), (99, 74, 20), (117, 86, 14), (42, 92, 12), (68, 90, 20), (92, 90, 19), (84, 58, 15)]
+    base = [(56, 84, 19), (76, 70, 24), (99, 74, 20), (117, 86, 14), (42, 92, 12), (68, 90, 20), (92, 90, 19), (84, 58, 15)]
+    puffs = [(80 + (cx - 80) * scale + dx, 101 + (cy - 101) * scale + dy, r * scale) for cx, cy, r in base]
     k = 5.0
     hgt = np.full(x.shape, -60.0, np.float32)
     for cx, cy, r in puffs:
@@ -455,8 +504,8 @@ def cloud_layer():
         h = np.where(d2 <= r * r, np.sqrt(np.clip(r * r - d2, 0, None)), -(np.sqrt(d2) - r) * 3)
         e = np.clip(0.5 + 0.5 * (h - hgt) / k, 0, 1)
         hgt = h * e + hgt * (1 - e) + k * e * (1 - e)
-    base_y = 101
-    flat = smoothstep(base_y - 7, base_y, y)
+    base_y = 101 + dy
+    flat = smoothstep(base_y - 7 * scale, base_y, y)
     hgt = hgt * (1 - flat * 0.6)
     mask = smoothstep(-0.5, 0.5, hgt) * smoothstep(base_y + 1.0, base_y - 0.8, y)
     gy, gx = np.gradient(cv2.GaussianBlur(hgt, (0, 0), 0.8 * SS), 1.0 / SS)
@@ -465,13 +514,13 @@ def cloud_layer():
     lam = np.clip(n @ L * 0.6 + 0.4, 0, 1)                   # wrapped light: soft, scattering
     shadow = np.array([0.70, 0.76, 0.86]); lit = np.array([1.0, 1.0, 0.99])
     col = shadow * (1 - lam[..., None]) + lit * lam[..., None]
-    occl = 1 - 0.22 * smoothstep(12, 0, hgt) * (y > 78)
+    occl = 1 - 0.22 * smoothstep(12 * scale, 0, hgt) * (y > base_y - 23 * scale)
     col = col * occl[..., None]
-    silver = (1 - np.clip(n[..., 2], 0, 1)) ** 2 * 0.18 * smoothstep(90, 60, y)
+    silver = (1 - np.clip(n[..., 2], 0, 1)) ** 2 * 0.18 * smoothstep(base_y - 11 * scale, base_y - 41 * scale, y)
     col = np.clip(col + silver[..., None], 0, 1)
     rgba = np.zeros((H * SS, W * SS, 4), np.float32)
     rgba[..., :3] = col; rgba[..., 3] = mask * 0.98
-    sh = np.exp(-(((x - 82) / 34) ** 2 + ((y - 120) / 4) ** 2)) * 0.16
+    sh = np.exp(-(((x - 82) / 34) ** 2 + ((y - 120) / 4) ** 2)) * 0.16 * ground
     a = sh * (1 - rgba[..., 3])
     total = np.maximum(rgba[..., 3] + a, 1e-6)
     rgba[..., :3] = (rgba[..., :3] * rgba[..., 3:] + np.array([0.3, 0.32, 0.36]) * a[..., None]) / total[..., None]
@@ -479,10 +528,7 @@ def cloud_layer():
     return rgba
 
 
-# ── Status badges (glossy 3D enamel buttons) ─────────────────────────────────────────────────────────────
-BADGE = 40   # dp canvas
-
-
+# ── Icon glyphs for the decals ───────────────────────────────────────────────────────────────────────────
 def glyph(name, size_px, n):
     ts = open(os.path.join(MOBILE, 'src', 'ui', 'iconGlyphs.ts')).read()
     cp, fill = re.search(r"'" + re.escape(name) + r"': \{ cp: 0x([0-9a-f]+), fill: (true|false) \}", ts).groups()
@@ -494,45 +540,6 @@ def glyph(name, size_px, n):
     m = np.asarray(img, np.float32) / 255
     m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     return cv2.GaussianBlur(m, (0, 0), 0.8)
-
-
-def badge(top, bottom, icon):
-    s = SS
-    n = BADGE * s
-    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    c = n / 2 - 1.2 * s
-    R = 14.5 * s
-    dx, dy = (x - n / 2) / R, (y - c) / R
-    r = np.hypot(dx, dy)
-    body = smoothstep(1.0 + 1.2 / R, 1.0 - 1.2 / R, r)
-    bevel = smoothstep(0.80, 1.0, r)
-    nx, ny = dx * (0.55 + 2.2 * bevel), dy * (0.55 + 2.2 * bevel)
-    ic = glyph(icon, 17 * s, n)
-    ic = np.roll(ic, int(-1.2 * s), axis=0)
-    iy, ix = np.gradient(cv2.GaussianBlur(ic, (0, 0), 1.2 * s))
-    nx = nx - ix * 6; ny = ny - iy * 6
-    N = norm(np.stack([nx, -ny, np.ones_like(nx)], -1))       # y up for lighting
-    L = np.array([-0.5, 0.7, 0.55]); L /= np.linalg.norm(L)
-    V = np.array([0, 0, 1.0])
-    kd = np.clip(N @ L, 0, 1)
-    t = np.clip((y - (c - R)) / (2 * R), 0, 1)[..., None]
-    base = np.array(top) * (1 - t) + np.array(bottom) * t
-    col = base * (0.55 + 0.6 * kd)[..., None]
-    white = np.array([1.0, 0.99, 0.97])
-    col = col * (1 - ic[..., None]) + white * (0.88 + 0.14 * kd)[..., None] * ic[..., None]
-    hv = (L + V) / np.linalg.norm(L + V)
-    spec = np.clip(N @ hv, 0, 1) ** 70 * 0.9
-    gloss = np.exp(-(((x - n / 2) / (R * 0.62)) ** 2 + ((y - (c - R * 0.52)) / (R * 0.30)) ** 2) ** 1.6) * 0.42 * (1 - bevel)
-    bounce = np.exp(-(((x - n / 2) / (R * 0.7)) ** 2 + ((y - (c + R * 0.78)) / (R * 0.18)) ** 2)) * 0.18
-    col = np.clip(col + (spec + gloss + bounce)[..., None], 0, 1)
-    sh = cv2.GaussianBlur(np.roll(body, int(2.6 * s), axis=0), (0, 0), 2.6 * s) * 0.38
-    sh += cv2.GaussianBlur(np.roll(body, int(0.9 * s), axis=0), (0, 0), 0.9 * s) * 0.22
-    a_sh = np.clip(sh, 0, 1) * (1 - body)
-    rgba = np.zeros((n, n, 4), np.float32)
-    total = np.maximum(body + a_sh, 1e-6)
-    rgba[..., :3] = (col * body[..., None] + np.array([0.2, 0.12, 0.1]) * a_sh[..., None]) / total[..., None]
-    rgba[..., 3] = np.clip(body + a_sh, 0, 1)
-    return rgba
 
 
 def save(name, rgba):
@@ -555,11 +562,12 @@ if __name__ == '__main__':
     save('plate', plate_layer())
     save('cloche-back', glass(front=False))
     save('cloche', glass(front=True))
-    save('cloud', cloud_layer())
-    save('badge-error', badge((0.97, 0.42, 0.38), (0.78, 0.16, 0.16), 'exclaim'))
-    save('badge-offline', badge((0.55, 0.66, 0.80), (0.28, 0.38, 0.55), 'wifi-off'))
-    save('badge-paused', badge((1.00, 0.78, 0.33), (0.90, 0.52, 0.10), 'pause'))
-    geo = {'width': W, 'height': H, 'stemX': round(STEM[0], 2), 'stemY': round(STEM[1], 2), 'plateLift': round(PLATE_LIFT * CA, 2), 'badge': BADGE}
+    save('cloud', cloud_layer(0.46, -26, -62, ground=False))
+    save('decal-error', pot_layer(((0.95, 0.38, 0.34), (0.74, 0.14, 0.14), 'exclaim')))
+    save('decal-offline', pot_layer(((0.52, 0.64, 0.80), (0.25, 0.35, 0.53), 'wifi-off')))
+    save('decal-paused', pot_layer(((1.00, 0.76, 0.30), (0.88, 0.50, 0.10), 'pause')))
+    geo = {'width': W, 'height': H, 'stemX': round(STEM[0], 2), 'stemY': round(STEM[1], 2), 'plateLift': round(PLATE_LIFT * CA, 2),
+           'decalX': CX, 'decalY': round(GROUND - DECAL_H * CA, 2)}
     body = json.dumps(geo, indent=2).replace('"', "'")
     with open(os.path.join(MOBILE, 'src', 'ui', 'sceneGeometry.ts'), 'w') as f:
         f.write('// Written by scripts/build-scenes.py. Do not edit by hand.\n')

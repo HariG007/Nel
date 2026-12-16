@@ -5,5 +5,6 @@ export const SCENE = {
   stemX: 80,
   stemY: 81.34,
   plateLift: 3.76,
-  badge: 40
+  decalX: 80,
+  decalY: 103.33
 } as const;

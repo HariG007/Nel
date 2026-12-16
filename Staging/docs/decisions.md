@@ -815,10 +815,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   same camera, a walnut plate and a glass cloche (Schlick Fresnel, two studio softboxes, thick foot ring and
   knob; back and front halves so the pot sits inside), and a cumulus cloud (smooth-union puffs, wrapped light,
   silver lining).
-- Status badges: glossy 3D enamel buttons on the scene, red with an exclamation for errors, slate blue with
-  wifi-off for offline, amber with pause for a paused account. They drop in on a spring with an overshoot and
-  bob gently; on Try again the badge hops and turns once while the sprout straightens. Empty states have no
-  badge (nothing is wrong).
+- Status, printed on the pot: an enamel decal rendered on the pot's own curved, lit surface (glossy, with a
+  cream rim), red with an exclamation for errors, slate blue with wifi-off for offline, amber with pause for a
+  paused account. It presses onto the pot on a spring; on Try again it pulses once while the sprout
+  straightens. Offline is the pot with a small cloud drifting over it. Empty states have no decal.
 
 ## Onboarding motion
 
