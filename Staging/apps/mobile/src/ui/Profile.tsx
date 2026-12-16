@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { usePrefs } from '../state/prefs';
+import { useSystemFlag } from '../lib/a11y';
+import { STICKER_ART, STICKER_BODY, STICKER_CANVAS } from './stickerArt';
 import { color as colors, radius, space } from '@nel/shared';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
@@ -136,20 +139,82 @@ export function LevelCard({ level, xp, line, progress, progressLabel }: { level:
 }
 
 /**
- * The badge shelf (S46): a calm grid, three across. Earned badges are solid green medallions; the rest are outlined
- * with a thin bar for how close they are. Each opens its details.
+ * The badge shelf (S46): a sticker book, three across. Earned badges are die-cut vinyl stickers (rendered by
+ * scripts/build-stickers.py), each stuck on at its own slight angle; the rest are their empty slots, the shape
+ * pressed into the page with a thin bar for how close they are.
  */
 export function BadgeGrid({ children }: { children: ReactNode }) {
   return <View style={styles.badgeGrid}>{children}</View>;
 }
 
-export function BadgeTile({ icon, name, earned, progress, caption, accessibilityLabel, onPress }: {
-  icon: IconName; name: string; earned: boolean; progress: number; caption: string; accessibilityLabel: string; onPress: () => void;
-}) {
-  const v = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+/** Each sticker's own slight angle, the same every time (as if stuck on by hand). */
+export function stickerTilt(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return ((h % 11) - 5) * 1.1;
+}
+
+/** The sticker art at a body size in dp; its shadow spills outside that box. */
+export function Sticker({ id, earned, size }: { id: string; earned: boolean; size: number }) {
+  const art = STICKER_ART[id];
+  const canvas = (size * STICKER_CANVAS) / (2 * STICKER_BODY);
+  if (!art) return <View style={{ width: size, height: size }} />;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID="badge-tile" style={({ pressed }) => [styles.badge, pressed && styles.pressed]}>
-      <BadgeMedal icon={icon} earned={earned} />
+    <View style={{ width: size, height: size }} pointerEvents="none">
+      <Image source={earned ? art.on : art.slot} style={{ position: 'absolute', width: canvas, height: canvas, left: (size - canvas) / 2, top: (size - canvas) / 2 }} accessibilityIgnoresInvertColors />
+    </View>
+  );
+}
+
+/**
+ * One badge. Pressing lifts the sticker a little and straightens it. A badge earned since you last looked
+ * "lands": it drops in large and tilted, squashes onto the page and settles at its angle (once; Lite mode and
+ * Reduce Motion skip it).
+ */
+export function BadgeTile({ id, name, earned, progress, caption, land = false, landDelay = 0, onLanded, accessibilityLabel, onPress }: {
+  id: string; name: string; earned: boolean; progress: number; caption: string;
+  land?: boolean; landDelay?: number; onLanded?: () => void; accessibilityLabel: string; onPress: () => void;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const still = lite || reduceMotion;
+  const v = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  const tilt = earned ? stickerTilt(id) : 0;
+  const lift = useRef(new Animated.Value(0)).current;
+  const drop = useRef(new Animated.Value(land && !still ? 0 : 1)).current;
+  useEffect(() => {
+    if (!land || still) { drop.setValue(1); return; }
+    drop.setValue(0);
+    const anim = Animated.sequence([
+      Animated.delay(landDelay),
+      Animated.timing(drop, { toValue: 1, duration: 620, easing: Easing.bezier(0.2, 0.9, 0.25, 1), useNativeDriver: true }),
+    ]);
+    anim.start(({ finished }) => { if (finished) onLanded?.(); });
+    return () => anim.stop();
+  }, [land, still]); // eslint-disable-line react-hooks/exhaustive-deps
+  const press = (to: number) => { if (!still) Animated.spring(lift, { toValue: to, useNativeDriver: true, tension: 260, friction: 16 }).start(); };
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => press(1)}
+      onPressOut={() => press(0)}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      testID="badge-tile"
+      style={styles.badge}
+    >
+      <Animated.View
+        style={{
+          opacity: drop.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }),
+          transform: [
+            { translateY: Animated.add(drop.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-14, 1, 0] }), lift.interpolate({ inputRange: [0, 1], outputRange: [0, -3] })) },
+            { scale: Animated.multiply(drop.interpolate({ inputRange: [0, 0.68, 0.84, 1], outputRange: [1.45, 0.93, 1.02, 1] }), lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] })) },
+            { rotate: Animated.add(drop.interpolate({ inputRange: [0, 0.7, 1], outputRange: [tilt + 18, tilt - 1.5, tilt] }), lift.interpolate({ inputRange: [0, 1], outputRange: [0, -tilt] })).interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) },
+          ],
+        }}
+      >
+        <Sticker id={id} earned={earned} size={68} />
+      </Animated.View>
       <Txt variant="smallStrong" align="center" numberOfLines={2} tone={earned ? 'text' : 'textMuted'}>{name}</Txt>
       {earned ? (
         <Txt variant="caption" tone="accentText" align="center" numberOfLines={1}>{caption}</Txt>
@@ -163,11 +228,67 @@ export function BadgeTile({ icon, name, earned, progress, caption, accessibility
   );
 }
 
-/** The round badge medallion, also used large in the badge sheet. */
-export function BadgeMedal({ icon, earned, size = 52 }: { icon: IconName; earned: boolean; size?: number }) {
+/**
+ * The big sticker in the badge sheet. Drag a finger over it and it tilts toward you, the laminate catching the
+ * light (rare stickers shimmer like a hologram); let go and it settles back. Opens with a small settle.
+ */
+export function StickerShowcase({ id, earned, size = 148 }: { id: string; earned: boolean; size?: number }) {
+  const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const still = lite || reduceMotion;
+  const art = STICKER_ART[id];
+  const tx = useRef(new Animated.Value(0)).current;
+  const ty = useRef(new Animated.Value(0)).current;
+  const settle = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) return;
+    Animated.spring(settle, { toValue: 1, useNativeDriver: true, tension: 120, friction: 9 }).start();
+  }, [settle, still]);
+  const canvas = (size * STICKER_CANVAS) / (2 * STICKER_BODY);
+  const box = { position: 'absolute' as const, width: canvas, height: canvas, left: (size - canvas) / 2, top: (size - canvas) / 2 };
+  const toward = (x: number, y: number) => {
+    tx.setValue(Math.max(-1, Math.min(1, (x / size) * 2 - 1)));
+    ty.setValue(Math.max(-1, Math.min(1, (y / size) * 2 - 1)));
+  };
+  const release = () => {
+    Animated.parallel([
+      Animated.spring(tx, { toValue: 0, useNativeDriver: true, tension: 120, friction: 8 }),
+      Animated.spring(ty, { toValue: 0, useNativeDriver: true, tension: 120, friction: 8 }),
+    ]).start();
+  };
+  const tiltable = earned && !still;
   return (
-    <View style={[styles.medal, { width: size, height: size, borderRadius: size / 2 }, earned ? styles.medalOn : styles.medalOff]}>
-      <Icon name={icon} size={Math.round(size * 0.46)} tone={earned ? 'textOnAccent' : 'textFaint'} />
+    <View
+      style={{ width: size, height: size }}
+      onStartShouldSetResponder={() => tiltable}
+      onMoveShouldSetResponder={() => tiltable}
+      onResponderGrant={(e) => toward(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+      onResponderMove={(e) => toward(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+      onResponderRelease={release}
+      onResponderTerminate={release}
+      accessibilityIgnoresInvertColors
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          width: size, height: size,
+          transform: [
+            { perspective: 700 },
+            { rotateX: ty.interpolate({ inputRange: [-1, 1], outputRange: ['12deg', '-12deg'] }) },
+            { rotateY: tx.interpolate({ inputRange: [-1, 1], outputRange: ['-14deg', '14deg'] }) },
+            { rotate: settle.interpolate({ inputRange: [0, 1], outputRange: ['-7deg', '0deg'] }) },
+            { scale: settle.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+          ],
+        }}
+      >
+        {art ? <Image source={earned ? art.on : art.slot} style={box} accessibilityIgnoresInvertColors /> : null}
+        {art && earned ? (
+          <>
+            <Animated.Image source={art.shineA} style={[box, { opacity: Animated.add(tx, ty).interpolate({ inputRange: [-2, 0, 2], outputRange: [1, 0.35, 0] }) }]} />
+            <Animated.Image source={art.shineB} style={[box, { opacity: Animated.add(tx, ty).interpolate({ inputRange: [-2, 0, 2], outputRange: [0, 0.15, 1] }) }]} />
+          </>
+        ) : null}
+      </Animated.View>
     </View>
   );
 }
@@ -206,13 +327,10 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   trackFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
   badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md, padding: space.sm, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
-  badge: { width: '33.333%', alignItems: 'center', gap: 6, paddingHorizontal: space.xxs, paddingVertical: space.xxs },
+  badge: { width: '33.333%', alignItems: 'center', gap: 6, paddingHorizontal: space.xxs, paddingTop: space.xs, paddingBottom: space.xxs },
   badgeProgress: { alignSelf: 'stretch', alignItems: 'center', gap: 4, paddingHorizontal: space.sm },
   badgeTrack: { alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   badgeFill: { height: 4, borderRadius: 2, backgroundColor: colors.accent },
-  medal: { alignItems: 'center', justifyContent: 'center' },
-  medalOn: { backgroundColor: colors.accent },
-  medalOff: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
   gate: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg, paddingHorizontal: space.md },
   gateDot: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs },
 });

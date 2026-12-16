@@ -32,6 +32,9 @@ interface PrefsState {
   tips: Record<string, true>;
   dismissTip: (id: string) => void;
   resetTips: () => void;
+  /** Badges whose sticker has already "landed" on Profile; a newly earned one plays its landing once. */
+  seenBadges: Record<string, true>;
+  markBadgesSeen: (ids: readonly string[]) => void;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -55,12 +58,14 @@ export const usePrefs = create<PrefsState>()(
       setScenario: (scenario) => set({ scenario }),
       tips: {},
       dismissTip: (id) => set((st) => ({ tips: { ...st.tips, [id]: true } })),
-      resetTips: () => set({ tips: {} }),
+      resetTips: () => set({ tips: {}, seenBadges: {} }),
+      seenBadges: {},
+      markBadgesSeen: (ids) => set((st) => ({ seenBadges: { ...st.seenBadges, ...Object.fromEntries(ids.map((i) => [i, true as const])) } })),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges }),
     },
   ),
 );

@@ -6,27 +6,13 @@ import { useBadges, useCheerState, useImpact } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs } from '../../state/prefs';
+import { tapFeedback } from '../../lib/haptics';
 import { useWatchNav } from '../../state/watchNav';
 import {
-  BadgeGrid, BadgeMedal, BadgeTile, Button, ImpactStrip, LevelCard, Section, Sheet, StreakCard, Txt, type IconName,
+  BadgeGrid, BadgeTile, Button, ImpactStrip, LevelCard, Section, Sheet, StickerShowcase, StreakCard, Txt,
 } from '../../ui';
 
 const n = (v: number) => v.toLocaleString('en-IN');
-
-/** Each badge's medallion: solid when earned, outlined while under way. */
-const BADGE_ICON: Record<string, [IconName, IconName]> = {
-  first_sprout: ['seedling', 'seedling-outline'],
-  week_warrior: ['flame', 'flame-outline'],
-  first_harvest: ['content-cut', 'scissors-outline'],
-  brave_sower: ['heart', 'heart-outline'],
-  sprout_scout: ['eye', 'eye-outline'],
-  garden_guardian: ['shield-checkmark', 'shield-outline'],
-  green_30: ['leaf', 'leaf-outline'],
-  mist_captain: ['water', 'water-outline'],
-  sunrise_cheerer: ['sunny', 'sunny-outline'],
-  harvest_witness: ['trophy', 'trophy-outline'],
-};
-const badgeIcon = (b: BadgeItem): IconName => (BADGE_ICON[b.id] ?? ['trophy', 'trophy-outline'])[b.earned ? 0 : 1];
 
 /**
  * Both streaks (PRD 5.2, 6.4): the grower streak with its Freezes, and the watcher streak with today's cheers.
@@ -128,32 +114,46 @@ export function ProfileBadges() {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const shelf = useBadges();
+  const lite = usePrefs((s) => s.lite);
+  const seen = usePrefs((s) => s.seenBadges);
+  const markSeen = usePrefs((s) => s.markBadgesSeen);
   const [open, setOpen] = useState<BadgeItem | null>(null);
   const d = shelf.data;
+  // Stickers earned since you last looked land one after another; the first one gives a light tap.
+  const [landing] = useState(() => new Set<string>());
+  const fresh = (d?.items ?? []).filter((b) => b.earned && !seen[b.id]).map((b) => b.id);
+  for (const id of fresh) landing.add(id);
+  const landed = (id: string, first: boolean) => { if (first) tapFeedback('light', lite); markSeen([id]); };
   if (!d) return null; // the profile shows its own loading and error states; badges simply wait
   const name = (b: BadgeItem) => t(`badge.${b.id}` as MessageKey);
   const earnedLine = (b: BadgeItem) => (b.earnedAt ? t('profile.badgeEarnedOn', { date: shortDay(istDayKey(new Date(b.earnedAt)), locale) }) : t('profile.badgeEarned'));
   return (
     <Section title={t('profile.badges')} action={<Txt variant="smallStrong" tone="textMuted">{t('profile.badgesCount', { earned: d.earned, total: d.total })}</Txt>}>
       <BadgeGrid>
-        {d.items.map((b) => (
-          <BadgeTile
-            key={b.id}
-            icon={badgeIcon(b)}
-            name={name(b)}
-            earned={b.earned}
-            progress={b.progress}
-            caption={b.earned ? t('profile.badgeEarned') : t('profile.badgeProgress', { value: b.value, goal: b.goal })}
-            accessibilityLabel={b.earned ? t('profile.badgeA11yEarned', { name: name(b) }) : t('profile.badgeA11y', { name: name(b), value: b.value, goal: b.goal })}
-            onPress={() => setOpen(b)}
-          />
-        ))}
+        {d.items.map((b) => {
+          const order = [...landing].indexOf(b.id);
+          return (
+            <BadgeTile
+              key={b.id}
+              id={b.id}
+              name={name(b)}
+              earned={b.earned}
+              progress={b.progress}
+              caption={b.earned ? t('profile.badgeEarned') : t('profile.badgeProgress', { value: b.value, goal: b.goal })}
+              land={order >= 0 && !seen[b.id]}
+              landDelay={250 + order * 180}
+              onLanded={() => landed(b.id, order === 0)}
+              accessibilityLabel={b.earned ? t('profile.badgeA11yEarned', { name: name(b) }) : t('profile.badgeA11y', { name: name(b), value: b.value, goal: b.goal })}
+              onPress={() => setOpen(b)}
+            />
+          );
+        })}
       </BadgeGrid>
       <Sheet visible={!!open} onClose={() => setOpen(null)} title={open ? name(open) : ''}>
         {open ? (
           <View style={styles.sheet}>
             <View style={styles.sheetTop}>
-              <BadgeMedal icon={badgeIcon(open)} earned={open.earned} size={72} />
+              <StickerShowcase key={open.id} id={open.id} earned={open.earned} />
               <Txt variant="smallStrong" tone={open.earned ? 'accentText' : 'textMuted'}>
                 {open.earned ? earnedLine(open) : `${t('profile.badgeProgress', { value: open.value, goal: open.goal })} · ${t('profile.badgeLeft', { count: open.goal - open.value })}`}
               </Txt>
