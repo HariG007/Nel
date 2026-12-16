@@ -135,6 +135,7 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
             <Card>
               <EmptyState
                 icon="seedling-outline"
+                scene="tray"
                 title={t('state.empty.garden.title')}
                 body={me?.role === 'watcher' ? t('garden.watcher.body') : t('state.empty.garden.body')}
                 action={{ label: t('home.startPlant'), onPress: growNext }}

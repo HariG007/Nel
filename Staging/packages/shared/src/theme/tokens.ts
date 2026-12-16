@@ -101,6 +101,8 @@ export const color = {
   engraveLight: 'rgba(255,255,255,0.55)', // the lit lower lip of an engraved number
   stageLight: 'rgba(255,251,240,0.9)', // warm light behind the podium
   stageClear: 'rgba(255,251,240,0)',
+  shimmer: 'rgba(255,255,255,0.55)', // the light that sweeps across loading placeholders
+  shimmerClear: 'rgba(255,255,255,0)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

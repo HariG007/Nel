@@ -796,3 +796,15 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   controls resets it.
 - In the badge sheet the big sticker tilts toward your finger and the laminate catches the light (two shine
   layers cross-fade); rare stickers shimmer. Lite mode and Reduce Motion: no landing, no tilt.
+
+## Fallback states
+
+- Rendered scenes (`scripts/build-scenes.py`, procedural, same light as the podium): a sprout in a terracotta
+  pot for every empty state (an empty teak seed tray for an empty garden), a drooping sprout for an error, a
+  sprout under a glass cloche on a walnut plate for a paused account, a cloud for offline. Words carry the
+  meaning; the scene carries the mood, so the old icon circles are gone (the camera permission keeps its icon).
+- Motion, quiet: scenes rise in once; the sprout sways a little; the cloud drifts. On an error, tapping Try
+  again makes the sprout perk up (springs upright); if the error is still there a moment later it droops again.
+- Loading: the skeleton blocks have a soft light sweeping across them; after 3 seconds a small swaying sprout
+  and "Taking a little longer than usual…" appear. Lite mode and Reduce Motion: everything still.
+- The paused and offline messages are now translated (they were English only).

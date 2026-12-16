@@ -1,5 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSystemFlag } from '../lib/a11y';
+import { Scene, type SceneKind } from './Scene';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useT } from '../lib/i18n';
@@ -8,33 +11,58 @@ import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import type { ServiceFailure } from '../services';
 
-/** Skeleton blocks. They pulse gently, and stay still in Lite mode. */
+/**
+ * Skeleton blocks with a soft light sweeping across them. If loading runs long, a small sprout appears with a
+ * quiet "taking a little longer" line. Lite mode and Reduce Motion: still blocks.
+ */
 export function LoadingState({ rows = 3 }: { rows?: number }) {
   const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const still = lite || reduceMotion;
   const t = useT();
-  const pulse = useRef(new Animated.Value(1)).current;
+  const [w, setW] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const sweep = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (lite) return;
+    if (still || !w) return;
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(sweep, { toValue: 1, duration: 1150, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }),
+      Animated.delay(350),
+      Animated.timing(sweep, { toValue: 0, duration: 0, useNativeDriver: true }),
     ]));
     loop.start();
     return () => loop.stop();
-  }, [lite, pulse]);
+  }, [still, w, sweep]);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(id);
+  }, []);
+  const band = Math.max(80, w * 0.45);
   return (
-    <View accessibilityLabel={t('state.loading')} accessibilityRole="progressbar" style={styles.stack}>
+    <View accessibilityLabel={t('state.loading')} accessibilityRole="progressbar" style={styles.stack} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
       {Array.from({ length: rows }, (_, i) => (
-        <Animated.View key={i} style={[styles.skel, { opacity: lite ? 0.7 : pulse, height: i === 0 ? 180 : 88 }]} />
+        <View key={i} style={[styles.skel, { height: i === 0 ? 180 : 88 }]}>
+          {!still && w ? (
+            <Animated.View style={[styles.band, { width: band, transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-band, w] }) }] }]}>
+              <LinearGradient colors={[colors.shimmerClear, colors.shimmer, colors.shimmerClear]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+            </Animated.View>
+          ) : null}
+        </View>
       ))}
+      {slow ? (
+        <View style={styles.slow}>
+          <Scene kind="sprout" width={96} />
+          <Txt variant="small" tone="textMuted" align="center">{t('state.slow')}</Txt>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function Message({ icon, title, body, children }: { icon: IconName; title: string; body: string; children?: ReactNode }) {
+function Message({ scene, icon, perk, title, body, children }: { scene?: SceneKind; icon?: IconName; perk?: boolean; title: string; body: string; children?: ReactNode }) {
   return (
     <View style={styles.msg}>
-      <View style={styles.iconWrap}><Icon name={icon} size={28} tone="accentText" /></View>
+      {scene ? <Scene kind={scene} perk={perk} /> : icon ? <View style={styles.iconWrap}><Icon name={icon} size={28} tone="accentText" /></View> : null}
       <Txt variant="h2" align="center">{title}</Txt>
       <Txt tone="textMuted" align="center">{body}</Txt>
       {children ? <View style={styles.actions}>{children}</View> : null}
@@ -42,30 +70,47 @@ function Message({ icon, title, body, children }: { icon: IconName; title: strin
   );
 }
 
-export function EmptyState({ title, body, action, icon = 'leaf-outline' }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: IconName }) {
+/**
+ * Nothing here yet: a sprout in its pot (a seed tray for an empty garden). `icon` is kept for callers; the
+ * scene carries the mood, the words carry the meaning.
+ */
+export function EmptyState({ title, body, action, scene = 'sprout' }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: IconName; scene?: SceneKind }) {
   return (
-    <Message icon={icon} title={title} body={body}>
+    <Message scene={scene} title={title} body={body}>
       {action ? <Button style={styles.centered} label={action.label} onPress={action.onPress} /> : null}
     </Message>
   );
 }
 
-/** One place that turns any service failure into the right message and next step. */
+/**
+ * One place that turns any service failure into the right message and next step: a sprout under glass for a
+ * paused account, a cloud when offline, and a drooping sprout that perks up while you try again.
+ */
 export function ErrorState({ failure, onRetry }: { failure: ServiceFailure; onRetry: () => void }) {
   const t = useT();
+  const [perk, setPerk] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const retry = () => {
+    setPerk(true);
+    if (timer.current) clearTimeout(timer.current);
+    // Still here after a moment means it did not work: the sprout droops again.
+    timer.current = setTimeout(() => setPerk(false), 1800);
+    onRetry();
+  };
   if (failure.kind === 'suspended') {
-    return <Message icon="pause-circle-outline" title="Account paused" body={failure.message} />;
+    return <Message scene="paused" title={t('state.paused.title')} body={failure.message} />;
   }
   if (failure.kind === 'offline') {
     return (
-      <Message icon="cloud-offline-outline" title="You are offline" body="We will load this when you are back online. Snaps you take are saved on this phone.">
+      <Message scene="offline" title={t('state.offline.title')} body={t('state.offline.body')}>
         <Button style={styles.centered} label={t('common.retry')} variant="secondary" onPress={onRetry} />
       </Message>
     );
   }
   return (
-    <Message icon="alert-circle-outline" title={t('state.error.title')} body={t('state.error.body')}>
-      {failure.retryable ? <Button style={styles.centered} label={t('common.retry')} onPress={onRetry} /> : null}
+    <Message scene="wilted" perk={perk} title={t('state.error.title')} body={t('state.error.body')}>
+      {failure.retryable ? <Button style={styles.centered} label={t('common.retry')} onPress={retry} /> : null}
     </Message>
   );
 }
@@ -119,8 +164,10 @@ export function PermissionState({ kind }: { kind: 'camera' }) {
 
 const styles = StyleSheet.create({
   stack: { gap: space.md },
-  skel: { borderRadius: radius.lg, backgroundColor: colors.border },
-  msg: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl, paddingHorizontal: space.md },
+  skel: { borderRadius: radius.lg, backgroundColor: colors.border, overflow: 'hidden' },
+  band: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  slow: { alignItems: 'center', gap: space.xs, paddingTop: space.sm },
+  msg: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg, paddingHorizontal: space.md },
   iconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   banner: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
   flex: { flex: 1 },

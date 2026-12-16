@@ -1390,6 +1390,11 @@ export const en = {
   'lb.share.climb': 'Up from #{from} three weeks ago.',
   'lb.share.invite': 'Grow with me:',
   'lb.share.a11y': 'Share your rank',
+  // Fallback states
+  'state.slow': 'Taking a little longer than usual…',
+  'state.paused.title': 'Account paused',
+  'state.offline.title': 'You are offline',
+  'state.offline.body': 'We will load this when you are back online. Snaps you take are saved on this phone.',
 } as const;
 
 export type MessageKey = keyof typeof en;
