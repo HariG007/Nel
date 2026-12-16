@@ -784,8 +784,11 @@ export function useUnhide() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; what: 'blocked' | 'muted' }) =>
-      v.what === 'blocked' ? call(scenario, () => service.block(v.id, false)) : call(scenario, () => service.mute(v.id, false)),
+    mutationFn: async (v: { id: string; what: 'blocked' | 'muted' }): Promise<{ ok: true }> => {
+      if (v.what === 'blocked') await call(scenario, () => service.block(v.id, false));
+      else await call(scenario, () => service.mute(v.id, false));
+      return { ok: true };
+    },
     onMutate: (v) => {
       const before = qc.getQueryData<PrivacyCenter>(['privacy', scenario]);
       if (before) qc.setQueryData<PrivacyCenter>(['privacy', scenario], { ...before, [v.what]: before[v.what].filter((p) => p.id !== v.id) });
