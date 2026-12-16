@@ -59,7 +59,7 @@ export default function PermissionsScreen() {
         ))}
       </ListGroup>
       {!c.camera ? <Note icon="info-outline">{t('onb.perm.noCamera')}</Note> : null}
-      <SwitchRow icon="eye-outline" label={t('onb.perm.share')} body={t('onb.perm.shareBody')} value={share} onChange={setShare} />
+      <SwitchRow icon="eye-outline" label={t('onb.perm.share')} body={t('onb.perm.shareBody')} value={share} leaf onChange={setShare} />
       <Note icon="lock-closed">{t('onb.perm.later')}</Note>
     </FlowScreen>
   );
