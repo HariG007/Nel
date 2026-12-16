@@ -73,6 +73,8 @@ export const color = {
   // over the blur and is as thin as AA allows for black text over a black photo (checked in foundation.test.ts);
   // without a real blur (old Android, or no blur target yet) it is thicker so unblurred text never shows through.
   glassVeil: 'rgba(255,255,255,0.6)',
+  pageVeil: 'rgba(241,239,234,0.72)', // the page colour over a local blur (a button fixed over scrolling chips)
+  pageClear: 'rgba(241,239,234,0)', // the clear end of a fade into the page colour
   glassVeilNoBlur: 'rgba(255,255,255,0.92)',
   glassEdge: 'rgba(17,17,17,0.10)', // hairline around the glass
   textOnGlass: palette.black, // grey text and icons turn black on glass, so the veil can stay thin

@@ -1241,6 +1241,13 @@ export const en = {
   'discover.stage': 'Stage',
   'discover.language': 'Language',
   'discover.clear': 'Clear filters',
+  'discover.filters': 'Filters',
+  'discover.filtersA11y': 'Filters, {count} on',
+  'discover.filtersNone': 'Filters, none on',
+  'discover.show': 'Show {count} plants',
+  'discover.showOne': 'Show 1 plant',
+  'discover.clearAll': 'Clear all',
+  'discover.remove': 'Remove {name}',
   'discover.count': '{count} plants',
   'discover.countOne': '1 plant',
 } as const;

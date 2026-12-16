@@ -660,13 +660,29 @@ try {
     };
     await expectText('Find growers by plant, stage and language.', 'the Discover lead');
     const all = await countOf();
+    if (!(await page.locator('[data-testid="local-glass"]').count())) errors.push('the Filters button should sit on its frosted patch');
+    // The quick row: busiest plants; every filter in the sheet behind the fixed Filters button.
+    await tapTop('Filters, none on');
     await tap('ಕನ್ನಡ', 'button');
     await tap('First leaves', 'button');
+    await shot('watch-discover-sheet');
+    await tapRx('button', /^Show [0-9]+ plants?$/);
+    await page.waitForTimeout(400);
     const narrowed = await countOf();
     if (!(narrowed >= 1 && narrowed < all)) errors.push(`Kannada and First leaves should narrow Discover (all ${all}, narrowed ${narrowed})`);
+    if (!(await page.getByLabel('Filters, 2 on', { exact: true }).count())) errors.push('the Filters button should count the filters that are on');
     await shot('watch-discover-filtered');
+    await tapTop('Remove First leaves');
+    const widened = await countOf();
+    if (!(widened > narrowed)) errors.push(`removing a quick filter chip should widen the list (${narrowed} to ${widened})`);
     await tap('Clear filters', 'button');
     if ((await countOf()) !== all) errors.push('Clear filters should bring every post back');
+    // Closing the sheet without Show keeps what was there.
+    await tapTop('Filters, none on');
+    await tap('ಕನ್ನಡ', 'button');
+    await tapTop('Close');
+    await page.waitForTimeout(400);
+    if ((await countOf()) !== all) errors.push('closing the filter sheet should not apply its draft');
   }
   await tap('Nearby', 'tab');
   await shot('watch-nearby');

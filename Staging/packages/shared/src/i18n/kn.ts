@@ -1240,6 +1240,13 @@ export const kn: Messages = {
   'discover.stage': 'ಹಂತ',
   'discover.language': 'ಭಾಷೆ',
   'discover.clear': 'ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ',
+  'discover.filters': 'ಫಿಲ್ಟರ್‌ಗಳು',
+  'discover.filtersA11y': 'ಫಿಲ್ಟರ್‌ಗಳು, {count} ಆನ್',
+  'discover.filtersNone': 'ಫಿಲ್ಟರ್‌ಗಳು, ಯಾವುದೂ ಇಲ್ಲ',
+  'discover.show': '{count} ಗಿಡಗಳನ್ನು ತೋರಿಸಿ',
+  'discover.showOne': '1 ಗಿಡವನ್ನು ತೋರಿಸಿ',
+  'discover.clearAll': 'ಎಲ್ಲವನ್ನೂ ತೆರವುಗೊಳಿಸಿ',
+  'discover.remove': '{name} ತೆಗೆದುಹಾಕಿ',
   'discover.count': '{count} ಗಿಡಗಳು',
   'discover.countOne': '1 ಗಿಡ',
 };

@@ -114,3 +114,10 @@ test('slow crops are those over 21 days', () => {
   assert.equal(isSlowCrop(getPlant('coriander')), true);
   assert.equal(typicalDays(getPlant('palak')), 32);
 });
+
+test('page-colour veils are the page colour, only less opaque', () => {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
+  const inner = (rgba: string) => rgba.replace(/^rgba\(|\)$/g, '').split(',').slice(0, 3).join(',');
+  assert.equal(inner(color.pageVeil), rgb(color.bg));
+  assert.equal(inner(color.pageClear), rgb(color.bg));
+});

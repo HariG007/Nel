@@ -3,9 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  bandCounts, color as colors, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant, LOCALE_LABEL,
+  bandCounts, color as colors, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
   nearbyPosts, settleFilter, space, sproutQueue, watcherProgress,
-  type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Locale, type Me, type MessageKey,
+  type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useFeed, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
@@ -18,15 +18,14 @@ import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
 import { FollowRequestsBlock } from '../../src/features/watch/Requests';
+import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
 import {
-  CategoryPager, Chip, RoundButton, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
+  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
 
 type Tab = 'today' | 'following' | 'nearby' | 'discover';
 const TABS: Tab[] = ['today', 'following', 'nearby', 'discover'];
-/** Growth order for the Discover stage row. */
-const STAGE_ORDER = ['sown', 'sprouted', 'first_leaves', 'ready'];
 
 /**
  * Watch (PRD 6.1 to 6.4): flat and minimal. A title with today's watcher-streak progress, text tabs with a
@@ -121,6 +120,11 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
   const counts = useMemo(() => bandCounts(data, myCity), [data, myCity]);
   const facets = useMemo(() => discoverFacets(data, picked, STAGE_ORDER), [data, picked]);
   const filter = settleFilter(picked, facets);
+  const [sheet, setSheet] = useState(false);
+  const facetLabel = useFacetLabel();
+  const active = (['plant', 'stage', 'language'] as const).filter((k) => filter[k] !== 'all').length;
+  // Quick chips: the three plants with the most posts under the other filters, plus the picked one if it is not among them.
+  const quickPlants = [...new Set([...facets.plant.slice(0, 3).map((x) => x.key), ...(filter.plant !== 'all' ? [filter.plant] : [])])];
   const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : data;
   const reactions = useReactions();
   const garden = useGarden();
@@ -263,35 +267,32 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact, onFind }: {
       {tab === 'discover' ? (
         <View style={styles.head}>
           <Inset><Txt variant="small" tone="textMuted">{t('discover.lead')}</Txt></Inset>
-          <FacetRow
-            label={t('discover.plant')}
-            all={t('watch.all')}
-            value={filter.plant}
-            options={facets.plant.map((x) => ({ key: x.key, label: getPlant(x.key as FeedItem['plantId']).name[locale] }))}
-            onPick={(v) => setPicked({ ...filter, plant: v })}
-          />
-          <FacetRow
-            label={t('discover.stage')}
-            all={t('watch.all')}
-            value={filter.stage}
-            options={facets.stage.map((x) => ({ key: x.key, label: t(`stage.${x.key}` as MessageKey) }))}
-            onPick={(v) => setPicked({ ...filter, stage: v })}
-          />
-          <FacetRow
-            label={t('discover.language')}
-            all={t('watch.all')}
-            value={filter.language}
-            options={facets.language.map((x) => ({ key: x.key, label: LOCALE_LABEL[x.key as Locale] ?? x.key }))}
-            onPick={(v) => setPicked({ ...filter, language: v })}
-          />
+          {/* S12: the busiest plants as quick chips; every filter in the sheet behind the fixed Filters button. */}
+          <FilterBar
+            action={(
+              <FilterButton
+                label={t('discover.filters')}
+                count={active}
+                accessibilityLabel={active ? t('discover.filtersA11y', { count: active }) : t('discover.filtersNone')}
+                onPress={() => setSheet(true)}
+              />
+            )}
+          >
+            {(['stage', 'language'] as const).filter((k) => filter[k] !== 'all').map((k) => (
+              <Chip key={k} label={facetLabel(k, filter[k])} icon="close" selected accessibilityLabel={t('discover.remove', { name: facetLabel(k, filter[k]) })} onPress={() => setPicked({ ...filter, [k]: 'all' })} />
+            ))}
+            <Chip label={t('watch.all')} selected={filter.plant === 'all'} onPress={() => setPicked({ ...filter, plant: 'all' })} />
+            {quickPlants.map((k) => (
+              <Chip key={k} label={facetLabel('plant', k)} selected={filter.plant === k} onPress={() => setPicked({ ...filter, plant: k })} />
+            ))}
+          </FilterBar>
           <Inset>
             <View style={styles.countRow}>
               <Txt variant="small" tone="textMuted" style={styles.flex}>{shown.length === 1 ? t('discover.countOne') : t('discover.count', { count: shown.length })}</Txt>
-              {filter.plant !== 'all' || filter.stage !== 'all' || filter.language !== 'all' ? (
-                <Chip label={t('discover.clear')} icon="close" selected={false} onPress={() => setPicked(DISCOVER_ALL)} />
-              ) : null}
+              {active ? <Chip label={t('discover.clear')} icon="close" selected={false} onPress={() => setPicked(DISCOVER_ALL)} /> : null}
             </View>
           </Inset>
+          <DiscoverFilterSheet visible={sheet} onClose={() => setSheet(false)} items={data} value={filter} onApply={setPicked} />
         </View>
       ) : null}
 
@@ -345,21 +346,6 @@ function ChipRow({ children }: { children: ReactNode }) {
   );
 }
 
-/** One Discover filter (plant, stage or language): a small label, then All and each choice that has posts. */
-function FacetRow({ label, all, value, options, onPick }: {
-  label: string; all: string; value: string; options: Array<{ key: string; label: string }>; onPick: (key: string) => void;
-}) {
-  return (
-    <View style={styles.facet} accessibilityLabel={label}>
-      <Inset><Txt variant="smallStrong" tone="textMuted">{label}</Txt></Inset>
-      <ChipRow>
-        <Chip label={all} selected={value === 'all'} onPress={() => onPick('all')} />
-        {options.map((o) => <Chip key={o.key} label={o.label} selected={value === o.key} onPress={() => onPick(o.key)} />)}
-      </ChipRow>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   lead: { gap: space.xxs },
@@ -371,6 +357,5 @@ const styles = StyleSheet.create({
   sprouts: { gap: space.sm, paddingBottom: space.md },
   head: { gap: space.sm, paddingBottom: space.sm },
   chipRow: { gap: space.xs, paddingHorizontal: space.gutter },
-  facet: { gap: space.xxs },
   countRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 },
 });

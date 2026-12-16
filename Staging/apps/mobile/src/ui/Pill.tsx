@@ -26,14 +26,14 @@ export function Pill({ label, tone = 'neutral', icon }: { label: string; tone?: 
 }
 
 /** Tappable filter or choice. Selected chips are black. */
-export function Chip({ label, selected, onPress, icon, disabled }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; disabled?: boolean }) {
+export function Chip({ label, selected, onPress, icon, disabled, accessibilityLabel }: { label: string; selected?: boolean; onPress: () => void; icon?: IconName; disabled?: boolean; accessibilityLabel?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       aria-selected={!!selected}
       aria-disabled={!!disabled}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       disabled={disabled}
       hitSlop={6}

@@ -27,3 +27,18 @@ export function GlassBackdrop({ radius = 0 }: { path: string; radius?: number })
 export function GlassTarget({ style, children }: { path: string; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   return <View style={style}>{children}</View>;
 }
+
+/** Local glass (see Glass.tsx): iOS blurs whatever is underneath, so the scope and target are plain views. */
+export function LocalGlassScope({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
+export function LocalGlassTarget({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return <View style={style}>{children}</View>;
+}
+
+export const LOCAL_BLUR = true;
+
+export function LocalGlassBackdrop() {
+  return <BlurView tint="systemUltraThinMaterialLight" intensity={60} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />;
+}

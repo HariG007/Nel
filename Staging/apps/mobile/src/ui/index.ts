@@ -30,6 +30,7 @@ export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } from './Insights';
 export { GlowUp, type GlowFrame } from './GlowUp';
 export { CompareSlider, type CompareSide } from './Compare';
+export { FilterBar, FilterButton } from './FilterBar';
 export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, CameraReactions, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';
 export { FactCard, StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
 export { ProfileHeader, IntroCards, CheerWall, ProfileGate } from './Profile';

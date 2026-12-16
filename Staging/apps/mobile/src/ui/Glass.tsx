@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { useChrome } from '../state/chrome';
@@ -44,4 +44,38 @@ export function GlassTarget({ path, style, children }: { path: string; style?: S
   }, [path, setTarget, dropTarget]);
   if (!CAN_BLUR || !path) return <View style={style}>{children}</View>;
   return <BlurTargetView ref={ref} style={style}>{children}</BlurTargetView>;
+}
+
+/**
+ * Local glass: a small blurred patch over one scrolling strip (a button fixed over sideways-scrolling chips). The
+ * scope ties the strip (the target) to the patch (the backdrop) without a screen path.
+ */
+const LocalCtx = createContext<RefObject<ComponentRef<typeof View> | null> | null>(null);
+
+export function LocalGlassScope({ children }: { children: ReactNode }) {
+  const ref = useRef<ComponentRef<typeof View> | null>(null);
+  return <LocalCtx.Provider value={ref}>{children}</LocalCtx.Provider>;
+}
+
+export function LocalGlassTarget({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const ref = useContext(LocalCtx);
+  if (!CAN_BLUR || !ref) return <View style={style}>{children}</View>;
+  return <BlurTargetView ref={ref} style={style}>{children}</BlurTargetView>;
+}
+
+/** True when the local patch really blurs (Android 12+); otherwise callers use a thicker veil. */
+export const LOCAL_BLUR = CAN_BLUR;
+
+export function LocalGlassBackdrop() {
+  const ref = useContext(LocalCtx);
+  if (!CAN_BLUR || !ref) return null;
+  return (
+    <BlurView
+      blurTarget={ref}
+      blurMethod="dimezisBlurViewSdk31Plus"
+      tint="default"
+      intensity={60}
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}
+    />
+  );
 }

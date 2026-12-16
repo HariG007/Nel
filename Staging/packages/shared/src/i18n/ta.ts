@@ -1240,6 +1240,13 @@ export const ta: Messages = {
   'discover.stage': 'நிலை',
   'discover.language': 'மொழி',
   'discover.clear': 'வடிகட்டிகளை அழி',
+  'discover.filters': 'வடிகட்டிகள்',
+  'discover.filtersA11y': 'வடிகட்டிகள், {count} இயக்கத்தில்',
+  'discover.filtersNone': 'வடிகட்டிகள், எதுவும் இல்லை',
+  'discover.show': '{count} செடிகளைக் காட்டு',
+  'discover.showOne': '1 செடியைக் காட்டு',
+  'discover.clearAll': 'அனைத்தையும் அழி',
+  'discover.remove': '{name} நீக்கு',
   'discover.count': '{count} செடிகள்',
   'discover.countOne': '1 செடி',
 };

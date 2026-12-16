@@ -700,3 +700,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   other two, stages in growth order, languages by their own names; a count and Clear filters. A choice that runs
   out of posts after a refresh falls back to All.
 - "Find growers" (top right of Watch) opens Discover instead of a placeholder.
+- Discover filters (revised): one row. Quick chips scroll sideways (any stage or language that is on, as a
+  removable chip; All; the three plants with the most posts, plus the picked one); a Filters button stays fixed
+  at the right edge with a count of filters on, and opens every filter (plant, stage, language) in a bottom sheet.
+  The sheet works on a draft: "Show N plants" applies it and says the count first, Clear all resets the draft,
+  closing keeps what was there. Chips that scroll under the fixed button fade into a small frosted patch
+  (`FilterBar`, local glass: a real blur on Android 12+, iOS and the web; the page colour in Lite mode or with
+  Reduce Transparency). `color.pageVeil` and `color.pageClear` are the page colour with less opacity (tested).
