@@ -702,6 +702,7 @@ export interface NelService {
   setNotifyMe(pollId: string, on: boolean): Promise<Result<Poll>>;
   getInbox(): Promise<Result<InboxItem[]>>;
   markRead(id: string): Promise<Result<InboxItem>>;
+  markAllRead(): Promise<Result<{ count: number }>>;
   getInsights(): Promise<Result<Insights>>;
 }
 

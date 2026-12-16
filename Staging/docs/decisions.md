@@ -950,3 +950,23 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   switch. Under them, one small paragraph with the price, the trial, the renewal date and how to cancel, all
   before any button (PRD 22.8). Then Start free trial, Maybe later (same size), Restore purchases. The fine print
   (free stays complete, billing through Google Play, draft prices, preview build) sits small at the bottom.
+
+## Part 27: Inbox and notification settings (PRD 9, S49)
+
+- The rules live in `domain/notify.ts`, on IST and tested: which switch governs each kind of message, the digest
+  plan (today's unread items in PRD 9.2 order, without switched-off categories, without the care line once the grower
+  has checked in, and nothing at all when nothing matters), digest times outside quiet hours, the next digest, at most
+  2 instant alerts a week, the unread count and the inbox order.
+- Changing quiet hours never leaves a setting the server would refuse: a reminder or digest time the new hours
+  swallow moves to the next offered time outside them, in the same save (`timesForQuiet`).
+- Inbox: the next digest on top (when, how many things wait, what it would lead with; it opens the settings), then a
+  quiet card per day like the wallet's activity. Unread rows carry a green dot, a tinted icon and a bold title;
+  opening one marks it read on screen straight away and goes where it points. Only in-app links open
+  (`safeInboxLink`). All / Unread is sticky; Mark all read and the settings gear sit in the header. When phone
+  notifications are off, a banner says everything still arrives here.
+- Settings save on tap (optimistic) and put the old value back with a reason when refused. Watchers see no care
+  reminder or care category. Instant alerts depend on Requests for help and turn off with it. A battery guide sheet
+  covers Xiaomi, Oppo and Vivo autostart (PRD 9.3).
+- No motion on the inbox: it is opened many times a day, so rows only highlight on press.
+- The drawer's Inbox row opens it and shows "3 new". New icons: done_all, bedtime, battery_alert,
+  notifications_off.

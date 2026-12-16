@@ -13,6 +13,7 @@ export const ICON_GLYPHS = {
   'arrow-forward': { cp: 0xe5c8, fill: false }, // arrow_forward
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
+  'battery-outline': { cp: 0xe19c, fill: false }, // battery_alert
   'bell-outline': { cp: 0xe7f5, fill: false }, // notifications
   'book-outline': { cp: 0xea19, fill: false }, // menu_book
   'bug-outline': { cp: 0xe868, fill: false }, // bug_report
@@ -25,6 +26,7 @@ export const ICON_GLYPHS = {
   'checklist-outline': { cp: 0xe6b1, fill: false }, // checklist
   'checkmark': { cp: 0xe668, fill: false }, // check
   'checkmark-circle': { cp: 0xf0be, fill: true }, // check_circle
+  'checkmark-done': { cp: 0xe877, fill: false }, // done_all
   'chevron-back': { cp: 0xe5cb, fill: false }, // chevron_left
   'chevron-down': { cp: 0xe313, fill: false }, // keyboard_arrow_down
   'chevron-forward': { cp: 0xe5cc, fill: false }, // chevron_right
@@ -73,8 +75,10 @@ export const ICON_GLYPHS = {
   'medkit': { cp: 0xf109, fill: true }, // medical_services
   'medkit-outline': { cp: 0xf109, fill: false }, // medical_services
   'menu': { cp: 0xe5d2, fill: false }, // menu
+  'moon-outline': { cp: 0xf159, fill: false }, // bedtime
   'more': { cp: 0xe5d3, fill: false }, // more_horiz
   'movie-outline': { cp: 0xe404, fill: false }, // movie
+  'notifications-off': { cp: 0xe7f6, fill: false }, // notifications_off
   'options-outline': { cp: 0xe429, fill: false }, // tune
   'pause': { cp: 0xe034, fill: true }, // pause
   'pause-circle-outline': { cp: 0xe1a2, fill: false }, // pause_circle
@@ -125,4 +129,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_aa833b74', fill: 'NelSymbolsFill_aa833b74' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_6b153685', fill: 'NelSymbolsFill_6b153685' } as const;

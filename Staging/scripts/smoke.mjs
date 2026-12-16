@@ -1583,6 +1583,54 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
+  // Part 27 (S49): the inbox (a card per day, the next digest on top) and notification settings.
+  {
+    await openMenu();
+    await expectText('3 new', 'the drawer shows how many inbox messages are unread');
+    await tapTop('Inbox');
+    await page.getByText('Mist your mustard today').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the inbox should list messages'));
+    await expectText('Next digest', 'the inbox says when the next digest goes out');
+    await expectText('Your week in Nel', 'older messages stay in the inbox');
+    await page.waitForTimeout(500);
+    await shot('inbox');
+    await scrollShot('inbox', 2);
+    await scrollTop();
+    await tapTop('Unread · 3');
+    await page.waitForTimeout(500);
+    if (await page.getByText('Your week in Nel').count()) errors.push('Unread should hide messages already read');
+    await shot('inbox-unread');
+    // Opening a message marks it read and goes where it points.
+    await tapTopSel('[data-testid="inbox-i_3"]', "Meena's request for a Freeze");
+    await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a message about a Freeze should open Sprout Credits'));
+    await page.goBack();
+    await page.waitForTimeout(600);
+    await expectText('Unread · 2', 'an opened message is read');
+    await tapTopSel('[data-testid="inbox-read-all"]', 'Mark all read');
+    await page.getByText('No unread messages').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Mark all read should leave nothing unread'));
+    await shot('inbox-read');
+    await tapTopSel('[data-testid="inbox-settings"]', 'notification settings');
+    await page.getByText('What the digest includes').first().waitFor({ timeout: 6000 }).catch(() => errors.push('notification settings should open'));
+    await expectText('Daily digest', 'the digest time');
+    await shot('notifications');
+    await tapTop('6:00 pm');
+    await page.waitForTimeout(500);
+    if (!(await page.locator('[aria-label="6:00 pm"][aria-selected="true"]').count())) errors.push('picking 6:00 pm should move the digest');
+    // Wider quiet hours move a reminder they would swallow (7:30 am) to the next time outside them.
+    await tapTop('10:00 pm – 8:00 am');
+    await page.waitForTimeout(600);
+    if (!(await page.locator('[aria-label="8:00 am · Double XP"][aria-selected="true"]').count())) errors.push('quiet hours until 8 am should move the 7:30 am reminder to 8:00 am');
+    if (!(await page.locator('[aria-label^="7:00 am"][aria-disabled="true"]').count())) errors.push('times inside quiet hours should be unavailable');
+    await scrollShot('notifications', 2);
+    await tapRx('button', /^Notifications arriving late/);
+    await page.getByText('Under Battery').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the battery guide should open'));
+    await shot('notifications-battery');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   // Feedback written offline waits on the phone and goes by itself once the app is back online.
   await scenario('Offline');
   await openProfile();
@@ -1609,6 +1657,12 @@ try {
     await tapTop('Sprout Credits');
     await page.waitForTimeout(1400);
     await shot(`wallet-${s.toLowerCase().replace(' ', '-')}`);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await openMenu();
+    await tapTop('Inbox');
+    await page.waitForTimeout(1000);
+    await shot(`inbox-${s.toLowerCase().replace(' ', '-')}`);
     await page.goBack();
     await page.waitForTimeout(300);
   }

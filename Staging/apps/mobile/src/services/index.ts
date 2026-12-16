@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -649,6 +649,57 @@ export function useConsents() {
 export function useSettings() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['settings', scenario], queryFn: () => call(scenario, () => service.getSettings()) });
+}
+
+// ── Inbox and notification settings (Part 27, S49) ──────────────────────────
+
+export function useInbox() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['inbox', scenario], queryFn: () => call(scenario, () => service.getInbox()) });
+}
+
+/** Opening a message marks it read straight away on screen; the server catches up (and is asked again on failure). */
+export function useMarkRead() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => call(scenario, () => service.markRead(id)),
+    onMutate: (id) => {
+      qc.setQueryData<InboxItem[]>(['inbox', scenario], (old) => old?.map((i) => (i.id === id ? { ...i, read: true } : i)));
+    },
+    onError: () => { qc.invalidateQueries({ queryKey: ['inbox'] }); },
+  });
+}
+
+export function useMarkAllRead() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(scenario, () => service.markAllRead()),
+    onMutate: () => {
+      const before = qc.getQueryData<InboxItem[]>(['inbox', scenario]);
+      qc.setQueryData<InboxItem[]>(['inbox', scenario], (old) => old?.map((i) => ({ ...i, read: true })));
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['inbox', scenario], ctx.before); },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['inbox'] }); },
+  });
+}
+
+/** Settings change on tap (optimistic); a refused change puts the old value back and says why. */
+export function useUpdateSettings() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: Partial<Settings>) => call(scenario, () => service.updateSettings(patch)),
+    onMutate: (patch) => {
+      const before = qc.getQueryData<Settings>(['settings', scenario]);
+      if (before) qc.setQueryData<Settings>(['settings', scenario], { ...before, ...patch, notify: { ...before.notify, ...(patch.notify ?? {}) } });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['settings', scenario], ctx.before); },
+    onSuccess: (data) => { qc.setQueryData(['settings', scenario], data); },
+  });
 }
 
 /** The optional Stage tap after a snap (PRD 5.1). */

@@ -341,12 +341,23 @@ export const samplePolls: Poll[] = [
   },
 ];
 
-export const sampleInbox: InboxItem[] = [
-  { id: 'i_1', kind: 'care', title: 'Mist your mustard today', body: 'Your mustard is on Day 4. A light mist morning and evening.', at: '2026-12-13T02:30:00.000Z', read: false, link: '/garden' },
-  { id: 'i_2', kind: 'harvest_reveal', title: "Divya's methi is ready", body: 'See the glow-up and how your prediction did.', at: '2026-12-12T13:00:00.000Z', read: false, link: '/watch' },
-  { id: 'i_3', kind: 'streak', title: 'Cheer 3 growers today', body: 'Your Garden Guardian streak is at 2.', at: '2026-12-12T03:00:00.000Z', read: true, link: '/watch' },
-  { id: 'i_4', kind: 'poll', title: 'New poll: what should unlock next?', body: 'Vote and see what others picked.', at: '2026-12-11T05:00:00.000Z', read: true, link: null },
-];
+/**
+ * The inbox (S49), placed relative to the preview clock so it always reads as today, yesterday and this week.
+ * Personal lines (PRD 9.1); the server writes them in the person's language.
+ */
+export function sampleInboxAt(now: Date): InboxItem[] {
+  const ago = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
+  return [
+    { id: 'i_1', kind: 'care', title: 'Mist your mustard today', body: 'Day 4: a light mist in the morning and again in the evening.', at: ago(1.5), read: false, link: '/garden' },
+    { id: 'i_2', kind: 'harvest_reveal', title: "Karthik's radish is ready", body: 'See the glow-up and how your guess did.', at: ago(3), read: false, link: '/watch' },
+    { id: 'i_3', kind: 'streak', title: 'Meena asked for a Freeze', body: 'Her 9-day streak is at risk today. You can gift one from Sprout Credits.', at: ago(5), read: false, link: '/wallet' },
+    { id: 'i_4', kind: 'social', title: "Divya's methi opened its first leaves", body: 'A highlight from a plant you follow.', at: ago(20), read: true, link: '/watch' },
+    { id: 'i_5', kind: 'streak', title: 'Cheer 3 growers today', body: 'Your Garden Guardian streak is at 2.', at: ago(26), read: true, link: '/watch' },
+    { id: 'i_6', kind: 'system', title: 'Your week in Nel', body: '4 snaps, 12 cheers given and a new badge.', at: ago(50), read: true, link: '/streak' },
+    { id: 'i_7', kind: 'poll', title: 'New poll: what should unlock next?', body: 'Vote and see what others picked.', at: ago(74), read: true, link: '/play' },
+    { id: 'i_8', kind: 'system', title: 'Sprout Credits arrived', body: 'Priya reached Day 3, so you earned 20 credits.', at: ago(98), read: true, link: '/wallet' },
+  ];
+}
 
 /**
  * Weather stakes for the preview (PRD 6.9), placed relative to the preview clock: one open, one waiting for the

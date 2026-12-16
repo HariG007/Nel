@@ -17,6 +17,7 @@ import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progressi
 import { canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, pauseAfterResume, planPause } from '../../domain/streak.ts';
 import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
+import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
@@ -43,7 +44,7 @@ import type {
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInbox, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -176,7 +177,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     // Today's questions close at IST midnight tonight (23:59 IST is 18:29 UTC).
     predictions = [...clone(samplePredictions).map((p) => ({ ...p, closesAt: `${today()}T18:29:59.000Z` })), clone(sampleResolvedPrediction)];
     polls = clone(samplePolls);
-    inbox = clone(sampleInbox);
+    inbox = sampleInboxAt(options.now());
     ledger = clone(sampleLedger);
     badgeEarned = new Map(Object.entries(sampleBadgeEarned));
     boardPlayers = sampleBoardPlayers(options.now());
@@ -504,6 +505,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const quiet = patch.quietHours ?? settings.quietHours;
       const time = patch.reminderTime ?? settings.reminderTime;
       if (!checkReminderTime(time, quiet).ok) return fail('validation', 'Pick a reminder time outside your quiet hours.', 'reminder_time');
+      if (!digestTimeOk(patch.digestTime ?? settings.digestTime, quiet)) return fail('validation', 'Pick a digest time outside your quiet hours.', 'digest_time');
       settings = { ...settings, ...patch, notify: { ...settings.notify, ...(patch.notify ?? {}) } };
       if (patch.partnerSuggestions !== undefined) me.partnerSuggestions = patch.partnerSuggestions;
       if (patch.locale) me.locale = patch.locale;
@@ -1319,7 +1321,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       p.notifyMe = on;
       return { ok: true, data: p };
     }),
-    getInbox: () => run(() => inbox, []),
+    getInbox: () => run(() => inboxView(inbox, 'all').map((i) => ({ ...i })), []),
+    markAllRead: () => run<{ count: number }>(() => {
+      const n = unreadCount(inbox);
+      for (const it of inbox) it.read = true;
+      return { ok: true, data: { count: n } };
+    }),
     markRead: (itemId) => run<InboxItem>(() => {
       const it = inbox.find((x) => x.id === itemId);
       if (!it) return fail('not_found', 'This message is gone.');

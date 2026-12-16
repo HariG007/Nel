@@ -472,6 +472,22 @@
     "wifi-off-outline": [
       "wifi_off",
       false
+    ],
+    "checkmark-done": [
+      "done_all",
+      false
+    ],
+    "moon-outline": [
+      "bedtime",
+      false
+    ],
+    "battery-outline": [
+      "battery_alert",
+      false
+    ],
+    "notifications-off": [
+      "notifications_off",
+      false
     ]
   }
 }
