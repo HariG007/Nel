@@ -177,7 +177,12 @@ function Roll({ value, run, size }: { value: number; run: boolean; size: number 
  * The last 8 weeks: credits in rise above the line (green), credits out hang below it (black). Bars grow from the
  * line once, one after another.
  */
-export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLabel }: { weeks: readonly WalletWeek[]; labels: readonly string[]; accessibilityLabel: string }) {
+export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLabel }: {
+  weeks: readonly WalletWeek[];
+  /** Per week: the day the week starts, and its month when it differs from the week before (or for the first). */
+  labels: ReadonlyArray<{ day: string; month: string | null }>;
+  accessibilityLabel: string;
+}) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const still = lite || reduceMotion;
@@ -200,11 +205,11 @@ export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLab
           const last = i === weeks.length - 1;
           return (
             <View key={wk.start} style={styles.col}>
-              <View style={{ height: HALF, justifyContent: 'flex-end' }}>
+              <View style={[styles.half, { height: HALF, justifyContent: 'flex-end' }]}>
                 {up ? <Animated.View style={[styles.bar, styles.barIn, { height: up, opacity: last ? 1 : 0.88, transformOrigin: 'bottom', transform: [{ scaleY: grow[i] ?? 1 }] }]} /> : <View style={styles.tick} />}
               </View>
               <View style={{ height: 1 }} />
-              <View style={{ height: HALF }}>
+              <View style={[styles.half, { height: HALF }]}>
                 {down ? <Animated.View style={[styles.bar, styles.barOut, { height: down, transformOrigin: 'top', transform: [{ scaleY: grow[i] ?? 1 }] }]} /> : null}
               </View>
             </View>
@@ -213,7 +218,10 @@ export const WeekBars = memo(function WeekBars({ weeks, labels, accessibilityLab
       </View>
       <View style={styles.labels}>
         {labels.map((l, i) => (
-          <Txt key={i} variant="caption" tone={i === labels.length - 1 ? 'text' : 'textMuted'} align="center" numberOfLines={1} style={styles.label}>{l}</Txt>
+          <View key={i} style={styles.label}>
+            <Txt variant="caption" tone={i === labels.length - 1 ? 'text' : 'textMuted'} align="center" numberOfLines={1} fixed>{l.day}</Txt>
+            <Txt variant="caption" tone="textFaint" align="center" numberOfLines={1} fixed>{l.month ?? ' '}</Txt>
+          </View>
         ))}
       </View>
     </View>
@@ -237,10 +245,11 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   axis: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: colors.border },
   col: { flex: 1, alignItems: 'center' },
+  half: { alignSelf: 'stretch', alignItems: 'center' },
   bar: { width: '62%', maxWidth: 22, borderRadius: 5 },
   barIn: { backgroundColor: colors.accent },
   barOut: { backgroundColor: colors.walletSpent },
   tick: { width: '62%', maxWidth: 22, height: 2, borderRadius: 1, backgroundColor: colors.border },
   labels: { flexDirection: 'row', gap: 8 },
-  label: { flex: 1 },
+  label: { flex: 1, alignItems: 'center' },
 });

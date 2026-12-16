@@ -154,7 +154,13 @@ function WalletBody({ w, me, onEarn, onUse, onHow, onGift }: {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const holder = me?.nickname ?? '';
-  const weekLabels = w.weeks.map((wk, i) => (i === w.weeks.length - 1 ? t('wl.thisWeek') : shortDay(wk.start, locale)));
+  const weekLabels = useMemo(() => w.weeks.map((wk, i) => {
+    const month = wk.start.slice(0, 7);
+    const showMonth = i === 0 || w.weeks[i - 1]!.start.slice(0, 7) !== month;
+    const full = shortDay(wk.start, locale);                 // "7 Dec" in the app language
+    const day = String(Number(wk.start.slice(8, 10)));
+    return { day, month: showMonth ? full.replace(day, '').replace(/^[\s.]+|[\s.]+$/g, '') || null : null };
+  }), [w.weeks, locale]);
   // Asks you can answer, and ones you cannot yet for a reason worth saying (recently gifted, credits, paused).
   const asks = w.giftRequests.filter((r) => r.check.ok || r.check.reason === 'recently_gifted' || r.check.reason === 'credits' || r.check.reason === 'negative');
   const chartA11y = w.weeks.map((wk) => t('wl.week.a11y', { date: shortDay(wk.start, locale), earned: wk.earned, spent: wk.spent })).join('. ');
@@ -186,7 +192,7 @@ function WalletBody({ w, me, onEarn, onUse, onHow, onGift }: {
       <Section title={t('wl.month')}>
         <Card>
           <View style={styles.month}>
-            <MonthFigure label={t('wl.in')} value={`+${formatCredits(w.monthEarned)}`} tone="accentText" dot="in" />
+            <MonthFigure label={t('wl.in')} value={w.monthEarned ? `+${formatCredits(w.monthEarned)}` : '0'} tone="accentText" dot="in" />
             <MonthFigure label={t('wl.out')} value={w.monthSpent ? `${MINUS}${formatCredits(w.monthSpent)}` : '0'} tone="text" dot="out" />
           </View>
           <Txt variant="small" tone="textMuted">{t('wl.weeks')}</Txt>

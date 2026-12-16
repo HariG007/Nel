@@ -1508,13 +1508,19 @@ try {
   // Part 26 (S48): the Sprout Credits wallet, from the drawer: the card, gift asks, this month, history, buying a
   // Freeze and gifting one (each spends once and the balance follows the ledger).
   {
+    // Earlier steps spent credits (an early unlock); top the preview account up so it can buy and gift.
+    await openDev();
+    await tapTop('Wallet: clear it');
+    await page.goBack();
+    await page.waitForTimeout(300);
     await openMenu();
     await tapTop('Sprout Credits');
     await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the wallet should open on the credits card'));
     await page.waitForTimeout(1600); // the card lifts in and the balance counts up
     await shot('wallet');
     const card = async () => page.locator('[data-testid="credit-card"]').first().getAttribute('aria-label');
-    if (!/Balance 120 credits/.test((await card()) ?? '')) errors.push(`the card should show the balance 120 (says "${await card()}")`);
+    const start = Number(((await card()) ?? '').match(/Balance (-?[0-9,]+) credits/)?.[1]?.replace(',', '') ?? NaN);
+    if (!(start >= 60)) errors.push(`the card should show a balance of 60 or more after the top-up (says "${await card()}")`);
     const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /wallet\/|card|chip|sheen/.test(i.src)).map((i) => i.naturalWidth));
     if (art.length < 2 || art.some((w) => !w)) errors.push(`the card art should load (${JSON.stringify(art)})`);
     await expectText('Streaks you can save', 'gift asks from people you follow');
@@ -1533,19 +1539,19 @@ try {
     await shot('wallet-use');
     await tapTop('Streak Freeze. You hold 1 of 2');
     await page.getByText('Buy a Streak Freeze?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('buying a Freeze should ask first'));
-    await expectText('Balance after: 90', 'the buy sheet says what is left');
+    await expectText(`Balance after: ${start - 30}`, 'the buy sheet says what is left');
     await shot('wallet-buy');
     await tap('Buy for 30', 'button');
     await page.getByText('Streak Freeze added').first().waitFor({ timeout: 5000 }).catch(() => errors.push('buying should say the Freeze was added'));
     await page.waitForTimeout(1200);
-    if (!/Balance 90 credits/.test((await card()) ?? '')) errors.push(`after buying the balance should be 90 (says "${await card()}")`);
+    if (!(await card())?.includes(`Balance ${start - 30} credits`)) errors.push(`after buying the balance should be ${start - 30} (says "${await card()}")`);
     await tapTop('Gift · 30, Karthik');
     await page.getByText('Gift Karthik a Streak Freeze?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('gifting should ask first'));
     await shot('wallet-gift');
     await tap('Gift for 30', 'button');
     await page.getByText('Freeze sent to Karthik').first().waitFor({ timeout: 5000 }).catch(() => errors.push('gifting should confirm'));
     await page.waitForTimeout(1200);
-    if (!/Balance 60 credits/.test((await card()) ?? '')) errors.push(`after gifting the balance should be 60 (says "${await card()}")`);
+    if (!(await card())?.includes(`Balance ${start - 60} credits`)) errors.push(`after gifting the balance should be ${start - 60} (says "${await card()}")`);
     await tapTop('Spent');
     await page.waitForTimeout(800);
     if (await page.getByText('Welcome to Nel').count()) errors.push('Spent should hide credits that came in');
