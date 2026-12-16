@@ -831,3 +831,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Plant pick: tiles press in a little; the check pops. Finish: the sprout scene instead of a skeleton.
 - First snap: the three rules appear one after another, leaves burst once over the picture, and the camera
   button pulses twice to point at the next step.
+
+## Feedback, log out and delete account (PRD 28a)
+
+- Profile has "Help us grow Nel" (Suggest a feature, Report a problem) and "Account" (Log out, Delete account).
+  Both groups show even offline or while the account is paused.
+- Feedback: one page with Suggest / Report. A topic is the only required thing; problems may say where; the
+  comment is optional (1,000 characters, counter from 800). The page says what goes with the message: nickname,
+  city, app version, phone and language, never a finer location. Five a day per person (server rule). Offline,
+  the message waits on the phone (at most 10) and sends itself when the app is back online, with one toast.
+  A paused account can still send feedback, log out and delete itself (the service lets these three through).
+- Log out: a sheet; "Stay" is the main button. It warns when snaps are still waiting on this phone. Works
+  offline (the server call is best effort, capped at 1.5 s); the phone forgets cached data, waiting snaps and
+  notes, and keeps language and display settings.
+- Delete account: four steps (what leaves in your own numbers; why, optional, with one gentler alternative:
+  pause for travel, fewer reminders, private mode, or stay as a watcher; type DELETE; the last word with the
+  erase date). "Keep my garden" is always the main button. The account pauses at once and is erased after 7
+  days; signing in before then restores it. Needs the network; Android Back walks back through the steps.
+- Copy is warm and plain, never guilt or countdowns.

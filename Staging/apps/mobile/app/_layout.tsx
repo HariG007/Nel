@@ -15,6 +15,7 @@ import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada
 import { color as colors, font } from '@nel/shared';
 import { Button, GlassHeader, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
 import { QueueSync } from '../src/features/checkin/queueSync';
+import { FeedbackSync } from '../src/features/account/feedbackSync';
 import { useHydrated } from '../src/state/session';
 import { useT } from '../src/lib/i18n';
 import { ICON_FONT } from '../src/ui/iconGlyphs';
@@ -99,6 +100,8 @@ export default function RootLayout() {
             <Stack.Screen name="compare/[id]" options={{ title: t('compare.title') }} />
             <Stack.Screen name="following" options={{ title: t('following.title') }} />
             <Stack.Screen name="profile" options={{ title: t('tab.profile') }} />
+            <Stack.Screen name="feedback" options={{ headerShown: false }} />
+            <Stack.Screen name="delete-account" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />
             <Stack.Screen name="reveal/[id]" options={{ title: t('reveal.title') }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
@@ -117,6 +120,7 @@ export default function RootLayout() {
           </Stack>
           <ToastHost />
           <QueueSync />
+          <FeedbackSync />
         </View>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -922,6 +922,49 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
+  // PRD 28a: suggest a feature, report a problem, log out and delete account, all from Profile.
+  {
+    await tapTop('Suggest a feature. Tell us what would make Nel better for you');
+    await page.getByText('Nel grows with the people who use it', { exact: false }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('Profile should open the suggestion page'));
+    await shot('feedback-idea');
+    const off = await page.getByRole('button', { name: 'Send', exact: true }).first().getAttribute('aria-disabled');
+    if (off !== 'true') errors.push(`Send should wait until a topic is picked (aria-disabled ${off})`);
+    await tapTop('Ranks and rewards');
+    await page.locator('[data-testid="feedback-comment"]').first().fill('A weekly board for my society would be lovely.');
+    await tapTop('Report');
+    await expectText('Where did it happen? (optional)', 'a problem report asks where');
+    if ((await page.getByRole('button', { name: 'Send', exact: true }).first().getAttribute('aria-disabled')) !== 'true') errors.push('switching to a problem should clear the topic');
+    await tapTop('A snap was not counted');
+    await tapTop('Camera');
+    await shot('feedback-problem');
+    await tap('Send', 'button');
+    await page.getByText(/^Thank you, /).first().waitFor({ timeout: 6000 }).catch(() => errors.push('sending feedback should thank the person'));
+    await shot('feedback-sent');
+    await tap('Done', 'button');
+    await page.waitForTimeout(500);
+    await tapTop('Log out');
+    await page.getByText('Log out of Nel?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Log out should ask first'));
+    await shot('logout-sheet');
+    await tap('Stay', 'button');
+    await page.waitForTimeout(500);
+    await tapTop('Delete account. Erased for good after 7 days');
+    await page.getByText('Before you go').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Delete account should start with what leaves'));
+    await shot('delete-1');
+    await tap('Continue', 'button');
+    await tapTop('I need a break');
+    await page.getByText('Going away for a few days?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a reason should offer its gentler alternative'));
+    await shot('delete-2');
+    await tap('Continue', 'button');
+    if ((await page.getByRole('button', { name: 'Continue', exact: true }).first().getAttribute('aria-disabled')) !== 'true') errors.push('step 3 should wait for DELETE');
+    await page.locator('[data-testid="delete-word"]').first().fill('delete');
+    await tap('Continue', 'button');
+    await page.getByText('Delete your account?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('step 4 should ask the last question'));
+    await expectText('erased for good on', 'the last step names the day');
+    await shot('delete-4');
+    await tap('Keep my garden', 'button');
+    await page.waitForTimeout(600);
+    await expectText('Grower streak', 'Keep my garden returns to Profile');
+  }
   // S47 Leaderboards (Part 25): the wooden podium, ranked rows with movement, your place pinned, scopes,
   // opt-in society board, how points work, and the Hall of Fame.
   await page.goBack(); // Profile, back to the tab
@@ -1449,6 +1492,20 @@ try {
   await shot('plus-trial');
   await page.goBack();
   await page.waitForTimeout(400);
+  // Feedback written offline waits on the phone and goes by itself once the app is back online.
+  await scenario('Offline');
+  await openProfile();
+  await tapTop('Report a problem. Something not working? We will look into it');
+  await tapTop('Something broke or crashed');
+  await tap('Send', 'button');
+  await page.getByText('Saved. It will send when you are back online.').first().waitFor({ timeout: 6000 }).catch(() => errors.push('offline feedback should be kept for later'));
+  await shot('feedback-offline');
+  await tap('Done', 'button');
+  await page.waitForTimeout(400);
+  await page.goBack();
+  await page.waitForTimeout(300);
+  await scenario('Normal');
+  await page.getByText('Your note to the Nel team has been sent.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('kept feedback should send once online'));
   for (const s of ['Loading', 'Empty', 'Error', 'Offline', 'Account paused']) {
     await scenario(s);
     await tap('Garden', 'tab');

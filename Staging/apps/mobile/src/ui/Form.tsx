@@ -31,6 +31,13 @@ export interface TextFieldProps {
   returnKeyType?: TextInputProps['returnKeyType'];
   onSubmitEditing?: () => void;
   editable?: boolean;
+  /** A few lines of free text (feedback, notes): grows from 4 lines, text starts at the top. */
+  multiline?: boolean;
+  /** Shown at the right under the field, e.g. "120 of 1,000"; turns red with `over`. */
+  counter?: string;
+  over?: boolean;
+  autoCapitalize?: TextInputProps['autoCapitalize'];
+  testID?: string;
 }
 
 export function TextField(p: TextFieldProps) {
@@ -41,7 +48,7 @@ export function TextField(p: TextFieldProps) {
   return (
     <View style={styles.field}>
       <Txt variant="smallStrong">{p.label}</Txt>
-      <View style={[styles.box, { borderColor: border, borderWidth: focused || p.error ? 1.5 : 1, opacity: p.editable === false ? 0.6 : 1 }]}>
+      <View style={[styles.box, p.multiline && styles.boxMulti, { borderColor: border, borderWidth: focused || p.error ? 1.5 : 1, opacity: p.editable === false ? 0.6 : 1 }]}>
         {p.prefix ? (
           <View style={styles.prefix}>
             <Txt variant="bodyStrong">{p.prefix}</Txt>
@@ -60,20 +67,30 @@ export function TextField(p: TextFieldProps) {
           returnKeyType={p.returnKeyType}
           onSubmitEditing={p.onSubmitEditing}
           editable={p.editable}
+          multiline={p.multiline}
+          textAlignVertical={p.multiline ? 'top' : undefined}
+          autoCapitalize={p.autoCapitalize}
+          autoCorrect={p.autoCapitalize === 'characters' ? false : undefined}
+          testID={p.testID}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           accessibilityLabel={p.label}
           accessibilityHint={p.error ?? p.helper}
-          style={[styles.input, { fontFamily: bodyFontFor(locale), fontSize: large ? 20 : 17 }]}
+          style={[styles.input, p.multiline && styles.inputMulti, { fontFamily: bodyFontFor(locale), fontSize: large ? 20 : 17 }]}
         />
       </View>
-      {p.error ? (
-        <View style={styles.msg} accessibilityLiveRegion="polite">
-          <Icon name="alert-circle-outline" size={16} tone="danger" />
-          <Txt variant="small" tone="danger" style={styles.flex}>{p.error}</Txt>
+      {p.error || p.helper || p.counter ? (
+        <View style={styles.under}>
+          {p.error ? (
+            <View style={[styles.msg, styles.flex]} accessibilityLiveRegion="polite">
+              <Icon name="alert-circle-outline" size={16} tone="danger" />
+              <Txt variant="small" tone="danger" style={styles.flex}>{p.error}</Txt>
+            </View>
+          ) : (
+            <Txt variant="small" tone="textMuted" style={styles.flex}>{p.helper ?? ''}</Txt>
+          )}
+          {p.counter ? <Txt variant="small" tone={p.over ? 'danger' : 'textFaint'} accessibilityLiveRegion={p.over ? 'polite' : 'none'}>{p.counter}</Txt> : null}
         </View>
-      ) : p.helper ? (
-        <Txt variant="small" tone="textMuted">{p.helper}</Txt>
       ) : null}
     </View>
   );
@@ -230,6 +247,9 @@ const styles = StyleSheet.create({
   box: { minHeight: FIELD_H, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
   prefix: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: space.md, borderRightWidth: 1, borderRightColor: colors.border },
   input: { flex: 1, alignSelf: 'stretch', paddingHorizontal: space.md, color: colors.text, minHeight: FIELD_H },
+  boxMulti: { alignItems: 'stretch' },
+  inputMulti: { minHeight: 128, maxHeight: 240, paddingTop: 14, paddingBottom: 14 },
+  under: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   otpBox: { flex: 1, maxWidth: 56, height: 60, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

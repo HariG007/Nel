@@ -25,6 +25,7 @@ import {
   type BoardScope, type WatcherMonth,
 } from '../../domain/boards.ts';
 import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progression.ts';
+import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
@@ -112,7 +113,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }> } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -127,6 +128,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
+  /** The admin Feedback inbox (the console reads it in the admin phase). */
+  let feedbackInbox: Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>;
+  let leaveReasons: Array<{ reason: string | null; comment: string; at: string }>;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
   let pausedDays: string[];
   let stakes: WeatherStake[];
@@ -184,6 +188,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     otps = new Map();
     lastCheckInDay = null;
     deletion = null;
+    feedbackInbox = [];
+    leaveReasons = [];
     seq = 100;
     onboarded = false;
     sessions = new Map();
@@ -213,12 +219,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   const id = (p: string) => `${p}_${++seq}`;
 
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
-  async function run<T>(make: () => Result<T> | T, empty?: T): Promise<Result<T>> {
+  /** A paused (suspended) account can still report a problem, log out and delete itself (PRD 15.4, 28a). */
+  const ALWAYS = { whileSuspended: true } as const;
+  async function run<T>(make: () => Result<T> | T, empty?: T, opts?: { whileSuspended?: boolean }): Promise<Result<T>> {
     // Each call keeps the scenario and clock it started with: another call may change them while this one waits.
     const s = options.scenario;
     const now = options.now;
     await sleep(s === 'slow' ? Math.max(options.latencyMs, 2500) : options.latencyMs);
-    if (s === 'error' || s === 'offline' || s === 'suspended') return { ok: false, error: ERR[s] };
+    if (s === 'error' || s === 'offline' || (s === 'suspended' && !opts?.whileSuspended)) return { ok: false, error: ERR[s] };
     if (s === 'empty' && empty !== undefined) return { ok: true, data: clone(empty) };
     const laterNow = options.now;
     options.now = now;
@@ -407,6 +415,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         return fail('validation', left > 0 ? `That code is not right. ${left} tries left.` : 'Too many tries. Ask for a new code.', left > 0 ? 'otp_wrong' : 'otp_locked');
       }
       otps.delete(requestId);
+      // Signing in during the grace days restores an account that was set to be deleted (PRD 16.1).
+      if (deletion && deletion.status === 'pending' && deletion.kind === 'delete') {
+        deletion.status = 'cancelled';
+        return { ok: true, data: { userId: me.id, isNew: false, restored: true } };
+      }
       return { ok: true, data: { userId: me.id, isNew: true } };
     }),
 
@@ -484,6 +497,25 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (kind === 'delete') deletion = r; // 7-day grace to cancel (PRD 16.1)
       return { ok: true, data: r };
     }),
+    deleteAccount: (reason, comment) => run<DataRequest>(() => {
+      if (deletion && deletion.status === 'pending') return { ok: true, data: deletion };
+      deletion = { id: id('dr'), kind: 'delete', status: 'pending', dueOn: eraseOn(today()) };
+      leaveReasons.push({ reason, comment: comment.trim().slice(0, 500), at: options.now().toISOString() });
+      return { ok: true, data: deletion };
+    }, undefined, ALWAYS),
+    signOut: () => run<{ ok: true }>(() => ({ ok: true, data: { ok: true } }), undefined, ALWAYS),
+    sendFeedback: (input, context) => run(() => {
+      const check = checkFeedback(input);
+      if (!check.ok) return fail('validation', check.reason === 'too_long' ? 'Keep it under 1,000 characters.' : 'Pick what it is about.', check.reason);
+      const day = today();
+      if (feedbackInbox.filter((f) => istDayKey(new Date(f.at)) === day && f.context.userId === context.userId).length >= FEEDBACK_PER_DAY) {
+        return fail('rate_limited', 'Thank you for all your notes today. Send more tomorrow.', 'feedback_daily');
+      }
+      const item = { ...input, comment: check.comment, id: id('fb'), at: options.now().toISOString(), context, status: 'new' as const };
+      feedbackInbox.push(item);
+      return { ok: true, data: { id: item.id, at: item.at, status: item.status } };
+    }, undefined, ALWAYS),
+    devFeedbackInbox: () => feedbackInbox.map((f) => ({ ...f })),
     cancelDeletion: (reqId) => run<DataRequest>(() => {
       if (!deletion || deletion.id !== reqId) return fail('not_found', 'No deletion is pending.');
       deletion.status = 'cancelled';

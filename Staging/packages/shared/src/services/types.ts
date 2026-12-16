@@ -17,6 +17,7 @@ import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts
 import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
+import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -92,7 +93,7 @@ export interface Settings {
 }
 
 export interface OtpRequest { requestId: string; maskedPhone: string; resendInSec: number; expiresInSec: number }
-export interface Session { userId: string; isNew: boolean }
+export interface Session { userId: string; isNew: boolean; /** Signed in during the delete grace days: the account is back. */ restored?: boolean }
 /**
  * Area (S04). GPS is turned into a hub label on the phone, so only the label is sent; a pincode is mapped the
  * same way. "skip" makes a browse-only account (PRD 3.1).
@@ -549,6 +550,9 @@ export interface Insights {
   growthNotes: string[];
 }
 
+/** What the admin Feedback inbox received (PRD 28a). */
+export interface FeedbackReceipt { id: string; at: string; status: 'new' }
+
 export interface DataRequest { id: string; kind: 'export' | 'delete'; status: 'pending' | 'ready' | 'done' | 'cancelled'; dueOn: string }
 
 // ── The contract ────────────────────────────────────────────────────────────
@@ -570,6 +574,12 @@ export interface NelService {
   setPartnerSuggestions(on: boolean): Promise<Result<Me>>;
   requestData(kind: 'export' | 'delete'): Promise<Result<DataRequest>>;
   cancelDeletion(id: string): Promise<Result<DataRequest>>;
+  /** Delete the account (PRD 28a, 16.1): paused now, erased after the grace days; signing in again restores it. */
+  deleteAccount(reason: LeaveReason | null, comment: string): Promise<Result<DataRequest>>;
+  /** Ends this session on the server; the phone clears its own data. */
+  signOut(): Promise<Result<{ ok: true }>>;
+  /** A feature idea or a problem report, with its context, to the admin Feedback inbox (PRD 28a). */
+  sendFeedback(input: FeedbackInput, context: FeedbackContext): Promise<Result<FeedbackReceipt>>;
 
   // Plants and garden (S05, S06, S19 to S26)
   getCatalog(): Promise<Result<Catalog>>;

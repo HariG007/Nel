@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -627,6 +627,49 @@ export function useSetStage() {
       qc.invalidateQueries({ queryKey: ['grow'] });
     },
   });
+}
+
+// ── Feedback and leaving (PRD 28a) ──────────────────────────────────────────
+
+/** Send a suggestion or a problem report with who sent it. The screen keeps it in the outbox when offline. */
+export function useSendFeedback() {
+  const scenario = useScenario();
+  return useMutation({
+    mutationFn: (v: { input: FeedbackInput; context: FeedbackContext }) => call(scenario, () => service.sendFeedback(v.input, v.context)),
+  });
+}
+
+/** Ask for the account to be deleted: it pauses now and is erased after the grace days (PRD 16.1). */
+export function useDeleteAccount() {
+  const scenario = useScenario();
+  return useMutation({
+    mutationFn: (v: { reason: LeaveReason | null; comment: string }) => call(scenario, () => service.deleteAccount(v.reason, v.comment)),
+  });
+}
+
+export function useSetPrivacy() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (mode: PrivacyMode) => call(scenario, () => service.setPrivacy(mode)),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['me'] }); },
+  });
+}
+
+/** Send one saved message from the outbox: sent, still offline (try later), or dropped (it can never go). */
+export async function sendSavedFeedback(input: FeedbackInput, context: FeedbackContext): Promise<'sent' | 'later' | 'dropped'> {
+  try {
+    await call('normal', () => service.sendFeedback(input, context));
+    return 'sent';
+  } catch (e) {
+    const f = failureOf(e);
+    return f.kind === 'validation' ? 'dropped' : 'later';
+  }
+}
+
+export function useSignOut() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: () => call(scenario, () => service.signOut()) });
 }
 
 export function failureOf(e: unknown): ServiceFailure {
