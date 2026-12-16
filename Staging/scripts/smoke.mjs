@@ -480,7 +480,7 @@ try {
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
-  for (const l of ['Settings, Soon', 'Help, Soon']) {
+  for (const l of ['Help, Soon']) {
     if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
   }
   if (!(await page.getByRole('button', { name: 'Inbox', exact: true }).count())) errors.push('the drawer should open the inbox');
@@ -1632,6 +1632,79 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
+  // Part 28 (S50, S51): Settings, then Privacy and data: modes, what others see, people, download my data, history.
+  {
+    await openMenu();
+    await tapTop('Settings');
+    await page.getByText('Display and data').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Settings should open'));
+    await expectText('Digest at', 'Settings sums up the notification choices');
+    await page.waitForTimeout(400);
+    await shot('settings');
+    await scrollShot('settings', 3);
+    await scrollTop();
+    await tapTop('Language');
+    await page.getByText('Kannada').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the language sheet should list the three languages'));
+    await shot('settings-language');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    // Withdrawing camera consent asks first, because check-ins need it; keeping it changes nothing.
+    await tapRx('switch', /^Camera$/);
+    await page.getByText('Turn off the camera?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('turning the camera off should ask first'));
+    await shot('settings-camera-off');
+    await tap('Keep it on', 'button');
+    await page.waitForTimeout(500);
+    if (!(await page.locator('[role="switch"][aria-label="Camera"][aria-checked="true"]').count())) errors.push('keeping the camera on should leave it on');
+    await scrollTop();
+    await tapRx('button', /^Privacy and data/);
+    await page.getByText('Who sees your garden').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Privacy and data should open'));
+    await expectText('Never shown to anyone', 'the promise about location and phone number');
+    await page.waitForTimeout(400);
+    await shot('privacy');
+    await tapRx('radio', /^Private,/);
+    await page.getByText('Now Private').first().waitFor({ timeout: 5000 }).catch(() => errors.push('picking Private should save'));
+    await page.waitForTimeout(400);
+    if (!(await page.locator('[role="switch"][aria-label="Show me on public leaderboards"][aria-checked="false"]').count())) errors.push('a private garden is off public boards');
+    await shot('privacy-private');
+    await tapRx('radio', /^Public,/);
+    await page.getByText('Now Public').first().waitFor({ timeout: 5000 }).catch(() => errors.push('picking Public should save'));
+    await tapRx('button', /^Blocked/);
+    await page.waitForTimeout(600);
+    await shot('privacy-blocked');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await scrollShot('privacy', 2);
+    await tap('Prepare my file', 'button');
+    await page.getByText(/^Preparing · ready by/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('asking for the data file should show it is being prepared'));
+    await shot('privacy-export-preparing');
+    await tapRx('button', /^Clear watch history/);
+    await page.getByText('Clear your watch history?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('clearing history should ask first'));
+    await shot('privacy-clear');
+    await tap('Clear history', 'button');
+    await page.getByText('Nothing to clear.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('history should be empty after clearing'));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    // The file finishes preparing (preview control), then downloads from a sheet that lists what it holds.
+    await openDev();
+    await tapTop('Data export: make it ready');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await openMenu();
+    await tapTop('Settings');
+    await tapRx('button', /^Privacy and data/);
+    await page.getByText(/^Ready · download until/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('a ready export should offer the download'));
+    await scrollShot('privacy-export-ready', 2);
+    await tap('Download', 'button');
+    await page.getByText('What it holds').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Download should list what the file holds'));
+    await shot('privacy-download');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   // Feedback written offline waits on the phone and goes by itself once the app is back online.
   await scenario('Offline');
   await openProfile();
@@ -1664,6 +1737,17 @@ try {
     await tapTop('Inbox');
     await page.waitForTimeout(1000);
     await shot(`inbox-${s.toLowerCase().replace(' ', '-')}`);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await openMenu();
+    await tapTop('Settings');
+    await page.waitForTimeout(900);
+    await shot(`settings-${s.toLowerCase().replace(' ', '-')}`);
+    await tapRx('button', /^Privacy and data/);
+    await page.waitForTimeout(1000);
+    await shot(`privacy-${s.toLowerCase().replace(' ', '-')}`);
+    await page.goBack();
+    await page.waitForTimeout(300);
     await page.goBack();
     await page.waitForTimeout(300);
   }

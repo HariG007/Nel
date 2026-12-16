@@ -19,6 +19,7 @@ import type { BadgeShelf } from '../domain/badges.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
 import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
+import type { ExportRequest } from '../domain/privacy.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -90,6 +91,7 @@ export interface Settings {
   publicBoards: boolean; // opt out of public leaderboards (PRD 15.4)
   hideArea: boolean; // hide the city label (PRD 15.4)
   partnerSuggestions: boolean; // PRD 22.7
+  locationPaused: boolean; // PRD 15.4: the phone stops reading location; check-ins still count
   notify: Record<'care' | 'social' | 'harvest' | 'sos' | 'polls', boolean>;
 }
 
@@ -571,6 +573,22 @@ export interface Insights {
 /** What the admin Feedback inbox received (PRD 28a). */
 export interface FeedbackReceipt { id: string; at: string; status: 'new' }
 
+/** Someone you blocked or muted, as listed on Privacy and data (S51). City only. */
+export interface PersonRef { id: string; nickname: string; city: string | null }
+
+/** Everything on Privacy and data (S51) in one read. */
+export interface PrivacyCenter {
+  mode: PrivacyMode;
+  publicBoards: boolean;
+  hideArea: boolean;
+  locationPaused: boolean;
+  blocked: PersonRef[];
+  muted: PersonRef[];
+  export: ExportRequest | null;
+  /** Items in your watch and search history (seen sprouts, recent searches). */
+  historyCount: number;
+}
+
 export interface DataRequest { id: string; kind: 'export' | 'delete'; status: 'pending' | 'ready' | 'done' | 'cancelled'; dueOn: string }
 
 // ── The contract ────────────────────────────────────────────────────────────
@@ -592,6 +610,12 @@ export interface NelService {
   setPartnerSuggestions(on: boolean): Promise<Result<Me>>;
   requestData(kind: 'export' | 'delete'): Promise<Result<DataRequest>>;
   cancelDeletion(id: string): Promise<Result<DataRequest>>;
+  /** Privacy and data (S51). */
+  getPrivacyCenter(): Promise<Result<PrivacyCenter>>;
+  /** Download my data: prepared within 3 days, then a link for 7 (PRD 15.4). Refused while one is preparing or ready. */
+  requestExport(): Promise<Result<ExportRequest>>;
+  /** Clear watch and search history. */
+  clearHistory(): Promise<Result<{ cleared: number }>>;
   /** Delete the account (PRD 28a, 16.1): paused now, erased after the grace days; signing in again restores it. */
   deleteAccount(reason: LeaveReason | null, comment: string): Promise<Result<DataRequest>>;
   /** Ends this session on the server; the phone clears its own data. */

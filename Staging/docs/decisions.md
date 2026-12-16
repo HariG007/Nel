@@ -970,3 +970,24 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - No motion on the inbox: it is opened many times a day, so rows only highlight on press.
 - The drawer's Inbox row opens it and shows "3 new". New icons: done_all, bedtime, battery_alert,
   notifications_off.
+
+## Part 28: Settings, Privacy and data (PRD 15.3, 15.4, 16.1; S50, S51)
+
+- Rules in `domain/privacy.ts`, tested: what each mode means (public: everyone, no approval; followers only: approved
+  followers, not discoverable; private: only you, off Nearby, Discover and public boards), `onPublicBoards` (never while
+  private), and the data export's life: preparing up to 3 days, a download link for 7, one at a time, and an expired
+  link can be asked for again.
+- Settings (S50) is a short list: Notifications, Privacy and data and Language open their own page or sheet; then
+  Display and data (Large text, Lite mode, Data saver, Sounds: phone-only, so they always work), In your feed
+  (Weather Stakes for growers, Partner suggestions), Permissions, Account, About. If the account cannot be read
+  (offline, paused) a banner says so and the phone-only parts still work.
+- Permissions are withdrawn as easily as granted (PRD 15.3): one switch each, logged with its version and date.
+  Turning the camera off asks first, since check-ins need it.
+- Privacy and data (S51): three mode cards with one plain line each, the "never shown" promise (exact place,
+  distance, phone number, device), switches for public boards (off and locked while private), hiding the city and
+  pausing location use, Blocked and Muted lists with Unblock and Unmute (a blocked person is listed once, as blocked),
+  Download my data, Clear watch history (asks first; follows, cheers and the garden stay) and Delete account.
+- The download sheet lists what the file holds. In this preview no file is made; the live app downloads a .zip.
+- The drawer's Settings row now opens Settings. Help stays "Soon" until Part 29. New icons: translate, volume_up,
+  volume_off, partly_cloudy_day, description, mail, visibility_off, block, download, history, location_off,
+  hourglass_empty.

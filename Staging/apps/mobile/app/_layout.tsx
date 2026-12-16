@@ -105,6 +105,8 @@ export default function RootLayout() {
             <Stack.Screen name="wallet" options={{ title: t('wl.title') }} />
             <Stack.Screen name="inbox" options={{ title: t('in.title') }} />
             <Stack.Screen name="notifications" options={{ title: t('nt.title') }} />
+            <Stack.Screen name="settings" options={{ title: t('st.title') }} />
+            <Stack.Screen name="privacy" options={{ title: t('pv.title') }} />
             <Stack.Screen name="feedback" options={{ headerShown: false }} />
             <Stack.Screen name="delete-account" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />

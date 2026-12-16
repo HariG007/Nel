@@ -13,6 +13,7 @@ export const ICON_GLYPHS = {
   'arrow-forward': { cp: 0xe5c8, fill: false }, // arrow_forward
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
+  'ban-outline': { cp: 0xf08c, fill: false }, // block
   'battery-outline': { cp: 0xe19c, fill: false }, // battery_alert
   'bell-outline': { cp: 0xe7f5, fill: false }, // notifications
   'book-outline': { cp: 0xea19, fill: false }, // menu_book
@@ -38,9 +39,12 @@ export const ICON_GLYPHS = {
   'crown': { cp: 0xecb3, fill: true }, // crown
   'data-saver': { cp: 0xeff3, fill: false }, // data_saver_on
   'delete-outline': { cp: 0xe92e, fill: false }, // delete
+  'document-text-outline': { cp: 0xe873, fill: false }, // description
+  'download-outline': { cp: 0xf090, fill: false }, // download
   'edit-outline': { cp: 0xf097, fill: false }, // edit
   'exclaim': { cp: 0xe645, fill: true }, // priority_high
   'eye': { cp: 0xe8f4, fill: true }, // visibility
+  'eye-off-outline': { cp: 0xe8f5, fill: false }, // visibility_off
   'eye-outline': { cp: 0xe8f4, fill: false }, // visibility
   'flame': { cp: 0xef55, fill: true }, // local_fire_department
   'flame-outline': { cp: 0xef55, fill: false }, // local_fire_department
@@ -55,22 +59,27 @@ export const ICON_GLYPHS = {
   'heart': { cp: 0xe87e, fill: true }, // favorite
   'heart-outline': { cp: 0xe87e, fill: false }, // favorite
   'help-outline': { cp: 0xe8fd, fill: false }, // help
+  'history': { cp: 0xe8b3, fill: false }, // history
   'home': { cp: 0xe9b2, fill: true }, // home
   'home-outline': { cp: 0xe9b2, fill: false }, // home
+  'hourglass-outline': { cp: 0xe88b, fill: false }, // hourglass_empty
   'image-outline': { cp: 0xe3f4, fill: false }, // image
   'inbox-outline': { cp: 0xe156, fill: false }, // inbox
   'info': { cp: 0xe88e, fill: true }, // info
   'info-outline': { cp: 0xe88e, fill: false }, // info
+  'language-outline': { cp: 0xe8e2, fill: false }, // translate
   'leaderboard': { cp: 0xf20c, fill: true }, // leaderboard
   'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
   'leaf': { cp: 0xea35, fill: true }, // eco
   'leaf-outline': { cp: 0xea35, fill: false }, // eco
   'location': { cp: 0xf1db, fill: true }, // location_on
+  'location-off-outline': { cp: 0xe0c7, fill: false }, // location_off
   'location-outline': { cp: 0xf1db, fill: false }, // location_on
   'lock-closed': { cp: 0xe899, fill: true }, // lock
   'lock-closed-outline': { cp: 0xe899, fill: false }, // lock
   'lock-open-outline': { cp: 0xe898, fill: false }, // lock_open
   'logout': { cp: 0xe9ba, fill: false }, // logout
+  'mail-outline': { cp: 0xe159, fill: false }, // mail
   'medal': { cp: 0xea3f, fill: true }, // military_tech
   'medkit': { cp: 0xf109, fill: true }, // medical_services
   'medkit-outline': { cp: 0xf109, fill: false }, // medical_services
@@ -80,6 +89,7 @@ export const ICON_GLYPHS = {
   'movie-outline': { cp: 0xe404, fill: false }, // movie
   'notifications-off': { cp: 0xe7f6, fill: false }, // notifications_off
   'options-outline': { cp: 0xe429, fill: false }, // tune
+  'partly-sunny-outline': { cp: 0xf172, fill: false }, // partly_cloudy_day
   'pause': { cp: 0xe034, fill: true }, // pause
   'pause-circle-outline': { cp: 0xe1a2, fill: false }, // pause_circle
   'people': { cp: 0xea21, fill: true }, // group
@@ -119,6 +129,8 @@ export const ICON_GLYPHS = {
   'trending-up': { cp: 0xe8e5, fill: false }, // trending_up
   'trophy': { cp: 0xea23, fill: true }, // trophy
   'trophy-outline': { cp: 0xea23, fill: false }, // trophy
+  'volume-high-outline': { cp: 0xe050, fill: false }, // volume_up
+  'volume-off-outline': { cp: 0xe04f, fill: false }, // volume_off
   'wallet-outline': { cp: 0xe850, fill: false }, // account_balance_wallet
   'water': { cp: 0xe798, fill: true }, // water_drop
   'water-outline': { cp: 0xe798, fill: false }, // water_drop
@@ -129,4 +141,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_6b153685', fill: 'NelSymbolsFill_6b153685' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_516a3974', fill: 'NelSymbolsFill_516a3974' } as const;

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -698,7 +698,12 @@ export function useUpdateSettings() {
       return { before };
     },
     onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['settings', scenario], ctx.before); },
-    onSuccess: (data) => { qc.setQueryData(['settings', scenario], data); },
+    onSuccess: (data, patch) => {
+      qc.setQueryData(['settings', scenario], data);
+      if ('publicBoards' in patch || 'hideArea' in patch || 'locationPaused' in patch) {
+        for (const key of ['privacy', 'me', 'board']) qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
   });
 }
 
@@ -733,13 +738,84 @@ export function useDeleteAccount() {
   });
 }
 
+/** A privacy mode changes on tap (optimistic on Privacy and data); a refusal puts the old one back. */
 export function useSetPrivacy() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (mode: PrivacyMode) => call(scenario, () => service.setPrivacy(mode)),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['me'] }); },
+    onMutate: (mode) => {
+      const before = qc.getQueryData<PrivacyCenter>(['privacy', scenario]);
+      if (before) qc.setQueryData<PrivacyCenter>(['privacy', scenario], { ...before, mode });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['privacy', scenario], ctx.before); },
+    onSettled: () => { for (const key of ['me', 'privacy', 'board', 'grower']) qc.invalidateQueries({ queryKey: [key] }); },
   });
+}
+
+// ── Settings, privacy and data (Part 28, S50 and S51) ───────────────────────
+
+export function usePrivacyCenter() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['privacy', scenario], queryFn: () => call(scenario, () => service.getPrivacyCenter()) });
+}
+
+export function useRequestExport() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(scenario, () => service.requestExport()),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['privacy'] }); },
+  });
+}
+
+export function useClearHistory() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(scenario, () => service.clearHistory()),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['privacy'] }); },
+  });
+}
+
+/** Unblock or unmute from the lists on Privacy and data: the row leaves at once and comes back on a refusal. */
+export function useUnhide() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; what: 'blocked' | 'muted' }) =>
+      v.what === 'blocked' ? call(scenario, () => service.block(v.id, false)) : call(scenario, () => service.mute(v.id, false)),
+    onMutate: (v) => {
+      const before = qc.getQueryData<PrivacyCenter>(['privacy', scenario]);
+      if (before) qc.setQueryData<PrivacyCenter>(['privacy', scenario], { ...before, [v.what]: before[v.what].filter((p) => p.id !== v.id) });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['privacy', scenario], ctx.before); },
+    onSettled: () => { for (const key of ['privacy', ...SOCIAL_KEYS]) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+/** Granting and withdrawing consent are equally easy (PRD 15.3); each change is logged with its version and time. */
+export function useSetConsents() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (c: Record<ConsentKey, boolean>) => call(scenario, () => service.setConsents(c)),
+    onMutate: (c) => {
+      const before = qc.getQueryData<Consents>(['consents', scenario]);
+      if (before) qc.setQueryData<Consents>(['consents', scenario], { ...before, ...c });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['consents', scenario], ctx.before); },
+    onSuccess: (data) => { qc.setQueryData(['consents', scenario], data); },
+  });
+}
+
+/** Preview only: the data export finishes now, or its link runs out. */
+export function devExport(to: 'ready' | 'expired', qc: ReturnType<typeof useQueryClient>) {
+  service.devExport(to);
+  qc.invalidateQueries({ queryKey: ['privacy'] });
 }
 
 /** Send one saved message from the outbox: sent, still offline (try later), or dropped (it can never go). */

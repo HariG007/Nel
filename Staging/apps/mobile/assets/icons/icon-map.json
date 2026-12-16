@@ -488,6 +488,54 @@
     "notifications-off": [
       "notifications_off",
       false
+    ],
+    "language-outline": [
+      "translate",
+      false
+    ],
+    "volume-high-outline": [
+      "volume_up",
+      false
+    ],
+    "partly-sunny-outline": [
+      "partly_cloudy_day",
+      false
+    ],
+    "document-text-outline": [
+      "description",
+      false
+    ],
+    "mail-outline": [
+      "mail",
+      false
+    ],
+    "eye-off-outline": [
+      "visibility_off",
+      false
+    ],
+    "ban-outline": [
+      "block",
+      false
+    ],
+    "volume-off-outline": [
+      "volume_off",
+      false
+    ],
+    "download-outline": [
+      "download",
+      false
+    ],
+    "history": [
+      "history",
+      false
+    ],
+    "location-off-outline": [
+      "location_off",
+      false
+    ],
+    "hourglass-outline": [
+      "hourglass_empty",
+      false
     ]
   }
 }

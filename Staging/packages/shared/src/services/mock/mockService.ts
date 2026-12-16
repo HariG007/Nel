@@ -18,6 +18,7 @@ import { canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, pa
 import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
+import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
@@ -40,7 +41,7 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, InboxItem, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerProfile, InboxItem, PersonRef, PrivacyCenter, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -115,7 +116,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -130,6 +131,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
+  let dataExport: ExportRequest | null, historyCount: number;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
   let freezeAsks: Set<string>, giftsReceived: Map<string, string>;
   let feedbackInbox: Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>;
@@ -198,6 +200,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     otps = new Map();
     lastCheckInDay = null;
     deletion = null;
+    dataExport = null;
+    historyCount = 46; // seen sprouts and recent searches in the sample account
     feedbackInbox = [];
     leaveReasons = [];
     seq = 100;
@@ -541,6 +545,38 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     devAdjustCredits: (amount, note) => {
       ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason: amount < 0 ? 'fraud_reversal' : 'admin_adjustment', ref: `dev:${id('adj')}`, note });
       me.credits = ledgerBalance(ledger);
+    },
+    getPrivacyCenter: () => run<PrivacyCenter>(() => {
+      const ref = (g: GrowerProfile): PersonRef => ({ id: g.id, nickname: g.nickname, city: g.city });
+      const all = [...growers.values()].sort((a, b) => a.nickname.localeCompare(b.nickname));
+      return {
+        ok: true,
+        data: {
+          mode: me.privacy, publicBoards: settings.publicBoards, hideArea: settings.hideArea, locationPaused: settings.locationPaused,
+          blocked: all.filter((g) => g.blocked).map(ref), muted: all.filter((g) => g.muted && !g.blocked).map(ref),
+          export: dataExport ? { ...dataExport } : null, historyCount,
+        },
+      };
+    }),
+    requestExport: () => run<ExportRequest>(() => {
+      const check = canRequestExport(dataExport, today());
+      if (!check.ok) return check.reason === 'preparing'
+        ? fail('validation', 'Your data is already being prepared.', 'export_preparing')
+        : fail('validation', 'Your data is ready to download.', 'export_ready');
+      dataExport = { id: id('ex'), requestedOn: today(), readyOn: null, status: 'preparing' };
+      return { ok: true, data: { ...dataExport } };
+    }),
+    clearHistory: () => run<{ cleared: number }>(() => {
+      const n = historyCount;
+      historyCount = 0;
+      return { ok: true, data: { cleared: n } };
+    }),
+    /** Preview only: the export finishes preparing now (or its link runs out). */
+    devExport: (to: 'ready' | 'expired') => {
+      if (!dataExport) dataExport = { id: id('ex'), requestedOn: today(), readyOn: null, status: 'preparing' };
+      dataExport.status = 'ready';
+      dataExport.readyOn = to === 'ready' ? today() : addDays(today(), -9);
+      if (to === 'expired') dataExport.requestedOn = addDays(today(), -10);
     },
     cancelDeletion: (reqId) => run<DataRequest>(() => {
       if (!deletion || deletion.id !== reqId) return fail('not_found', 'No deletion is pending.');

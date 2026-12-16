@@ -58,7 +58,7 @@ export function AppDrawer() {
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
     ],
     [
-      { key: 'settings', icon: 'settings-outline', label: t('drawer.settings') },
+      { key: 'settings', icon: 'settings-outline', label: t('drawer.settings'), to: '/settings' },
       { key: 'help', icon: 'help-outline', label: t('drawer.help') },
     ],
   ];

@@ -35,4 +35,5 @@ export * from './domain/badges.ts';
 export * from './domain/boards.ts';
 export * from './domain/wallet.ts';
 export * from './domain/notify.ts';
+export * from './domain/privacy.ts';
 export * from './domain/account.ts';

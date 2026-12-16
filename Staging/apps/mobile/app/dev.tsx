@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
@@ -84,6 +84,8 @@ export default function DevPanel() {
           <Chip label="Show one-time tips again" icon="info-outline" selected={false} onPress={() => { p.resetTips(); useToast.getState().show('One-time tips will show again'); }} />
           <Chip label={t('wl.dev.neg')} icon="shield-outline" selected={false} onPress={() => { devAdjustCredits(-200, 'Preview correction', qc); useToast.getState().show('Correction applied: −200'); }} />
           <Chip label={t('wl.dev.fix')} icon="replay" selected={false} onPress={() => { devAdjustCredits(200, 'Preview correction cleared', qc); useToast.getState().show('Correction cleared: +200'); }} />
+          <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
+          <Chip label={t('pv.dev.expired')} icon="hourglass-outline" selected={false} onPress={() => { devExport('expired', qc); useToast.getState().show('Data export link ran out'); }} />
           <Chip label={t('rv.replay')} icon="leaderboard-outline" selected={false} onPress={() => { revealSession.reset(); useToast.getState().show(t('rv.replayed')); }} />
         </Row>
       </Section>

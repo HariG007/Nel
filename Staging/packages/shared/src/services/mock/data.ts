@@ -51,6 +51,7 @@ export const sampleSettings: Settings = {
   publicBoards: true,
   hideArea: false,
   partnerSuggestions: true,
+  locationPaused: false,
   notify: { care: true, social: true, harvest: true, sos: false, polls: true },
 };
 
