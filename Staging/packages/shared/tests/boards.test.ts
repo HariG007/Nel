@@ -130,3 +130,27 @@ test('service: society needs joining; watchers board; hall of fame keeps the top
   assert.ok(hall.ok && hall.data.length === 3 && hall.data.every((m) => m.rows.length <= 10 && m.rows[0]?.rank === 1));
   assert.ok(hall.ok && hall.data[0]!.month === '2026-11');
 });
+
+test('rank reveal: tiers by rank, the roll start, and when it plays', async () => {
+  const { revealTier, revealFrom, shouldReveal, REVEAL_WAIT_MS } = await import('../src/domain/boards.ts');
+  assert.equal(revealTier(1), 'gold');
+  assert.equal(revealTier(2), 'silver');
+  assert.equal(revealTier(3), 'bronze');
+  assert.equal(revealTier(4), 'top10');
+  assert.equal(revealTier(10), 'top10');
+  assert.equal(revealTier(11), 'ranked');
+  assert.equal(revealTier(null), 'unranked');
+  assert.equal(revealTier(null, 42), 'hidden');
+  assert.equal(revealTier(0), 'unranked');
+  assert.equal(revealTier(Number.NaN, 5), 'hidden');
+  assert.equal(revealFrom(1), 10);
+  assert.equal(revealFrom(12), 30);
+  assert.equal(revealFrom(500), 560, 'never more than 60 steps');
+  assert.ok(REVEAL_WAIT_MS <= 1200);
+  const base = { playedThisSession: false, lite: false, reduceMotion: false, screenReader: false };
+  assert.equal(shouldReveal(base), true);
+  assert.equal(shouldReveal({ ...base, playedThisSession: true }), false);
+  assert.equal(shouldReveal({ ...base, lite: true }), false);
+  assert.equal(shouldReveal({ ...base, reduceMotion: true }), false);
+  assert.equal(shouldReveal({ ...base, screenReader: true }), false);
+});

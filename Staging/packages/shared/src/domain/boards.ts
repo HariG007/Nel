@@ -173,3 +173,40 @@ export function monthStart(now: Date): DayKey {
   const t = istDayKey(now);
   return addDays(t, -(Number(t.slice(8, 10)) - 1));
 }
+
+// ── Rank reveal (PRD 28a) ───────────────────────────────────────────────────────────────────────────────────
+
+/** How the reveal on the Ranks tab looks for a rank: the pedestal's finish and the number's colour. */
+export type RevealTier = 'gold' | 'silver' | 'bronze' | 'top10' | 'ranked' | 'unranked' | 'hidden';
+
+/**
+ * 1st gold, 2nd silver, 3rd bronze, 4th to 10th green, everyone else ranked. No rank yet is "unranked" (your
+ * first rank is waiting); off public boards with points is "hidden" (only you see your place).
+ */
+export function revealTier(rank: number | null, score = 0): RevealTier {
+  if (rank === null || !Number.isFinite(rank) || rank < 1) return score > 0 ? 'hidden' : 'unranked';
+  if (rank === 1) return 'gold';
+  if (rank === 2) return 'silver';
+  if (rank === 3) return 'bronze';
+  if (rank <= 10) return 'top10';
+  return 'ranked';
+}
+
+/** Where the rank number starts rolling down from: a little above the rank, never more than 60 steps. */
+export function revealFrom(rank: number): number {
+  const r = Math.max(1, Math.floor(rank));
+  return r + Math.min(60, Math.max(9, Math.round(r * 1.5)));
+}
+
+/** The longest the Ranks tab waits for your rank before it just opens the board (low network never hangs it). */
+export const REVEAL_WAIT_MS = 1200;
+/** How long the revealed rank stays before the board opens by itself. */
+export const REVEAL_HOLD_MS = 1500;
+
+/**
+ * Whether to play the reveal when the Ranks tab opens: once per app session, never in Lite mode, with Reduce
+ * Motion or a screen reader on.
+ */
+export function shouldReveal(o: { playedThisSession: boolean; lite: boolean; reduceMotion: boolean; screenReader: boolean }): boolean {
+  return !o.playedThisSession && !o.lite && !o.reduceMotion && !o.screenReader;
+}

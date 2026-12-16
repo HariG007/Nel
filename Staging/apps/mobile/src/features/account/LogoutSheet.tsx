@@ -44,7 +44,7 @@ export function LogoutSheet({ visible, onClose }: { visible: boolean; onClose: (
       <Txt tone="textMuted">{t('acc.logout.body')}</Txt>
       {waiting > 0 ? (
         <View style={styles.warn} accessibilityLiveRegion="polite">
-          <Icon name="cloud-upload-outline" size={18} tone="warningText" />
+          <Icon name="time-outline" size={18} tone="warningText" />
           <Txt variant="small" tone="warningText" style={styles.flex}>
             {waiting === 1 ? t('acc.logout.queuedOne') : t('acc.logout.queued', { count: waiting })}
           </Txt>

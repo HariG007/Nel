@@ -103,6 +103,11 @@ export const color = {
   stageClear: 'rgba(255,251,240,0)',
   shimmer: 'rgba(255,255,255,0.55)', // the light that sweeps across loading placeholders
   shimmerClear: 'rgba(255,255,255,0)',
+  // Rank reveal (PRD 28a): a dark stage for a moment, lit from above.
+  revealBg: '#0B0C0D',
+  revealText: palette.white,
+  revealMuted: 'rgba(255,255,255,0.64)',
+  revealFaint: 'rgba(255,255,255,0.36)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

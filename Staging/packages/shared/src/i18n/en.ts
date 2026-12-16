@@ -1496,6 +1496,24 @@ export const en = {
   'del.s1.creditsAny': 'Your Sprout Credits and your place on the boards',
   'del.offline': 'You need to be online to delete your account. Nothing has changed.',
   'del.failed': 'That did not go through. Nothing has changed, please try again.',
+  // Rank reveal (PRD 28a)
+  'rv.label': 'YOUR RANK THIS MONTH',
+  'rv.where': '{place} · {month}',
+  'rv.podium.grower': 'On the podium in {place}',
+  'rv.podium.watcher': 'On the watchers\' podium in {place}',
+  'rv.top.grower': 'Top {count}% of growers',
+  'rv.top.watcher': 'Top {count}% of watchers',
+  'rv.pts': '{count} pts this month',
+  'rv.first.title': 'Your first rank is waiting',
+  'rv.first.grower': 'Snap today and you will be on the board.',
+  'rv.first.watcher': 'Cheer a grower today and you will be on the board.',
+  'rv.hidden.title': 'Your place is just for you',
+  'rv.hidden.body': '{count} pts this month. Private accounts stay off public boards.',
+  'rv.tap': 'Tap to see the board',
+  'rv.finding': 'Finding your place',
+  'rv.a11y': 'Your rank this month: {rank} in {place}. Tap to see the board.',
+  'rv.replay': 'Play the rank reveal again',
+  'rv.replayed': 'The rank reveal will play next time you open Ranks',
 } as const;
 
 export type MessageKey = keyof typeof en;
