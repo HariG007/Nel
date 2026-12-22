@@ -1102,7 +1102,8 @@ export function useDismissPollPrompt() {
   return useMutation({
     mutationFn: (pollId: string) => call(scenario, () => service.dismissPollPrompt(pollId)),
     onMutate: () => { qc.setQueryData(['pollPrompt', scenario], null); },
-    onSettled: () => { qc.invalidateQueries({ queryKey: ['pollPrompt'] }); },
+    // The Sprout+ card is never shown beside the poll; ask again once the poll is put away (the server decides).
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['pollPrompt'] }); qc.invalidateQueries({ queryKey: ['plusCard'] }); },
   });
 }
 
