@@ -8,7 +8,7 @@ import { shortDay } from '../../src/lib/dates';
 import { plantPhoto } from '../../src/lib/photos';
 import { selectFeedback } from '../../src/lib/haptics';
 import { useReactions } from '../../src/features/watch/cheer';
-import { Avatar, Button, EmptyState, ErrorState, GlassPill, LoadingState, PlantPhoto, ReactionBar, Screen, Txt } from '../../src/ui';
+import { Avatar, Button, EmptyState, ErrorState, LoadingState, PlantPhoto, ReactionBar, Screen, Txt } from '../../src/ui';
 
 /**
  * S62 A snap someone sent you (PRD 7.14): one large photo with the plant and Day N, who sent it and their note, a
@@ -56,19 +56,18 @@ function Body({ id }: { id: string }) {
   };
   return (
     <>
-      <PlantPhoto source={s.photoUrl ? { uri: s.photoUrl } : plantPhoto(s.plantId)} height={420} label={`${plant}, ${t('common.day', { n: s.day })}`}>
-        <GlassPill icon="leaf" label={`${plant} · ${t('common.day', { n: s.day })}`} />
-      </PlantPhoto>
+      <PlantPhoto source={s.photoUrl ? { uri: s.photoUrl } : plantPhoto(s.plantId)} height={420} label={`${plant}, ${t('common.day', { n: s.day })}`} />
 
       <View style={styles.from}>
         <Avatar name={s.from.nickname} size={40} />
         <View style={styles.flex}>
           <Txt variant="bodyStrong" numberOfLines={1}>{t('rs.from', { name: s.from.nickname })}</Txt>
-          <Txt variant="small" tone="textFaint" numberOfLines={1}>{t('rs.until', { date: shortDay(s.expiresOn, locale) })}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{`${plant} · ${t('common.day', { n: s.day })}`}</Txt>
         </View>
       </View>
 
       {s.note ? <Txt variant="h3" style={styles.note}>{`“${s.note}”`}</Txt> : null}
+      <Txt variant="caption" tone="textFaint">{t('rs.until', { date: shortDay(s.expiresOn, locale) })}</Txt>
 
       <View style={styles.cheer}>
         <Txt variant="smallStrong" tone="textMuted">{s.reaction ? t('rs.cheered') : t('rs.cheer')}</Txt>
