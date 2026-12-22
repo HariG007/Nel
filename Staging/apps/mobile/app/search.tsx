@@ -161,7 +161,7 @@ export default function SearchScreen() {
                 {growersLoading ? (
                   <LoadingState rows={2} />
                 ) : growersFailed ? (
-                  <Note icon={growersFailed.kind === 'offline' ? 'cloud-offline-outline' : 'information-circle-outline'}>
+                  <Note icon={growersFailed.kind === 'offline' ? 'cloud-offline-outline' : 'info-outline'}>
                     {growersFailed.kind === 'offline' ? t('search.offline') : growersFailed.message}
                   </Note>
                 ) : people.length === 0 ? (

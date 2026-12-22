@@ -70,3 +70,15 @@ test('no English copy typed into screens: every label, title and body comes from
   const allowed = [/app\/profile\.tsx: (title|label|sub|accessibilityLabel)="(Staging tools|Component gallery|Preview controls|Every building|Switch sample)/, /AppGate\.tsx: label="Preview:/];
   assert.deepEqual(bad.filter((b) => !allowed.some((r) => r.test(b))), []);
 });
+
+test('every icon name written in a screen is in the icon map', () => {
+  const map = JSON.parse(readFileSync(join(APP, 'assets/icons/icon-map.json'), 'utf8')) as { icons: Record<string, unknown> };
+  const names = new Set(Object.keys(map.icons));
+  const bad = SOURCES.flatMap(({ p, s }) => [
+    ...s.matchAll(/<Icon[^>]*?\bname="([a-z][a-z0-9-]*)"/g),
+    ...s.matchAll(/\b(?:icon|iconOn)=["']([a-z][a-z0-9-]*)["']/g),
+    ...s.matchAll(/\bicon: '([a-z][a-z0-9-]*)'/g),
+    ...s.matchAll(/['"]([a-z]+(?:-[a-z]+)*-outline)['"]/g),
+  ].map((m) => m[1]!).filter((n) => !names.has(n)).map((n) => `${p}: ${n}`));
+  assert.deepEqual([...new Set(bad)], []);
+});
