@@ -3,7 +3,7 @@ import { Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  BOARD_SCOPES, boardLayout, getPlant, LAUNCH_PLANT_IDS, rankMove, resetLabelParts, REVEAL_WAIT_MS, revealTier, shouldReveal, space,
+  BOARD_MIN_PEOPLE, BOARD_SCOPES, boardLayout, boardSettling, formatIstClock, getPlant, LAUNCH_PLANT_IDS, rankMove, resetLabelParts, REVEAL_WAIT_MS, revealTier, shouldReveal, space,
   type Board, type BoardRow, type BoardScope, type Me, type MessageKey, type PlantId, type RankMove,
 } from '@nel/shared';
 import { failureOf, useBoard, useBoardGroups, useGarden, useJoinBoardGroup, useMe } from '../../src/services';
@@ -185,8 +185,21 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
     );
   }
 
+  if (board.state === 'small') {
+    const kind = board.scope === 'college' ? 'college' : 'society';
+    return (
+      <EmptyState
+        icon={kind === 'college' ? 'book-outline' : 'home-outline'}
+        title={t('lb.small.title', { name: board.group?.name ?? '' })}
+        body={t('lb.small.body', { n: board.group?.members ?? 0, min: BOARD_MIN_PEOPLE })}
+        action={{ label: t('lb.change'), onPress: () => onJoin(kind) }}
+      />
+    );
+  }
+
   const layout = boardLayout(board.rows, board.rows.find((r) => r.isMe)?.userId ?? null);
   const reset = resetLabelParts(new Date());
+  const settling = boardSettling(new Date());
   const resetText = reset.unit === 'hours' ? t('lb.resetsHours', { count: reset.n }) : reset.n === 1 ? t('lb.resetsOne') : t('lb.resets', { count: reset.n });
   const unit = t('lb.pts');
   // On boards inside one city the city is the same on every row; show it where players come from many.
@@ -216,6 +229,7 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
               <Txt variant="h3" style={styles.flex} numberOfLines={2}>{monthLabel(board.month, locale)}</Txt>
               <InfoTag icon="time-outline" text={resetText} />
             </View>
+            {settling ? <Txt variant="caption" tone="textMuted">{t('lb.settling', { month: monthLabel(settling.month, locale), time: formatIstClock(settling.finalAt) })}</Txt> : null}
             <Podium
               entries={[entry(layout.podium[0]), entry(layout.podium[1]), entry(layout.podium[2])]}
               unit={unit}
@@ -409,6 +423,7 @@ function JoinSheet({ kind, current, onClose }: { kind: 'society' | 'college' | n
                 key={g.id}
                 icon={kind === 'college' ? 'book-outline' : 'home-outline'}
                 label={g.name}
+                sub={g.members >= BOARD_MIN_PEOPLE ? t('lb.members', { n: g.members }) : t('lb.membersFew', { n: g.members, min: BOARD_MIN_PEOPLE })}
                 trailing={current?.id === g.id ? <Icon name="checkmark-circle" size={20} tone="accentText" /> : undefined}
                 onPress={() => go(g.id, g.name)}
               />

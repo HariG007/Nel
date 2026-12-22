@@ -60,7 +60,7 @@ test('rank movement, Rising Stars and reward eligibility', () => {
 test('which boards show: opt-in groups need joining, area boards need an area; private mode keeps you off public boards', () => {
   const none = new Set<never>();
   assert.equal(scopeState('society', { browseOnly: false, joined: none }), 'join');
-  assert.equal(scopeState('college', { browseOnly: false, joined: new Set(['college'] as const) }), 'ok');
+  assert.equal(scopeState('college', { browseOnly: false, joined: new Set(['college'] as const), members: 40 }), 'ok');
   assert.equal(scopeState('city', { browseOnly: true, joined: none }), 'no_area');
   assert.equal(scopeState('friends', { browseOnly: true, joined: none }), 'ok');
   assert.equal(shownOnBoard('city', { privateMode: true, publicBoards: true }), false);

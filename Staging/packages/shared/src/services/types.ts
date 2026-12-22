@@ -79,6 +79,8 @@ export interface Me {
   /** Plants started on this account, harvested and failed ones included (the profile's impact counter). */
   plantsGrown: number;
   pauseUsed: boolean; // the 3-day pause for the current crop cycle (PRD 2.4)
+  /** The IST day of the latest harvest; with no plant growing, the streak rests 3 days after it (PRD 16.4). */
+  lastHarvestOn?: string | null;
 }
 
 export interface Consents { camera: boolean; location: boolean; notifications: boolean; storage: boolean; version: string; at: string | null }
@@ -87,6 +89,8 @@ export interface Settings {
   locale: Locale;
   reminderTime: string; // "HH:MM" IST, one combined daily reminder (PRD 9.1)
   digestTime: string; // social digest time
+  /** The IST day the reminder or digest time last changed; a new time applies from the next day (PRD 16.7). */
+  timesChangedOn?: string | null;
   quietHours: { start: string; end: string };
   eveningCare: boolean; // off by default (PRD 9.1)
   instantAlerts: boolean; // at most 2 a week (PRD 9.2)
@@ -196,6 +200,8 @@ export interface GrowDetail extends Grow {
   movesUsed: number; // of 2 (PRD 16.2 "Move my plant (limited)")
   pauseUsed: boolean; // each crop can be paused once (PRD 5.2)
   lastMovedOn: string | null; // 7 days between moves (PRD 13)
+  /** Until when a wrong pick can be swapped for another plant, once (PRD 16.5); null when it cannot. */
+  changeableUntil?: string | null;
   /** nextOn stays null until the expert sets the timing for this plant (PRD 4.4: no invented schedule). */
   feeding: { choice: FertiliserChoice | null; lastFedOn: string | null; nextOn: string | null; options: FertiliserChoice[]; potted: boolean };
   cheers: Record<CheerReaction, number>;
@@ -516,7 +522,8 @@ export interface BoardRow {
   harvests: number;
   streak: number;
 }
-export interface BoardGroup { id: string; name: string }
+/** A society or college; members is how many people chose it (the board opens at BOARD_MIN_PEOPLE). */
+export interface BoardGroup { id: string; name: string; members: number }
 /** Sprout+ views of your own place (PRD 22.8). Never changes the public board. */
 export interface BoardInsights { history: number[]; topPercent: number; toPass: number | null }
 export interface Board {
@@ -727,6 +734,8 @@ export interface NelService {
   /** Restore purchases (PRD 22.8.2, 22.8.5): asks Google Play for the account's subscription again. */
   restorePurchases(): Promise<Result<{ sub: SubState; renewsOn: string | null }>>;
   getGarden(): Promise<Result<Grow[]>>;
+  /** Started the wrong plant: swap it once within 48 hours (PRD 16.5). The day count restarts; streak and XP stay. */
+  changePlant(growId: string, plantId: PlantId, key: string): Promise<Result<GrowDetail>>;
   getGrow(id: string): Promise<Result<GrowDetail>>;
   /** Turn the plant's voice on or off, or write today's line yourself (null goes back to the automatic one). */
   setVoice(growId: string, v: { on?: boolean; today?: string | null }, key: string): Promise<Result<GrowDetail>>;

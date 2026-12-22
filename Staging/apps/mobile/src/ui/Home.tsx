@@ -95,9 +95,9 @@ export function Panel({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   avatar: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
-  glass: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.35)', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
+  glass: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.photoGlass, borderColor: colors.photoGlassEdge, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
   hero: { overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, backgroundColor: colors.accentText },
-  veil: { backgroundColor: 'rgba(10,20,12,0.42)' },
+  veil: { backgroundColor: colors.photoVeil },
   heroContent: { flex: 1, paddingHorizontal: space.gutter, paddingBottom: space.xl, justifyContent: 'space-between' },
   task: { width: 168, minHeight: 168, borderRadius: radius.lg, padding: space.md, gap: space.xs, ...shadow.card },
   taskTime: { flexDirection: 'row', alignItems: 'center', gap: 6 },

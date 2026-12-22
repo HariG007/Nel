@@ -59,3 +59,8 @@ export function areaForCoords(lat: number, lng: number): AreaLabel | null {
 export function isPilotCity(city: string): boolean {
   return HUBS.some((h) => h.city === city);
 }
+
+/** The state of a pilot hub city (season notes, state boards); null for anywhere else or no area. */
+export function hubState(city: string | null | undefined): Hub['state'] | null {
+  return city ? HUBS.find((h) => h.city === city)?.state ?? null : null;
+}

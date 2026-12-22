@@ -38,8 +38,9 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
 
 /** Four placeholder cards while insights load. */
 export function InsightSkeleton() {
+  const t = useT();
   return (
-    <View style={styles.grid} accessibilityRole="progressbar" accessibilityLabel="Loading">
+    <View style={styles.grid} accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
       {[0, 1, 2, 3].map((i) => (
         <View key={i} style={[styles.card, styles.skeleton]}>
           <View style={styles.skelLine} />

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { MAX_PAUSE_DAYS, getPlant, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useDismissPlusCard, useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
+import { MAX_PAUSE_DAYS, activeWeatherPause, deviceOnIst, getPlant, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
+import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
@@ -72,6 +72,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
 }) {
   const dismiss = useDismissPollPrompt();
   const dismissPlus = useDismissPlusCard();
+  const appStatus = useAppStatus();
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const past = usePastCrops();
@@ -87,6 +88,11 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
   const offset = new Date().getTimezoneOffset();
   const midnight = istMidnightLocal(offset);
   const firstAtRisk = grows.find((g) => g.status === 'at_risk');
+  const today = istDayKey(new Date());
+  // A regional weather pause the console declared (PRD 16.5); browse-only accounts have no city to pause.
+  const weather = me && !me.browseOnly ? activeWeatherPause(appStatus.data, me.city, today) : null;
+  // After a harvest with nothing growing, the streak rests while the next crop is set up (PRD 16.4).
+  const rest = me && garden.isSuccess ? harvestRest({ harvestedOn: me.lastHarvestOn ?? null, activePlants: grows.length, today }) : null;
 
   /** One card's badge, second line and what a tap does, from the plant's live state. */
   const view = (g: Grow) => {
@@ -116,6 +122,16 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
 
   return (
     <>
+      {weather ? (
+        <Inset>
+          <Banner
+            tone="accent"
+            icon="rainy-outline"
+            title={t(`garden.weather.${weather.reason}` as MessageKey, { city: me?.city ?? '' })}
+            body={t('garden.weather.body', { date: shortDay(weather.to, locale) })}
+          />
+        </Inset>
+      ) : null}
       {firstAtRisk && me ? (
         <Inset>
           <Banner
@@ -144,7 +160,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
                 icon="seedling-outline"
                 scene="tray"
                 title={t('state.empty.garden.title')}
-                body={me?.role === 'watcher' ? t('garden.watcher.body') : t('state.empty.garden.body')}
+                body={me?.role === 'watcher' ? t('garden.watcher.body') : rest ? t(rest.daysLeft === 0 ? 'garden.rest.last' : 'garden.rest.body', { date: shortDay(rest.until, locale), n: me?.streak.current ?? 0 }) : t('state.empty.garden.body')}
                 action={{ label: t('home.startPlant'), onPress: growNext }}
               />
             </Card>
@@ -237,7 +253,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
         </View>
       ) : null}
 
-      {offset !== -330 && me && grows.length > 0 ? (
+      {!deviceOnIst(-offset) && me && grows.length > 0 ? (
         <Inset><InfoPill icon="time-outline" text={t('garden.ist', { time: clockText(midnight.hour, midnight.minute) })} /></Inset>
       ) : null}
 

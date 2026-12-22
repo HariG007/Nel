@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { formatClock, PLANTS, space, typicalDays, type PlantId } from '@nel/shared';
-import { failureOf, useCatalog, useGarden, useGrower, useSettings, useStartPlant } from '../../src/services';
+import { failureOf, useCatalog, useGarden, useGrower, useMe, useSettings, useStartPlant } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { plantPhoto } from '../../src/lib/photos';
@@ -24,6 +24,7 @@ export default function StartPlant() {
   const catalog = useCatalog();
   const garden = useGarden();
   const settings = useSettings();
+  const me = useMe();
   const start = useStartPlant();
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
@@ -95,7 +96,7 @@ export default function StartPlant() {
         </View>
         {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}
         {entry.via === 'sprout_plus' ? <Note icon="sparkles-outline">{t('start.plusNote')}</Note> : null}
-        <PlantGuideBody plant={plant} value={choice} onChange={setChoice} />
+        <PlantGuideBody plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} />
         {reminder ? <Txt variant="small" tone="textMuted">{t('start.reminder', { time: formatClock(reminder) })}</Txt> : null}
         {full ? (
           <Banner icon="seedling-outline" title={t('next.fullTitle')} body={t('next.fullBody')} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />

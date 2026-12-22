@@ -1,6 +1,6 @@
 import { Share, StyleSheet, View } from 'react-native';
 import {
-  color as colors, feedingNote, fertiliserOptions, MID_CYCLE_STAGES, midCycleDay, radius, typicalDays, whatYouNeed,
+  color as colors, feedingNote, fertiliserOptions, hubState, istDayKey, MID_CYCLE_STAGES, midCycleDay, radius, seasonNote, typicalDays, whatYouNeed,
   type FertiliserChoice, type MessageKey, type MidCycleStage, type Plant,
 } from '@nel/shared';
 import { usePrefs } from '../../state/prefs';
@@ -29,7 +29,7 @@ export function planOf(plant: Plant, c: GuideChoice) {
  * the feeding choice only where fertiliser helps (PRD 4.4); what you need (shareable); and whether it starts today or
  * is already growing (days ago or how it looks).
  */
-export function PlantGuideBody({ plant, value, onChange }: { plant: Plant; value: GuideChoice; onChange: (next: GuideChoice) => void }) {
+export function PlantGuideBody({ plant, value, onChange, city = null }: { plant: Plant; value: GuideChoice; onChange: (next: GuideChoice) => void; city?: string | null }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const set = (patch: Partial<GuideChoice>) => onChange({ ...value, ...patch });
@@ -50,6 +50,9 @@ export function PlantGuideBody({ plant, value, onChange }: { plant: Plant; value
       ]
     : [];
 
+  // Out of season (PRD 16.5): a calm note for a new start, never a block. Month by IST.
+  const season = value.mode === 'today' ? seasonNote(plant.id, hubState(city), Number(istDayKey(new Date()).slice(5, 7))) : null;
+
   const shareList = () => {
     const lines = needs.map((k) => `• ${t(`need.${k}` as MessageKey)}`).join('\n');
     Share.share({ message: `${t('guide.shareTitle', { plant: name })}\n${lines}\n\nNel` }).catch(() => undefined);
@@ -58,6 +61,8 @@ export function PlantGuideBody({ plant, value, onChange }: { plant: Plant; value
   return (
     <>
       <Note icon="info-outline">{locale === 'en' ? t('guide.draft') : `${t('guide.draft')} ${t('guide.englishOnly')}`}</Note>
+
+      {season ? <Note icon={season === 'heat' ? 'sunny-outline' : 'rainy-outline'}>{t(`guide.season.${season}`, { plant: name })}</Note> : null}
 
       {steps.length ? <GlowOnce radius={24}><DetailRows items={steps} /></GlowOnce> : null}
 

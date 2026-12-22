@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { space, typicalDays, type CatalogEntry } from '@nel/shared';
+import { space, typicalDays, type CatalogEntry, type MessageKey } from '@nel/shared';
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
@@ -62,7 +62,7 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
         ) : (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <PlantPhoto source={plantPhoto(entry.plant.id)} height={120} label={name} />
-            <Txt tone="textMuted">{`${entry.plant.line} · ${t('home.next.days', { count: typicalDays(entry.plant) })}`}</Txt>
+            <Txt tone="textMuted">{`${t(`plant.line.${entry.plant.id}` as MessageKey)} · ${t('home.next.days', { count: typicalDays(entry.plant) })}`}</Txt>
 
             <FlowSection title={t('unlock.free')}>
               <Txt variant="bodyStrong">{t('home.next.unlockAt', { path: unlockPath(t, u.tier) })}</Txt>

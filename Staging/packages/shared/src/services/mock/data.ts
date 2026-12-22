@@ -289,8 +289,8 @@ export function sampleBoardPlayers(now: Date, seed = 2026): BoardPlayer[] {
 
 /** Opt-in groups near the sample area. Only you see the one you joined. */
 export const SAMPLE_GROUPS = {
-  society: [{ id: 'soc_green_acres', name: 'Green Acres, Tower B' }, { id: 'soc_lakeview', name: 'Lakeview Residency' }, { id: 'soc_palm', name: 'Palm Grove Apartments' }],
-  college: [{ id: 'col_city_science', name: 'City Science College' }, { id: 'col_agri', name: 'Agricultural Sciences Campus' }, { id: 'col_design', name: 'School of Design' }],
+  society: [{ id: 'soc_green_acres', name: 'Green Acres, Tower B', members: 28 }, { id: 'soc_lakeview', name: 'Lakeview Residency', members: 3 }, { id: 'soc_palm', name: 'Palm Grove Apartments', members: 41 }],
+  college: [{ id: 'col_city_science', name: 'City Science College', members: 126 }, { id: 'col_agri', name: 'Agricultural Sciences Campus', members: 64 }, { id: 'col_design', name: 'School of Design', members: 4 }],
 } as const;
 
 /** What the sample account brings into this month's boards (reset for a new account). */

@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { takePendingLink } from '../app/SignInGate';
+import { router, type Href } from 'expo-router';
 import { useSession, type OnboardingDraft } from '../../state/session';
 
 /**
@@ -61,6 +62,9 @@ export function afterReminders(): void {
 export function finishOnboarding(home: '/first-snap' | '/garden' | '/watch' = '/garden'): void {
   useSession.getState().finishOnboarding();
   router.replace(home);
+  // A link opened while signed out opens now, on top, so Back returns to where setup ended (PRD 16.7).
+  const link = takePendingLink();
+  if (link) router.push(link as Href);
 }
 
 /** Back that works even when the app was reopened in the middle of the flow (empty history). */

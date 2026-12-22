@@ -188,3 +188,21 @@ export function canBuyFreeze(x: { freezes: number; credits: number; price: numbe
 export function failureGraceDays(failedOn: DayKey): DayKey[] {
   return [addDays(failedOn, 1), addDays(failedOn, 2)];
 }
+
+/**
+ * After a harvest with no other plant growing, the streak rests while the next crop is set up (PRD 16.4): the
+ * next HARVEST_REST_DAYS days are protected. Starting a plant ends the rest; days already behind stay protected.
+ */
+export const HARVEST_REST_DAYS = 3;
+
+export function harvestRestDays(harvestedOn: DayKey): DayKey[] {
+  return Array.from({ length: HARVEST_REST_DAYS }, (_, i) => addDays(harvestedOn, i + 1));
+}
+
+/** The rest the Garden explains: none while a plant grows; otherwise the last protected day and how many are left. */
+export function harvestRest(x: { harvestedOn: DayKey | null; activePlants: number; today: DayKey }): { until: DayKey; daysLeft: number } | null {
+  if (!x.harvestedOn || x.activePlants > 0) return null;
+  const until = addDays(x.harvestedOn, HARVEST_REST_DAYS);
+  const daysLeft = daysBetween(x.today, until);
+  return daysLeft >= 0 && daysBetween(x.harvestedOn, x.today) >= 0 ? { until, daysLeft } : null;
+}

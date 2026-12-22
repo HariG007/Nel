@@ -8,6 +8,7 @@ import {
 import { failureOf, useGrow, useHarvestResult, useMarkCare, usePlantInsights } from '../../src/services';
 import { DayTimeline } from '../../src/features/days/DayTimeline';
 import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
+import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
@@ -38,6 +39,7 @@ export default function PlantHub() {
   const name = grow.data ? getPlant(grow.data.plantId).name[locale] : '';
   const [menu, setMenu] = useState(false);
   const [voice, setVoiceOpen] = useState(false);
+  const [swap, setSwap] = useState(false);
   const g = grow.data;
   const ended = g ? g.status === 'harvested' || g.status === 'failed' : true;
 
@@ -55,6 +57,7 @@ export default function PlantHub() {
         <Sheet visible={menu} onClose={() => setMenu(false)} title={name}>
           <NavRows
             items={[
+              ...(g.changeableUntil ? [{ icon: 'refresh' as const, label: t('swap.menu'), sub: t('swap.menuSub'), onPress: () => { setMenu(false); setSwap(true); } }] : []),
               { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); router.push({ pathname: '/move/[id]', params: { id: g.id } }); } },
               { icon: 'chat-outline', label: t('voice.menu'), sub: t('voice.menuSub'), onPress: () => { setMenu(false); setVoiceOpen(true); } },
               { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); router.push('/streak'); } },
@@ -64,6 +67,7 @@ export default function PlantHub() {
         </Sheet>
       ) : null}
       {g ? <VoiceSheet g={g} visible={voice} onClose={() => setVoiceOpen(false)} /> : null}
+      {g?.changeableUntil ? <SwapPlantSheet g={g} visible={swap} onClose={() => setSwap(false)} /> : null}
       <Screen withTabBar={false} underHeader>
         {grow.isPending ? (
           <LoadingState rows={4} />

@@ -58,9 +58,12 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
         const f = failureOf(err);
         useToast.getState().show(f.code === 'digest_time' || f.code === 'reminder_time' ? t('nt.digestQuiet') : f.kind === 'suspended' ? f.message : t('nt.failed'));
       },
+      onSuccess: () => {
+        if (patch.digestTime || patch.reminderTime) useToast.getState().show(t('nt.fromTomorrow'));
+      },
     });
   };
-  const next = nextDigest(new Date(), s.digestTime);
+  const next = nextDigest(new Date(), s.digestTime, s.timesChangedOn ?? null);
   const nextText = t(next.today ? 'in.nextToday' : 'in.nextTomorrow', { time: formatClock(next.time) });
   const cats = (['care', 'harvest', 'sos', 'social', 'polls'] as const).filter((c) => grower || c !== 'care');
   return (

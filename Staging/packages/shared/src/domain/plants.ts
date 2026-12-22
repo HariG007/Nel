@@ -168,3 +168,24 @@ export function feedingNote(p: Plant): 'microgreens' | 'sprouts' | 'regrow' | 'e
   if (p.feeding === 'expert') return 'expert';
   return null;
 }
+
+/**
+ * Out-of-season starts (PRD 16.5) are allowed with a calm note. DRAFT until the agri expert signs it off: which
+ * plants struggle in the hottest weeks (bolting, slow germination) and which rot or mould easily in the wet months.
+ * Rain months differ by state: the south-west monsoon in Karnataka, the north-east monsoon in Tamil Nadu.
+ */
+export type SeasonNote = 'heat' | 'rain';
+export const HEAT_MONTHS: readonly number[] = [4, 5];
+export const RAIN_MONTHS: Readonly<Record<'Karnataka' | 'Tamil Nadu', readonly number[]>> = { Karnataka: [6, 7, 8, 9], 'Tamil Nadu': [10, 11, 12] };
+const SEASON_SENSITIVE: Partial<Record<PlantId, readonly SeasonNote[]>> = {
+  coriander: ['heat'], palak: ['heat'], methi: ['heat'], sunflower: ['rain'], onion: ['rain'], pudina: ['rain'],
+};
+
+/** The season note for starting this plant now in this state (1-based month), or null when it is a fine time. */
+export function seasonNote(plantId: PlantId, state: 'Karnataka' | 'Tamil Nadu' | null, month: number): SeasonNote | null {
+  const s = SEASON_SENSITIVE[plantId];
+  if (!s) return null;
+  if (s.includes('heat') && HEAT_MONTHS.includes(month)) return 'heat';
+  if (s.includes('rain') && state && RAIN_MONTHS[state].includes(month)) return 'rain';
+  return null;
+}

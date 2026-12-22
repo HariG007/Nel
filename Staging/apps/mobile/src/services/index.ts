@@ -47,6 +47,7 @@ function istToday(hh: number, mm: number): Date {
 function call<T>(_key: ReturnType<typeof useScenario>, run: () => Promise<Result<T>>): Promise<T> {
   const p = usePrefs.getState();
   service.options.scenario = p.scenario;
+  service.options.locale = p.locale; // like Accept-Language: messages come back in the app language
   service.options.now = p.clock === 'morning' ? () => istToday(7, 30) : p.clock === 'evening' ? () => istToday(21, 30) : () => new Date();
   return unwrap(run());
 }
@@ -225,6 +226,18 @@ export function useStartPlant() {
     mutationFn: (v: { input: StartPlantInput; key: string }) => call(scenario, () => service.startPlant(v.input, v.key)),
     onSuccess: () => {
       for (const key of ['garden', 'me', 'capture', 'catalog']) qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}
+
+/** Started the wrong plant: swap it once within 48 hours (PRD 16.5). */
+export function useChangePlant() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; plantId: PlantId; key: string }) => call(scenario, () => service.changePlant(v.growId, v.plantId, v.key)),
+    onSuccess: () => {
+      for (const key of ['garden', 'grow', 'me', 'capture', 'catalog', 'plantInsights']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -964,6 +977,12 @@ export function useRecordInterest() {
 export function devPlusCard(qc: ReturnType<typeof useQueryClient>) {
   service.devPlusCard();
   qc.invalidateQueries({ queryKey: ['plusCard'] });
+}
+
+/** Preview only: a regional weather pause over your city (PRD 16.5). */
+export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClient>) {
+  service.devWeatherPause(on);
+  for (const key of ['appStatus', 'garden', 'grow']) qc.invalidateQueries({ queryKey: [key] });
 }
 
 export function devPollPrompt(on: boolean, qc: ReturnType<typeof useQueryClient>) {

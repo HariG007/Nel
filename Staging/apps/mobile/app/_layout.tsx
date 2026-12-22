@@ -18,6 +18,7 @@ import { Button, GlassHeader, LaunchSplash, ToastHost, Txt, type GlassHeaderProp
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { FeedbackSync } from '../src/features/account/feedbackSync';
 import { AppGate } from '../src/features/app/AppGate';
+import { SignInGate } from '../src/features/app/SignInGate';
 import { useHydrated } from '../src/state/session';
 import { useT } from '../src/lib/i18n';
 import { ICON_FONT } from '../src/ui/iconGlyphs';
@@ -26,15 +27,16 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /** Any crash shows this screen with the error text instead of a blank page, so it can be reported and fixed. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const t = useT();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, padding: 24, paddingTop: 72, gap: 16 }}>
-      <Txt variant="h2">Something broke on this screen</Txt>
-      <Txt tone="textMuted">Please send a screenshot of this to the team.</Txt>
+      <Txt variant="h2">{t('crash.title')}</Txt>
+      <Txt tone="textMuted">{t('crash.body')}</Txt>
       <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 16 }}>
         <Txt variant="small" selectable>{String(error?.message ?? error)}</Txt>
         <Txt variant="caption" tone="textMuted" selectable numberOfLines={12}>{String(error?.stack ?? '')}</Txt>
       </View>
-      <Button label="Try again" onPress={() => { retry().catch(() => undefined); }} />
+      <Button label={t('common.retry')} onPress={() => { retry().catch(() => undefined); }} />
     </View>
   );
 }
@@ -139,6 +141,7 @@ export default function RootLayout() {
           <QueueSync />
           <FeedbackSync />
           <AppGate />
+          <SignInGate />
           {opening ? <LaunchSplash tagline={t('onb.tagline')} onDone={() => setOpening(false)} /> : null}
         </View>
       </QueryClientProvider>

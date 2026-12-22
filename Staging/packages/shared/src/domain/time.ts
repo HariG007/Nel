@@ -109,3 +109,8 @@ export function istToLocalClock(hhmm: string, tzOffsetMin: number): { hour: numb
   return { hour: Math.floor(local / 60), minute: local % 60 };
 }
 
+
+/** Whether the phone's own clock is on IST. Away from India, times are labelled "IST" (PRD 16.4). */
+export function deviceOnIst(tzOffsetMin: number = -new Date().getTimezoneOffset()): boolean {
+  return tzOffsetMin === IST_OFFSET_MIN;
+}

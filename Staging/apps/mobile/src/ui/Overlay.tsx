@@ -5,6 +5,7 @@ import { usePathname } from 'expo-router';
 import { color as colors, radius, shadow, space, zIndex } from '@nel/shared';
 import { usePrefs, useToast } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
+import { useT } from '../lib/i18n';
 import { Txt } from './Text';
 import { HEADER_BAR, OnSurfaceProvider } from './Shell';
 
@@ -21,6 +22,7 @@ const CLOSE_MS = 220;
  * Reduce Motion fades the panel instead of sliding it; Lite mode shows and hides it at once.
  */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const t = useT();
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const insets = useSafeAreaInsets();
@@ -61,7 +63,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdropWrap}>
         <Animated.View style={[styles.backdrop, { opacity: scrim }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
         </Animated.View>
         <Animated.View
           onLayout={(e) => setPanelH(Math.ceil(e.nativeEvent.layout.height))}

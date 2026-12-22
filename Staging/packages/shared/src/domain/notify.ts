@@ -60,12 +60,13 @@ export function digestTimeOk(hhmm: string, quiet: QuietHours): boolean {
 }
 
 /** The next moment the digest goes out, as an IST day and time: today if the time is still ahead, else tomorrow. */
-export function nextDigest(now: Date, hhmm: string): { day: DayKey; time: string; today: boolean } {
+export function nextDigest(now: Date, hhmm: string, changedOn: DayKey | null = null): { day: DayKey; time: string; today: boolean } {
   const ist = new Date(now.getTime() + 330 * 60_000);
   const nowMin = ist.getUTCHours() * 60 + ist.getUTCMinutes();
   const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  const today = h * 60 + m > nowMin;
   const day = istDayKey(now);
+  // A time changed today applies from tomorrow, so nobody gets two digests or none on the day of the change (PRD 16.7).
+  const today = changedOn !== day && h * 60 + m > nowMin;
   return { day: today ? day : addDays(day, 1), time: hhmm, today };
 }
 

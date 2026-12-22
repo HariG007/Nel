@@ -3,7 +3,7 @@
  * Rising Stars, the Hall of Fame and how a board is laid out (podium, list, you). Pure rules on IST server time;
  * the server applies the same ones. The grower score and its tie-breakers live in progression.ts.
  */
-import { addDays, istDayKey, daysBetween, IST_OFFSET_MIN, type DayKey } from './time.ts';
+import { addDays, istDayKey, istStartOfDay, daysBetween, IST_OFFSET_MIN, type DayKey } from './time.ts';
 
 export type BoardWho = 'grower' | 'watcher';
 export type BoardScope = 'city' | 'state' | 'friends' | 'rising' | 'plant' | 'society' | 'college';
@@ -118,11 +118,31 @@ export function rewardEligible(o: { joinedOn: DayKey; today: DayKey; flagged: bo
 }
 
 /** Which boards can show for this account: opt-in groups need joining, area boards need an area. */
-export type ScopeState = 'ok' | 'join' | 'no_area';
-export function scopeState(scope: BoardScope, o: { browseOnly: boolean; joined: ReadonlySet<BoardScope> }): ScopeState {
+export type ScopeState = 'ok' | 'join' | 'no_area' | 'small';
+
+/** A society or college board opens at this many people, so nobody in a tiny group is singled out (PRD 16.8). */
+export const BOARD_MIN_PEOPLE = 5;
+
+export function scopeState(scope: BoardScope, o: { browseOnly: boolean; joined: ReadonlySet<BoardScope>; members?: number | null }): ScopeState {
   if (o.browseOnly && AREA_SCOPES.includes(scope)) return 'no_area';
   if (OPT_IN_SCOPES.includes(scope) && !o.joined.has(scope)) return 'join';
+  if (OPT_IN_SCOPES.includes(scope) && (o.members ?? 0) < BOARD_MIN_PEOPLE) return 'small';
   return 'ok';
+}
+
+/**
+ * Boards settle for late offline syncs (PRD 16.8): last month's results are final this many hours after the IST
+ * month end. Snaps synced after that count toward the new month.
+ */
+export const BOARD_SETTLE_HOURS = 6;
+
+/** While last month is still settling: which month, and when its results are final. Null otherwise. */
+export function boardSettling(now: Date): { month: string; finalAt: Date } | null {
+  const start = istStartOfDay(monthStart(now));
+  const finalAt = new Date(start.getTime() + BOARD_SETTLE_HOURS * 3_600_000);
+  if (now.getTime() >= finalAt.getTime()) return null;
+  const prev = new Date(start.getTime() - 60_000);
+  return { month: boardMonth(prev).month, finalAt };
 }
 
 /** Whether you appear on this board for others. You always see your own score. */

@@ -65,7 +65,7 @@ export default function GuideScreen() {
       body={`${t('guide.about', { count: total })} · ${t(PLANT_CATEGORY[plantId])}`}
       footer={<Button label={index + 1 < picks.length ? t('guide.next') : t('onb.continue')} size="lg" full onPress={next} />}
     >
-      <PlantGuideBody plant={plant} value={choice} onChange={setChoice} />
+      <PlantGuideBody plant={plant} value={choice} onChange={setChoice} city={draft.area?.city ?? null} />
     </FlowScreen>
   );
 }

@@ -63,7 +63,7 @@ export default function ProfileScreen() {
         <ListGroup>
           <GroupRow icon="color-palette-outline" label="Component gallery" sub="Every building block of the design system, in all its states." accessibilityLabel="Component gallery" onPress={() => router.push('/gallery')} />
           <GroupRow icon="options-outline" label="Preview controls" sub="Switch sample data to loading, empty, error, offline or paused. Change language, Large text and Lite mode." accessibilityLabel="Preview controls" onPress={() => router.push('/dev')} />
-          <GroupRow icon="sparkles-outline" label="Sprout+" sub="Plans, the free trial and what it adds." accessibilityLabel="Sprout+" onPress={() => router.push('/plus')} />
+          <GroupRow icon="sparkles-outline" label={t('plus.name')} sub={t('profile.plusSub')} accessibilityLabel={t('plus.name')} onPress={() => router.push('/plus')} />
         </ListGroup>
       </Section>
       <Txt variant="caption" tone="textFaint" align="center">Nel staging {Constants.expoConfig?.version ?? ''}</Txt>

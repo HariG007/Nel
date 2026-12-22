@@ -1,13 +1,41 @@
 /**
  * Update and maintenance (PRD 21.2, 16.11; S54). The console sets a minimum and a latest version and can switch a
- * maintenance window on. Below the minimum the app asks for an update and stops; behind the latest it nudges once per
+ * maintenance window on, and declare a regional weather pause. Below the minimum the app asks for an update and stops; behind the latest it nudges once per
  * version; during maintenance it keeps working from what it has and queues snaps like offline. Pure.
  */
+
+import { dayRange, type DayKey } from './time.ts';
 
 export interface AppStatus {
   minVersion: string;
   latestVersion: string;
   maintenance: { on: boolean; until: string | null };
+  /** Regional weather pauses the console declared (PRD 16.5). Optional: older payloads have none. */
+  weatherPauses?: WeatherPause[];
+}
+
+/**
+ * A heat wave, cyclone or flood: the console protects streaks in the named cities for a span of IST days, and the
+ * Garden and digest say so. Snaps still count on those days; missing one costs nothing.
+ */
+export interface WeatherPause {
+  id: string;
+  cities: string[];
+  from: DayKey;
+  to: DayKey;
+  reason: 'heat' | 'rain' | 'cyclone' | 'flood';
+}
+
+/** The pause covering this city today, if any. Browse-only accounts (no city) are never paused. */
+export function activeWeatherPause(status: AppStatus | null | undefined, city: string | null, today: DayKey): WeatherPause | null {
+  if (!status?.weatherPauses || !city) return null;
+  return status.weatherPauses.find((p) => p.cities.includes(city) && p.from <= today && today <= p.to) ?? null;
+}
+
+/** Days protected for this city by any pause (for the streak engine). */
+export function weatherPauseDays(pauses: readonly WeatherPause[] | undefined, city: string | null): DayKey[] {
+  if (!pauses || !city) return [];
+  return pauses.filter((p) => p.cities.includes(city) && p.from <= p.to).flatMap((p) => dayRange(p.from, p.to));
 }
 
 /** Compares dotted versions number by number ("0.10.0" is after "0.9.3"); anything unreadable counts as 0. */

@@ -35,7 +35,7 @@ export default function PlantsScreen() {
   const launch = PLANTS.filter((p) => p.tier === 0);
   const locked = PLANTS.filter((p) => p.tier > 0);
   const meta = (p: Plant) => `${t('onb.pick.days', { min: p.cycle.min, max: p.cycle.max })} · ${t(PLANT_CATEGORY[p.id])}`;
-  const line = (p: Plant) => (p.tier === 0 ? t(`plant.line.${p.id}` as MessageKey) : p.line);
+  const line = (p: Plant) => t(`plant.line.${p.id}` as MessageKey);
 
   const toggle = (id: PlantId) => {
     if (picked.includes(id)) {

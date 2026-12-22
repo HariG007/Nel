@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, devPlusCard, devPollPrompt, devSetVersions, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devPlusCard, devPollPrompt, devSetVersions, devWeatherPause, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
@@ -93,6 +93,8 @@ export default function DevPanel() {
           <Chip label="Update: required" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.2.0', '0.2.0', qc); }} />
           <Chip label="Water buttons" icon="water-outline" selected={water} onPress={() => setWaterButtons(!water)} />
           <Chip label="Water GL (reference engine)" icon="water" selected={waterGL} onPress={() => setWaterGL(!waterGL)} />
+          <Chip label="Weather pause: on" icon="rainy-outline" selected={false} onPress={() => { devWeatherPause(true, qc); useToast.getState().show('A cyclone pause covers your city for 3 days'); }} />
+          <Chip label="Weather pause: off" icon="sunny-outline" selected={false} onPress={() => { devWeatherPause(false, qc); useToast.getState().show('No weather pause'); }} />
           <Chip label="Sprout+ card due" icon="sparkles-outline" selected={false} onPress={() => { devPlusCard(qc); useToast.getState().show('The Sprout+ card is due in My Garden'); }} />
           <Chip label={t('pl.dev.prompt')} icon="checklist-outline" selected={false} onPress={() => { devPollPrompt(true, qc); useToast.getState().show('The poll card is due in My Garden'); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />

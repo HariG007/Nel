@@ -19,12 +19,14 @@ import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts'
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
-import type { AppStatus } from '../../domain/appStatus.ts';
+import { activeWeatherPause, type AppStatus, type WeatherPause } from '../../domain/appStatus.ts';
+import { localizeServerMessage } from '../../i18n/server.ts';
+import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
-import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
+import { canChangePlant, canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
 import {
   boardMonth, isRising, monthStart, pastMonths, pointsToPass, rankWatchers, rewardEligible, scopeState, shownOnBoard, topPercent, HALL_SIZE,
@@ -63,7 +65,8 @@ import { canPredictOn, predictionAccuracy } from '../../domain/predictions.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended' | 'maintenance';
 
-export interface MockOptions { scenario: Scenario; latencyMs: number; now: () => Date }
+/** locale: the language the person reads (the real server gets it from Accept-Language); messages come back in it. */
+export interface MockOptions { scenario: Scenario; latencyMs: number; now: () => Date; locale?: Locale }
 
 const ERR: Record<'error' | 'offline' | 'suspended' | 'maintenance', ServiceError> = {
   maintenance: { kind: 'maintenance', message: 'Nel is getting a quick tune-up.', retryable: true },
@@ -123,7 +126,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devPlusCard(): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devPlusCard(): void; devWeatherPause(on: boolean): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -149,6 +152,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let receivedSnaps: ReceivedSnap[];
   /** What the console says about versions (preview controls change it). */
   let versions = { min: '0.1.0', latest: '0.1.0' };
+  /** Preview: a regional weather pause the console declared (PRD 16.5). */
+  let weatherPause: WeatherPause | null = null;
+  /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
+  let startedAt: Map<string, string>, swapped: Set<string>;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
   let freezeAsks: Set<string>, giftsReceived: Map<string, string>;
   let feedbackInbox: Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>;
@@ -251,6 +258,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     reports = [];
     harvests = new Map();
     endedOn = new Map();
+    startedAt = new Map();
+    swapped = new Set();
+    weatherPause = null;
     failures = new Map();
     moved = new Set();
     restarts = new Map();
@@ -292,7 +302,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     const s = options.scenario;
     const now = options.now;
     await sleep(s === 'slow' ? Math.max(options.latencyMs, 2500) : options.latencyMs);
-    if (s === 'error' || s === 'offline' || (s === 'suspended' && !opts?.whileSuspended) || (s === 'maintenance' && !opts?.config)) return { ok: false, error: ERR[s] };
+    const loc = options.locale ?? 'en';
+    const say = (e: ServiceError): ServiceError => ({ ...e, message: localizeServerMessage(e.message, loc) });
+    if (s === 'error' || s === 'offline' || (s === 'suspended' && !opts?.whileSuspended) || (s === 'maintenance' && !opts?.config)) return { ok: false, error: say(ERR[s]) };
     if (s === 'empty' && empty !== undefined) return { ok: true, data: clone(empty) };
     const laterNow = options.now;
     options.now = now;
@@ -304,7 +316,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }
     if (out && typeof out === 'object' && 'ok' in out && typeof (out as { ok: unknown }).ok === 'boolean') {
       const r = out as Result<T>;
-      return r.ok ? { ok: true, data: clone(r.data) } : r;
+      return r.ok ? { ok: true, data: clone(r.data) } : { ok: false, error: say(r.error) };
     }
     return { ok: true, data: clone(out as T) };
   }
@@ -372,12 +384,19 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   const syncBadges = () => {
     for (const b of newlyEarned(badgeStats(), new Set(badgeEarned.keys()))) earn(b);
   };
+  const status = (): AppStatus => {
+    const on = options.scenario === 'maintenance';
+    // A window ends on the next quarter hour at least 30 minutes away.
+    const end = new Date(Math.ceil((options.now().getTime() + 30 * 60_000) / (15 * 60_000)) * 15 * 60_000);
+    return { minVersion: versions.min, latestVersion: versions.latest, maintenance: { on, until: on ? end.toISOString() : null }, weatherPauses: weatherPause ? [{ ...weatherPause }] : [] };
+  };
+  const pausedByWeather = () => (me.browseOnly ? null : activeWeatherPause(status(), me.city, today()));
   /** Re-derives Day N and the snap state from server time (PRD 5.2, 16.4); harvested and failed plants are left as they are. */
   const refresh = (g: GrowDetail): GrowDetail => {
     if (g.status === 'harvested' || g.status === 'failed') return g;
     const st = growState({
       plantId: g.plantId, startedOn: g.startedOn, joinedOn: g.joinedOn, lastSnapOn: g.lastSnapOn, pausedDays, now: options.now(),
-      streakSafeToday: lastCheckInDay === today(), streak: me.streak.current,
+      streakSafeToday: lastCheckInDay === today() || !!pausedByWeather(), streak: me.streak.current,
     });
     g.day = st.day;
     g.totalDays = Math.max(g.totalDays, st.day);
@@ -387,6 +406,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     g.missedDays = st.missedDays;
     g.needsHelp = st.needsHelp;
     g.pausedUntil = st.pausedUntil;
+    const started = startedAt.get(g.id);
+    const swap = started ? canChangePlant({ status: g.status, startedAt: new Date(started), changed: swapped.has(g.id) }, options.now()) : null;
+    g.changeableUntil = swap?.ok ? swap.until.toISOString() : null;
     const done = careDone.get(g.id);
     g.careToday = careToday(g.plantId, g.day).map((c) => ({ ...c, done: !!done && done.day === today() && done.tasks.has(c.task) }));
     g.days = timeline({ startedOn: g.startedOn, joinedOn: g.joinedOn, totalDays: g.totalDays, today: today(), snaps: history.get(g.id) ?? {}, pausedDays });
@@ -447,7 +469,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   const active = () => [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed').map(refresh);
   const asGrow = (g: GrowDetail): Grow => ({
     id: g.id, plantId: g.plantId, startedOn: g.startedOn, day: g.day, totalDays: g.totalDays, status: g.status, fertiliser: g.fertiliser,
-    nextTask: g.nextTask, photoUrl: g.photoUrl, joinedOn: g.joinedOn, lastSnapOn: g.lastSnapOn, harvestReady: g.harvestReady,
+    nextTask: localizeServerMessage(g.nextTask, options.locale ?? 'en'), photoUrl: g.photoUrl, joinedOn: g.joinedOn, lastSnapOn: g.lastSnapOn, harvestReady: g.harvestReady,
     optionalToday: g.optionalToday, missedDays: g.missedDays, needsHelp: g.needsHelp, pausedUntil: g.pausedUntil,
   });
   const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks, sub: me.sub });
@@ -581,14 +603,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Me, settings, privacy ──────────────────────────────────────────────
-    getMe: () => run(() => { syncBadges(); me.plantsGrown = grows.size; return me; }),
+    getMe: () => run(() => {
+      syncBadges();
+      me.plantsGrown = grows.size;
+      me.lastHarvestOn = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => endedOn.get(g.id) ?? '').filter(Boolean).sort().at(-1) ?? null;
+      return me;
+    }),
     getSettings: () => run(() => settings),
     updateSettings: (patch) => run<Settings>(() => {
       const quiet = patch.quietHours ?? settings.quietHours;
       const time = patch.reminderTime ?? settings.reminderTime;
       if (!checkReminderTime(time, quiet).ok) return fail('validation', 'Pick a reminder time outside your quiet hours.', 'reminder_time');
       if (!digestTimeOk(patch.digestTime ?? settings.digestTime, quiet)) return fail('validation', 'Pick a digest time outside your quiet hours.', 'digest_time');
-      settings = { ...settings, ...patch, notify: { ...settings.notify, ...(patch.notify ?? {}) } };
+      const retimed = (patch.reminderTime !== undefined && patch.reminderTime !== settings.reminderTime) || (patch.digestTime !== undefined && patch.digestTime !== settings.digestTime);
+      settings = { ...settings, ...patch, timesChangedOn: retimed ? today() : settings.timesChangedOn ?? null, notify: { ...settings.notify, ...(patch.notify ?? {}) } };
       if (patch.partnerSuggestions !== undefined) me.partnerSuggestions = patch.partnerSuggestions;
       if (patch.locale) me.locale = patch.locale;
       return { ok: true, data: settings };
@@ -695,12 +723,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       r.reaction = reaction;
       return { ok: true, data: { ...r } };
     }),
-    getAppStatus: () => run<AppStatus>(() => {
-      const on = options.scenario === 'maintenance';
-      // A window ends on the next quarter hour at least 30 minutes away.
-      const end = new Date(Math.ceil((options.now().getTime() + 30 * 60_000) / (15 * 60_000)) * 15 * 60_000);
-      return { ok: true, data: { minVersion: versions.min, latestVersion: versions.latest, maintenance: { on, until: on ? end.toISOString() : null } } };
-    }, undefined, { whileSuspended: true, config: true }),
+    getAppStatus: () => run<AppStatus>(() => ({ ok: true, data: status() }), undefined, { whileSuspended: true, config: true }),
+    /** Preview only: a cyclone pause over your city for today and the next 2 days (PRD 16.5), or none. */
+    devWeatherPause: (on: boolean) => {
+      weatherPause = on ? { id: 'wp_preview', cities: [me.city], from: today(), to: addDays(today(), 2), reason: 'cyclone' } : null;
+    },
     /** Preview only: what the console says about versions. */
     devSetVersions: (min: string, latest: string) => { versions = { min, latest }; },
     getPrivacyCenter: () => run<PrivacyCenter>(() => {
@@ -833,6 +860,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       };
       grows.set(g.id, detailOf(g, today()));
       history.set(g.id, {});
+      if (day === 1) startedAt.set(g.id, options.now().toISOString());
       const failed = input.restartOf ? failures.get(input.restartOf) : undefined;
       if (failed && restartKeepsStreak(new Date(failed.failedAt), options.now())) restarts.set(g.id, failed.growId);
       if (day > sproutDay(plant.id)) sprouted.add(g.id); // joined mid-cycle: already up
@@ -840,6 +868,29 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (input.inspiredBy && input.inspiredBy !== me.id && growers.has(input.inspiredBy)) inspirations.push({ inspirerId: input.inspiredBy, plantId: plant.id, growId: g.id });
       if (me.role === 'watcher') me.role = 'grower';
       return { ok: true, data: g };
+    })),
+
+    changePlant: (growId, plantId, key) => run<GrowDetail>(() => once(`swap:${key}`, () => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      const started = startedAt.get(g.id);
+      const check = started ? canChangePlant({ status: g.status, startedAt: new Date(started), changed: swapped.has(g.id) }, options.now()) : { ok: false as const, reason: 'late' as const };
+      if (!check.ok) return fail('validation', check.reason === 'used' ? 'This plant was already swapped once.' : 'The 48 hours to swap this plant have passed.', `swap_${check.reason}`);
+      if (plantId === g.plantId) return fail('validation', 'That is the plant already growing.', 'same_plant');
+      const allowed = canStartPlant(plantId, unlocks());
+      if (!allowed.allowed) return fail('forbidden', `Unlocks at ${allowed.freePath}.`, 'plant_locked');
+      const plant = getPlant(plantId);
+      const next = detailOf({
+        ...asGrow(g), plantId, startedOn: today(), day: 1, totalDays: typicalDays(plant), status: 'snap_today', fertiliser: null,
+        nextTask: 'Take your first snap today', photoUrl: null, harvestReady: false, optionalToday: false, missedDays: 0, needsHelp: false,
+      }, today());
+      // The streak, XP and snaps already sent stay; only the plant and its day count change.
+      next.lastSnapOn = g.lastSnapOn;
+      next.voice = g.voice;
+      grows.set(g.id, next);
+      swapped.add(g.id);
+      sprouted.delete(g.id);
+      return { ok: true, data: refresh(next) };
     })),
 
     setFertiliser: (growId, choice: FertiliserChoice) => run<Grow>(() => {
@@ -1103,7 +1154,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (trust.verdict === 'review') {
         rec[day] = { outcome: 'review', photoUrl: capture.photoUri ?? null, caption: null, stage: capture.stage ?? null };
         refresh(g);
-        return { ok: true, data: { kind: 'review', streak: me.streak.current, message: 'We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.' } };
+        return { ok: true, data: { kind: 'review', streak: me.streak.current, message: localizeServerMessage('We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.', options.locale ?? 'en') } };
       }
 
       const first = lastCheckInDay !== day; // the first counted snap of that IST day moves the streak
@@ -1385,7 +1436,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const scope: BoardScope = q.scope;
       const plantId = scope === 'plant' ? (q.plantId ?? [...grows.values()][0]?.plantId ?? 'mustard') : null;
       const joined = new Set<BoardScope>([...(boardGroups.society ? ['society' as const] : []), ...(boardGroups.college ? ['college' as const] : [])]);
-      const state = scopeState(scope, { browseOnly: me.browseOnly, joined });
+      const joinedGroup = scope === 'society' ? boardGroups.society : scope === 'college' ? boardGroups.college : null;
+      const state = scopeState(scope, { browseOnly: me.browseOnly, joined, members: joinedGroup?.members ?? null });
       const bm = boardMonth(now);
       const group = scope === 'society' ? boardGroups.society : scope === 'college' ? boardGroups.college : null;
       const base = { who: q.who, scope, plantId, month: bm.month, resetsAt: bm.resetsAt.toISOString(), state, group };

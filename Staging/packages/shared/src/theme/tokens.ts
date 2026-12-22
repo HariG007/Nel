@@ -15,17 +15,18 @@ export const palette = {
   black: '#111111',
   grey700: '#3D3C39',
   grey600: '#5C5B57', // secondary text
-  grey400: '#9A988F',
+  grey500: '#66645E', // faint text: 4.5:1 or more on the page, the shell and white (WCAG AA)
+  grey400: '#9A988F', // hairlines, hatching and disabled icons, never text
   green50: '#E7F6EC',
   green100: '#C9EDD5',
   green500: '#2DBE6C', // Magic Green: fills, always with black text
-  green700: '#147540', // green text and icons on beige or white (5.0:1 on beige)
+  green700: '#13713D', // green text and icons: 4.5:1 or more on beige, the shell, white and the soft fills
   green900: '#0E3D26',
   lime300: '#D6F36B', // "today" highlight, used sparingly
   amber500: '#E8A33D',
   amber100: '#FBEBCF',
   amber800: '#7A4A06',
-  red600: '#C2413B',
+  red600: '#B3362F', // danger text and fills: 4.5:1 on the page and its soft fill; white on it 6:1
   red100: '#F8DEDC',
   // Leaderboard medals (S47): the colours of the podium's gold, silver and bronze medallions.
   gold500: '#D9A21B',
@@ -54,7 +55,7 @@ export const color = {
   borderStrong: palette.beige300,
   text: palette.black,
   textMuted: palette.grey600,
-  textFaint: palette.grey400,
+  textFaint: palette.grey500,
   textOnPrimary: palette.white,
   textOnAccent: palette.black,
   primary: palette.black, // main buttons
@@ -70,6 +71,9 @@ export const color = {
   overlay: 'rgba(17,17,17,0.40)',
   frost: 'rgba(255,255,255,0.72)', // frosted card over a plant photo
   scrim: 'rgba(17,17,17,0.34)', // round buttons and locks sitting on a photo
+  photoGlass: 'rgba(255,255,255,0.18)', // a pill on a photo hero
+  photoGlassEdge: 'rgba(255,255,255,0.35)',
+  photoVeil: 'rgba(10,20,12,0.42)', // the green-black veil under text on a photo hero
   header: palette.beige50, // fixed header band above paged content
   // Camera (S30): the only dark surface in the app, so the live picture reads true.
   cameraBg: palette.black,

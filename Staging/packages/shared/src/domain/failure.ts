@@ -83,3 +83,19 @@ export function canMove(x: { status: string; movesUsed: number; lastMovedOn: Day
 
 /** Where the plant went: a new spot in the same area, or a new area (the next snap re-checks the area once). */
 export type MoveKind = 'spot' | 'area';
+
+/**
+ * Started the wrong plant (PRD 16.5): within CHANGE_PLANT_HOURS of starting, the plant can be swapped once for
+ * another unlocked plant. The day count restarts; the streak, XP and snaps already sent stay.
+ */
+export const CHANGE_PLANT_HOURS = 48;
+
+export type ChangeCheck = { ok: true; until: Date } | { ok: false; reason: 'late' | 'used' | 'ended' };
+
+export function canChangePlant(x: { status: string; startedAt: Date; changed: boolean }, now: Date): ChangeCheck {
+  if (x.status === 'harvested' || x.status === 'failed') return { ok: false, reason: 'ended' };
+  if (x.changed) return { ok: false, reason: 'used' };
+  const until = new Date(x.startedAt.getTime() + CHANGE_PLANT_HOURS * 3_600_000);
+  if (now.getTime() > until.getTime()) return { ok: false, reason: 'late' };
+  return { ok: true, until };
+}
