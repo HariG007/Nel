@@ -36,6 +36,14 @@ function rubber(dy: number): number {
 
 type Phase = 'idle' | 'pulling' | 'refreshing' | 'done';
 
+/** The finger's page position: on phones the event has it; on the web it sits on the first touch. */
+function point(e: GestureResponderEvent): { x: number; y: number } {
+  const n = e.nativeEvent as unknown as { pageX?: number; pageY?: number; touches?: ArrayLike<{ pageX: number; pageY: number }>; changedTouches?: ArrayLike<{ pageX: number; pageY: number }> };
+  if (typeof n.pageX === 'number' && typeof n.pageY === 'number') return { x: n.pageX, y: n.pageY };
+  const t = n.touches?.[0] ?? n.changedTouches?.[0];
+  return { x: t?.pageX ?? 0, y: t?.pageY ?? 0 };
+}
+
 /**
  * Pull to refresh, the Nel way (all screens with onRefresh). Pulling at the top of a page lowers it and a leaf comes
  * in, turning as you pull; at the point where letting go refreshes, it settles with one light tick. While the page
@@ -110,13 +118,15 @@ export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
 
   const onTouchStart = (e: GestureResponderEvent) => {
     if (phaseRef.current === 'refreshing') return;
-    g.startX = e.nativeEvent.pageX; g.startY = e.nativeEvent.pageY;
+    const p0 = point(e);
+    g.startX = p0.x; g.startY = p0.y;
     g.tracking = atTop(); g.locked = false; g.armed = false; g.dist = 0;
   };
   const onTouchMove = (e: GestureResponderEvent) => {
     if (!g.tracking) return;
-    const dx = e.nativeEvent.pageX - g.startX;
-    const dy = e.nativeEvent.pageY - g.startY;
+    const p1 = point(e);
+    const dx = p1.x - g.startX;
+    const dy = p1.y - g.startY;
     if (!g.locked) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       // A sideways swipe (a row of chips) or a push up (scrolling) is not a pull.
