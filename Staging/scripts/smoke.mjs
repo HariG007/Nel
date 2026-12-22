@@ -319,16 +319,11 @@ try {
     });
     if (!logo.length || !logo[0].pill || logo[0].paths < 3 || Math.abs(logo[0].w / logo[0].h - 768 / 410) > 0.05) errors.push(`the first screen should show the pill logo (${JSON.stringify(logo)})`);
   }
-  // The 3D sprout scene in the mark has risen in (fully visible), not stuck at the start of its entrance.
+  // The first screen is quiet: the logo and the tagline, no plant and no greeting.
   {
-    await page.waitForTimeout(800);
-    const seen = await page.evaluate(() => {
-      const d = [...document.querySelectorAll('div')].find((e) => (e.style.backgroundImage || '').includes('scenes/pot'));
-      if (!d) return -1;
-      let o = 1; for (let e = d; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
-      return o;
-    });
-    if (seen < 0.95) errors.push(`the sprout scene on the first screen should be visible (opacity ${seen})`);
+    const plant = await page.evaluate(() => [...document.querySelectorAll('div')].some((e) => (e.style.backgroundImage || '').includes('scenes/pot') && e.getBoundingClientRect().width > 0));
+    if (plant) errors.push('the sign-in screens should not show the plant');
+    if (await page.locator('text="Hello" >> visible=true').count()) errors.push('the first screen should not say Hello');
   }
   await tap('தமிழ், Tamil', 'radio');
   await expectText('உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', 'screen switches to Tamil at once');
@@ -1881,6 +1876,35 @@ try {
     await page.waitForTimeout(300);
   }
   await scenario('Normal');
+  // Pull to refresh (all pages): a leaf comes in with the pull, leaves fall while it refreshes, then "Refreshed".
+  {
+    await tap('Garden', 'tab');
+    await scrollTop();
+    await page.waitForTimeout(500);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    const x = 200, y0 = 320, steps = 14, dist = 260;
+    const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await touch('touchStart', y0);
+    for (let i = 1; i <= steps; i++) { await touch('touchMove', y0 + (dist * i) / steps); await page.waitForTimeout(16); }
+    await page.waitForTimeout(120);
+    await shot('refresh-pull');
+    await touch('touchEnd', y0 + dist);
+    await page.waitForTimeout(450);
+    await shot('refresh-leaves');
+    await page.locator('[data-testid="refreshed"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a pull at the top of a page should refresh it and say Refreshed'));
+    await page.waitForTimeout(150);
+    await shot('refresh-done');
+    // A short pull that is let go early springs back and does not refresh.
+    await page.waitForTimeout(1800);
+    await touch('touchStart', y0);
+    for (let i = 1; i <= 4; i++) { await touch('touchMove', y0 + 10 * i); await page.waitForTimeout(16); }
+    await touch('touchEnd', y0 + 40);
+    await page.waitForTimeout(1200);
+    if (await page.locator('[data-testid="refreshed"]').count()) errors.push('a short pull should not refresh');
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await cdp.detach();
+  }
   await openDev();
   // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
   await tapTop('தமிழ்');

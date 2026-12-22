@@ -9,6 +9,7 @@ import { usePrefs } from '../state/prefs';
  */
 const CUES = {
   reveal: require('../../assets/sounds/reveal.m4a'),
+  refresh: require('../../assets/sounds/refresh.m4a'),
 } as const;
 
 export type Cue = keyof typeof CUES;

@@ -9,6 +9,8 @@ the rank settles. Quiet and round: no hard attacks, peaks at -6 dBFS, played at 
 
     python3 scripts/build-sounds.py
 
+refresh.m4a (1.3 s), after a pull to refresh: a leaf rustle and two soft bells.
+
 Writes apps/mobile/assets/sounds/*.m4a.
 """
 import os, subprocess, tempfile
@@ -97,6 +99,26 @@ def reveal():
     return out
 
 
+def refresh():
+    """refresh.m4a (1.3 s), after a pull to refresh: a brief leaf rustle, then two soft bells a fifth apart (G5, D6).
+    Quieter than the reveal (peaks at -9 dBFS): a small "done", not an event."""
+    dur = 1.3
+    t = np.arange(int(SR * dur)) / SR
+    out = np.zeros_like(t)
+    # The rustle: band-limited noise with a quick flutter, like a leaf brushing past.
+    rustle = band(rng.standard_normal(len(t)), 2400, 8000)
+    flutter = 0.55 + 0.45 * np.sin(2 * np.pi * 23 * t + 1.3) * np.sin(2 * np.pi * 9 * t)
+    out += rustle * flutter * env(t, 0.05, 0.11, 0.0, curve=1.5) * 0.12
+    # Refreshed: two soft bells, the second a little lower in level so the phrase falls gently.
+    out += bell(t, 783.99, 0.16, 0.16, decay=0.7)
+    out += bell(t, 1174.66, 0.30, 0.12, decay=0.85)
+    out = room(out, seconds=1.0, wet=0.28)
+    out *= np.clip((dur - t) / 0.35, 0, 1) ** 2
+    out *= np.clip(t / 0.01, 0, 1)
+    out = out / np.max(np.abs(out)) * 10 ** (-9 / 20)
+    return out
+
+
 def write(name, x):
     os.makedirs(OUT, exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype('<i2')
@@ -112,3 +134,4 @@ def write(name, x):
 
 if __name__ == '__main__':
     write('reveal', reveal())
+    write('refresh', refresh())

@@ -23,7 +23,7 @@ export default function LanguageScreen() {
   return (
     <FlowScreen
       step={{ n: STEP_NUMBER.language, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.language, total: TOTAL_STEPS }) }}
-      top={<BrandMark tagline={t('onb.tagline')} greeting={t('onb.hello')} />}
+      top={<BrandMark tagline={t('onb.tagline')} />}
       title={t('onb.lang.title')}
       body={t('onb.lang.body')}
       footer={

@@ -1048,3 +1048,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - On the beige page the pill takes `logoPillOnPage`, one step darker than the page, so the pill reads the way the
   brand pill reads on its light ground; elsewhere it is the exact brand colour.
 - The icon and native splash appear from the next app build; Expo Go keeps its own icon.
+
+## Sign-in is quiet; pull to refresh is leaves (Dec 2026)
+
+- The first screens of sign-in and onboarding show only the logo and the tagline: no plant scene and no "Hello".
+  The plant stays where something is loading (the launch moment, setting up your garden).
+- Pull to refresh (`LeafRefresh`, every page with onRefresh) replaces the system spinner. Pulling at the top lowers
+  the page on a rubber band and the logo's leaf comes in, turning upright as you pull; at the refresh point it
+  settles with one light tick. Let go there and the page rests 64 px down while three leaves drift and sway behind
+  it (at least 0.9 s, at most 10 s, until the page's data is back). Then the page springs back and "Refreshed"
+  shows for about a second with a quiet rustle-and-two-bells cue (refresh.m4a, -9 dBFS). Offline it says so and
+  stays silent. A short pull springs back without refreshing; a sideways swipe or a scroll up is never a pull.
+- Touch-driven, so it works the same on Android (no overscroll there) and iOS; the page moves by a transform on
+  the native driver. Lite mode and Reduce Motion keep a still leaf, no falling and no sound.

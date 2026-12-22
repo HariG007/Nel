@@ -1932,6 +1932,9 @@ export const en = {
   'rs.gone.title': 'This snap is no longer available',
   'rs.gone.body': 'Snaps stay for 30 days, and the sender can remove them.',
   'rs.until': 'Here until {date}',
+  // Pull to refresh (leaves)
+  'rf.done': 'Refreshed',
+  'rf.offline': 'You are offline · showing saved',
 } as const;
 
 export type MessageKey = keyof typeof en;

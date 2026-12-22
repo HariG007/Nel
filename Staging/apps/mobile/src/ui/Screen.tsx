@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePathname } from 'expo-router';
 import { color as colors, radius, space } from '@nel/shared';
@@ -9,6 +9,7 @@ import { useDrawer } from '../state/drawer';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
 import { Banner, MaintenanceBanner, OfflineBanner } from './States';
+import { LeafRefresh } from './LeafRefresh';
 import { showUpdateNudge } from '@nel/shared';
 import { useAppStatusStore } from '../state/appStatus';
 import { tapFeedback } from '../lib/haptics';
@@ -79,7 +80,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       report(path, now);
     }, [path, report]),
   );
-  const scroll = (
+  const list = (
     <ScrollView
       scrollEventThrottle={16}
       ref={scroller}
@@ -90,7 +91,9 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       contentContainerStyle={{ paddingTop: top, paddingBottom: (withTabBar ? 128 : space.xl) + (footer ? footerH + space.xs : 0) }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={!barred}
-      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.text} colors={[colors.accentText]} progressViewOffset={top} /> : undefined}
+      // Pull to refresh is the leaf interaction (LeafRefresh): the page itself never bounces or glows at the top.
+      bounces={!onRefresh}
+      overScrollMode={onRefresh ? 'never' : 'auto'}
       stickyHeaderIndices={sticky ? [2] : undefined}
     >
       {/* Always a child (empty without a hero), so the sticky row's index is the same on every platform. */}
@@ -104,6 +107,11 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       {sticky ? <View style={styles.sticky}>{sticky}</View> : null}
       {sticky || after ? <View style={[styles.content, styles.after]}>{after}</View> : null}
     </ScrollView>
+  );
+  const scroll = (
+    <LeafRefresh onRefresh={onRefresh} refreshing={refreshing} atTop={() => y.current <= 1} inset={barred ? 0 : insets.top}>
+      {list}
+    </LeafRefresh>
   );
   return (
     <View style={[styles.page, barred ? styles.shell : { paddingLeft: insets.left, paddingRight: insets.right }]}>

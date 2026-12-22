@@ -1931,4 +1931,7 @@ export const kn: Messages = {
   'rs.gone.title': 'ಈ ಫೋಟೋ ಇನ್ನು ಲಭ್ಯವಿಲ್ಲ',
   'rs.gone.body': 'ಫೋಟೋಗಳು 30 ದಿನ ಇರುತ್ತವೆ; ಕಳುಹಿಸಿದವರು ತೆಗೆಯಬಹುದು.',
   'rs.until': '{date} ವರೆಗೆ ಇರುತ್ತದೆ',
+  // Pull to refresh (leaves)
+  'rf.done': 'ರಿಫ್ರೆಶ್ ಆಯಿತು',
+  'rf.offline': 'ಆಫ್‌ಲೈನ್ · ಉಳಿಸಿದ್ದು ತೋರಿಸಲಾಗುತ್ತಿದೆ',
 };
