@@ -1059,5 +1059,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   it (at least 0.9 s, at most 10 s, until the page's data is back). Then the page springs back and "Refreshed"
   shows for about a second with a quiet rustle-and-two-bells cue (refresh.m4a, -9 dBFS). Offline it says so and
   stays silent. A short pull springs back without refreshing; a sideways swipe or a scroll up is never a pull.
-- Touch-driven, so it works the same on Android (no overscroll there) and iOS; the page moves by a transform on
-  the native driver. Lite mode and Reduce Motion keep a still leaf, no falling and no sound.
+- The pull is a react-native-gesture-handler Pan (manual activation: only a downward drag at the very top) that runs
+  simultaneously with the scroll view's own native gesture, and every end, cancel or take-over finalises it (refresh
+  or spring back). Raw touch events were not enough: Android's scroller claimed the drag halfway and the page stuck.
+  The page moves by a transform on the native driver. Lite mode and Reduce Motion: a still leaf, no falling, no sound.
+- The leaves are small (8 to 12 px falling, 14 px on the pull): a curved leaf with a light-to-deep green gradient, a
+  pale midrib and a stem, and a white glint that flashes as the leaf turns to the light. Five fall at once, each on
+  its own lane and pace, swinging like a pendulum, tilting into each swing, falling faster at the bottom of a swing
+  and lifting a little at its ends, easing in from rest.

@@ -129,6 +129,11 @@ export const color = {
   logoPill: '#F1EEE4', // the pill on light ground (white, beige50, the splash)
   logoPillOnPage: '#E6E2D7', // the same step darker than the beige page as the brand pill is from its light ground
   splash: palette.beige50, // the launch screen: the logo's own light ground
+  // The small falling leaves of pull to refresh: a light-to-deep green body, a pale midrib, a white glint.
+  leafLight: '#5ED08C',
+  leafDark: '#11793A',
+  leafRib: 'rgba(255,255,255,0.42)',
+  leafGlint: '#FFFFFF',
 } as const;
 
 export type SemanticColor = keyof typeof color;
