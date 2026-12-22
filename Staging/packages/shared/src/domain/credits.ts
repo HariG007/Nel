@@ -7,7 +7,7 @@
 
 export type CreditReason =
   | 'first_harvest' | 'harvest' | 'streak_7' | 'honest_failure' | 'tip_helped' | 'friend_day3'
-  | 'festival_quest' | 'watcher_streak_week' | 'poll_vote'
+  | 'festival_quest' | 'watcher_streak_week' | 'poll_vote' | 'game_bonus'
   | 'spend_freeze' | 'spend_gift_freeze' | 'spend_reel_template' | 'spend_garden_item' | 'spend_game_energy' | 'spend_tier_unlock' | 'spend_partner_coupon'
   | 'gift_refund'
   | 'fraud_reversal' | 'admin_adjustment';

@@ -16,6 +16,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
+import type { SoonGame } from '../domain/splash.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
@@ -573,6 +574,17 @@ export interface Idea { id: string; title: string; body: string; status: IdeaSta
 export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner' | 'snap';
 export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
 
+export interface GamesHub {
+  splash: { bonusOpen: boolean; best: number; todayScore: number | null; plays: number };
+  soon: Array<{ id: SoonGame; interested: boolean }>;
+}
+export interface SplashRound { roundId: string; seed: string; startedAt: string; bonusOpen: boolean; best: number }
+export interface SplashResult {
+  score: number; drops: number; golden: number; best: number; newBest: boolean;
+  /** The daily bonus, when this round earned it; null when it was earned earlier today. */
+  reward: { xp: number; credits: number } | null;
+}
+
 /** A headline number, the same number for the period before, and a short series (at most 14 points) for its mini chart. */
 export interface InsightKpi { value: number; prev: number | null; series: number[] }
 
@@ -814,7 +826,13 @@ export interface NelService {
   getIdeas(): Promise<Result<Idea[]>>;
   upvoteIdea(ideaId: string, on: boolean): Promise<Result<Idea>>;
   /** A tap on a "coming soon" button counts as interest, once per account and thing (PRD 7.6). */
-  recordInterest(kind: 'buy_nearby', ref: string): Promise<Result<{ counted: boolean }>>;
+  recordInterest(kind: 'buy_nearby' | 'game', ref: string): Promise<Result<{ counted: boolean }>>;
+  /** The Play hub's games (S41): Splash's daily bonus and best, and the Phase 2 teasers. */
+  getGames(): Promise<Result<GamesHub>>;
+  /** A Splash round (S42): the server's seed, so both sides build the same drops. */
+  startSplash(): Promise<Result<SplashRound>>;
+  /** The caught drop ids; the server scores them and grants the daily bonus once. */
+  finishSplash(roundId: string, caught: number[], pausedMs: number): Promise<Result<SplashResult>>;
   getInbox(): Promise<Result<InboxItem[]>>;
   markRead(id: string): Promise<Result<InboxItem>>;
   markAllRead(): Promise<Result<{ count: number }>>;

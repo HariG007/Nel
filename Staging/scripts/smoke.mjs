@@ -990,6 +990,71 @@ try {
     await shot('play-ideas');
     await scrollTop();
   }
+  // Part 32 (S41, S42): Splash leads Play; a 30-second round scored on the server, a bonus once a day; games on the way.
+  {
+    await scrollTop();
+    const hero = page.locator('[data-testid="splash-hero"]:visible').first();
+    await hero.waitFor({ timeout: 8000 }).catch(() => errors.push('Play should lead with the Splash card'));
+    await expectText("Today's bonus is ready", 'the Splash card says the bonus is open');
+    await shot('play-splash-card');
+    const notify = page.locator('[data-testid="soon-spot-notify"]:visible').first();
+    await notify.scrollIntoViewIfNeeded().catch(() => undefined);
+    await notify.click({ timeout: 5000 }).catch(() => errors.push('a coming game should have Notify me'));
+    await page.locator('[data-testid="soon-spot"]:visible').getByText('We will tell you').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Notify me should turn into We will tell you'));
+    await shot('play-soon');
+    await scrollTop();
+    await tapTopSel('[data-testid="splash-hero"]', 'the Splash card opens the game');
+    await page.getByText('Slide the pot under the falling drops.', { exact: false }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('Splash should open on how to play'));
+    await expectText('up to 25 XP and 5 credits', 'the intro says what the bonus is');
+    await shot('splash-intro');
+    await tapTopSel('[aria-label="Start Splash"]', 'Start');
+    const area = page.locator('[data-testid="splash-area"]').first();
+    await area.waitFor({ timeout: 8000 }).catch(() => errors.push('Start should open the play area'));
+    const box = await area.boundingBox().catch(() => null);
+    if (box) {
+      const y = box.y + box.height - 40;
+      await page.mouse.move(box.x + box.width / 2, y);
+      await page.mouse.down();
+      let shotTaken = false;
+      const until = Date.now() + 45000;
+      while (Date.now() < until) {
+        if (await page.locator('[data-testid="splash-result"]').count()) break;
+        // Follow the lowest drop that is still above the pot.
+        const x = await page.evaluate((floor) => {
+          let best = null; let low = -1;
+          for (const el of document.querySelectorAll('[data-testid^="drop-"]')) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.bottom > floor) continue;
+            if (r.bottom > low) { low = r.bottom; best = r.left + r.width / 2; }
+          }
+          return best;
+        }, box.y + box.height - 30);
+        if (x !== null) await page.mouse.move(x, y, { steps: 2 });
+        if (!shotTaken && Date.now() > until - 30000) { shotTaken = true; await shot('splash-play'); }
+        await page.waitForTimeout(40);
+      }
+      await page.mouse.up();
+    } else errors.push('the play area should have a size');
+    const result = page.locator('[data-testid="splash-result"]').first();
+    await result.waitFor({ timeout: 10000 }).catch(() => errors.push('a round should end on its result after 30 seconds'));
+    await page.getByText(/^\+\d+ XP/).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first round with points should earn the daily bonus'));
+    const pts = await result.locator('text=/^\\d+$/').first().textContent().catch(() => '0');
+    console.log(`splash round: ${pts} points`);
+    if (!Number(pts)) errors.push('the auto-catch should score some points');
+    await shot('splash-result');
+    await tapTopSel('[aria-label="Play again"]', 'Play again');
+    await page.locator('[data-testid="splash-area"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Play again should start a new round'));
+    await page.waitForTimeout(3200);
+    await tapTopSel('[aria-label="Pause"]', 'Pause');
+    await page.locator('[data-testid="splash-paused"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Pause should stop the round'));
+    await shot('splash-paused');
+    await tapTopSel('[aria-label="End round"]', 'End round');
+    await page.getByText('Bonus earned today. More rounds are for fun.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('after the bonus, the intro should say more rounds are for fun'));
+    await tapTopSel('[aria-label="Done"]', 'close Splash');
+    await page.waitForTimeout(600);
+    await expectText('Bonus earned today', 'the Splash card shows the bonus was earned');
+    await shot('play-splash-done');
+  }
   // Profile moved from the tab bar into the drawer; Ranks took its tab.
   if (await page.getByRole('tab', { name: 'Profile', exact: true }).count()) errors.push('Profile should no longer be a tab');
   if (!(await page.getByRole('tab', { name: 'Ranks', exact: true }).count())) errors.push('the tab bar should have Ranks');

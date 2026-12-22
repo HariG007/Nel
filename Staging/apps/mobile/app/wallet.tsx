@@ -20,7 +20,7 @@ const MINUS = '−';
 
 const REASON_ICON: Record<CreditReason, IconName> = {
   first_harvest: 'trophy-outline', harvest: 'grass', streak_7: 'flame-outline', honest_failure: 'leaf-outline', tip_helped: 'bulb-outline',
-  friend_day3: 'person-add-outline', festival_quest: 'sparkles-outline', watcher_streak_week: 'eye-outline', poll_vote: 'checklist-outline',
+  friend_day3: 'person-add-outline', festival_quest: 'sparkles-outline', watcher_streak_week: 'eye-outline', poll_vote: 'checklist-outline', game_bonus: 'game-controller-outline',
   spend_freeze: 'snow-outline', spend_gift_freeze: 'gift-outline', spend_reel_template: 'movie-outline', spend_garden_item: 'flower-outline',
   spend_game_energy: 'game-controller-outline', spend_tier_unlock: 'lock-open-outline', spend_partner_coupon: 'storefront-outline',
   gift_refund: 'replay', fraud_reversal: 'shield-outline', admin_adjustment: 'gift-outline',

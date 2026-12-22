@@ -101,6 +101,7 @@ export default function RootLayout() {
             <Stack.Screen name="plus" options={{ title: t('drawer.plus') }} />
             <Stack.Screen name="my-insights" options={{ title: t('mi.title') }} />
             <Stack.Screen name="sprouts" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+            <Stack.Screen name="splash" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="grower/[id]" options={{ title: t('grower.title') }} />
             <Stack.Screen name="grow/[id]" options={{ title: t('pp.title') }} />
             <Stack.Screen name="compare/[id]" options={{ title: t('compare.title') }} />

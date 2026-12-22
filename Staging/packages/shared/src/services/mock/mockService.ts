@@ -36,6 +36,7 @@ import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, 
 import { sampleInsights } from './insights.ts';
 import { emptyReactions, ownInsights, previewInsights, sampleHealth, sampleMinute } from './myInsights.ts';
 import { plusCardDue, type FinishedGrow } from '../../domain/myInsights.ts';
+import { SOON_GAMES, splashBonusOpen, splashReward, splashSchedule, splashScore, splashTimingOk } from '../../domain/splash.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
 import { careToday, timeline, type CareTask, type SnapRecord } from '../../domain/hub.ts';
@@ -46,7 +47,7 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -134,6 +135,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
   let forcePrompt = false, forcePlus = false;
+  /** Splash (PRD 8.4): open rounds by id, the best score, the day the bonus was last earned, plays today. */
+  let splash: { rounds: Map<string, { seed: string; startedAt: number }>; best: number; claimedOn: string | null; todayScore: number | null; plays: number; playsOn: string | null };
   /** IST minute of each day's check-in (My insights' best time), and the weekly Sprout+ card's last showing. */
   let snapMinutes: Map<string, number>, plusCard: { shownOn: string | null; dismissedOn: string | null };
   let predictions: Prediction[], polls: PollSeed[], ideas: Idea[], pollPromptShown: Map<string, string>, interest: Set<string>, inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
@@ -196,6 +199,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     ideas = clone(sampleIdeas);
     pollPromptShown = new Map();
     plusCard = { shownOn: null, dismissedOn: null };
+    splash = { rounds: new Map(), best: 0, claimedOn: null, todayScore: null, plays: 0, playsOn: null };
     interest = new Set();
     inbox = sampleInboxAt(options.now());
     ledger = clone(sampleLedger);
@@ -1556,6 +1560,42 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!it) return fail('not_found', 'This message is gone.');
       it.read = true;
       return { ok: true, data: it };
+    }),
+    getGames: () => run<GamesHub>(() => {
+      const t = today();
+      const todayOnly = splash.playsOn === t;
+      return {
+        splash: { bonusOpen: splashBonusOpen(splash.claimedOn, t), best: splash.best, todayScore: todayOnly ? splash.todayScore : null, plays: todayOnly ? splash.plays : 0 },
+        soon: SOON_GAMES.map((g) => ({ id: g, interested: interest.has(`game:${g}`) })),
+      };
+    }),
+    startSplash: () => run<SplashRound>(() => {
+      const roundId = id('sr');
+      const seed = `${me.id}:${roundId}:${options.now().getTime()}`;
+      splash.rounds.set(roundId, { seed, startedAt: options.now().getTime() });
+      return { roundId, seed, startedAt: options.now().toISOString(), bonusOpen: splashBonusOpen(splash.claimedOn, today()), best: splash.best };
+    }),
+    finishSplash: (roundId, caught, pausedMs) => run<SplashResult>(() => {
+      const round = splash.rounds.get(roundId);
+      if (!round) return fail('not_found', 'This round has ended. Start a new one.', 'round_unknown');
+      splash.rounds.delete(roundId);
+      if (!splashTimingOk(round.startedAt, options.now().getTime(), pausedMs)) return fail('validation', 'That round did not run its 30 seconds, so it was not counted.', 'round_timing');
+      const sc = splashScore(splashSchedule(round.seed), caught);
+      if (!sc.valid) return fail('validation', 'That round could not be counted.', 'round_invalid');
+      const t = today();
+      if (splash.playsOn !== t) { splash.playsOn = t; splash.plays = 0; splash.todayScore = null; }
+      splash.plays += 1;
+      splash.todayScore = Math.max(splash.todayScore ?? 0, sc.score);
+      const newBest = sc.score > splash.best;
+      splash.best = Math.max(splash.best, sc.score);
+      let reward: SplashResult['reward'] = null;
+      if (sc.score > 0 && splashBonusOpen(splash.claimedOn, t)) {
+        splash.claimedOn = t;
+        reward = splashReward(sc.score);
+        me.xp += reward.xp;
+        if (reward.credits > 0) grant(reward.credits, 'game_bonus', `splash:${t}`, undefined, 'Splash');
+      }
+      return { ok: true, data: { score: sc.score, drops: sc.drops, golden: sc.golden, best: splash.best, newBest, reward } };
     }),
     getMyInsights: (range) => run<MyInsights>(() => {
       const now = options.now().toISOString();

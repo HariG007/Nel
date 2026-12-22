@@ -1173,3 +1173,19 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   line. Not ready in 2.5 s, no WebGL, or an error: the native water stays, and two such failures turn the engine
   off for the session. At most 3 surfaces live at once. Lite mode, Reduce Motion, disabled and loading keep the
   plain button. Medium buttons keep the native water. Preview controls: "Water GL (reference engine)".
+
+## Splash and the games on the way (22 Dec 2026, Part 32)
+
+- Splash (PRD 8.4): drops fall from a cloud for 30 seconds; slide the pot under them. A drop is 1 point, a golden
+  drop 3; the seedling in the pot grows with the points (5 stages). About 42 drops a round, never two at once.
+- The server picks the round (a seed); the phone builds the same drops from it (`splashSchedule`, a fixed PRNG)
+  and sends back only which drops it caught. The server scores them and checks the timing (at least 28.5 s of
+  play, at most 10 minutes), so a score cannot be typed in.
+- The daily bonus (IST day): up to 25 XP and 5 credits on the first round with points (30+ = 5, 15+ = 3, 5+ = 1
+  credit). A round of 0 leaves the bonus open. More rounds are for fun and keep the best score.
+- Offline: a round still plays on a local seed, for fun; it is not counted and the bonus waits. Leaving the app,
+  Android's back or Pause stops the clock and every drop; ending a round does not count it. Lite mode turns games
+  off. Reduce Motion keeps the drops but drops the pot's bob. Sound is the water-drop cue, off with the sound setting.
+- Phase 2 teasers (PRD 8.5): Spot the Difference, Virtual Garden and Seed Merge, one line each, with Notify me
+  (counted once a person, like the poll's). Splash leads the Play tab; the teasers follow the ideas board.
+- The ledger shows the bonus as "Splash daily bonus" (`game_bonus`).

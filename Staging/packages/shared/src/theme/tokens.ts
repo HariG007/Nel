@@ -137,7 +137,19 @@ export const color = {
   // The small "Refreshed" note: see-through white with a hairline edge.
   notePill: 'rgba(255,255,255,0.58)',
   notePillEdge: 'rgba(17,17,17,0.06)',
-  // Charts (My insights): soft green bars, the chosen one in Magic Green, hatched tracks, quiet grid lines.
+  // Splash (the water game): a soft morning sky, glassy green-tinted drops, a terracotta pot.
+  gameSkyTop: palette.beige50,
+  gameSkyBottom: palette.green50,
+  dropLight: '#F2FBF6',
+  dropMid: '#B9E8CF',
+  dropDeep: '#5FC394',
+  dropEdge: 'rgba(20,117,64,0.32)',
+  cloud: palette.white,
+  cloudShade: 'rgba(17,17,17,0.05)',
+  potLight: '#D48A5C',
+  potDark: '#A9603A',
+  potRim: '#E7A47A',
+    // Charts (My insights): soft green bars, the chosen one in Magic Green, hatched tracks, quiet grid lines.
   chartFill: palette.green100,
   chartGrid: 'rgba(17,17,17,0.07)',
   chartHatch: 'rgba(17,17,17,0.07)',

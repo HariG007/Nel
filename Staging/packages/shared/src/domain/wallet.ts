@@ -168,4 +168,4 @@ export function settleGift(o: { giftedOn: DayKey; today: DayKey; snappedOnGiftDa
 }
 
 /** Reasons a person can read, grouped for icons and copy. */
-export const EARN_REASONS: readonly CreditReason[] = ['first_harvest', 'harvest', 'streak_7', 'honest_failure', 'tip_helped', 'friend_day3', 'festival_quest', 'watcher_streak_week', 'poll_vote'];
+export const EARN_REASONS: readonly CreditReason[] = ['first_harvest', 'harvest', 'streak_7', 'honest_failure', 'tip_helped', 'friend_day3', 'festival_quest', 'watcher_streak_week', 'poll_vote', 'game_bonus'];

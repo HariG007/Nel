@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -896,6 +896,41 @@ export function useDismissPlusCard() {
     mutationFn: () => call(scenario, () => service.dismissPlusCard()),
     onMutate: () => { qc.setQueryData(['plusCard', scenario], null); },
     onSettled: () => { qc.invalidateQueries({ queryKey: ['plusCard'] }); },
+  });
+}
+
+/** The Play hub's games (S41). */
+export function useGames() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['games', scenario], queryFn: () => call(scenario, () => service.getGames()) });
+}
+
+/** A Splash round from the server (its seed). */
+export function useStartSplash() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: () => call(scenario, () => service.startSplash()) });
+}
+
+/** The caught drops, scored on the server; the bonus moves XP and credits, so everything that shows them refreshes. */
+export function useFinishSplash() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { roundId: string; caught: number[]; pausedMs: number }) => call(scenario, () => service.finishSplash(v.roundId, v.caught, v.pausedMs)),
+    onSettled: () => { for (const key of ['games', 'me', 'ledger', 'wallet', 'myInsights']) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+/** "Notify me" on a game that is coming (counted once). */
+export function useGameInterest() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (game: string) => call(scenario, () => service.recordInterest('game', game)),
+    onMutate: (game) => {
+      qc.setQueryData<GamesHub>(['games', scenario], (old) => old && { ...old, soon: old.soon.map((g) => (g.id === game ? { ...g, interested: true } : g)) });
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['games'] }); },
   });
 }
 

@@ -55,3 +55,4 @@ export {
   VizCard, DeltaChip, KpiCard, KpiGrid, LegendItem, Legend, Tip, TickGauge, DotColumns, BarChart, DotPlot, Radar, DualLine, MirrorBars,
   SegmentBar, DotProgress, ProgressRow, DotLine, MiniLine, MiniBars,
 } from './Viz';
+export { Drop, Cloud, SeedlingPot } from './Game';
