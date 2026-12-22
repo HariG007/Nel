@@ -26,7 +26,7 @@ BODY = 44             # dp: body radius (before the white cut edge)
 EDGE = 5              # dp: white die-cut edge
 LIGHT = np.array([-0.45, -0.75, 0.55]); LIGHT /= np.linalg.norm(LIGHT)
 # How much to embolden each icon's print (dp); detailed glyphs keep their inner shapes.
-THICKEN = {'flame': 0.25, 'eye': 0.0, 'flower': 0.35, 'leaf': 0.5, 'trophy': 0.6, 'sunny': 0.7, 'content-cut': 0.7}
+THICKEN = {'snow': 0.5, 'medkit': 0.2, 'flame': 0.25, 'eye': 0.0, 'flower': 0.35, 'leaf': 0.5, 'trophy': 0.6, 'sunny': 0.7, 'content-cut': 0.7}
 
 # id: shape, base colour (top), base colour (bottom), icon name, rare (holographic)
 STICKERS = {
@@ -40,6 +40,8 @@ STICKERS = {
     'mist_captain':    ('hexagon',  (0.35, 0.80, 0.82), (0.10, 0.50, 0.58), 'water', False),
     'sunrise_cheerer': ('rays',     (1.00, 0.76, 0.36), (0.93, 0.46, 0.20), 'sunny', False),
     'harvest_witness': ('scallop',  (0.72, 0.56, 0.86), (0.42, 0.28, 0.62), 'trophy', False),
+    'rescue_hero':     ('shield',   (0.55, 0.78, 0.98), (0.22, 0.44, 0.80), 'snow', False),
+    'plant_medic':     ('squircle', (0.40, 0.84, 0.70), (0.10, 0.55, 0.45), 'medkit', False),
 }
 
 

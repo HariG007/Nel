@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type SosState, type SosTip, type Symptom } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -553,6 +553,59 @@ export function useSetFollow() {
 export function useGrower(id: string | undefined) {
   const scenario = useScenario();
   return useQuery({ queryKey: ['grower', id, scenario], enabled: !!id, queryFn: () => call(scenario, () => service.getGrower(id ?? '')) });
+}
+
+/** Plant SOS on one of my plants (PRD 7.4). */
+export function useSos(growId: string | undefined) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['sos', growId, scenario], enabled: !!growId, queryFn: () => call(scenario, () => service.getSos(growId ?? '')) });
+}
+
+export function useAskSos() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; symptom: Symptom | null; key: string }) => call(scenario, () => service.askSos(v.growId, v.symptom, v.key)),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['sos'] }); },
+  });
+}
+
+export function useCloseSos() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (growId: string) => call(scenario, () => service.closeSos(growId)),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['sos'] }); },
+  });
+}
+
+export function useMarkTipHelped() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { growId: string; tipId: string }) => call(scenario, () => service.markTipHelped(v.growId, v.tipId)),
+    onSuccess: (sos, v) => {
+      qc.setQueriesData<SosState>({ queryKey: ['sos', v.growId] }, (old) => (old ? { ...old, open: sos } : old));
+    },
+  });
+}
+
+/** The Plant Medic board (PRD 7.4). */
+export function useMedicBoard() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['medic', scenario], queryFn: () => call(scenario, () => service.getMedicBoard()) });
+}
+
+export function useSendTip() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { sosId: string; tip: SosTip; key: string }) => call(scenario, () => service.sendTip(v.sosId, v.tip, v.key)),
+    onSuccess: (card) => {
+      qc.setQueriesData<MedicBoard>({ queryKey: ['medic'] }, (old) => (old ? { ...old, cards: old.cards.map((c) => (c.id === card.id ? card : c)) } : old));
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['medic'] }); },
+  });
 }
 
 /** Growers by nickname (Part 34): only from 2 letters; a result stays for a minute so retyping costs no search. */

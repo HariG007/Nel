@@ -30,6 +30,7 @@ import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
 import type { Problem, Source, Symptom } from '../domain/doctor.ts';
+import type { SosAsk, SosTip, SosTrigger } from '../domain/sos.ts';
 import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Recipe, WeatherCondition } from '../domain/insights.ts';
 import type { FeedingCardState } from '../domain/hub.ts';
 import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
@@ -99,6 +100,8 @@ export interface Settings {
   publicBoards: boolean; // opt out of public leaderboards (PRD 15.4)
   hideArea: boolean; // hide the city label (PRD 15.4)
   partnerSuggestions: boolean; // PRD 22.7
+  /** Let followers gift a Freeze when the streak is at risk (save-the-streak rescue, PRD 7.3); off until chosen. */
+  rescueOptIn?: boolean;
   locationPaused: boolean; // PRD 15.4: the phone stops reading location; check-ins still count
   notify: Record<'care' | 'social' | 'harvest' | 'sos' | 'polls', boolean>;
 }
@@ -380,6 +383,44 @@ export interface Impact { helped: number; growingNow: number; harvestsThisMonth:
 export type FollowState = 'none' | 'following' | 'requested';
 
 /** A grower found by nickname (Part 34): city and distance band only, never finer (PRD 15.7). */
+/** A tip on my plant's SOS (PRD 7.4): an approved template, who sent it, and whether it helped. */
+export interface SosTipSent { id: string; tip: SosTip; from: string; expert: boolean; helped: boolean; at: string }
+
+/** My plant's SOS. Open for 72 hours; tips arrive from followers and the Plant Medic board. */
+export interface PlantSos {
+  id: string;
+  growId: string;
+  plantId: PlantId;
+  symptom: Symptom | null;
+  trigger: SosTrigger;
+  openedAt: string;
+  closesAt: string;
+  status: 'open' | 'closed';
+  tips: SosTipSent[];
+}
+
+/** The SOS state of one of my plants: the open SOS, a gentle suggestion to ask, and whether asking is possible. */
+export interface SosState { open: PlantSos | null; suggestion: Exclude<SosTrigger, 'asked'> | null; canAsk: SosAsk }
+
+/** Someone else's SOS on the Plant Medic board: city and distance band only. */
+export interface SosCard {
+  id: string;
+  growerId: string;
+  nickname: string;
+  city: string | null;
+  band: DistanceBand | null;
+  plantId: PlantId;
+  day: number;
+  symptom: Symptom | null;
+  openedAt: string;
+  tipCount: number;
+  /** The tip I sent, if any (one each). */
+  myTip: SosTip | null;
+  following: boolean;
+}
+
+export interface MedicBoard { cards: SosCard[]; helpedTips: number; goal: number }
+
 export interface GrowerHit {
   id: string;
   nickname: string;
@@ -793,6 +834,14 @@ export interface NelService {
 
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
+  /** Plant SOS (PRD 7.4): my plant's SOS, ask, close, and mark a tip that helped. */
+  getSos(growId: string): Promise<Result<SosState>>;
+  askSos(growId: string, symptom: Symptom | null, key: string): Promise<Result<PlantSos>>;
+  closeSos(growId: string): Promise<Result<SosState>>;
+  markTipHelped(growId: string, tipId: string): Promise<Result<PlantSos>>;
+  /** The Plant Medic board: open SOS cards from growers you follow and your city; send one approved tip each. */
+  getMedicBoard(): Promise<Result<MedicBoard>>;
+  sendTip(sosId: string, tip: SosTip, key: string): Promise<Result<SosCard>>;
   /** Growers by nickname, 2 letters or more; private and blocked growers never appear; 30 searches a minute. */
   searchGrowers(query: string): Promise<Result<GrowerHit[]>>;
   getGrower(id: string): Promise<Result<GrowerProfile>>;

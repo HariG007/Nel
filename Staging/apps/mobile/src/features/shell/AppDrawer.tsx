@@ -57,6 +57,7 @@ export function AppDrawer() {
       { key: 'plus', icon: 'sparkles-outline', label: t('drawer.plus'), to: '/plus', value: m && hasSproutPlus(m.sub) ? t('drawer.plusOn') : undefined },
       { key: 'insights', icon: 'insights', label: t('mi.drawer'), to: '/my-insights', value: m && !hasSproutPlus(m.sub) ? t('mi.drawerSample') : undefined },
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
+      { key: 'medic', icon: 'medkit-outline', label: t('medic.title'), to: '/medic' },
     ],
     [
       { key: 'settings', icon: 'settings-outline', label: t('drawer.settings'), to: '/settings' },

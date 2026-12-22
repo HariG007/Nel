@@ -1,5 +1,7 @@
 /** Sample data for Phases 1 to 5. Names are fictional. Cities only, never exact locations. */
 
+import type { SosTip } from '../../domain/sos.ts';
+import type { Symptom } from '../../domain/doctor.ts';
 import type { LedgerEntry } from '../../domain/credits.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
@@ -322,7 +324,20 @@ export const sampleGiftsReceived: Record<string, string> = { u_meena: '2026-12-1
 
 /** Earned badges with when (ISO), and the watcher counts the sample account starts with (PRD 6.4). */
 export const sampleBadgeEarned: Record<string, string> = { sprout_scout: '2026-12-04T03:00:00.000Z' };
-export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1 };
+export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1, rescues: 2, helpfulTips: 4 };
+
+/** Open SOS cards from other growers (PRD 7.4): what they see, how long ago they asked, the tips so far. */
+export const sampleSos: Array<{ id: string; growerId: string; symptom: Symptom | null; hoursAgo: number; tips: Array<{ tip: SosTip; from: string; expert?: boolean }> }> = [
+  { id: 'sos_farhan', growerId: 'u_farhan', symptom: 'yellow', hoursAgo: 1, tips: [] },
+  { id: 'sos_meena', growerId: 'u_meena', symptom: 'fuzz', hoursAgo: 3, tips: [{ tip: 'air_flow', from: 'Karthik' }] },
+  { id: 'sos_lakshmi', growerId: 'u_lakshmi', symptom: 'leggy', hoursAgo: 20, tips: [{ tip: 'more_light', from: 'Nel expert', expert: true }, { tip: 'give_time', from: 'Divya' }] },
+];
+
+/** The first tips that reach a new SOS in the preview, so Helped can be tried at once. */
+export const sampleSosReplies: Array<{ tip: SosTip; from: string; expert?: boolean }> = [
+  { tip: 'air_flow', from: 'Karthik' },
+  { tip: 'let_dry', from: 'Nel expert', expert: true },
+];
 
 /** Polls as the server keeps them (votes always counted; the service hides them until you vote). PRD 7.6. */
 export interface PollSeed {

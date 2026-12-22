@@ -1249,3 +1249,27 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   - Following from a result updates in place.
 - Recent searches stay on the phone: 6 at most, cleared with one tap. Typing waits a quarter second before it
   searches.
+
+## Plant SOS, Plant Medic and save-the-streak rescue (23 Dec 2026, Part 35)
+
+- Asking for help (PRD 7.4):
+  - From a plant's page, the Plant Doctor ("Ask growers for tips") or Crop failed ("Ask growers for help first").
+  - The grower picks what they see, or Not sure.
+  - Followers and public growers in the same city see the plant, its day and the city, never finer.
+  - One SOS per plant, open 3 days, then a quiet day before the next.
+- The app suggests asking when it sees mold signs, a vitality drop of 20 or more, or two missed days. It never
+  posts for the grower.
+- Tips:
+  - Helpers pick one tip each from a reviewed list of 11: no free text at launch, so no medicines or chemicals.
+  - Expert tips carry a badge.
+  - The grower taps "It helped"; the helper earns 5 XP and 5 credits once.
+  - 3 tips marked Helped make a Plant Medic.
+- The Plant Medic board lists plants that need a tip, unanswered first. Open it from Watch (one quiet row, only
+  when some plant needs a tip) and the menu.
+- Rescue (PRD 7.3):
+  - The grower opts in on Streak ("Let followers save my streak"); it is off until chosen.
+  - From 9 pm IST, with a streak of 5 or more, no Freeze and no snap today, followers see the ask.
+  - A gift earns the giver 50 XP and the Rescue Hero badge.
+- New badges: Rescue Hero and Plant Medic, as stickers in the same style.
+- More of what the service says is now translated: snap hints, task lines and every message table. The language
+  test now scans all of them.

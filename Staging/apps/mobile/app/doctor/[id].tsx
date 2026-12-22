@@ -6,6 +6,7 @@ import {
   type Advice, type MessageKey, type Problem, type Question, type Symptom,
 } from '@nel/shared';
 import { failureOf, service, useGrow } from '../../src/services';
+import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { Button, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Txt, type IconName } from '../../src/ui';
@@ -23,8 +24,6 @@ const LEVEL: Record<Advice['level'], { tone: 'accent' | 'neutral' | 'warning' | 
   discard: { tone: 'danger', icon: 'delete-outline' },
 };
 
-/** Features from a later phase say so calmly, in the app language. */
-const soon = (text: string) => () => useToast.getState().show(text);
 
 type Phase = { kind: 'pick' } | { kind: 'ask'; symptom: Symptom; trail: Question[] } | { kind: 'result'; symptom: Symptom; problem: Problem; trail: Question[] };
 
@@ -57,6 +56,8 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
+  const [asking, setAsking] = useState(false);
+  const grow = useGrow(growId);
   const [answered, setAnswered] = useState<boolean | null>(null);
   const plant = getPlant(plantId).name[locale];
   const key = (symptom: Symptom, problem: Problem) => `${growId}:${istDayKey(new Date())}:${symptom}:${problem}`;
@@ -182,7 +183,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
         <FlowSection title={t('doctor.more')}>
           <NavRows
             items={[
-              { icon: 'people-outline', label: t('doctor.ask'), sub: t('doctor.ask.sub'), onPress: soon(t('common.later')) },
+              ...(grow.data ? [{ icon: 'people-outline' as const, label: t('doctor.ask'), sub: t('doctor.ask.sub'), onPress: () => setAsking(true) }] : []),
               { icon: 'bug-outline', label: t('ins.pests.link'), onPress: () => router.push({ pathname: '/insight/[id]', params: { id: growId, topic: 'pests' } }) },
               ...(a.offerRestart ? [{ icon: 'book-outline' as const, label: t('hub.failed.action'), sub: t('doctor.failed.sub'), onPress: () => router.push({ pathname: '/failed/[id]', params: { id: growId } }), tone: 'danger' as const }] : []),
             ]}
@@ -200,6 +201,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
         <Txt variant="small" tone="textMuted">{t('doctor.draft')}</Txt>
       </View>
       {englishNote}
+      {grow.data ? <SosAskSheet g={grow.data} visible={asking} preset={phase.symptom} onClose={() => setAsking(false)} /> : null}
     </FlowScreen>
   );
 }

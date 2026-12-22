@@ -5,10 +5,12 @@ import {
   color as colors, getPlant, istDayKey, radius, space,
   type CareTask, type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useHarvestResult, useMarkCare, usePlantInsights } from '../../src/services';
+import { failureOf, useGrow, useHarvestResult, useMarkCare, usePlantInsights, useSos } from '../../src/services';
 import { DayTimeline } from '../../src/features/days/DayTimeline';
 import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
+import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
+import { SosBlock } from '../../src/features/sos/SosBlock';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
@@ -109,6 +111,8 @@ function Hub({ g }: { g: GrowDetail }) {
     : g.optionalToday ? { label: t('garden.badge.optional'), tone: 'neutral' as const, icon: undefined }
     : { label: t('home.snapToday'), tone: 'accent' as const, icon: 'camera' as const };
 
+  const [asking, setAsking] = useState(false);
+  const sos = useSos(g.id);
   const toggle = (task: CareTask, done: boolean) => {
     markCare.mutate({ growId: g.id, task, done }, { onError: (e) => toast(failureOf(e).message) });
   };
@@ -150,6 +154,7 @@ function Hub({ g }: { g: GrowDetail }) {
       {g.harvestReady && !ended ? (
         <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={openHarvest} actionLabel={t('hub.harvest')} />
       ) : null}
+      {!ended ? <SosBlock g={g} onAsk={() => setAsking(true)} /> : null}
       {due ? (
         <Button label={t('garden.snapNow')} icon="camera" size="lg" full onPress={() => router.push({ pathname: '/camera', params: { growId: g.id } })} />
       ) : null}
@@ -183,6 +188,13 @@ function Hub({ g }: { g: GrowDetail }) {
         <NavRows
           items={[
             { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
+            ...(!ended && !sos.data?.open ? [{
+              icon: 'people-outline' as const,
+              label: t('sos.ask'),
+              sub: sos.data && !sos.data.canAsk.ok && sos.data.canAsk.reason === 'cooldown' ? t('sos.cooldown') : t('sos.askSub'),
+              disabled: !!sos.data && !sos.data.canAsk.ok,
+              onPress: () => setAsking(true),
+            }] : []),
             { icon: 'photo-library-outline', label: t('compare.title'), sub: t('compare.menuSub'), onPress: () => router.push({ pathname: '/compare/[id]', params: { id: g.id, mine: '1' } }) },
             {
               icon: 'scissors-outline',
@@ -194,6 +206,7 @@ function Hub({ g }: { g: GrowDetail }) {
           ]}
         />
       </FlowSection>
+      {!ended ? <SosAskSheet g={g} visible={asking} onClose={() => setAsking(false)} /> : null}
     </View>
   );
 }

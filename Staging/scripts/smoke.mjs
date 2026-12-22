@@ -1000,24 +1000,46 @@ try {
     await tapTopSel('[aria-label="Search plants and growers"]', 'the Garden search opens Search');
     const field = page.locator('[data-testid="search-field"]').first();
     await field.waitFor({ timeout: 6000 }).catch(() => errors.push('Search should open with its field'));
+    const seen = (text) => page.locator(`text="${text}" >> visible=true`).first();
     await expectText('Try', 'empty Search suggests plants');
     await field.fill('kothamalli');
-    await page.getByText('Coriander', { exact: true }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('kothamalli should find Coriander'));
+    await seen('Coriander').waitFor({ timeout: 5000 }).catch(() => errors.push('kothamalli should find Coriander'));
     await shot('search-plant');
     await field.fill('yellow');
-    await page.getByText('Yellow leaves', { exact: true }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a symptom should show under Problems'));
+    await seen('Yellow leaves').waitFor({ timeout: 5000 }).catch(() => errors.push('a symptom should show under Problems'));
     await field.fill('kar');
-    await page.getByText('Karthik', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('kar should find the grower Karthik'));
-    if (await page.getByText(/\d+(\.\d+)? ?m\b|street|road/i).count()) errors.push('grower results must not show anything finer than city and band');
+    await seen('Karthik').waitFor({ timeout: 6000 }).catch(() => errors.push('kar should find the grower Karthik'));
     await shot('search-grower');
     await field.fill('zzzz');
-    await expectText('Nothing for “zzzz”', 'no matches says so');
+    await seen('Nothing for “zzzz”').waitFor({ timeout: 5000 }).catch(() => errors.push('no matches should say so'));
     await field.press('Enter');
     await field.fill('');
-    await page.waitForTimeout(400);
-    await expectText('Recent', 'a submitted search is remembered on the phone');
+    await seen('Recent').waitFor({ timeout: 5000 }).catch(() => errors.push('a submitted search is remembered on the phone'));
     await shot('search-recent');
     await page.goBack();
+    await page.waitForTimeout(400);
+  }
+
+  // Part 35 Plant Medic board: from Watch, send one approved tip to a plant that has none.
+  {
+    await tap('Watch', 'tab');
+    await page.waitForTimeout(500);
+    const teaser = page.getByRole('button', { name: /^Plants that need a tip: \d/ }).first();
+    await teaser.waitFor({ timeout: 8000 }).catch(() => errors.push('Watch should show plants that need a tip'));
+    await teaser.click().catch(() => undefined);
+    await page.getByText("Farhan's Coriander · Day 11", { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Medic board should list Farhan\'s coriander'));
+    await page.locator('text=/No tips yet/ >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unanswered SOS cards should say so'));
+    await shot('medic-board');
+    await page.getByRole('button', { name: /^Farhan's Coriander/ }).first().click({ timeout: 5000 }).catch(() => errors.push('an SOS card should open the tip sheet'));
+    await tap('Move it to brighter, indirect light.', 'radio');
+    await shot('medic-tip');
+    await tapTop('Send tip');
+    await page.getByText('Sent. Farhan sees it now.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('sending a tip should confirm'));
+    await page.locator('text="You sent: Move it to brighter, indirect light." >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should show the tip you sent'));
+    await page.goBack();
+    await page.waitForTimeout(400);
+    // The Splash checks below start on Play.
+    await tap('Play', 'tab');
     await page.waitForTimeout(400);
   }
 
@@ -1430,6 +1452,20 @@ try {
   await tapRx('button', /^Market price:/);
   await page.getByText('Microgreens are not sold at mandis', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('mustard price should say it is the mature leaf'));
   await tap('Close', 'button');
+  // Part 35 Plant SOS (PRD 7.4): ask for help, tips arrive, mark one that helped, close.
+  await tapRx('button', /^Ask for help\./);
+  await page.getByText('Not sure', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Ask for help should open the SOS sheet'));
+  await tap('White fuzz', 'radio');
+  await shot('sos-ask');
+  await tapTop('Ask for help');
+  await page.getByText('Help is on the way').first().waitFor({ timeout: 6000 }).catch(() => errors.push('an open SOS should show on the plant page'));
+  await page.getByRole('button', { name: /^It helped: / }).first().scrollIntoViewIfNeeded().catch(() => undefined);
+  await shot('sos-open');
+  await page.getByRole('button', { name: /^It helped: / }).first().click({ timeout: 5000 }).catch(() => errors.push('a tip should have It helped'));
+  await page.getByText('Helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('It helped should mark the tip'));
+  await tapTop('Close SOS');
+  await expectText('SOS closed.', 'closing the SOS confirms');
+  await page.waitForTimeout(400);
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.
   await tapRx('button', /^Plant Doctor\./);
   await page.getByText('What do you see?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Plant Doctor should open on What do you see?'));

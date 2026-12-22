@@ -3,6 +3,7 @@
  * applies the same ones. A badge, once earned, stays earned even if the streak behind it later breaks.
  */
 import { istDayKey, istMinuteOfDay, addDays, type DayKey } from './time.ts';
+import { PLANT_MEDIC_TIPS } from './sos.ts';
 
 export type BadgeGroup = 'grower' | 'watcher';
 
@@ -21,6 +22,10 @@ export interface BadgeStats {
   sunriseCheers: number;
   /** Harvest reveals of plants you followed. */
   harvestsWatched: number;
+  /** Freezes you gifted that saved a streak (PRD 7.3). */
+  rescues: number;
+  /** Your SOS tips a grower marked Helped (PRD 7.4). */
+  helpfulTips: number;
 }
 
 export interface BadgeRule { id: string; group: BadgeGroup; stat: keyof BadgeStats; goal: number }
@@ -37,6 +42,8 @@ export const BADGE_RULES: readonly BadgeRule[] = [
   { id: 'mist_captain', group: 'watcher', stat: 'weekCheers', goal: 30 },
   { id: 'sunrise_cheerer', group: 'watcher', stat: 'sunriseCheers', goal: 5 },
   { id: 'harvest_witness', group: 'watcher', stat: 'harvestsWatched', goal: 5 },
+  { id: 'rescue_hero', group: 'watcher', stat: 'rescues', goal: 1 },
+  { id: 'plant_medic', group: 'watcher', stat: 'helpfulTips', goal: PLANT_MEDIC_TIPS },
 ];
 
 export const BADGE_IDS = BADGE_RULES.map((r) => r.id);

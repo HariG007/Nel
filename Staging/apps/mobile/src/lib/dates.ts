@@ -1,4 +1,4 @@
-import type { Locale } from '@nel/shared';
+import type { Locale, MessageKey } from '@nel/shared';
 
 const TAG: Record<Locale, string> = { en: 'en-IN', ta: 'ta-IN', kn: 'kn-IN' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -51,4 +51,13 @@ export function monthShort(month: string, locale: Locale): string {
   } catch {
     return MONTHS[m - 1] ?? month;
   }
+}
+
+/** "Just now", "12 min ago", "5 h ago", "2 days ago": for things a few days old at most (an SOS, a tip). */
+export function relativeTime(iso: string, t: (key: MessageKey, vars?: Record<string, string | number>) => string, now: Date = new Date()): string {
+  const min = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (min < 1) return t('time.now');
+  if (min < 60) return t('time.mins', { n: min });
+  if (min < 24 * 60) return t('time.hours', { n: Math.floor(min / 60) });
+  return t('time.days', { n: Math.floor(min / (24 * 60)) });
 }

@@ -22,6 +22,7 @@ import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import { activeWeatherPause, type AppStatus, type WeatherPause } from '../../domain/appStatus.ts';
 import { localizeServerMessage } from '../../i18n/server.ts';
 import { normalizeSearch, SEARCH_MIN_CHARS, searchAllowed, searchGrowers } from '../../domain/search.ts';
+import { canAskSos, canSendTip, medicOrder, PLANT_MEDIC_TIPS, SOS_OPEN_HOURS, sosClosesAt, sosSuggestion, type SosTip } from '../../domain/sos.ts';
 import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
@@ -50,11 +51,11 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived, sampleSos, sampleSosReplies,
   sampleMe, samplePollSeeds, sampleIdeas, type PollSeed, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -157,6 +158,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let weatherPause: WeatherPause | null = null;
   /** When grower searches ran (rate limit, PRD 16.2). */
   let searchTimes: number[] = [];
+  /** Plant SOS (PRD 7.4): mine by plant, when each plant's last one closed, and the Medic board's cards. */
+  let mySos: Map<string, PlantSos>, sosClosed: Map<string, string>;
+  let board: Array<{ id: string; growerId: string; symptom: Symptom | null; openedAt: string; tips: SosTipSent[]; myTip: SosTip | null }>;
   /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
   let startedAt: Map<string, string>, swapped: Set<string>;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
@@ -265,6 +269,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     swapped = new Set();
     weatherPause = null;
     searchTimes = [];
+    mySos = new Map();
+    sosClosed = new Map();
+    board = sampleSos.map((x) => ({
+      id: x.id, growerId: x.growerId, symptom: x.symptom, myTip: null,
+      openedAt: new Date(options.now().getTime() - x.hoursAgo * 3_600_000).toISOString(),
+      tips: x.tips.map((tp, i) => ({ id: `${x.id}_t${i}`, tip: tp.tip, from: tp.from, expert: !!tp.expert, helped: false, at: options.now().toISOString() })),
+    }));
     failures = new Map();
     moved = new Set();
     restarts = new Map();
@@ -287,6 +298,35 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
   /** A paused (suspended) account can still report a problem, log out and delete itself (PRD 15.4, 28a). */
   /** A poll as you may see it: counts only once you voted or it closed; your city's distance from the threshold. */
+  const sosState = (g: GrowDetail): SosState => {
+    let open = mySos.get(g.id) ?? null;
+    if (open && open.status === 'open' && new Date(open.closesAt).getTime() <= options.now().getTime()) {
+      open.status = 'closed';
+      sosClosed.set(g.id, open.closesAt);
+    }
+    if (open && open.status !== 'open') open = null;
+    const last = reports.filter((r) => r.growId === g.id).at(-1);
+    // The sample keeps no per-day vitality, so the drop trigger is tested in the rules alone.
+    const vitality: number[] = [];
+    return {
+      open: open ? clone(open) : null,
+      suggestion: sosSuggestion({ status: g.status, openSos: !!open, lastProblem: last?.symptom ?? null, vitality, missedDays: g.missedDays ?? 0 }),
+      canAsk: canAskSos({ status: g.status, open, lastClosedAt: sosClosed.get(g.id) ?? null }, options.now()),
+    };
+  };
+  /** Someone's SOS as the board shows it: followers see it, and people in the same city when the grower is public. */
+  const boardCard = (b: (typeof board)[number]): SosCard | null => {
+    const g = growers.get(b.growerId);
+    const plant = g?.plants.find((p) => p.status !== 'harvested' && p.status !== 'failed');
+    if (!g || !plant || g.blocked) return null;
+    if (new Date(b.openedAt).getTime() + SOS_OPEN_HOURS * 3_600_000 <= options.now().getTime()) return null;
+    const following = g.follow === 'following';
+    if (!following && !(g.privacy === 'public' && g.city && g.city === me.city)) return null;
+    return {
+      id: b.id, growerId: g.id, nickname: g.nickname, city: g.city, band: g.band, plantId: plant.plantId, day: plant.day,
+      symptom: b.symptom, openedAt: b.openedAt, tipCount: b.tips.length, myTip: b.myTip, following,
+    };
+  };
   /** Console-written text (polls, ideas, inbox lines) in the person's language, as the server sends it (PRD 14.4). */
   const say = (text: string) => localizeServerMessage(text, options.locale ?? 'en');
   function pollView(p: PollSeed): Poll {
@@ -365,6 +405,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       failedLogged: [...grows.values()].filter((g) => g.status === 'failed').length,
       weekCheers: badgeSeed.weekCheers + cheersInWeek(times, options.now()),
       sunriseCheers: badgeSeed.sunriseCheers + sunriseCheers(times),
+      rescues: badgeSeed.rescues,
+      helpfulTips: badgeSeed.helpfulTips,
       harvestsWatched: badgeSeed.harvestsWatched + reveals.filter((r) => r.outcome === 'harvested' && growers.get(r.growerId)?.follow === 'following').length,
     };
   };
@@ -588,7 +630,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         grows.clear();
         me.xp = 0; me.harvests = 0; me.credits = 0; me.badges = [];
         badgeEarned.clear();
-        badgeSeed = { weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0 };
+        badgeSeed = { weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0, rescues: 0, helpfulTips: 0 };
         boardSeed = { days: 0, trust: 80, wDays: 0, wGrowers: 0 };
         boardGroups = { society: null, college: null };
         me.joinedOn = today();
@@ -1140,12 +1182,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const takenAt = new Date(takenMs);
       const day = istDayKey(takenAt);
       if (g.lastSnapOn === day) {
-        return { ok: true, data: { kind: 'rejected', reason: 'already_today', hint: 'You already snapped this plant today. See you tomorrow.' } };
+        return { ok: true, data: { kind: 'rejected', reason: 'already_today', hint: say('You already snapped this plant today. See you tomorrow.') } };
       }
-      if (!capture.lightOk) return { ok: true, data: { kind: 'rejected', reason: 'too_dark', hint: 'Too dark. Move near a window or turn on a light.' } };
-      if (capture.sharpOk === false) return { ok: true, data: { kind: 'rejected', reason: 'blurry', hint: 'Too blurry. Hold still and tap the plant to focus.' } };
+      if (!capture.lightOk) return { ok: true, data: { kind: 'rejected', reason: 'too_dark', hint: say('Too dark. Move near a window or turn on a light.') } };
+      if (capture.sharpOk === false) return { ok: true, data: { kind: 'rejected', reason: 'blurry', hint: say('Too blurry. Hold still and tap the plant to focus.') } };
       if ((capture.plantFound === false && g.day > 2) || capture.anchorScore < 0.3) {
-        return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: 'We could not find your tray. Line it up with the outline.' } };
+        return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: say('We could not find your tray. Line it up with the outline.') } };
       }
 
       if (!g.lastSnapOn || day > g.lastSnapOn) g.lastSnapOn = day;
@@ -1160,7 +1202,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (trust.verdict === 'review') {
         rec[day] = { outcome: 'review', photoUrl: capture.photoUri ?? null, caption: null, stage: capture.stage ?? null };
         refresh(g);
-        return { ok: true, data: { kind: 'review', streak: me.streak.current, message: localizeServerMessage('We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.', options.locale ?? 'en') } };
+        return { ok: true, data: { kind: 'review', streak: me.streak.current, message: say('We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.') } };
       }
 
       const first = lastCheckInDay !== day; // the first counted snap of that IST day moves the streak
@@ -1186,7 +1228,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         plantDay: g.day, streak: me.streak.current, xp, morning, bonusXp, milestone, milestoneXp, credits: rule?.credits ?? 0,
         caption: voiceFor(g, capture.stage ?? expectedStage(g.plantId, g.day)), late: capture.offline,
       };
-      const soft = trust.verdict === 'soft_pass' ? SOFT_HINT[trust.reasons[0] ?? 'checks'] : null;
+      const soft = trust.verdict === 'soft_pass' ? say(SOFT_HINT[trust.reasons[0] ?? 'checks']) : null;
       rec[day] = { outcome: soft ? 'soft_pass' : 'pass', photoUrl: capture.photoUri ?? null, caption: counted.caption, stage: capture.stage ?? null };
       refresh(g);
       return { ok: true, data: soft ? { kind: 'soft_pass', hint: soft, ...counted } : { kind: 'pass', ...counted } };
@@ -1216,6 +1258,66 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
     }, []),
+    getSos: (growId) => run<SosState>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      return { ok: true, data: sosState(g) };
+    }),
+    askSos: (growId, symptom, key) => run<PlantSos>(() => once(`sos:${key}`, () => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      const st = sosState(g);
+      if (!st.canAsk.ok) {
+        return st.canAsk.reason === 'open' ? fail('validation', 'This plant already has an SOS open.', 'sos_open')
+          : st.canAsk.reason === 'cooldown' ? fail('validation', 'You can ask again a day after the last SOS closed.', 'sos_cooldown')
+          : st.canAsk.reason === 'paused' ? fail('validation', 'Resume the plant before asking for help.', 'sos_paused')
+          : fail('validation', 'This crop has ended.', 'crop_ended');
+      }
+      const now = options.now();
+      const sos: PlantSos = {
+        id: `sos_${g.id}_${now.getTime()}`, growId: g.id, plantId: g.plantId, symptom, trigger: st.suggestion ?? 'asked',
+        openedAt: now.toISOString(), closesAt: sosClosesAt(now).toISOString(), status: 'open',
+        // The preview's first replies arrive at once, so Helped can be tried; the real ones come from people.
+        tips: sampleSosReplies.map((tp, i) => ({ id: `${g.id}_r${i}`, tip: tp.tip, from: tp.from, expert: !!tp.expert, helped: false, at: now.toISOString() })),
+      };
+      mySos.set(g.id, sos);
+      return { ok: true, data: clone(sos) };
+    })),
+    closeSos: (growId) => run<SosState>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      const sos = mySos.get(growId);
+      if (sos && sos.status === 'open') { sos.status = 'closed'; sosClosed.set(growId, options.now().toISOString()); }
+      return { ok: true, data: sosState(g) };
+    }),
+    markTipHelped: (growId, tipId) => run<PlantSos>(() => {
+      const sos = mySos.get(growId);
+      const tip = sos?.tips.find((x) => x.id === tipId);
+      if (!sos || !tip) return fail('not_found', 'This tip is no longer here.', 'tip_gone');
+      // Marking helped once rewards the helper once (their XP and credits move on the server).
+      tip.helped = true;
+      return { ok: true, data: clone(sos) };
+    }),
+    getMedicBoard: () => run<MedicBoard>(() => {
+      const cards = board.map(boardCard).filter((c): c is SosCard => c !== null);
+      return { ok: true, data: { cards: medicOrder(cards), helpedTips: badgeSeed.helpfulTips, goal: PLANT_MEDIC_TIPS } };
+    }),
+    sendTip: (sosId, tip, key) => run<SosCard>(() => once(`tip:${key}`, () => {
+      const b = board.find((x) => x.id === sosId);
+      const g = b ? growers.get(b.growerId) : null;
+      if (!b || !g) return fail('not_found', 'This SOS has closed.', 'sos_gone');
+      const open = new Date(b.openedAt).getTime() + SOS_OPEN_HOURS * 3_600_000 > options.now().getTime();
+      const check = canSendTip({ own: g.id === me.id, alreadySent: b.myTip !== null, open, blocked: g.blocked, tip, symptom: b.symptom });
+      if (!check.ok) {
+        return check.reason === 'sent' ? fail('validation', 'You already sent a tip here.', 'tip_sent')
+          : check.reason === 'closed' ? fail('validation', 'This SOS has closed.', 'sos_gone')
+          : check.reason === 'blocked' ? fail('validation', 'Unblock this grower first.', 'blocked')
+          : fail('validation', 'Pick one of the tips shown.', 'tip_unknown');
+      }
+      b.myTip = tip;
+      b.tips.push({ id: `${b.id}_me`, tip, from: me.nickname, expert: false, helped: false, at: options.now().toISOString() });
+      return { ok: true, data: boardCard(b)! };
+    })),
     searchGrowers: (query) => run<GrowerHit[]>(() => {
       const now = options.now().getTime();
       if (!searchAllowed(searchTimes, now)) return fail('rate_limited', 'Searching too fast. Wait a minute and try again.', 'search_rate');
@@ -1569,6 +1671,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       giftsReceived.set(growerId, today());
       freezeAsks.delete(growerId);
       g.streak.freezes += 1;
+      // Rescue Hero (PRD 7.3): XP for the gifter and a step toward the badge.
+      me.xp += XP.rescue;
+      badgeSeed.rescues += 1;
       return { ok: true, data: { credits: me.credits, nickname: g.nickname } };
     })),
     getBadges: () => run<BadgeShelf>(() => { syncBadges(); return badgeShelf(badgeStats(), Object.fromEntries(badgeEarned)); }),

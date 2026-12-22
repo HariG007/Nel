@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { BADGE_RULES, badgeShelf, cheersInWeek, newlyEarned, streakNote, sunriseCheers, type BadgeStats } from '../src/domain/badges.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
-const zero: BadgeStats = { growerStreakBest: 0, watcherStreakBest: 0, sprouts: 0, harvests: 0, failedLogged: 0, weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0 };
+const zero: BadgeStats = { growerStreakBest: 0, watcherStreakBest: 0, sprouts: 0, harvests: 0, failedLogged: 0, weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0, rescues: 0, helpfulTips: 0 };
 
 test('the PRD 6.4 watcher badges and the grower milestones, each with its goal', () => {
   const goal = Object.fromEntries(BADGE_RULES.map((r) => [r.id, r.goal]));
   assert.deepEqual(goal, {
     first_sprout: 1, week_warrior: 7, first_harvest: 1, brave_sower: 1,
     sprout_scout: 3, garden_guardian: 7, green_30: 30, mist_captain: 30, sunrise_cheerer: 5, harvest_witness: 5,
+    rescue_hero: 1, plant_medic: 3,
   });
   assert.equal(new Set(BADGE_RULES.map((r) => r.id)).size, BADGE_RULES.length);
 });
@@ -22,7 +23,7 @@ test('shelf: earned first (newest first), then under way (closest first), then n
   assert.deepEqual(shelf.items.map((b) => b.id).slice(0, 2), ['first_sprout', 'sprout_scout']);
   // Under way: week warrior 6/7, garden guardian 5/7, sunrise 2/5, mist 11/30, green 30 5/30.
   assert.deepEqual(shelf.items.filter((b) => !b.earned && b.value > 0).map((b) => b.id), ['week_warrior', 'garden_guardian', 'sunrise_cheerer', 'mist_captain', 'green_30']);
-  assert.deepEqual(shelf.items.slice(-3).map((b) => b.id), ['first_harvest', 'brave_sower', 'harvest_witness']);
+  assert.deepEqual(shelf.items.slice(-5).map((b) => b.id), ['first_harvest', 'brave_sower', 'harvest_witness', 'rescue_hero', 'plant_medic']);
   assert.equal(shelf.earned, 2);
   assert.equal(shelf.total, BADGE_RULES.length);
   const ww = shelf.items.find((b) => b.id === 'week_warrior');

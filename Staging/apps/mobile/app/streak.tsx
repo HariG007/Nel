@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { addDays, color as colors, istDayKey, MAX_PAUSE_DAYS, radius, space, type StreakInfo } from '@nel/shared';
-import { failureOf, useBuyFreeze, usePause, useResumePause, useStreakInfo } from '../src/services';
+import { addDays, color as colors, istDayKey, MAX_PAUSE_DAYS, radius, rescueAsk, RESCUE_MIN_STREAK, space, type StreakInfo } from '@nel/shared';
+import { failureOf, useBuyFreeze, useGarden, usePause, useResumePause, useSettings, useStreakInfo, useUpdateSettings } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { shortDay } from '../src/lib/dates';
-import { Button, Chip, DetailRows, ErrorState, FlowSection, Icon, LoadingState, Note, Row, Screen, StatTile, Txt } from '../src/ui';
+import { Button, Chip, DetailRows, ErrorState, FlowSection, Icon, ListGroup, LoadingState, Note, Row, Screen, StatTile, SwitchRow, Txt } from '../src/ui';
 
 /**
  * S26 Streak and freezes (PRD 2.4, 5.2, 16.4): Freezes held and how they work, buying one for credits, Pause for
@@ -33,6 +33,7 @@ function Body({ s }: { s: StreakInfo }) {
         <StatTile label={t('streak.longest')} value={String(s.streak.longest)} />
       </View>
       <Freezes s={s} />
+      <Rescue s={s} />
       <Pause s={s} />
       <FlowSection title={t('streak.rules')}>
         <DetailRows
@@ -46,6 +47,35 @@ function Body({ s }: { s: StreakInfo }) {
         />
       </FlowSection>
     </Screen>
+  );
+}
+
+/**
+ * Save-the-streak rescue (PRD 7.3): the grower chooses whether followers may gift a Freeze. From 9 pm IST, with a
+ * streak of 5 days or more, no Freeze and no snap today, followers see the ask; a gift applies only if still needed.
+ */
+function Rescue({ s }: { s: StreakInfo }) {
+  const t = useT();
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const garden = useGarden();
+  const on = settings.data?.rescueOptIn ?? false;
+  const snapped = (garden.data ?? []).some((g) => g.status === 'done_today');
+  const asking = rescueAsk({ optedIn: on, streak: s.streak.current, freezes: s.streak.freezes, snappedToday: snapped }, new Date());
+  return (
+    <FlowSection title={t('rescue.section')}>
+      <ListGroup>
+        <SwitchRow
+          icon="people-outline"
+          label={t('rescue.title')}
+          body={t('rescue.body', { n: RESCUE_MIN_STREAK })}
+          value={on}
+          disabled={!settings.data}
+          onChange={(v) => update.mutate({ rescueOptIn: v }, { onError: (e) => useToast.getState().show(failureOf(e).message) })}
+        />
+      </ListGroup>
+      {asking ? <Note icon="snow-outline">{t('rescue.tonight')}</Note> : null}
+    </FlowSection>
   );
 }
 

@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import {
   CREDIT_EARN, formatIstClock, space, getPlant, istDayKey, STAKE_RESOLVE_HOURS, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
 } from '@nel/shared';
-import { failureOf, useFactOfDay, usePickStake, useReveals } from '../../services';
+import { failureOf, useFactOfDay, usePickStake, useReveals, useMedicBoard } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs, useToast } from '../../state/prefs';
@@ -107,6 +107,29 @@ export function RevealBlock() {
             />
           );
         })}
+      </ListGroup>
+    </View>
+  );
+}
+
+/**
+ * Plant SOS on Watch (PRD 7.4): one quiet row when growers you follow or in your city asked for help, leading to
+ * the Plant Medic board. Nothing when nobody needs a tip, or once you sent one to each.
+ */
+export function MedicTeaser() {
+  const t = useT();
+  const board = useMedicBoard();
+  const open = (board.data?.cards ?? []).filter((c) => !c.myTip).length;
+  if (!open) return null;
+  return (
+    <View style={styles.reveals}>
+      <ListGroup>
+        <GroupRow
+          icon="medkit-outline"
+          label={t('medic.teaser', { n: open })}
+          sub={t('medic.teaserSub')}
+          onPress={() => router.push('/medic')}
+        />
       </ListGroup>
     </View>
   );
