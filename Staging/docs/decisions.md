@@ -1117,11 +1117,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - What it does: on press the body sinks to 97% and squashes (area kept), tilting up to 5° toward the finger; a soft
   light blooms at the touch and three rings spread and fade (the trailing ring has a touch of Magic Green on the
   black button). On release it springs past rest and wobbles like a small water balloon, settling in about a second;
-  the label follows half a beat late and drifts 2 px toward the finger. A top-left sheen slides against the tilt.
+  the label follows half a beat late and drifts 2 px toward the finger. A soft oval of light at the top-left slides against the tilt. The web preview leaves the 3D tilt out (browsers stop
+  clipping rounded corners under a 3D transform); phones get the full tilt.
   The WebGL refraction of the label is left out (it would need a GL surface per button).
 - Physics live in `@nel/shared` (`theme/water.ts`), tested: a firm press with little bounce, a soft release
   (damping ratio about 0.24) that settles under 1.4 s, the label slower than the body.
-- Colours: black buttons keep black, lit a step lighter (#2A2A28) at the top-left; green buttons keep Magic Green,
+- Colours: black buttons keep black, lit a step lighter (#242422) at the top-left; green buttons keep Magic Green,
   lit with a lighter green. Rings are white; nothing outside the brand palette.
 - Applies to every primary and accent `Button` across the app; secondary, ghost and danger keep the plain press.
 - Fallback, always: the plain button (same size, colour and label, 0.98 press) is used in Lite mode, with Reduce

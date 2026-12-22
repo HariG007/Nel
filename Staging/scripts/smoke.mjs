@@ -346,7 +346,11 @@ try {
       });
       const after = await btn.boundingBox();
       await shot('water-press');
+      await page.waitForTimeout(220);
+      await shot('water-rings');
       await page.mouse.up();
+      await page.waitForTimeout(180);
+      await shot('water-release');
       if (!fx.moved) errors.push('a primary button should squash when pressed (water press)');
       if (fx.rings < 1) errors.push('pressing a primary button should send out rings');
       if (after && (Math.abs(after.width - box.width) > 0.5 || Math.abs(after.x - box.x) > 0.5)) errors.push('the hit area of a water button should not move');

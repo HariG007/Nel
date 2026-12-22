@@ -138,9 +138,7 @@ export const color = {
   notePill: 'rgba(255,255,255,0.58)',
   notePillEdge: 'rgba(17,17,17,0.06)',
   // Primary buttons as a small pool of water (WaterButton): the lit side, the sheen and the rings that spread from a touch.
-  waterLit: '#2A2A28', // the black button's top-left, a step lighter so it reads as lit from above
-  waterSheen: 'rgba(255,255,255,0.13)',
-  waterSheenClear: 'rgba(255,255,255,0)',
+  waterLit: '#242422', // the black button's top-left, a step lighter so it reads as lit from above
   waterRing: 'rgba(255,255,255,0.5)',
   waterRingGreen: 'rgba(94,208,140,0.55)', // the trailing ring takes a touch of Magic Green
   waterSplash: 'rgba(255,255,255,0.16)',

@@ -1,5 +1,5 @@
-import { Component, memo, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Component, memo, useCallback, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Animated, Easing, Platform, StyleSheet, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { color as colors, WATER_SHAPE, WATER_SPRINGS, waterVerdict, type SpringConfig } from '@nel/shared';
@@ -84,11 +84,12 @@ function useBody() {
   const q = v.squash.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + WATER_SHAPE.squash], extrapolate: 'extend' });
   const labelQ = v.label.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + WATER_SHAPE.squash * 0.7], extrapolate: 'extend' });
   const deg = (a: Animated.Value, sign: number) => a.interpolate({ inputRange: [-1, 1], outputRange: [`${-WATER_SHAPE.tiltDeg * sign}deg`, `${WATER_SHAPE.tiltDeg * sign}deg`] });
+  // The tilt is 3D on phones. Browsers stop clipping rounded corners under a 3D transform, so the web preview
+  // keeps the squash and leaves the tilt out.
+  const tilt = Platform.OS === 'web' ? [] : [{ perspective: 600 }, { rotateY: deg(v.tiltX, 1) }, { rotateX: deg(v.tiltY, -1) }];
   const body = {
     transform: [
-      { perspective: 600 },
-      { rotateY: deg(v.tiltX, 1) },
-      { rotateX: deg(v.tiltY, -1) },
+      ...tilt,
       { scaleX: Animated.multiply(base, q) },
       { scaleY: Animated.divide(base, q) },
     ],
@@ -184,12 +185,23 @@ export function useWater(tone: WaterTone) {
   const onOut = useCallback(() => go(false), [go]);
 
   const fill = tone === 'ink' ? [colors.waterLit, colors.primary] as const : [colors.waterLitAccent, colors.accent] as const;
+  const sheenId = `wbs${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const layer = (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.body, { backgroundColor: fill[1] }, body]} onLayout={onLayout}>
-      {/* Lit from the top-left: a step lighter there, the plain colour below. */}
-      <LinearGradient colors={[fill[0], fill[1]]} start={{ x: 0, y: 0 }} end={{ x: 0.75, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[styles.sheenWrap, sheen]}>
-        <LinearGradient colors={[colors.waterSheen, colors.waterSheenClear]} start={{ x: 0.1, y: 0 }} end={{ x: 0.45, y: 0.9 }} style={StyleSheet.absoluteFill} />
+      {/* Lit from the top-left: a step lighter there, the plain colour by the middle. Rounded itself, so its corners
+          never depend on the parent's clipping. */}
+      <LinearGradient colors={[fill[0], fill[1]]} start={{ x: 0, y: 0 }} end={{ x: 0.55, y: 1 }} style={[StyleSheet.absoluteFill, styles.round]} />
+      {/* A soft oval of light along the top-left that slides against the tilt; it fades to nothing on every side. */}
+      <Animated.View style={[StyleSheet.absoluteFill, sheen]}>
+        <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id={sheenId} cx="30" cy="4" r="52" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={colors.leafGlint} stopOpacity={tone === 'ink' ? 0.13 : 0.22} />
+              <Stop offset="1" stopColor={colors.leafGlint} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx="30" cy="4" r="52" fill={`url(#${sheenId})`} />
+        </Svg>
       </Animated.View>
       {groups.map((g) => <Ripple key={g.id} g={g} tone={tone} />)}
     </Animated.View>
@@ -199,6 +211,6 @@ export function useWater(tone: WaterTone) {
 
 const styles = StyleSheet.create({
   body: { borderRadius: 999, overflow: 'hidden' },
-  sheenWrap: { position: 'absolute', top: -6, left: -10, right: '35%', bottom: '25%' },
+  round: { borderRadius: 999 },
   ring: { position: 'absolute' },
 });
