@@ -4,7 +4,11 @@ A web button drawn with WebGL: ripples from the press point, the label refracted
 "water balloon" body that squashes on press and wobbles back. MIT, as its header says. `SOURCE.txt` is the copy
 we were given, unchanged.
 
-Nel does not use this file. React Native has no WebGL in a button, no CSS and no DOM, so Nel rebuilds the feel in
-`Staging/apps/mobile/src/ui/WaterButton.tsx` with React Native Animated on the native thread and our own tokens:
-the squash and rebound springs, the tilt toward the finger, the label that follows half a beat late, and the
-rings that spread from the touch. The refraction shader is left out (it needs a GL surface per button).
+Nel uses this code in two ways:
+
+- Large main actions run the engine itself, unchanged except for marked "Nel:" lines, in
+  `Staging/apps/mobile/src/ui/water/engine.ts`, hosted by an Expo DOM component (`water/WaterGL.tsx`: a webview on
+  phones, plain DOM on web) and coloured through its `--ui-water-*` variables in Nel's palette.
+- Every other primary button (and the fallback when the GL surface is not ready) uses a native rebuild in
+  `src/ui/WaterButton.tsx`: the same squash, rebound, tilt and rings with React Native Animated, without the
+  refraction shader.

@@ -1,8 +1,8 @@
-import { Component, memo, useCallback, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { color as colors, WATER_SHAPE, WATER_SPRINGS, waterVerdict, type SpringConfig } from '@nel/shared';
+import { color as colors, WATER_GL_MAX, WATER_SHAPE, WATER_SPRINGS, waterVerdict, type SpringConfig } from '@nel/shared';
 
 /*
  * The water button: Nel's primary actions as a small pool of water (pattern from a web water-ripple button, MIT,
@@ -214,3 +214,55 @@ const styles = StyleSheet.create({
   round: { borderRadius: 999 },
   ring: { position: 'absolute' },
 });
+
+// ── The reference engine on a GL surface (main actions) ──────────────────────────────────────────────────────
+//
+// Large primary and accent buttons draw the reference water button's own WebGL engine (water/engine.ts) on a
+// small transparent surface over the native button; the native button keeps the touch, the tap and accessibility,
+// and its own water stays underneath until the surface says it is drawing. At most WATER_GL_MAX surfaces live at
+// once. A surface that is not ready in WATER_GL_READY_MS, reports no WebGL, or throws, leaves the native water in
+// place; two such failures turn GL off for the session (the native water and the plain button still work).
+
+let glOn = true;
+let glFailures = 0;
+let glLive = 0;
+const glListeners = new Set<() => void>();
+const glEmit = () => { for (const l of glListeners) l(); };
+
+export function setWaterGL(on: boolean) {
+  if (glOn === on) return;
+  glOn = on;
+  if (on) glFailures = 0;
+  glEmit();
+}
+
+export function useWaterGLOn(): boolean {
+  return useSyncExternalStore((l) => { glListeners.add(l); return () => glListeners.delete(l); }, () => glOn, () => glOn);
+}
+
+/** A surface failed (not ready in time, no WebGL, or an error): two strikes and GL is off for the session. */
+export function reportGLFailure() {
+  glFailures += 1;
+  if (glFailures >= 2) setWaterGL(false);
+}
+
+/** Takes one of the few GL slots while mounted; false when GL is off or the slots are taken. */
+export function useGLSlot(want: boolean): boolean {
+  const on = useWaterGLOn();
+  const [has, setHas] = useState(false);
+  useEffect(() => {
+    if (!want || !on || glLive >= WATER_GL_MAX) return;
+    glLive += 1;
+    setHas(true);
+    return () => { glLive -= 1; setHas(false); };
+  }, [want, on]);
+  return has && on;
+}
+
+/** If the GL layer throws, it is dropped (the native water stays) and counted as a failure. */
+export class GLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { reportGLFailure(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}

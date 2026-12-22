@@ -1155,3 +1155,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   chart has a spoken summary; tapping reads one value in a dark tip.
 - Long ranges are shortened for small charts (`bucket` averages, `bucketSum` totals, 14 points at most).
 - Snap health per check-in: the preview derives it from the outcome; the server keeps the capture's quality score.
+
+## The reference water engine on main actions (22 Dec 2026)
+
+- The founder asked for the reference water button's own code, so the press is exact. Large primary and accent
+  buttons (`size="lg"`: the main action of a screen) now draw the reference engine itself: its WebGL shader,
+  spring physics, light, refraction of the label and its CSS, copied unchanged into `src/ui/water/engine.ts`
+  (MIT). Nel's only edits are marked "Nel:": exports, an input API, and `!` guards for strict TypeScript.
+- It runs as an Expo DOM component (`src/ui/water/WaterGL.tsx`, `'use dom'`): a small transparent webview on
+  phones, plain DOM on web. New dependency: react-native-webview (MIT, in Expo Go).
+- Colours: the engine's `--ui-water-*` variables in Nel's palette (`WATER_GL_THEME`): black buttons are deep ink,
+  lit at the top-left, with a Magic Green glow; green buttons are Magic Green with a lime glow.
+- The native button stays the real button: hit area, tap, haptic and accessibility. The webview takes no touches;
+  the finger is sent to it (down, move about 30 times a second, up), so the pull, stretch, wake and snap-back work.
+- Safe by default: the native water draws until the surface reports it is drawing; the label stays native until
+  the surface has the app's own fonts (Jakarta, Noto Tamil, Noto Kannada, the icon font) and the label fits on one
+  line. Not ready in 2.5 s, no WebGL, or an error: the native water stays, and two such failures turn the engine
+  off for the session. At most 3 surfaces live at once. Lite mode, Reduce Motion, disabled and loading keep the
+  plain button. Medium buttons keep the native water. Preview controls: "Water GL (reference engine)".

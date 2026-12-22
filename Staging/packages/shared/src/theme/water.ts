@@ -49,3 +49,46 @@ export function waterVerdict(lateMs: readonly number[]): 'ok' | 'off' {
   const last = lateMs.slice(-2);
   return last.length === 2 && last.every((n) => n > 600) ? 'off' : 'ok';
 }
+
+/**
+ * The reference engine's colour variables (--ui-water-*) in Nel's palette. Black buttons are deep ink with a lit
+ * top-left and a Magic Green glow in the light; green buttons are Magic Green with a lighter lit side and a lime
+ * glow. `tone` picks the engine's lighting model (dark background or light).
+ */
+export const WATER_GL_THEME = {
+  ink: {
+    tone: 'dark',
+    vars: {
+      '--ui-water-fill-top': '#2A2A28',
+      '--ui-water-fill-bottom': '#111111',
+      '--ui-water-text': '#FFFFFF',
+      '--ui-water-edge': 'rgb(255 255 255 / 0.10)',
+      '--ui-water-rim': 'rgb(255 255 255 / 0.16)',
+      '--ui-water-hover': 'rgb(255 255 255 / 0.05)',
+      '--ui-water-drop': '0 12px 26px -14px rgb(17 17 17 / 0.55), 0 2px 6px rgb(17 17 17 / 0.16)',
+      '--ui-water-highlight': '#FFFFFF',
+      '--ui-water-shade': '#000000',
+      '--ui-water-glow': '#5ED08C',
+    },
+  },
+  green: {
+    tone: 'light',
+    vars: {
+      '--ui-water-fill-top': '#4FD58A',
+      '--ui-water-fill-bottom': '#2DBE6C',
+      '--ui-water-text': '#111111',
+      '--ui-water-edge': 'rgb(14 61 38 / 0.18)',
+      '--ui-water-rim': 'rgb(255 255 255 / 0.7)',
+      '--ui-water-hover': 'rgb(255 255 255 / 0.15)',
+      '--ui-water-drop': '0 12px 26px -14px rgb(20 117 64 / 0.5), 0 1px 2px rgb(14 61 38 / 0.16)',
+      '--ui-water-highlight': '#FFFFFF',
+      '--ui-water-shade': '#0E3D26',
+      '--ui-water-glow': '#D6F36B',
+    },
+  },
+} as const satisfies Record<string, { tone: 'dark' | 'light'; vars: Record<string, string> }>;
+
+/** How long a water button waits for its GL surface before staying on the native press (ms). */
+export const WATER_GL_READY_MS = 2500;
+/** GL water surfaces alive at once: each is a small webview, so only the main actions on screen get one. */
+export const WATER_GL_MAX = 3;

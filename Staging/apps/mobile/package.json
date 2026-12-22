@@ -46,6 +46,7 @@
     "react-native-screens": "*",
     "react-native-svg": "*",
     "react-native-web": "~0.21.4",
+    "react-native-webview": "*",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

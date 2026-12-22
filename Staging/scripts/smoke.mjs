@@ -339,11 +339,19 @@ try {
       await page.mouse.down();
       await page.waitForTimeout(160);
       const fx = await btn.evaluate((b) => {
+        // Large main actions draw the reference engine on a GL surface once it is ready; otherwise the native water.
+        const glRoot = b.querySelector('.ui-water-btn');
+        const gl = glRoot?.getAttribute('data-gl') ?? null;
+        if (gl === 'on' || gl === 'lit') {
+          const body = b.querySelector('.ui-water-btn__body');
+          return { gl, moved: !!body && body.style.transform !== '', rings: b.querySelector('canvas.ui-water-btn__canvas') ? 1 : 0 };
+        }
         const kids = [...b.querySelectorAll('div')];
         const moved = kids.some((k) => { const t = getComputedStyle(k).transform; return t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)'; });
         const rings = kids.filter((k) => getComputedStyle(k).borderTopWidth !== '0px' && Number(getComputedStyle(k).opacity) > 0.05 && k.getBoundingClientRect().width > 0).length;
-        return { moved, rings };
+        return { gl, moved, rings };
       });
+      console.log(`water press: ${JSON.stringify(fx)}`);
       const after = await btn.boundingBox();
       await shot('water-press');
       await page.waitForTimeout(220);
