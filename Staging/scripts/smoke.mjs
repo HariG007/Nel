@@ -1745,7 +1745,7 @@ try {
     await page.waitForTimeout(400);
     await scrollTop();
     await tapRx('button', /^Report a problem/);
-    await page.getByText('Add a screenshot').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a problem report should offer a screenshot'));
+    await page.locator('[role="button"][aria-label="Add a screenshot"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a problem report should offer a screenshot'));
     await shot('help-report');
     await page.goBack();
     await page.waitForTimeout(400);
@@ -1758,6 +1758,7 @@ try {
     await page.goBack();
     await page.waitForTimeout(300);
     await tap('Garden', 'tab');
+    await scrollTop();
     await page.locator('[data-testid="update-nudge"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a newer version should nudge on the tab pages'));
     await shot('update-nudge');
     await tapTopSel('[data-testid="update-nudge-close"]', 'Not now');
@@ -1774,12 +1775,13 @@ try {
     await page.waitForTimeout(300);
     await scenario('Maintenance');
     await tap('Garden', 'tab');
+    await scrollTop();
     await page.locator('[data-testid="maintenance-banner"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a maintenance window should show its banner'));
     await page.waitForTimeout(600);
     await shot('maintenance-garden');
     await openMenu();
     await tapTop('Inbox');
-    await page.getByText('A quick tune-up').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a page that cannot load in maintenance should say so calmly'));
+    await page.locator('text="A quick tune-up" >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a page that cannot load in maintenance should say so calmly'));
     await shot('maintenance-inbox');
     await page.goBack();
     await page.waitForTimeout(300);
