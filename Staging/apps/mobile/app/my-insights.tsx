@@ -135,7 +135,8 @@ function HarvestPanel({ t, d }: { t: T; d: MyInsights }) {
   const h = d.harvests;
   if (!h) return <StatPanel label={t('mi.harvests')}><PanelNote icon="seedling-outline" text={t('mi.harvestsEmpty')} /></StatPanel>;
   const rows = h.rows.slice(0, 5);
-  const scale = Math.max(...rows.map((r) => Math.max(r.days, r.max))) + 1;
+  // One ruler for every row: a day before the earliest to a day after the latest.
+  const scale = [Math.max(0, Math.min(...rows.map((r) => Math.min(r.days, r.min))) - 1), Math.max(...rows.map((r) => Math.max(r.days, r.max))) + 1] as const;
   return (
     <StatPanel label={t('mi.harvests')} value={String(h.onTime)} unit={t('mi.onTime', { total: h.rows.length })} testID="mi-harvests">
       <View style={styles.rows}>

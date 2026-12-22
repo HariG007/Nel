@@ -172,20 +172,22 @@ export function DayLegend({ items }: { items: ReadonlyArray<{ mark: Exclude<DayM
 }
 
 /**
- * One harvest against the plant's guide window: a soft band for the window, a dot for the days it took.
- * `scale` is the longest days on the card, so every row shares one ruler.
+ * One harvest against the plant's guide window: a faint ruler, a soft band for the window, a dot for the days it
+ * took. `scale` is [first, last] day shared by every row on the card, so the rows line up.
  */
 export function PaceBar({ name, days, min, max, scale, late, value, label }: {
-  name: string; days: number; min: number; max: number; scale: number; late: boolean; value: string; label: string;
+  name: string; days: number; min: number; max: number; scale: readonly [number, number]; late: boolean; value: string; label: string;
 }) {
   const [w, onLayout] = useWidth();
-  const x = (n: number) => (Math.min(n, scale) / scale) * w;
+  const [lo, hi] = scale;
+  const x = (n: number) => ((Math.max(lo, Math.min(n, hi)) - lo) / Math.max(1, hi - lo)) * w;
   return (
     <View style={styles.paceRow} accessible accessibilityLabel={label}>
       <Txt variant="small" numberOfLines={1} style={styles.paceName}>{name}</Txt>
       <View style={styles.paceTrack} onLayout={onLayout}>
         {w > 0 ? (
           <>
+            <View style={styles.paceRuler} />
             <View style={[styles.paceBand, { left: x(min), width: Math.max(4, x(max) - x(min)) }]} />
             <View style={[styles.paceDot, { left: x(days) - 5, backgroundColor: late ? colors.surface : colors.accent, borderColor: late ? colors.textMuted : colors.accent }]} />
           </>
@@ -248,6 +250,7 @@ const styles = StyleSheet.create({
   paceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
   paceName: { width: 92 },
   paceTrack: { flex: 1, height: 10, justifyContent: 'center' },
+  paceRuler: { position: 'absolute', left: 0, right: 0, height: 2, borderRadius: 1, backgroundColor: colors.surfaceMuted },
   paceBand: { position: 'absolute', height: 6, borderRadius: 3, backgroundColor: colors.accentSoft },
   paceDot: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   paceValue: { width: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },
