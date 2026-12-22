@@ -2044,6 +2044,7 @@ export const en = {
   'mi.score': 'Garden score',
   'mi.outOf': 'out of 100',
   'mi.pts': '{n} pts',
+  'mi.pt': '{n} pt',
   'mi.part.consistency': 'Consistency',
   'mi.part.health': 'Snap health',
   'mi.part.morning': 'Morning',

@@ -2043,6 +2043,7 @@ export const kn: Messages = {
   'mi.score': 'ತೋಟದ ಅಂಕ',
   'mi.outOf': '100 ರಲ್ಲಿ',
   'mi.pts': '{n} ಅಂಕ',
+  'mi.pt': '{n} ಅಂಕ',
   'mi.part.consistency': 'ನಿರಂತರತೆ',
   'mi.part.health': 'ಫೋಟೋ ಗುಣಮಟ್ಟ',
   'mi.part.morning': 'ಬೆಳಗ್ಗೆ',

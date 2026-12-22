@@ -36,11 +36,16 @@ function useGrow(key: string): Animated.Value {
   return v;
 }
 
-function useSelect(initial: number | null) {
+/**
+ * The tapped point of a chart. It belongs to the data it was picked from: when the data changes (another range),
+ * it goes back to the chart's default, and it can never point past the end of the series, even for one frame.
+ */
+function useSelect(initial: number | null, count: number, dataKey: string) {
   const lite = usePrefs((s) => s.lite);
-  const [sel, setSel] = useState<number | null>(initial);
-  useEffect(() => { setSel(initial); }, [initial]);
-  return [sel, (i: number | null) => { selectFeedback(lite); setSel(i); }] as const;
+  const [picked, setPicked] = useState<{ key: string; i: number | null } | null>(null);
+  const raw = picked && picked.key === dataKey ? picked.i : initial;
+  const sel = raw !== null && raw >= 0 && raw < count ? raw : null;
+  return [sel, (i: number | null) => { selectFeedback(lite); setPicked({ key: dataKey, i }); }] as const;
 }
 
 // ── Cards ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -240,7 +245,7 @@ export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, 
   const [w, onLayout] = useWidth();
   const top = Math.max(1, ...values);
   const best = values.indexOf(Math.max(...values));
-  const [sel, select] = useSelect(best >= 0 ? best : null);
+  const [sel, select] = useSelect(best >= 0 ? best : null, values.length, values.join(','));
   const grow = useGrow(values.join(','));
   const n = values.length;
   const gap = n > 8 ? 6 : 10;
@@ -313,7 +318,7 @@ export const DotPlot = memo(function DotPlot({ points, threshold, tip, startLabe
   thresholdLabel: string; label: string; height?: number;
 }) {
   const [w, onLayout] = useWidth();
-  const [sel, select] = useSelect(null);
+  const [sel, select] = useSelect(null, points.length, points.map((p) => p.value).join(','));
   const lo = Math.min(30, ...points.map((p) => p.value)) - 5;
   const hi = 100;
   const pad = 8;
@@ -358,7 +363,7 @@ export const DotPlot = memo(function DotPlot({ points, threshold, tip, startLabe
 export const Radar = memo(function Radar({ axes, target, label, size = 236 }: {
   axes: ReadonlyArray<{ label: string; value: number }>; target: number; label: string; size?: number;
 }) {
-  const [sel, select] = useSelect(null);
+  const [sel, select] = useSelect(null, axes.length, axes.map((a) => a.value).join(','));
   const grow = useGrow(axes.map((a) => a.value).join(','));
   const [k, setK] = useState(1);
   useEffect(() => {
@@ -420,8 +425,8 @@ export const DualLine = memo(function DualLine({ series, xLabels, tip, label, he
   series: ReadonlyArray<{ values: readonly number[]; color: string }>; xLabels: readonly string[]; tip: (i: number) => string; label: string; height?: number;
 }) {
   const [w, onLayout] = useWidth();
-  const n = series[0]?.values.length ?? 0;
-  const [sel, select] = useSelect(n ? n - 1 : null);
+  const n = Math.min(...series.map((x) => x.values.length));
+  const [sel, select] = useSelect(n ? n - 1 : null, n, series.map((x) => x.values.join(',')).join('|'));
   const pad = 8;
   const x = (i: number) => (n <= 1 ? w / 2 : pad + (i / (n - 1)) * (w - pad * 2));
   const lines = series.map((s) => {
@@ -466,8 +471,8 @@ export const MirrorBars = memo(function MirrorBars({ up, down, labels, tip, labe
   up: readonly number[]; down: readonly number[]; labels: readonly string[]; tip: (i: number) => string; label: string; height?: number;
 }) {
   const [w, onLayout] = useWidth();
-  const n = up.length;
-  const [sel, select] = useSelect(n ? n - 1 : null);
+  const n = Math.min(up.length, down.length);
+  const [sel, select] = useSelect(n ? n - 1 : null, n, `${up.join(',')}|${down.join(',')}`);
   const grow = useGrow([...up, ...down].join(','));
   const top = Math.max(1, ...up, ...down);
   const half = (height - 2) / 2;
@@ -568,7 +573,7 @@ export const DotLine = memo(function DotLine({ values, labels, invert = false, t
   values: readonly number[]; labels: readonly string[]; invert?: boolean; tip: (i: number) => string; label: string; height?: number;
 }) {
   const [w, onLayout] = useWidth();
-  const [sel, select] = useSelect(values.length ? values.length - 1 : null);
+  const [sel, select] = useSelect(values.length ? values.length - 1 : null, values.length, values.join(','));
   const lo = Math.min(...values), hi = Math.max(...values);
   const span = hi - lo || 1;
   const pad = 10;

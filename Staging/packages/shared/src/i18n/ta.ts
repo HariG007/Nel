@@ -2043,6 +2043,7 @@ export const ta: Messages = {
   'mi.score': 'தோட்ட மதிப்பெண்',
   'mi.outOf': '100 இல்',
   'mi.pts': '{n} புள்ளி',
+  'mi.pt': '{n} புள்ளி',
   'mi.part.consistency': 'தொடர்ச்சி',
   'mi.part.health': 'படத் தரம்',
   'mi.part.morning': 'காலை',

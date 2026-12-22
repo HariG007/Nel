@@ -120,16 +120,16 @@ function ScoreCard({ t, d, vs }: { t: T; d: MyInsights; vs: string }) {
   return (
     <VizCard icon="insights" title={t('mi.score')} meta={t(`mi.range.${d.range}` as MessageKey)} testID="mi-score">
       <TickGauge value={s.value} label={t('mi.scoreA11y', { n: s.value })} sub={t('mi.outOf')}>
-        <DeltaChip pct={diff} vs={diff === null ? t('mi.vsNone') : vs} unit={` ${t('mi.pts', { n: '' }).trim()}`} />
+        <DeltaChip pct={diff} vs={diff === null ? t('mi.vsNone') : vs} unit={` ${(Math.abs(diff ?? 0) === 1 ? t('mi.pt', { n: '' }) : t('mi.pts', { n: '' })).trim()}`} />
       </TickGauge>
       <View style={styles.parts}>
         {PARTS.map(([k, c]) => (
-          <View key={k} style={styles.part}>
+          <View key={k} style={styles.part} accessible accessibilityLabel={`${t(`mi.part.${k}` as MessageKey)} ${s[k]}`}>
             <View style={styles.partHead}>
               <View style={[styles.partDot, { backgroundColor: c }]} />
-              <Txt variant="caption" tone="textMuted" numberOfLines={1}>{t(`mi.part.${k}` as MessageKey)}</Txt>
+              <Txt variant="h3" style={styles.num}>{String(s[k])}</Txt>
             </View>
-            <Txt variant="h3" style={styles.num}>{String(s[k])}</Txt>
+            <Txt variant="caption" tone="textMuted" numberOfLines={1}>{t(`mi.part.${k}` as MessageKey)}</Txt>
           </View>
         ))}
       </View>
@@ -236,12 +236,11 @@ function RhythmCard({ t, d }: { t: T; d: MyInsights }) {
   const days = t('mi.weekdays').split(' ');
   const avg = Math.round((r.byWeekday.reduce((a, b) => a + b, 0) / 7) * 10) / 10;
   return (
-    <VizCard icon="calendar-outline" title={t('mi.byDay')} testID="mi-rhythm">
+    <VizCard icon="calendar-outline" title={t('mi.byDay')} meta={t('mi.avg', { n: avg })} testID="mi-rhythm">
       <BarChart
         values={r.byWeekday}
         labels={days}
         tip={(i) => t('mi.dayTip', { day: days[i] ?? '', n: r.byWeekday[i] ?? 0 })}
-        avgLabel={t('mi.avg', { n: avg })}
         label={t('mi.weekA11y', { list: r.byWeekday.map((n, i) => `${days[i]} ${n}`).join(', ') })}
       />
       <PanelRule />
@@ -506,7 +505,7 @@ const styles = StyleSheet.create({
   value: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
   parts: { flexDirection: 'row', gap: space.xs, paddingTop: space.xs },
   part: { flex: 1, padding: space.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, gap: 2 },
-  partHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  partHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   partDot: { width: 8, height: 8, borderRadius: 4 },
   attList: { marginTop: -4 },
   att: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingVertical: 6 },
