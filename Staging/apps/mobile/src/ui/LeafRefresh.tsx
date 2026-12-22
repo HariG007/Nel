@@ -28,10 +28,12 @@ function Leaf({ size, fill }: { size: number; fill: string }) {
   );
 }
 
-/** Rubber band: the page follows the finger, more and more slowly, and never past MAX. */
+/**
+ * Rubber band: the page follows the finger, then more and more slowly, and never past MAX. About 115 px of finger
+ * travel reaches the refresh point; a long pull settles near 115 px.
+ */
 function rubber(dy: number): number {
-  const d = dy * 0.55;
-  return MAX * (1 - 1 / (d / MAX + 1));
+  return MAX * Math.tanh((dy * 0.7) / MAX);
 }
 
 type Phase = 'idle' | 'pulling' | 'refreshing' | 'done';
