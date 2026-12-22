@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { color as colors, radius, shadow, space } from '@nel/shared';
@@ -132,8 +132,9 @@ type Phase = 'idle' | 'pulling' | 'refreshing' | 'done';
  * light tick). While the page refreshes, five small leaves fall and sway behind it. Then the page springs back and
  * "Refreshed" shows for a moment with a quiet sound. Lite mode and Reduce Motion keep a still leaf and no sound.
  *
- * The pull is a gesture-handler pan that runs alongside the scroll view's own gesture, so Android's scroller can
- * never swallow it halfway: every pull ends in a refresh or a spring back.
+ * On phones the pull is a gesture-handler pan that runs alongside the scroll view's own gesture, so Android's
+ * scroller can never swallow it halfway: every pull ends in a refresh or a spring back. The web preview follows
+ * touch events instead (browsers cancel pointers they scroll with).
  */
 export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
   onRefresh?: () => void;
@@ -202,7 +203,49 @@ export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
   };
   const releaseRef = useRef(release);
   releaseRef.current = release;
+  /** One step of a pull: the finger is `dy` below where it started. */
+  const follow = (dy: number) => {
+    const d = rubber(Math.max(0, dy));
+    pull.setValue(d);
+    if (!g.armed && d >= ARM) { g.armed = true; selectFeedback(live.current.lite); }
+    else if (g.armed && d < ARM - 8) g.armed = false;
+  };
 
+  /*
+   * The web preview: browsers claim a vertical drag for their own scrolling and cancel the pointer, so there the pull
+   * follows plain touch events, which keep coming during the browser's pan.
+   */
+  const web = useRef({ tracking: false, locked: false }).current;
+  const touchPoint = (e: GestureResponderEvent) => {
+    const n = e.nativeEvent as unknown as { pageX?: number; pageY?: number; touches?: ArrayLike<{ pageX: number; pageY: number }>; changedTouches?: ArrayLike<{ pageX: number; pageY: number }> };
+    if (typeof n.pageX === 'number' && typeof n.pageY === 'number') return { x: n.pageX, y: n.pageY };
+    const p = n.touches?.[0] ?? n.changedTouches?.[0];
+    return { x: p?.pageX ?? 0, y: p?.pageY ?? 0 };
+  };
+  const webTouch = Platform.OS === 'web' ? {
+    onTouchStart: (e: GestureResponderEvent) => {
+      const p = touchPoint(e);
+      g.startX = p.x; g.startY = p.y; g.armed = false;
+      web.tracking = phaseRef.current !== 'refreshing' && live.current.atTop(); web.locked = false;
+    },
+    onTouchMove: (e: GestureResponderEvent) => {
+      if (!web.tracking) return;
+      const p = touchPoint(e);
+      const dx = p.x - g.startX, dy = p.y - g.startY;
+      if (!web.locked) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (dy <= 0 || Math.abs(dy) <= Math.abs(dx) * 1.2 || !live.current.atTop()) { web.tracking = false; return; }
+        web.locked = true;
+        phaseRef.current = 'pulling'; setPhaseState('pulling');
+      }
+      follow(dy);
+    },
+    onTouchEnd: () => { if (web.locked) releaseRef.current(); web.tracking = false; web.locked = false; },
+    onTouchCancel: () => { if (web.locked) releaseRef.current(); web.tracking = false; web.locked = false; },
+  } : null;
+
+  const followRef = useRef(follow);
+  followRef.current = follow;
   const scrollGesture = useMemo(() => Gesture.Native(), []);
   const pullGesture = useMemo(() => Gesture.Pan()
     .runOnJS(true)
@@ -225,12 +268,7 @@ export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
       else state.fail();
     })
     .onStart(() => { phaseRef.current = 'pulling'; setPhaseState('pulling'); })
-    .onUpdate((e) => {
-      const d = rubber(Math.max(0, e.translationY));
-      pull.setValue(d);
-      if (!g.armed && d >= ARM) { g.armed = true; selectFeedback(live.current.lite); }
-      else if (g.armed && d < ARM - 8) g.armed = false;
-    })
+    .onUpdate((e) => followRef.current(e.translationY))
     .onEnd(() => releaseRef.current())
     // Whatever happens to the gesture (cancelled, taken over), the page never stays half pulled.
     .onFinalize(() => { if (phaseRef.current === 'pulling') releaseRef.current(); }),
@@ -249,15 +287,14 @@ export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
   };
   const pullGlint = pull.interpolate({ inputRange: [ARM - 14, ARM, ARM + 16], outputRange: [0, 1, 0.25], extrapolate: 'clamp' });
 
-  return (
-    <GestureDetector gesture={pullGesture}>
-      <View style={styles.flex} collapsable={false}>
+  const body = (
+      <View style={styles.flex} collapsable={false} {...(webTouch ?? {})}>
         <View pointerEvents="none" style={[styles.layer, { top: inset, height: HOLD + 8 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Animated.View style={[styles.pullLeaf, pullLeaf]}><Leaf size={14} glint={pullGlint} /></Animated.View>
           {phase === 'refreshing' && !still ? FALLERS.map((f, i) => <Faller key={i} f={f} />) : null}
         </View>
         <Animated.View style={[styles.flex, { transform: [{ translateY: pull }] }]} testID="leaf-refresh">
-          <GestureDetector gesture={scrollGesture}>{children}</GestureDetector>
+          {webTouch ? children : <GestureDetector gesture={scrollGesture}>{children}</GestureDetector>}
         </Animated.View>
         {phase === 'done' ? (
           <Animated.View
@@ -272,8 +309,8 @@ export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
           </Animated.View>
         ) : null}
       </View>
-    </GestureDetector>
   );
+  return webTouch ? body : <GestureDetector gesture={pullGesture}>{body}</GestureDetector>;
 }
 
 const styles = StyleSheet.create({
