@@ -204,7 +204,10 @@ export function ShareBar({ name, sub, ratio, value, lead, label }: { name: strin
   return (
     <View style={styles.share} accessible accessibilityLabel={label}>
       <View style={styles.shareHead}>
-        <Txt variant="smallStrong" style={styles.flex}>{name} <Txt variant="small" tone="textFaint">{sub}</Txt></Txt>
+        <View style={styles.shareName}>
+          <Txt variant="smallStrong">{name}</Txt>
+          <Txt variant="small" tone="textFaint" numberOfLines={1} style={styles.flex}>{sub}</Txt>
+        </View>
         <Txt variant="smallStrong" tone={lead ? 'accentText' : 'textMuted'}>{value}</Txt>
       </View>
       <View style={styles.shareTrack}>
@@ -256,6 +259,7 @@ const styles = StyleSheet.create({
   paceValue: { width: 36, textAlign: 'right', fontVariant: ['tabular-nums'] },
   share: { gap: 6 },
   shareHead: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },
+  shareName: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   shareTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   shareFill: { height: 6, borderRadius: 3 },
   minis: { flexDirection: 'row', gap: space.lg },
