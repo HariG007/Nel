@@ -5,7 +5,7 @@ import { MAX_PAUSE_DAYS, activeWeatherPause, deviceOnIst, getPlant, harvestRest,
 import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
-import { usePrefs, useToast } from '../../src/state/prefs';
+import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -17,8 +17,6 @@ import {
   MediaCard, MediaSkeleton, PlusNudge, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
 } from '../../src/ui';
 
-/** Features from a later phase say so calmly, in the app language. */
-const soon = (text: string) => () => useToast.getState().show(text);
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
 const snap = (growId?: string) => router.push(growId ? { pathname: '/camera', params: { growId } } : '/camera');
 const growNext = () => router.push('/grow-next');
@@ -45,7 +43,7 @@ export default function GardenScreen() {
     <Screen flush nav="menu" title={t('tab.garden')} onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
       <Inset gap={space.md}>
         <View style={styles.searchRow}>
-          <SearchBar placeholder={t('home.search')} onPress={soon(t('common.later'))} />
+          <SearchBar placeholder={t('home.search')} onPress={() => router.push('/search')} />
         </View>
         <Segmented<View_>
           value={view}

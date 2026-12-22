@@ -1228,3 +1228,24 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   - Privacy opens Privacy.
   - The nearby cards lose their dead heart button.
   - Search, Ask a grower and Plant SOS say "This arrives in a later update" in the app language.
+
+## Search (23 Dec 2026, Part 34)
+
+- One Search for plants, problems and growers. Open it from the Garden search bar or the Watch search button.
+- Plants:
+  - Match in all three languages at once.
+  - Also match the kitchen names people type in English letters (kothamalli, vendhayam, bhindi; draft list
+    for the expert).
+  - Locked plants show and open their unlock sheet. A plant you grow opens its page; an open plant opens its
+    start.
+  - Searched on the phone, so plants work offline.
+- Problems: the Plant Doctor's symptoms, in the app language. Shown only with a plant growing. A tap opens the
+  Doctor for that plant at the first question.
+- Growers:
+  - By nickname only: 2 letters or more, at most 10, never private or blocked.
+  - Shown as city and distance band, plus what they grow now.
+  - The server allows 30 searches a minute (PRD 16.2: nobody combs the list). Results stay for a minute, so
+    retyping costs nothing.
+  - Following from a result updates in place.
+- Recent searches stay on the phone: 6 at most, cleared with one tap. Typing waits a quarter second before it
+  searches.

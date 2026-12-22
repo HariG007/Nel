@@ -100,7 +100,9 @@ export function TextField(p: TextFieldProps) {
  * A search box that filters as you type (Help): a search icon, the words, and a clear button once there are any.
  * The field is a real input with the "search" role, so the keyboard shows a search key.
  */
-export function SearchField({ value, onChangeText, placeholder, clearLabel, testID }: { value: string; onChangeText: (v: string) => void; placeholder: string; clearLabel: string; testID?: string }) {
+export function SearchField({ value, onChangeText, placeholder, clearLabel, testID, autoFocus, onSubmit }: {
+  value: string; onChangeText: (v: string) => void; placeholder: string; clearLabel: string; testID?: string; autoFocus?: boolean; onSubmit?: () => void;
+}) {
   const locale = usePrefs((s) => s.locale);
   const large = usePrefs((s) => s.largeText);
   const [focused, setFocused] = useState(false);
@@ -114,6 +116,8 @@ export function SearchField({ value, onChangeText, placeholder, clearLabel, test
         placeholderTextColor={colors.textMuted}
         returnKeyType="search"
         autoCorrect={false}
+        autoFocus={autoFocus}
+        onSubmitEditing={onSubmit}
         accessibilityRole="search"
         accessibilityLabel={placeholder}
         onFocus={() => setFocused(true)}

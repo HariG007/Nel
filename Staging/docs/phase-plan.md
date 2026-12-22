@@ -65,8 +65,31 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 Between Parts 21 and 22: the app shell (round top bar, collapsing large titles, grouped lists, side drawer) for
 every tab, pushed page and sheet. Done; see decisions.md.
 
-After part 33: Phase 6 backend (Supabase, R2, OTP, push), Phase 7 admin website, Phase 8 hardening and release,
-each broken into parts the same way.
+### Phase 2 features and the admin website, before the backend (founder, 23 Dec 2026)
+
+The backend comes last. Until then, every remaining app feature and the admin website are built on sample data
+with their rules in `packages/shared`, the same way as Parts 1 to 33.
+
+| # | Part | PRD | Screens | Status |
+|---|---|---|---|---|
+| 34 | Search: plants, growers and guides from the Garden and Watch search | 6.2, 4 | S10 | |
+| 35 | Plant SOS and the Plant Medic board; finish save-the-streak rescue (opt-in, Rescue Hero) | 7.3, 7.4 | | |
+| 36 | Grower chat: Messages in Inbox, chat requests, quick questions, struggle tags, masking, limits | 7.13 | S49, S60 | |
+| 37 | Learning Hub and Ask a farmer: categories, videos (links in Lite), saved, questions and upvotes | 7.8 | | |
+| 38 | Festival quests: quest card, steps, seasonal unlock, badge and quest board | 7.7 | | |
+| 39 | Weekly recap, Sprout Cinema, On this day, shareable watcher cards | 7.5, 7.10, 7.12 | | |
+| 40 | Memory tree, calendar and list view of every crop | 11 | | |
+| 41 | Spot the Difference | 8.1 | | |
+| 42 | Virtual Garden | 8.2 | | |
+| 43 | Seed Merge | 8.3 | | |
+| 44 | Home-screen widget data and settings (the widget itself needs a development build) | 6.11 | | |
+| 45 | Admin website on sample data: shell, sign-in, dashboard | 12 | | |
+| 46 | Admin: users, moderation queue, reports and takedowns | 12.2 | | |
+| 47 | Admin: content (plants, guides, polls, quests, Learning Hub, games) | 12.2 | | |
+| 48 | Admin: rewards, credits, leaderboards, partners, Sprout+, cost monitor, settings and kill switches | 12.2 | | |
+
+After part 48: Phase 6 backend (Supabase, R2, OTP, push), then Phase 8 hardening and release, each broken into
+parts the same way.
 
 ## Done checklist (every screen, every phase)
 

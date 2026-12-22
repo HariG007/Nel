@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -536,7 +536,9 @@ export function useSetFollow() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.setFollow(v.id, v.on)),
-    onSuccess: () => {
+    onSuccess: (st, v) => {
+      // Search results show the new state at once, without another (rate-limited) search.
+      qc.setQueriesData<GrowerHit[]>({ queryKey: ['searchGrowers'] }, (old) => old?.map((g) => (g.id === v.id ? { ...g, follow: st } : g)));
       qc.invalidateQueries({ queryKey: ['me'] });
       qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
@@ -553,8 +555,22 @@ export function useGrower(id: string | undefined) {
   return useQuery({ queryKey: ['grower', id, scenario], enabled: !!id, queryFn: () => call(scenario, () => service.getGrower(id ?? '')) });
 }
 
+/** Growers by nickname (Part 34): only from 2 letters; a result stays for a minute so retyping costs no search. */
+export function useSearchGrowers(query: string) {
+  const scenario = useScenario();
+  const q = normalizeSearch(query);
+  return useQuery({
+    queryKey: ['searchGrowers', q, scenario],
+    enabled: q.length >= SEARCH_MIN_CHARS,
+    staleTime: 60_000,
+    retry: false,
+    placeholderData: keepPreviousData,
+    queryFn: () => call(scenario, () => service.searchGrowers(q)),
+  });
+}
+
 /** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
-const SOCIAL_KEYS = ['grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState', 'reveals', 'reveal'];
+const SOCIAL_KEYS = ['searchGrowers', 'grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState', 'reveals', 'reveal'];
 
 export function useBlock() {
   const scenario = useScenario();

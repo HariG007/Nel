@@ -379,6 +379,18 @@ export interface Impact { helped: number; growingNow: number; harvestsThisMonth:
 
 export type FollowState = 'none' | 'following' | 'requested';
 
+/** A grower found by nickname (Part 34): city and distance band only, never finer (PRD 15.7). */
+export interface GrowerHit {
+  id: string;
+  nickname: string;
+  city: string | null;
+  band: DistanceBand | null;
+  follow: FollowState;
+  privacy: PrivacyMode;
+  /** What they grow now, for one line under the name; null when nothing is growing or photos are hidden. */
+  plant: { plantId: PlantId; day: number; totalDays: number } | null;
+}
+
 export interface GrowerProfile {
   id: string;
   nickname: string;
@@ -781,6 +793,8 @@ export interface NelService {
 
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
+  /** Growers by nickname, 2 letters or more; private and blocked growers never appear; 30 searches a minute. */
+  searchGrowers(query: string): Promise<Result<GrowerHit[]>>;
   getGrower(id: string): Promise<Result<GrowerProfile>>;
   setFollow(id: string, on: boolean): Promise<Result<FollowState>>;
   /** Follow requests to your account, newest first; none while it is public (PRD 6.2). */

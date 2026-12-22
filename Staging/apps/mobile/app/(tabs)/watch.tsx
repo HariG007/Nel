@@ -75,12 +75,15 @@ export default function WatchScreen() {
         title: t('tab.watch'),
         leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />,
         actions: (
-          <RoundButton
-            icon="people-outline"
-            label={pending === 0 ? t('following.title') : pending === 1 ? t('following.a11yOne') : t('following.a11y', { count: pending })}
-            badge={pending}
-            onPress={() => router.push('/following')}
-          />
+          <>
+            <RoundButton icon="search-outline" label={t('search.title')} onPress={() => router.push('/search')} testID="watch-search" />
+            <RoundButton
+              icon="people-outline"
+              label={pending === 0 ? t('following.title') : pending === 1 ? t('following.a11yOne') : t('following.a11y', { count: pending })}
+              badge={pending}
+              onPress={() => router.push('/following')}
+            />
+          </>
         ),
       }}
       sub={

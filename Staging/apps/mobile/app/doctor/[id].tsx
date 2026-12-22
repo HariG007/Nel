@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -35,7 +35,8 @@ type Phase = { kind: 'pick' } | { kind: 'ask'; symptom: Symptom; trail: Question
  */
 export default function PlantDoctor() {
   const t = useT();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // symptom: opened from Search with what the grower typed (Part 34), so the first step is already picked.
+  const { id, symptom } = useLocalSearchParams<{ id: string; symptom?: string }>();
   const grow = useGrow(id ?? '');
   if (grow.isPending || grow.isError) {
     const f = grow.isError ? failureOf(grow.error) : null;
@@ -48,10 +49,10 @@ export default function PlantDoctor() {
       </FlowScreen>
     );
   }
-  return <Doctor growId={grow.data.id} plantId={grow.data.plantId} day={grow.data.day} />;
+  return <Doctor growId={grow.data.id} plantId={grow.data.plantId} day={grow.data.day} start={symptom} />;
 }
 
-function Doctor({ growId, plantId, day }: { growId: string; plantId: Parameters<typeof symptomsFor>[0]; day: number }) {
+function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Parameters<typeof symptomsFor>[0]; day: number; start?: string }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
@@ -73,6 +74,15 @@ function Doctor({ growId, plantId, day }: { growId: string; plantId: Parameters<
       setPhase({ kind: 'ask', symptom, trail: [...trail, step.q] });
     }
   };
+
+  // A symptom picked in Search starts at its first question, once, if it fits this plant and day.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !start) return;
+    started.current = true;
+    const sym = symptomsFor(plantId, day).find((x) => x === start);
+    if (sym) go(sym, firstStep(sym, plantId, day), []);
+  }, [start]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = () => {
     if (phase.kind === 'pick') { router.back(); return; }

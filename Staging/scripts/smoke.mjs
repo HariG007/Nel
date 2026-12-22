@@ -993,6 +993,34 @@ try {
     await shot('play-ideas');
     await scrollTop();
   }
+  // Part 34: Search from the Garden: plants by a typed-in-English kitchen name, problems for my plants, growers by nickname.
+  {
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(400);
+    await tapTopSel('[aria-label="Search plants and growers"]', 'the Garden search opens Search');
+    const field = page.locator('[data-testid="search-field"]').first();
+    await field.waitFor({ timeout: 6000 }).catch(() => errors.push('Search should open with its field'));
+    await expectText('Try', 'empty Search suggests plants');
+    await field.fill('kothamalli');
+    await page.getByText('Coriander', { exact: true }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('kothamalli should find Coriander'));
+    await shot('search-plant');
+    await field.fill('yellow');
+    await page.getByText('Yellow leaves', { exact: true }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a symptom should show under Problems'));
+    await field.fill('kar');
+    await page.getByText('Karthik', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('kar should find the grower Karthik'));
+    if (await page.getByText(/\d+(\.\d+)? ?m\b|street|road/i).count()) errors.push('grower results must not show anything finer than city and band');
+    await shot('search-grower');
+    await field.fill('zzzz');
+    await expectText('Nothing for “zzzz”', 'no matches says so');
+    await field.press('Enter');
+    await field.fill('');
+    await page.waitForTimeout(400);
+    await expectText('Recent', 'a submitted search is remembered on the phone');
+    await shot('search-recent');
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
+
   // Part 32 (S41, S42): Splash leads Play; a 30-second round scored on the server, a bonus once a day; games on the way.
   {
     await scrollTop();

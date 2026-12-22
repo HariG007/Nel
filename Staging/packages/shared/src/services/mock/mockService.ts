@@ -21,6 +21,7 @@ import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import { activeWeatherPause, type AppStatus, type WeatherPause } from '../../domain/appStatus.ts';
 import { localizeServerMessage } from '../../i18n/server.ts';
+import { normalizeSearch, SEARCH_MIN_CHARS, searchAllowed, searchGrowers } from '../../domain/search.ts';
 import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
@@ -49,7 +50,7 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -154,6 +155,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let versions = { min: '0.1.0', latest: '0.1.0' };
   /** Preview: a regional weather pause the console declared (PRD 16.5). */
   let weatherPause: WeatherPause | null = null;
+  /** When grower searches ran (rate limit, PRD 16.2). */
+  let searchTimes: number[] = [];
   /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
   let startedAt: Map<string, string>, swapped: Set<string>;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
@@ -261,6 +264,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     startedAt = new Map();
     swapped = new Set();
     weatherPause = null;
+    searchTimes = [];
     failures = new Map();
     moved = new Set();
     restarts = new Map();
@@ -1211,6 +1215,21 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (tab === 'following') return followingOrder(visible.filter((x) => growers.get(x.growerId)?.follow === 'following'));
       if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
+    }, []),
+    searchGrowers: (query) => run<GrowerHit[]>(() => {
+      const now = options.now().getTime();
+      if (!searchAllowed(searchTimes, now)) return fail('rate_limited', 'Searching too fast. Wait a minute and try again.', 'search_rate');
+      if (normalizeSearch(query).length >= SEARCH_MIN_CHARS) searchTimes = [...searchTimes.filter((x) => now - x < 60_000), now];
+      return {
+        ok: true,
+        data: searchGrowers([...growers.values()].filter((g) => g.id !== me.id), query).map((g) => {
+          const growing = g.plants.find((p) => p.status !== 'harvested' && p.status !== 'failed');
+          return {
+            id: g.id, nickname: g.nickname, city: g.city, band: g.band, follow: g.follow, privacy: g.privacy,
+            plant: growing && !g.photosHidden ? { plantId: growing.plantId, day: growing.day, totalDays: growing.totalDays } : null,
+          };
+        }),
+      };
     }, []),
     getGrower: (gid) => run<GrowerProfile>(() => {
       const g = growers.get(gid);
