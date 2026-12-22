@@ -1682,7 +1682,7 @@ try {
     await page.goBack();
     await page.waitForTimeout(300);
     await openMenu();
-    await tapTop('My insights, Sample');
+    await tapTop('My insights');
     await page.locator('[data-testid="mi-sample"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('free, My insights should be a marked sample'));
     await page.waitForTimeout(500);
     await expectText('Sample numbers. Yours come with Sprout+.', 'the sample says whose numbers these are');

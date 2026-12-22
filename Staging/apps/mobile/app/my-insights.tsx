@@ -157,7 +157,7 @@ function HarvestPanel({ t, d }: { t: T; d: MyInsights }) {
         })}
       </View>
       <Txt variant="caption" tone="textFaint">{t('mi.paceKey')}</Txt>
-      {h.yields.length >= 2 ? (
+      {h.yields.length >= 3 ? (
         <>
           <PanelRule />
           <View style={styles.inline}>

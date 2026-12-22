@@ -1581,7 +1581,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     getPlusCard: () => run<{ shownOn: string } | null>(() => {
       const t = today();
       const atRisk = active().some((g) => g.status === 'at_risk');
-      if (!plusCardDue({ sub: me.sub, today: t, joinedOn: forcePlus ? addDays(t, -30) : me.joinedOn, shownOn: plusCard.shownOn, dismissedOn: plusCard.dismissedOn, streakAtRisk: atRisk, otherCard: !!pollDue() || [...pollPromptShown.values()].includes(t) })) return null;
+      if (!plusCardDue({ sub: me.sub, today: t, joinedOn: forcePlus ? addDays(t, -30) : me.joinedOn, shownOn: plusCard.shownOn, dismissedOn: plusCard.dismissedOn, streakAtRisk: atRisk, otherCard: !!pollDue() || (!forcePlus && [...pollPromptShown.values()].includes(t)) })) return null;
       plusCard.shownOn = t;
       return { shownOn: t };
     }, null),

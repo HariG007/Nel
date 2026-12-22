@@ -53,14 +53,14 @@ function useWidth(): [number, (e: LayoutChangeEvent) => void] {
 
 /**
  * A small trend line with a faint fill and a dot on the latest value. `invert` puts lower numbers higher (a rank).
- * Fewer than two points draws nothing.
+ * Fewer than three points is not a trend, so it draws nothing.
  */
 export const Spark = memo(function Spark({ values, height = 36, invert = false, label, tone = 'accent' }: {
   values: readonly number[]; height?: number; invert?: boolean; label: string; tone?: 'accent' | 'ink';
 }) {
   const [w, onLayout] = useWidth();
   const id = `sp${Math.abs(values.reduce((h, v) => (h * 31 + Math.round(v)) | 0, 7))}`;
-  if (values.length < 2) return null;
+  if (values.length < 3) return null;
   const lo = Math.min(...values), hi = Math.max(...values);
   const span = hi - lo || 1;
   const pad = 4;
@@ -134,12 +134,15 @@ const CELL: Record<DayMark, object> = {
  */
 export const DayGrid = memo(function DayGrid({ weeks, todayIndex, label }: { weeks: readonly DayMark[][]; todayIndex: number; label: string }) {
   const [w, onLayout] = useWidth();
-  const gap = weeks.length > 8 ? 4 : 6;
-  const size = w > 0 ? Math.min(22, Math.floor((w - gap * (weeks.length - 1)) / weeks.length)) : 0;
+  const n = weeks.length;
+  const gap = 4;
+  // Square cells as large as fit (at most 24), then the columns spread so the grid spans the card edge to edge.
+  const size = w > 0 ? Math.min(24, Math.floor((w - gap * (n - 1)) / n)) : 0;
+  const colGap = n > 1 ? (w - size * n) / (n - 1) : 0;
   return (
     <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label}>
       {size > 0 ? (
-        <View style={[styles.grid, { gap }]}>
+        <View style={[styles.grid, { columnGap: colGap }]}>
           {weeks.map((col, c) => (
             <View key={c} style={{ gap }}>
               {col.map((m, r) => {
@@ -149,7 +152,7 @@ export const DayGrid = memo(function DayGrid({ weeks, todayIndex, label }: { wee
             </View>
           ))}
         </View>
-      ) : <View style={{ height: 7 * 16 }} />}
+      ) : <View style={{ height: 7 * 22 }} />}
     </View>
   );
 });
@@ -237,7 +240,7 @@ const styles = StyleSheet.create({
   dayCol: { flex: 1, alignItems: 'center', gap: 6 },
   dayTrack: { width: '100%', maxWidth: 22, justifyContent: 'flex-end' },
   dayFill: { width: '100%', borderRadius: 5 },
-  grid: { flexDirection: 'row', justifyContent: 'flex-end' },
+  grid: { flexDirection: 'row' },
   todayRing: { borderWidth: 1.5, borderColor: colors.text },
   key: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, rowGap: 4 },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },

@@ -1100,7 +1100,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Without Sprout+ (free, expired, refunded) the page is a clearly marked sample, never the grower's own numbers, with
   one button to Sprout+; after a lapse it says nothing was deleted. With Sprout+ it is the grower's own record, with
   Export my data. Only their own data; the city is the finest place shown.
-- New grower: the calendar shows the weeks since their first plant (at least 5), not 12 weeks of blanks.
+- The calendar is always 12 weeks, cells spread edge to edge; a new grower sees faint blank days before their first plant.
 - The weekly Sprout+ card on My Garden: a single quiet row (the row opens the plans, a cross puts it away). At most
   once a week, not in the first week after joining, never with Sprout+, a pending purchase, account hold or billing
   unavailable, never when a streak is at risk, and never on a day the poll card is showing or was put away.

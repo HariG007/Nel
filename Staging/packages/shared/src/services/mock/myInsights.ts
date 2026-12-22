@@ -7,7 +7,7 @@ import type { PlantId, FertiliserChoice } from '../../domain/plants.ts';
 import { addDays, daysBetween, type DayKey } from '../../domain/time.ts';
 import type { HarvestAmount } from '../../domain/harvest.ts';
 import {
-  bestHour, CALENDAR_WEEKS, calendarWeeks, compareFeeding, cumulative, harvestPace, hotWeatherDelta, longestRun, pct, perCheckIn,
+  bestHour, calendarWeeks, compareFeeding, cumulative, harvestPace, hotWeatherDelta, longestRun, pct, perCheckIn,
   weekdayCounts, weekdayOf, yieldTrend, type FinishedGrow, type HistoryMark,
 } from '../../domain/myInsights.ts';
 import { topPercent } from '../../domain/boards.ts';
@@ -100,12 +100,6 @@ export interface OwnInput {
   followers: number;
 }
 
-export function calendarSpan(since: DayKey | null, today: DayKey): number {
-  if (!since) return 5;
-  const weeks = Math.ceil((daysBetween(since, today) + 1 + (6 - weekdayOf(today))) / 7);
-  return Math.min(CALENDAR_WEEKS, Math.max(5, weeks));
-}
-
 export function ownInsights(i: OwnInput): MyInsights {
   const counted = [...new Set(i.checkIns.filter((c) => c.outcome !== 'review').map((c) => c.day))].sort();
   const marks: Record<string, HistoryMark> = {};
@@ -134,8 +128,7 @@ export function ownInsights(i: OwnInput): MyInsights {
     mode: 'own',
     lapsed: false,
     asOf: i.now,
-    // A new grower sees the weeks since their first plant (at least 5), not 12 weeks of blanks.
-    streak: { current: i.streak.current, longest: Math.max(i.streak.longest, i.streak.current), weeks: calendarWeeks(marks, i.today, calendarSpan(i.since, i.today)), counted: counted.length },
+    streak: { current: i.streak.current, longest: Math.max(i.streak.longest, i.streak.current), weeks: calendarWeeks(marks, i.today), counted: counted.length },
     rhythm: i.checkIns.length
       ? { byWeekday: weekdayCounts(counted), best: bestHour(i.checkIns.map((c) => c.minute)), firstTryPct: pct(firstTry.length, i.checkIns.length), firstTryWeekly }
       : null,
