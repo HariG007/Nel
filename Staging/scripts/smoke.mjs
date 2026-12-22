@@ -975,7 +975,8 @@ try {
     if (await card.locator('text=/\\d+%/').count()) errors.push('results should stay hidden until you vote');
     await expectText('For growers', 'the grower-only question is marked');
     await expectText('Voting does not promise a launch.', 'the honest line on a build poll');
-    await page.locator('[data-testid="poll-p_market-notify"]:visible').first().scrollIntoViewIfNeeded().catch(() => undefined);
+    // Splash now leads Play: bring the poll's Notify me to the middle, clear of the floating tab bar.
+    await page.locator('[data-testid="poll-p_market-notify"]:visible').first().evaluate((el) => el.scrollIntoView({ block: 'center' })).catch(() => undefined);
     await page.waitForTimeout(300);
     await tapTopSel('[data-testid="poll-p_market-notify"]', 'Notify me when live');
     await page.getByText('We will tell you if it goes live.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Notify me should confirm'));
