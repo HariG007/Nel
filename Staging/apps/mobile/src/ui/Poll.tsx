@@ -38,7 +38,7 @@ export const PollCard = memo(function PollCard({
     <View style={styles.card} testID={testID}>
       <View style={styles.head}>
         <Icon name="checklist-outline" size={14} tone="accentText" />
-        <Txt variant="caption" tone="textMuted" style={styles.flex} numberOfLines={1}>{caption}</Txt>
+        <Txt variant="caption" tone="textMuted" style={styles.flex} numberOfLines={2}>{caption}</Txt>
         {tag ? <View style={styles.tag}><Txt variant="caption" tone="accentText">{tag}</Txt></View> : null}
         {onDismiss ? <View style={styles.dismiss}><RoundButton icon="close" label={dismissLabel ?? ''} onPress={onDismiss} /></View> : null}
       </View>

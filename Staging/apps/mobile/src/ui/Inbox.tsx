@@ -69,9 +69,9 @@ export function DigestCard({ title, when, detail, icon = 'bell-outline', onPress
       <View style={[styles.icon, styles.iconOn]}><Icon name={icon} size={16} tone="accentText" /></View>
       <View style={styles.flex}>
         <View style={styles.digestHead}>
-          <Txt variant="smallStrong" numberOfLines={1} style={styles.shrink}>{title}</Txt>
+          <Txt variant="smallStrong">{title}</Txt>
           <Txt variant="small" tone="textFaint">{'·'}</Txt>
-          <Txt variant="smallStrong" tone="accentText" numberOfLines={1} style={styles.shrink}>{when}</Txt>
+          <Txt variant="smallStrong" tone="accentText">{when}</Txt>
         </View>
         <Txt variant="small" tone="textMuted" numberOfLines={2}>{detail}</Txt>
       </View>
@@ -99,5 +99,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
     backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous',
   },
-  digestHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  digestHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
 });

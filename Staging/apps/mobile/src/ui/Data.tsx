@@ -9,8 +9,8 @@ import { Icon } from './Icon';
 export function StatTile({ label, sub, value, unit, delta, tone = 'plain' }: { label: string; sub?: string; value: string; unit?: string; delta?: { text?: string; up: boolean }; tone?: 'plain' | 'tinted' | 'today' }) {
   return (
     <Card tone={tone} style={styles.tile} accessibilityLabel={`${label} ${value} ${unit ?? ''}`}>
-      <Txt variant="bodyStrong" numberOfLines={1}>{label}</Txt>
-      {sub ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{sub}</Txt> : null}
+      <Txt variant="bodyStrong" numberOfLines={2}>{label}</Txt>
+      {sub ? <Txt variant="small" tone="textMuted" numberOfLines={2}>{sub}</Txt> : null}
       <View style={styles.valueRow}>
         <View style={styles.valueLeft}>
           <Txt variant="h1">{value}</Txt>

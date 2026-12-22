@@ -1189,3 +1189,42 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Phase 2 teasers (PRD 8.5): Spot the Difference, Virtual Garden and Seed Merge, one line each, with Notify me
   (counted once a person, like the poll's). Splash leads the Play tab; the teasers follow the ideas board.
 - The ledger shows the bonus as "Splash daily bonus" (`game_bonus`).
+
+## Part 33: edge cases, accessibility, Tamil and Kannada, performance (22 Dec 2026)
+
+- Every PRD 16 case is mapped in `docs/edge-cases.md`: handled in the app, added now, or waiting on the backend
+  (Phase 6), the console (Phase 7) or release work (Phase 8).
+- Added in the app, as tested rules in `packages/shared`:
+  - Society and college boards open at 5 people; the picker shows how many have joined.
+  - Last month's boards settle 6 hours after the IST month end, and Ranks says so.
+  - After a harvest with nothing growing, the streak rests 3 days, and the Garden says until when.
+  - A wrong plant can be swapped once within 48 hours (plant menu). Day 1 restarts; the streak, XP and snaps
+    stay.
+  - Out-of-season starts get a calm note in the guide, never a block. The months are a draft for the expert.
+  - The console can declare a regional weather pause (heat, rain, cyclone, flood) for named cities. The Garden
+    shows it and streaks are protected. Preview controls switch it on and off.
+  - A digest or reminder time changed today starts tomorrow.
+  - A link opened while signed out waits for setup, then opens. Only the link the app was opened with is kept.
+  - Before sharing a card or sending a snap: check the photo shows no door number or name board.
+- Language: the service answers in the app language, as the real server will from Accept-Language. Errors,
+  poll questions and options, the ideas board, inbox lines and plant tasks are translated
+  (`src/i18n/server.ts`). A test fails if the service gains a message with no Tamil or Kannada version.
+- Also translated now: city names (Bengaluru shows as பெங்களூரு and ಬೆಂಗಳೂರು; English stays the key), the
+  locked plants' lines, and the crash page. The Tamil Play tab is ஆட்டம், so it fits.
+- Long words: card titles and lines, attention rows, stat labels and poll captions wrap to two lines, never
+  cut. Following is a tick; its words stay in the screen-reader label, so they never crowd the name.
+- Contrast (WCAG AA, tested):
+  - Faint text is #66645E, 4.6:1 on the shell. The old grey stays only for hairlines and disabled icons.
+  - Green text is #13713D. Danger is #B3362F.
+  - The faint and muted greys are now close. Size carries the hierarchy.
+- Audits run with the tests:
+  - No raw colours in screens.
+  - Every Pressable has a role and a label.
+  - No English copy typed into screens, toasts or labels.
+- Performance: the Watch feed paints its first 4 posts at once and mounts the rest just after the tab
+  settles. The Splash HUD redraws once a second. The Android bundle is 5.2 MB; assets are 9 MB.
+- Stubs that said "arrives in a later phase" in English:
+  - Feeding opens the first plant's page.
+  - Privacy opens Privacy.
+  - The nearby cards lose their dead heart button.
+  - Search, Ask a grower and Plant SOS say "This arrives in a later update" in the app language.
