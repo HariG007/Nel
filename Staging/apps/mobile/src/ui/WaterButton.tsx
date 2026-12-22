@@ -122,7 +122,7 @@ const Ripple = memo(function Ripple({ g, tone }: { g: Group; tone: WaterTone }) 
       ]}
     />
   );
-  const glowR = Math.max(28, g.reach * 0.55);
+  const glowR = 44;
   return (
     <>
       <Animated.View
@@ -142,7 +142,7 @@ const Ripple = memo(function Ripple({ g, tone }: { g: Group; tone: WaterTone }) 
           <Circle cx={glowR} cy={glowR} r={glowR} fill={`url(#wb${g.id})`} />
         </Svg>
       </Animated.View>
-      {ring(0, 0.9, 1, colors.waterRing, 1.5)}
+      {ring(0, 1, 1, colors.waterRing, 1.5)}
       {ring(0.12, 0.7, 0.86, tone === 'ink' ? colors.waterRingGreen : colors.waterShadeAccent, 1.25)}
       {ring(0.24, 0.45, 0.72, colors.waterRing, 1)}
     </>
@@ -170,7 +170,7 @@ export function useWater(tone: WaterTone) {
     const y = Math.max(0, Math.min(h, e.nativeEvent.locationY ?? h / 2));
     go(true, (x - w / 2) / (w / 2), (y - h / 2) / (h / 2));
     const id = ++seq.current;
-    const g: Group = { id, x, y, reach: Math.hypot(Math.max(x, w - x), Math.max(y, h - y)), v: new Animated.Value(0), glow: new Animated.Value(0) };
+    const g: Group = { id, x, y, reach: Math.min(WATER_SHAPE.ringReach, Math.hypot(Math.max(x, w - x), Math.max(y, h - y))), v: new Animated.Value(0), glow: new Animated.Value(0) };
     setGroups((old) => [...old.slice(-(WATER_SHAPE.maxGroups - 1)), g]);
     const started = Date.now();
     Animated.parallel([

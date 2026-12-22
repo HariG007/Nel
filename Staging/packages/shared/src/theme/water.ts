@@ -34,6 +34,7 @@ export const WATER_SHAPE = {
   tiltDeg: 5, // the side under the finger sinks by up to 5 degrees
   drift: 2, // the label drifts up to 2 px toward the finger
   ringMs: 950, // one ring group from the touch to gone
+  ringReach: 190, // how far the main ring travels in that time (dp): water spreads at its own speed, whatever the button's width
   splashMs: 480, // the soft light at the touch point
   maxGroups: 3, // ring groups at once; a fourth press reuses the oldest
 } as const;
