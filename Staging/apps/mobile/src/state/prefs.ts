@@ -38,6 +38,9 @@ interface PrefsState {
   /** Short sound cues (the rank reveal). On by default, always quiet, never in Lite mode. Saved. */
   sound: boolean;
   setSound: (v: boolean) => void;
+  /** The newest version whose update nudge was closed: it stays closed until a newer one comes out. Saved. */
+  updateDismissed: string | null;
+  dismissUpdate: (v: string) => void;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -66,11 +69,13 @@ export const usePrefs = create<PrefsState>()(
       markBadgesSeen: (ids) => set((st) => ({ seenBadges: { ...st.seenBadges, ...Object.fromEntries(ids.map((i) => [i, true as const])) } })),
       sound: true,
       setSound: (sound) => set({ sound }),
+      updateDismissed: null,
+      dismissUpdate: (updateDismissed) => set({ updateDismissed }),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed }),
     },
   ),
 );

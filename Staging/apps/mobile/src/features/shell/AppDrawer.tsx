@@ -59,7 +59,7 @@ export function AppDrawer() {
     ],
     [
       { key: 'settings', icon: 'settings-outline', label: t('drawer.settings'), to: '/settings' },
-      { key: 'help', icon: 'help-outline', label: t('drawer.help') },
+      { key: 'help', icon: 'help-outline', label: t('drawer.help'), to: '/help' },
     ],
   ];
   return (

@@ -590,7 +590,8 @@ export function useCaptureContext() {
         return { ...ctx, offline: false };
       } catch (e) {
         const kept = useQueue.getState().todayContext();
-        if (e instanceof ServiceFailure && e.kind === 'offline' && kept) {
+        // Maintenance works like offline here: snaps are taken against today's kept context and queued.
+        if (e instanceof ServiceFailure && (e.kind === 'offline' || e.kind === 'maintenance') && kept) {
           // Plants already waiting in the queue are not offered again.
           const waiting = new Set(useQueue.getState().items.map((i) => i.growId));
           return { ...kept, targets: kept.targets.filter((g) => !waiting.has(g.growId)), offline: true };
@@ -636,7 +637,7 @@ export async function sendQueued(item: QueuedSnap): Promise<SendResult> {
     r = { ok: false, error: { kind: f.kind, message: f.message, retryable: f.retryable, code: f.code } };
   }
   if (r.ok) return { kind: 'sent', outcome: r.data };
-  if (r.error.kind === 'offline') return { kind: 'offline' };
+  if (r.error.kind === 'offline' || r.error.kind === 'maintenance') return { kind: 'offline' };
   if (r.error.code === 'queue_expired' || r.error.code === 'time_invalid' || r.error.code === 'session_expired') return { kind: 'expired', message: r.error.message };
   return { kind: 'failed', message: r.error.message };
 }
@@ -813,6 +814,27 @@ export function useSetConsents() {
     onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['consents', scenario], ctx.before); },
     onSuccess: (data) => { qc.setQueryData(['consents', scenario], data); },
   });
+}
+
+/**
+ * Versions and maintenance from the console (S54). Asked on start, every 5 minutes and when the app comes back to
+ * the front; works while paused and in maintenance. No answer (offline) never blocks the app.
+ */
+export function useAppStatus() {
+  const scenario = useScenario();
+  return useQuery({
+    queryKey: ['appStatus', scenario],
+    queryFn: () => call(scenario, () => service.getAppStatus()),
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+  });
+}
+
+/** Preview only: what the console says about versions. */
+export function devSetVersions(min: string, latest: string, qc: ReturnType<typeof useQueryClient>) {
+  service.devSetVersions(min, latest);
+  qc.invalidateQueries({ queryKey: ['appStatus'] });
 }
 
 /** Preview only: the data export finishes now, or its link runs out. */

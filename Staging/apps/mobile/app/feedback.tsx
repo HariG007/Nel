@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  checkFeedback, FEEDBACK_MAX, FEEDBACK_PLACES, FEEDBACK_TOPICS, space,
-  type FeedbackInput, type FeedbackKind, type FeedbackPlace, type FeedbackTopic,
+  checkFeedback, color as colors, FEEDBACK_MAX, FEEDBACK_PLACES, FEEDBACK_TOPICS, keepScreenshot, radius, space,
+  type FeedbackInput, type FeedbackShot, type FeedbackKind, type FeedbackPlace, type FeedbackTopic,
 } from '@nel/shared';
 import { failureOf, useSendFeedback } from '../src/services';
 import { usePrefs } from '../src/state/prefs';
@@ -36,6 +37,7 @@ export default function FeedbackScreen() {
   const [topic, setTopic] = useState<FeedbackTopic | null>(null);
   const [place, setPlace] = useState<FeedbackPlace | null>(null);
   const [comment, setComment] = useState('');
+  const [shot, setShot] = useState<FeedbackShot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'write' });
   const send = useSendFeedback();
@@ -44,7 +46,16 @@ export default function FeedbackScreen() {
 
   const length = [...comment].length;
   const over = length > FEEDBACK_MAX;
-  const input: FeedbackInput = { kind, topic, place: kind === 'problem' ? place : null, comment };
+  const input: FeedbackInput = { kind, topic, place: kind === 'problem' ? place : null, comment, screenshot: keepScreenshot(kind, shot) };
+
+  const pickShot = async () => {
+    selectFeedback(lite);
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: false });
+      const a = r.canceled ? null : r.assets?.[0];
+      if (a) setShot(keepScreenshot('problem', { uri: a.uri, width: a.width, height: a.height }));
+    } catch { /* the picker closed or is not available: nothing attached */ }
+  };
   const ready = checkFeedback(input).ok;
 
   const pickKind = (k: FeedbackKind) => {
@@ -159,6 +170,23 @@ export default function FeedbackScreen() {
         testID="feedback-comment"
       />
 
+      {kind === 'problem' ? (
+        shot ? (
+          <View style={styles.shot} accessible accessibilityLabel={t('fb.shotAttached')}>
+            <Image source={{ uri: shot.uri }} style={[styles.thumb, { aspectRatio: shot.width / shot.height }]} resizeMode="cover" />
+            <View style={styles.flex}>
+              <Txt variant="bodyStrong">{t('fb.shotAttached')}</Txt>
+              <Txt variant="small" tone="textMuted">{t('fb.shotSub')}</Txt>
+            </View>
+            <Pressable onPress={() => { selectFeedback(lite); setShot(null); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('fb.shotRemove')} style={styles.remove}>
+              <Icon name="close" size={18} tone="textMuted" />
+            </Pressable>
+          </View>
+        ) : (
+          <Button label={t('fb.shot')} icon="image-outline" variant="secondary" onPress={pickShot} full />
+        )
+      ) : null}
+
       <Note icon="shield-checkmark">{t('fb.context')}</Note>
     </FlowScreen>
   );
@@ -173,4 +201,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scene: { alignItems: 'center', paddingTop: space.lg },
   problem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  shot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
+  thumb: { height: 64, maxWidth: 64, borderRadius: 8, backgroundColor: colors.surfaceMuted },
+  remove: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
 });

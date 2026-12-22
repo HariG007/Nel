@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devSetVersions, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
@@ -20,6 +20,7 @@ const SCENARIOS: Array<{ key: Scenario; label: string }> = [
   { key: 'error', label: 'Error' },
   { key: 'offline', label: 'Offline' },
   { key: 'suspended', label: 'Account paused' },
+  { key: 'maintenance', label: 'Maintenance' },
 ];
 
 /** Staging only: flips sample-data states and accessibility settings on the phone. Removed from production builds in Phase 8. */
@@ -84,6 +85,9 @@ export default function DevPanel() {
           <Chip label="Show one-time tips again" icon="info-outline" selected={false} onPress={() => { p.resetTips(); useToast.getState().show('One-time tips will show again'); }} />
           <Chip label={t('wl.dev.neg')} icon="shield-outline" selected={false} onPress={() => { devAdjustCredits(-200, 'Preview correction', qc); useToast.getState().show('Correction applied: −200'); }} />
           <Chip label={t('wl.dev.fix')} icon="replay" selected={false} onPress={() => { devAdjustCredits(200, 'Preview correction cleared', qc); useToast.getState().show('Correction cleared: +200'); }} />
+          <Chip label="Update: none" icon="checkmark" selected={false} onPress={() => { devSetVersions('0.1.0', '0.1.0', qc); useToast.getState().show('This version is the latest'); }} />
+          <Chip label="Update: optional" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.1.0', '0.2.0', qc); useToast.getState().show('A newer version is out'); }} />
+          <Chip label="Update: required" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.2.0', '0.2.0', qc); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
           <Chip label={t('pv.dev.expired')} icon="hourglass-outline" selected={false} onPress={() => { devExport('expired', qc); useToast.getState().show('Data export link ran out'); }} />
           <Chip label={t('rv.replay')} icon="leaderboard-outline" selected={false} onPress={() => { revealSession.reset(); useToast.getState().show(t('rv.replayed')); }} />

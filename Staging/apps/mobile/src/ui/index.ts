@@ -7,7 +7,7 @@ export { Pill, Chip, type PillTone } from './Pill';
 export { Segmented } from './Segmented';
 export { StatTile, ProgressBar, StreakBars, DayScrubber, DayStrip, type DayDot } from './Data';
 export { Sheet, ToastHost } from './Overlay';
-export { LoadingState, EmptyState, ErrorState, OfflineBanner, PermissionState, Banner } from './States';
+export { LoadingState, EmptyState, ErrorState, OfflineBanner, MaintenanceBanner, PermissionState, Banner } from './States';
 export { Screen, Section, Row } from './Screen';
 export { TabBar, type TabBarProps } from './TabBar';
 export { PlantPhoto, PartnerCard, PlantPickTile } from './Plant';
@@ -18,7 +18,7 @@ export {
   InfoPill, ActionCard, ComingSoonCard, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
 } from './Explore';
 export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, ReactionBar, type SproutBubble, type Reaction, type FeedPostProps } from './Feed';
-export { TextField, OtpInput, ChoiceRow, OrDivider, Stepper, type TextFieldProps } from './Form';
+export { TextField, SearchField, OtpInput, ChoiceRow, OrDivider, Stepper, type TextFieldProps } from './Form';
 export { FlowScreen, BrandMark, Note, TipBanner, DetailRows, FlowSection, NavRows } from './Flow';
 export { Switch, SwitchRow } from './Switch';
 export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';
@@ -45,3 +45,4 @@ export { SunArc } from './SunArc';
 export { LaunchSplash } from './LaunchSplash';
 export { PlusHero, PlanCard } from './Plus';
 export { InboxCard, DigestCard, type InboxLine } from './Inbox';
+export { FaqItem, FaqCard } from './Help';

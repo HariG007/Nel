@@ -10,7 +10,7 @@ import { shortDay } from '../src/lib/dates';
 import { selectFeedback } from '../src/lib/haptics';
 import { LogoutSheet } from '../src/features/account/LogoutSheet';
 import {
-  Banner, Button, ChoiceRow, GroupRow, ListGroup, Pill, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
+  Banner, Button, ChoiceRow, GroupRow, ListGroup, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
 } from '../src/ui';
 
 const PERMS: Array<{ key: ConsentKey; icon: IconName }> = [
@@ -114,7 +114,8 @@ export default function SettingsScreen() {
         <Section title={t('st.about')}>
           <ListGroup>
             <GroupRow icon="mail-outline" label={t('st.grievance')} sub={t('st.grievanceBody')} />
-            <GroupRow icon="document-text-outline" label={t('st.terms')} disabled trailing={<Pill label={t('drawer.soon')} />} accessibilityLabel={`${t('st.terms')}, ${t('drawer.soon')}`} />
+            <GroupRow icon="document-text-outline" label={t('st.terms')} onPress={() => router.push('/legal')} />
+            <GroupRow icon="help-outline" label={t('help.title')} onPress={() => router.push('/help')} />
             <GroupRow icon="info-outline" label={t('st.version')} value={`${Constants.expoConfig?.version ?? ''} · staging`} />
           </ListGroup>
         </Section>

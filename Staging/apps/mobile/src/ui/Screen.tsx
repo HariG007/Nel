@@ -3,12 +3,16 @@ import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePathname } from 'expo-router';
 import { color as colors, radius, space } from '@nel/shared';
-import { usePrefs } from '../state/prefs';
+import { usePrefs, useToast } from '../state/prefs';
 import { useChrome } from '../state/chrome';
 import { useDrawer } from '../state/drawer';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
-import { OfflineBanner } from './States';
+import { Banner, MaintenanceBanner, OfflineBanner } from './States';
+import { showUpdateNudge } from '@nel/shared';
+import { useAppStatusStore } from '../state/appStatus';
+import { tapFeedback } from '../lib/haptics';
+import { openStore } from '../lib/store';
 import { GlassTarget } from './Glass';
 import { GlassLayers, useGlassState } from './GlassChrome';
 import { HEADER_BAR, RoundButton, TopBar } from './Shell';
@@ -43,6 +47,7 @@ export interface ScreenProps {
 export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, sticky, after }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
+  const maintenance = useAppStatusStore((s) => s.maintenance.on);
   const insets = useSafeAreaInsets();
   // The path this screen was opened at. usePathname follows the whole app, so a tab screen kept mounted under a
   // pushed page would otherwise report its scroll, glass and title for that page.
@@ -90,6 +95,8 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       <View>{hero ? hero(insets.top) : null}</View>
       <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
         {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
+        {maintenance && !offline ? <View style={flush ? styles.inset : null}><MaintenanceBanner /></View> : null}
+        {withTabBar && !maintenance ? <UpdateNudge inset={flush} /> : null}
         {children}
       </View>
       {sticky ? <View style={styles.sticky}>{sticky}</View> : null}
@@ -168,7 +175,40 @@ export function Row({ children, gap = space.sm, wrap = false }: { children: Reac
 /** The panel's hairline highlight; the panel reaches this far past the screen's sides and bottom to hide it there. */
 const EDGE = StyleSheet.hairlineWidth;
 
+/**
+ * A newer version is out (not required): one quiet line on the tab pages, closed per version. Tapping opens Google
+ * Play; in the preview, updates arrive by themselves.
+ */
+function UpdateNudge({ inset }: { inset: boolean }) {
+  const t = useT();
+  const gate = useAppStatusStore((s) => s.gate);
+  const latest = useAppStatusStore((s) => s.latest);
+  const dismissed = usePrefs((s) => s.updateDismissed);
+  const dismiss = usePrefs((s) => s.dismissUpdate);
+  const lite = usePrefs((s) => s.lite);
+  if (!latest || !showUpdateNudge(gate, latest, dismissed)) return null;
+  return (
+    <View style={[styles.nudge, inset ? styles.inset : null]} testID="update-nudge">
+      <View style={styles.nudgeBody}>
+        <Banner
+          tone="accent"
+          icon="download-outline"
+          title={t('up.soft.title')}
+          body={t('up.soft.body')}
+          onPress={() => {
+            tapFeedback('light', lite);
+            openStore().then((opened) => { if (!opened) useToast.getState().show(t('up.preview')); }).catch(() => undefined);
+          }}
+        />
+      </View>
+      <RoundButton icon="close" label={t('up.soft.close')} onPress={() => dismiss(latest)} testID="update-nudge-close" />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  nudge: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  nudgeBody: { flex: 1, minWidth: 0 },
   page: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, gap: space.md },
   sticky: { paddingHorizontal: space.gutter, paddingTop: space.md, paddingBottom: space.sm, backgroundColor: colors.bg },

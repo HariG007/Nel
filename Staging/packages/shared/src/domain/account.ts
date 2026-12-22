@@ -23,6 +23,17 @@ export interface FeedbackInput {
   topic: FeedbackTopic | null;
   place: FeedbackPlace | null;
   comment: string;
+  /** A screenshot with a problem report (S52). Only its size travels in this preview; the image uploads with the live app. */
+  screenshot?: FeedbackShot | null;
+}
+
+export interface FeedbackShot { uri: string; width: number; height: number }
+
+/** A screenshot goes only with a problem report, and only a real picture of sensible size. */
+export function keepScreenshot(kind: FeedbackKind, shot: FeedbackShot | null | undefined): FeedbackShot | null {
+  if (kind !== 'problem' || !shot || !shot.uri) return null;
+  const ok = (n: number) => Number.isFinite(n) && n >= 64 && n <= 8192;
+  return ok(shot.width) && ok(shot.height) ? shot : null;
 }
 
 export type FeedbackCheck = { ok: true; comment: string } | { ok: false; reason: 'no_topic' | 'wrong_topic' | 'too_long' };

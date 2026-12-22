@@ -20,6 +20,7 @@ import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
 import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
 import type { ExportRequest } from '../domain/privacy.ts';
+import type { AppStatus } from '../domain/appStatus.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -34,7 +35,7 @@ import type { RevealOutcome } from '../domain/reveal.ts';
 import type { FollowRequest } from '../domain/discover.ts';
 import type { Locale } from '../theme/tokens.ts';
 
-export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended';
+export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended' | 'maintenance';
 
 export interface ServiceError { kind: ServiceErrorKind; message: string; retryable: boolean; code?: string }
 
@@ -610,6 +611,8 @@ export interface NelService {
   setPartnerSuggestions(on: boolean): Promise<Result<Me>>;
   requestData(kind: 'export' | 'delete'): Promise<Result<DataRequest>>;
   cancelDeletion(id: string): Promise<Result<DataRequest>>;
+  /** Minimum and latest app versions and any maintenance window (S54). Served even during maintenance. */
+  getAppStatus(): Promise<Result<AppStatus>>;
   /** Privacy and data (S51). */
   getPrivacyCenter(): Promise<Result<PrivacyCenter>>;
   /** Download my data: prepared within 3 days, then a link for 7 (PRD 15.4). Refused while one is preparing or ready. */

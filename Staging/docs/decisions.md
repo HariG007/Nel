@@ -991,3 +991,25 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The drawer's Settings row now opens Settings. Help stays "Soon" until Part 29. New icons: translate, volume_up,
   volume_off, partly_cloudy_day, description, mail, visibility_off, block, download, history, location_off,
   hourglass_empty.
+
+## Part 29: Help, Legal, update and maintenance (PRD 20.5, 21.2, 16.11; S52 to S54)
+
+- Rules, tested: `compareVersions` and `updateGate` (below the minimum: required; behind the latest: a nudge;
+  no answer from the console, as offline: never block), `showUpdateNudge` (closed per version, back for a newer one),
+  `searchFaq` (every word must match, question matches first, works in Tamil and Kannada), `keepScreenshot`
+  (only with a problem report, only a real picture).
+- The console's answer (`getAppStatus`) is served even while paused and during maintenance. The AppGate at the root
+  shares it with every screen. A required update covers the app with one calm page: the sprout, why, the snaps still
+  waiting on the phone, and Update on Google Play (Play app first, then the web page). Back cannot get round it.
+  Staging has a "clear the required update" button so the preview is never locked.
+- A newer, optional version shows one quiet banner on the tab pages with a close button; nothing on other pages.
+- Maintenance is its own state: a line at the top of every screen with when it ends, a calm "A quick tune-up" page
+  where something cannot load, and snaps taken against today's kept context and queued, as when offline.
+- Help (S52): a search box, then questions by topic as open-and-close rows (only the chevron turns; the answer
+  appears in place). Below: Report a problem (now with an optional screenshot), Suggest a feature, Email us, Legal.
+  Nothing on Help needs the server.
+- Legal (S53): six short dated draft summaries (Privacy, Terms, Community Guidelines, Credits and contests, Safety and
+  age, Third-party notices with licences), the Grievance Officer with the IT Rules 2021 timelines (acknowledged in 24
+  hours, resolved in 15 days; Settings now says the same) and the account-deletion web page. Full texts after legal
+  review. The officer's name, the addresses and the web page are placeholders for the founder to fill.
+- Drawer: Help now opens Help. Settings: Terms and privacy policy opens Legal; Help is listed under About.

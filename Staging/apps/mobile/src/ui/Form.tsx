@@ -97,6 +97,40 @@ export function TextField(p: TextFieldProps) {
 }
 
 /**
+ * A search box that filters as you type (Help): a search icon, the words, and a clear button once there are any.
+ * The field is a real input with the "search" role, so the keyboard shows a search key.
+ */
+export function SearchField({ value, onChangeText, placeholder, clearLabel, testID }: { value: string; onChangeText: (v: string) => void; placeholder: string; clearLabel: string; testID?: string }) {
+  const locale = usePrefs((s) => s.locale);
+  const large = usePrefs((s) => s.largeText);
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={[styles.box, styles.searchBox, { borderColor: focused ? colors.text : colors.border, borderWidth: focused ? 1.5 : 1 }]}>
+      <Icon name="search-outline" size={18} tone="textMuted" />
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textMuted}
+        returnKeyType="search"
+        autoCorrect={false}
+        accessibilityRole="search"
+        accessibilityLabel={placeholder}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        testID={testID}
+        style={[styles.input, styles.searchInput, { fontFamily: bodyFontFor(locale), fontSize: large ? 20 : 17 }]}
+      />
+      {value ? (
+        <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel={clearLabel} style={styles.clear}>
+          <Icon name="close" size={16} tone="textMuted" />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * One-time code: six boxes over a single input, so SMS autofill (Android "sms-otp", iOS "oneTimeCode")
  * and paste work. Calls onComplete when all digits are in.
  */
@@ -244,6 +278,9 @@ export function OrDivider({ label }: { label: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   field: { gap: 6 },
+  searchBox: { paddingLeft: space.md, gap: 2 },
+  searchInput: { paddingHorizontal: space.xs },
+  clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
   box: { minHeight: FIELD_H, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
   prefix: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: space.md, borderRightWidth: 1, borderRightColor: colors.border },
   input: { flex: 1, alignSelf: 'stretch', paddingHorizontal: space.md, color: colors.text, minHeight: FIELD_H },

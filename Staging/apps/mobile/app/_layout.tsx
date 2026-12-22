@@ -16,6 +16,7 @@ import { color as colors, font } from '@nel/shared';
 import { Button, GlassHeader, LaunchSplash, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { FeedbackSync } from '../src/features/account/feedbackSync';
+import { AppGate } from '../src/features/app/AppGate';
 import { useHydrated } from '../src/state/session';
 import { useT } from '../src/lib/i18n';
 import { ICON_FONT } from '../src/ui/iconGlyphs';
@@ -107,6 +108,9 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" options={{ title: t('nt.title') }} />
             <Stack.Screen name="settings" options={{ title: t('st.title') }} />
             <Stack.Screen name="privacy" options={{ title: t('pv.title') }} />
+            <Stack.Screen name="help" options={{ title: t('help.title') }} />
+            <Stack.Screen name="legal/index" options={{ title: t('lg.title') }} />
+            <Stack.Screen name="legal/[doc]" options={{ title: t('lg.title') }} />
             <Stack.Screen name="feedback" options={{ headerShown: false }} />
             <Stack.Screen name="delete-account" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />
@@ -128,6 +132,7 @@ export default function RootLayout() {
           <ToastHost />
           <QueueSync />
           <FeedbackSync />
+          <AppGate />
           {opening ? <LaunchSplash tagline={t('onb.tagline')} onDone={() => setOpening(false)} /> : null}
         </View>
       </QueryClientProvider>

@@ -19,6 +19,7 @@ import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts'
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
+import type { AppStatus } from '../../domain/appStatus.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
@@ -28,7 +29,7 @@ import {
   type BoardScope, type WatcherMonth,
 } from '../../domain/boards.ts';
 import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progression.ts';
-import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
+import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
@@ -55,11 +56,12 @@ import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from
 import { FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS } from '../../domain/profile.ts';
 import { canPredictOn, predictionAccuracy } from '../../domain/predictions.ts';
 
-export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended';
+export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended' | 'maintenance';
 
 export interface MockOptions { scenario: Scenario; latencyMs: number; now: () => Date }
 
-const ERR: Record<'error' | 'offline' | 'suspended', ServiceError> = {
+const ERR: Record<'error' | 'offline' | 'suspended' | 'maintenance', ServiceError> = {
+  maintenance: { kind: 'maintenance', message: 'Nel is getting a quick tune-up.', retryable: true },
   error: { kind: 'server', message: 'We could not load this. Your streak is safe.', retryable: true },
   offline: { kind: 'offline', message: 'You are offline.', retryable: true },
   suspended: { kind: 'suspended', message: 'Your account is paused while we review a report.', retryable: false },
@@ -116,7 +118,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -132,6 +134,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let dataExport: ExportRequest | null, historyCount: number;
+  /** What the console says about versions (preview controls change it). */
+  let versions = { min: '0.1.0', latest: '0.1.0' };
   /** The admin Feedback inbox (the console reads it in the admin phase). */
   let freezeAsks: Set<string>, giftsReceived: Map<string, string>;
   let feedbackInbox: Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>;
@@ -235,12 +239,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
   /** A paused (suspended) account can still report a problem, log out and delete itself (PRD 15.4, 28a). */
   const ALWAYS = { whileSuspended: true } as const;
-  async function run<T>(make: () => Result<T> | T, empty?: T, opts?: { whileSuspended?: boolean }): Promise<Result<T>> {
+  async function run<T>(make: () => Result<T> | T, empty?: T, opts?: { whileSuspended?: boolean; config?: boolean }): Promise<Result<T>> {
     // Each call keeps the scenario and clock it started with: another call may change them while this one waits.
     const s = options.scenario;
     const now = options.now;
     await sleep(s === 'slow' ? Math.max(options.latencyMs, 2500) : options.latencyMs);
-    if (s === 'error' || s === 'offline' || (s === 'suspended' && !opts?.whileSuspended)) return { ok: false, error: ERR[s] };
+    if (s === 'error' || s === 'offline' || (s === 'suspended' && !opts?.whileSuspended) || (s === 'maintenance' && !opts?.config)) return { ok: false, error: ERR[s] };
     if (s === 'empty' && empty !== undefined) return { ok: true, data: clone(empty) };
     const laterNow = options.now;
     options.now = now;
@@ -536,7 +540,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (feedbackInbox.filter((f) => istDayKey(new Date(f.at)) === day && f.context.userId === context.userId).length >= FEEDBACK_PER_DAY) {
         return fail('rate_limited', 'Thank you for all your notes today. Send more tomorrow.', 'feedback_daily');
       }
-      const item = { ...input, comment: check.comment, id: id('fb'), at: options.now().toISOString(), context, status: 'new' as const };
+      const shot = keepScreenshot(input.kind, input.screenshot);
+      // The image itself uploads with the live app; the preview keeps only its size.
+      const item = { ...input, comment: check.comment, screenshot: shot ? { uri: '', width: shot.width, height: shot.height } : null, id: id('fb'), at: options.now().toISOString(), context, status: 'new' as const };
       feedbackInbox.push(item);
       return { ok: true, data: { id: item.id, at: item.at, status: item.status } };
     }, undefined, ALWAYS),
@@ -546,6 +552,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason: amount < 0 ? 'fraud_reversal' : 'admin_adjustment', ref: `dev:${id('adj')}`, note });
       me.credits = ledgerBalance(ledger);
     },
+    getAppStatus: () => run<AppStatus>(() => {
+      const on = options.scenario === 'maintenance';
+      // A window ends on the next quarter hour at least 30 minutes away.
+      const end = new Date(Math.ceil((options.now().getTime() + 30 * 60_000) / (15 * 60_000)) * 15 * 60_000);
+      return { ok: true, data: { minVersion: versions.min, latestVersion: versions.latest, maintenance: { on, until: on ? end.toISOString() : null } } };
+    }, undefined, { whileSuspended: true, config: true }),
+    /** Preview only: what the console says about versions. */
+    devSetVersions: (min: string, latest: string) => { versions = { min, latest }; },
     getPrivacyCenter: () => run<PrivacyCenter>(() => {
       const ref = (g: GrowerProfile): PersonRef => ({ id: g.id, nickname: g.nickname, city: g.city });
       const all = [...growers.values()].sort((a, b) => a.nickname.localeCompare(b.nickname));

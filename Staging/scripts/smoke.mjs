@@ -480,8 +480,8 @@ try {
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
-  for (const l of ['Help, Soon']) {
-    if (!(await page.locator(`[aria-label="${l}"]`).count())) errors.push(`the drawer should list "${l}"`);
+  for (const l of ['Inbox', 'Settings', 'Help']) {
+    if (!(await page.getByRole('button', { name: l, exact: true }).count())) errors.push(`the drawer should open ${l}`);
   }
   if (!(await page.getByRole('button', { name: 'Inbox', exact: true }).count())) errors.push('the drawer should open the inbox');
   if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
@@ -1704,6 +1704,86 @@ try {
     await page.waitForTimeout(300);
     await page.goBack();
     await page.waitForTimeout(400);
+  }
+  // Part 29 (S52 to S54): Help with search, the legal pages, a problem report with a screenshot, then the update
+  // nudge, a required update and a maintenance window.
+  {
+    await openMenu();
+    await tapTop('Help');
+    await page.locator('[data-testid="faq-counts"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Help should list questions by topic'));
+    await page.waitForTimeout(300);
+    await shot('help');
+    await tapTopSel('[data-testid="faq-missed"]', 'a question');
+    await page.getByText('A Streak Freeze covers one missed day', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a question should open its answer'));
+    await shot('help-open');
+    await page.locator('[data-testid="help-search"]').first().fill('freeze');
+    await page.waitForTimeout(400);
+    if (!(await page.locator('[data-testid="faq-missed"]:visible').count())) errors.push('searching "freeze" should find the missed-day answer');
+    if (await page.locator('[data-testid="faq-live"]:visible').count()) errors.push('searching "freeze" should hide unrelated questions');
+    await shot('help-search');
+    await page.locator('[data-testid="help-search"]').first().fill('zzqx');
+    await page.waitForTimeout(400);
+    await expectText('Nothing matches', 'a search with no answers says so');
+    await shot('help-none');
+    await page.locator('[data-testid="help-search"]').first().fill('');
+    await page.waitForTimeout(300);
+    await scrollShot('help', 3);
+    await tapRx('button', /^Legal and policies/);
+    await page.getByText('Grievance Officer').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Legal should name the grievance contact'));
+    await shot('legal');
+    await tapRx('button', /^Privacy Policy/);
+    await page.getByText(/^Draft summary/).first().waitFor({ timeout: 6000 }).catch(() => errors.push('a legal page should show its dated summary'));
+    await shot('legal-privacy');
+    await page.goBack();
+    await page.waitForTimeout(400);
+    await tapRx('button', /^Third-party notices/);
+    await page.getByText('Material Symbols Rounded (icons)').first().waitFor({ timeout: 6000 }).catch(() => errors.push('third-party notices should list the licences'));
+    await shot('legal-notices');
+    await page.goBack();
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await page.waitForTimeout(400);
+    await scrollTop();
+    await tapRx('button', /^Report a problem/);
+    await page.getByText('Add a screenshot').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a problem report should offer a screenshot'));
+    await shot('help-report');
+    await page.goBack();
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
+  {
+    await openDev();
+    await tapTop('Update: optional');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Garden', 'tab');
+    await page.locator('[data-testid="update-nudge"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a newer version should nudge on the tab pages'));
+    await shot('update-nudge');
+    await tapTopSel('[data-testid="update-nudge-close"]', 'Not now');
+    await page.waitForTimeout(500);
+    if (await page.locator('[data-testid="update-nudge"]:visible').count()) errors.push('Not now should hide the nudge for this version');
+    await openDev();
+    await tapTop('Update: required');
+    await page.locator('[data-testid="force-update"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a version below the minimum should ask for an update'));
+    await page.waitForTimeout(800);
+    await shot('update-required');
+    await tap('Preview: clear the required update', 'button');
+    await page.locator('[data-testid="force-update"]').first().waitFor({ state: 'detached', timeout: 8000 }).catch(() => errors.push('clearing the required update should let the app through'));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await scenario('Maintenance');
+    await tap('Garden', 'tab');
+    await page.locator('[data-testid="maintenance-banner"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a maintenance window should show its banner'));
+    await page.waitForTimeout(600);
+    await shot('maintenance-garden');
+    await openMenu();
+    await tapTop('Inbox');
+    await page.getByText('A quick tune-up').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a page that cannot load in maintenance should say so calmly'));
+    await shot('maintenance-inbox');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await scenario('Normal');
   }
   // Feedback written offline waits on the phone and goes by itself once the app is back online.
   await scenario('Offline');

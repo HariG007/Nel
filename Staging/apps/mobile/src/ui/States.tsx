@@ -10,6 +10,8 @@ import { Txt } from './Text';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import type { ServiceFailure } from '../services';
+import { formatClock, istHhmm } from '@nel/shared';
+import { useAppStatusStore } from '../state/appStatus';
 
 /**
  * Skeleton blocks with a soft light sweeping across them. If loading runs long, a small sprout appears with a
@@ -101,6 +103,7 @@ export function ErrorState({ failure, onRetry }: { failure: ServiceFailure; onRe
   if (failure.kind === 'suspended') {
     return <Message scene="paused" title={t('state.paused.title')} body={failure.message} />;
   }
+  if (failure.kind === 'maintenance') return <MaintenanceState onRetry={onRetry} />;
   if (failure.kind === 'offline') {
     return (
       <Message scene="offline" title={t('state.offline.title')} body={t('state.offline.body')}>
@@ -112,6 +115,35 @@ export function ErrorState({ failure, onRetry }: { failure: ServiceFailure; onRe
     <Message scene="wilted" perk={perk} title={t('state.error.title')} body={t('state.error.body')}>
       {failure.retryable ? <Button style={styles.centered} label={t('common.retry')} onPress={retry} /> : null}
     </Message>
+  );
+}
+
+/** The end of a maintenance window as a clock time ("10:45 pm"), or null when the console gave none. */
+function useMaintenanceEnd(): string | null {
+  const until = useAppStatusStore((s) => s.maintenance.until);
+  return until ? formatClock(istHhmm(until)) : null;
+}
+
+/** A page that cannot load during maintenance: calm, with when it ends; snaps keep working from the queue. */
+function MaintenanceState({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
+  const end = useMaintenanceEnd();
+  return (
+    <Message scene="sprout" title={t('mt.title')} body={end ? t('mt.body', { time: end }) : t('mt.bodyNoTime')}>
+      <Button style={styles.centered} label={t('common.retry')} variant="secondary" onPress={onRetry} />
+    </Message>
+  );
+}
+
+/** The line at the top of every screen during a maintenance window (S54). */
+export function MaintenanceBanner() {
+  const t = useT();
+  const end = useMaintenanceEnd();
+  return (
+    <View style={styles.banner} accessibilityRole="alert" testID="maintenance-banner">
+      <Icon name="settings-outline" size={18} tone="warningText" />
+      <Txt variant="small" tone="warningText" style={styles.flex}>{end ? t('mt.banner', { time: end }) : t('mt.bannerNoTime')}</Txt>
+    </View>
   );
 }
 
