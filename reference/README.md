@@ -9,6 +9,7 @@ TypeScript never see it).
 | `gluestack-ui/` | gluestack-ui v3 components | React Native + web | NativeWind (Tailwind) | MIT, GeekyAnts | gluestack/gluestack-ui@aac957f |
 | `react-native-reusables/` | React Native Reusables (shadcn/ui for RN) | React Native + web | NativeWind | MIT, Founded Labs | founded-labs/react-native-reusables@7df9e76 |
 | `untitled-ui-react/` | Untitled UI React, open-source part | Web only (React DOM) | Tailwind + React Aria | MIT, Untitled UI | untitleduico/react@bff7606 |
+| `water-ripple-button/` | Water Ripple Button (shared by the founder, 22 Dec 2026) | Web only (WebGL) | Plain CSS | MIT (stated in its header) | not published; `SOURCE.txt` is the copy we were given |
 
 ## How to use them
 

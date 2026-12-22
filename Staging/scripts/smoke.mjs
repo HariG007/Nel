@@ -329,7 +329,31 @@ try {
   await expectText('உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', 'screen switches to Tamil at once');
   await shot('onb-language-tamil');
   await tap('English', 'radio');
-  await tap('Continue', 'button');
+  // Primary buttons press like water: the body squashes and tilts toward the finger and rings spread from the
+  // touch; the hit area stays where it is. (Releasing here also continues to the phone step.)
+  {
+    const btn = page.getByRole('button', { name: 'Continue', exact: true }).first();
+    const box = await btn.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.45);
+      await page.mouse.down();
+      await page.waitForTimeout(160);
+      const fx = await btn.evaluate((b) => {
+        const kids = [...b.querySelectorAll('div')];
+        const moved = kids.some((k) => { const t = getComputedStyle(k).transform; return t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)'; });
+        const rings = kids.filter((k) => getComputedStyle(k).borderTopWidth !== '0px' && Number(getComputedStyle(k).opacity) > 0.05 && k.getBoundingClientRect().width > 0).length;
+        return { moved, rings };
+      });
+      const after = await btn.boundingBox();
+      await shot('water-press');
+      await page.mouse.up();
+      if (!fx.moved) errors.push('a primary button should squash when pressed (water press)');
+      if (fx.rings < 1) errors.push('pressing a primary button should send out rings');
+      if (after && (Math.abs(after.width - box.width) > 0.5 || Math.abs(after.x - box.x) > 0.5)) errors.push('the hit area of a water button should not move');
+      await page.waitForTimeout(400);
+    }
+    if (!(await page.getByLabel('Mobile number', { exact: true }).count())) await tap('Continue', 'button');
+  }
   await shot('onb-phone');
   await fill('Mobile number', '5845012210');
   await tap('Send code', 'button');

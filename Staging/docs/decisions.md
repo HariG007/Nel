@@ -1108,3 +1108,24 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Google Play Billing: the purchase already goes through one service call with an idempotency key; the dev build swaps
   the preview's instant trial for Play Billing and the server sets the entitlement from Play's notifications. Expo Go
   cannot load the billing module, so this waits for the first dev build.
+
+## Water press for primary buttons (22 Dec 2026)
+
+- Reference: a web "water ripple button" the founder shared (MIT; WebGL and CSS). Kept read-only in
+  `reference/water-ripple-button/`; rebuilt natively in `src/ui/WaterButton.tsx` with React Native Animated on the
+  native thread, react-native-svg and expo-linear-gradient. No new dependency, nothing that needs a licence.
+- What it does: on press the body sinks to 97% and squashes (area kept), tilting up to 5° toward the finger; a soft
+  light blooms at the touch and three rings spread and fade (the trailing ring has a touch of Magic Green on the
+  black button). On release it springs past rest and wobbles like a small water balloon, settling in about a second;
+  the label follows half a beat late and drifts 2 px toward the finger. A top-left sheen slides against the tilt.
+  The WebGL refraction of the label is left out (it would need a GL surface per button).
+- Physics live in `@nel/shared` (`theme/water.ts`), tested: a firm press with little bounce, a soft release
+  (damping ratio about 0.24) that settles under 1.4 s, the label slower than the body.
+- Colours: black buttons keep black, lit a step lighter (#2A2A28) at the top-left; green buttons keep Magic Green,
+  lit with a lighter green. Rings are white; nothing outside the brand palette.
+- Applies to every primary and accent `Button` across the app; secondary, ghost and danger keep the plain press.
+- Fallback, always: the plain button (same size, colour and label, 0.98 press) is used in Lite mode, with Reduce
+  Motion, while disabled or loading, and whenever the water cannot run. The water layer sits in an error boundary
+  that swaps in the plain button and turns the water off for the session; a watchdog turns it off if ring
+  animations come back over 0.6 s late twice in a row or over 2 s once (a struggling phone). The hit area never
+  moves. Preview controls have a "Water buttons" switch to compare.

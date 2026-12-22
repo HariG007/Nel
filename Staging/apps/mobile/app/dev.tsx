@@ -10,6 +10,7 @@ import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { revealSession } from '../src/state/reveal';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
+import { setWaterButtons, useWaterButtons } from '../src/ui/WaterButton';
 
 const SUBS: SubState[] = ['free', 'trial', 'active', 'grace', 'hold', 'expired', 'refunded', 'pending', 'billing_unavailable'];
 
@@ -26,6 +27,7 @@ const SCENARIOS: Array<{ key: Scenario; label: string }> = [
 /** Staging only: flips sample-data states and accessibility settings on the phone. Removed from production builds in Phase 8. */
 export default function DevPanel() {
   const qc = useQueryClient();
+  const water = useWaterButtons();
   const p = usePrefs();
   const t = useT();
   const partners = usePartners();
@@ -88,6 +90,7 @@ export default function DevPanel() {
           <Chip label="Update: none" icon="checkmark" selected={false} onPress={() => { devSetVersions('0.1.0', '0.1.0', qc); useToast.getState().show('This version is the latest'); }} />
           <Chip label="Update: optional" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.1.0', '0.2.0', qc); useToast.getState().show('A newer version is out'); }} />
           <Chip label="Update: required" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.2.0', '0.2.0', qc); }} />
+          <Chip label="Water buttons" icon="water-outline" selected={water} onPress={() => setWaterButtons(!water)} />
           <Chip label="Sprout+ card due" icon="sparkles-outline" selected={false} onPress={() => { devPlusCard(qc); useToast.getState().show('The Sprout+ card is due in My Garden'); }} />
           <Chip label={t('pl.dev.prompt')} icon="checklist-outline" selected={false} onPress={() => { devPollPrompt(true, qc); useToast.getState().show('The poll card is due in My Garden'); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
