@@ -1946,13 +1946,8 @@ try {
     // The poll card wins the day when it is due (it was forced on earlier): put it away first.
     if (await page.locator('[data-testid="garden-poll"]:visible').count()) {
       await page.locator('[data-testid="garden-poll"]:visible').first().getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => undefined);
-      await page.waitForTimeout(400);
-      await openDev();
-      // The preview controls may still be scrolled from the first visit: let Playwright bring the chip into view.
-      await page.locator('[aria-label="Sprout+ card due"]:visible').last().click({ timeout: 6000 }).catch(() => errors.push('could not tap "Sprout+ card due" after putting the poll away'));
-      await page.waitForTimeout(400);
-      await page.goBack();
-      await page.waitForTimeout(300);
+      // With the poll put away, the Sprout+ card that is still due takes its place.
+      await page.waitForTimeout(600);
     }
     const nudge = page.locator('[data-testid="plus-nudge"]').first();
     // From 9 pm IST an unsnapped streak is at risk, and the card stays away so the snap comes first (PRD 22.8.2).

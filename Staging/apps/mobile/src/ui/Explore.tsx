@@ -479,7 +479,7 @@ export function MediaCard({ source, width, title, lines, meta, badge, corner, fo
         {art ? (
           <View style={[FILL, styles.artStage]}>
             <View style={styles.artShadow} />
-            <Image source={art.image} style={{ height: photoH - 22, width: (photoH - 22) * ART_RATIO }} resizeMode="contain" />
+            <Image source={art.image} style={{ height: photoH - 40, width: (photoH - 40) * ART_RATIO }} resizeMode="contain" />
             {art.inset && !lite ? (
               <View style={styles.inset} accessible accessibilityLabel={art.insetLabel}>
                 <Image source={art.inset} style={FILL} resizeMode="cover" />
@@ -676,8 +676,8 @@ const styles = StyleSheet.create({
   carousel: { paddingHorizontal: space.gutter, gap: CAROUSEL_GAP, paddingBottom: 4 },
   media: { ...card, overflow: 'hidden', ...shadow.card },
   mediaPhoto: { backgroundColor: colors.accentSoft, overflow: 'hidden' },
-  artStage: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10 },
-  artShadow: { position: 'absolute', bottom: 8, width: '46%', height: 14, borderRadius: 999, backgroundColor: colors.text, opacity: 0.08 },
+  artStage: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14 },
+  artShadow: { position: 'absolute', bottom: 12, width: '26%', height: 8, borderRadius: 999, backgroundColor: colors.text, opacity: 0.07 },
   inset: {
     position: 'absolute', right: 10, bottom: 10, width: 46, height: 46, borderRadius: 23, overflow: 'hidden',
     borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.surfaceMuted,
