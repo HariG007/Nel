@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { color as colors, radius, space } from '@nel/shared';
+import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useT } from '../lib/i18n';
 import { selectFeedback, tapFeedback } from '../lib/haptics';
@@ -230,6 +230,6 @@ const styles = StyleSheet.create({
   toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 5 },
   toast: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7,
-    borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+    borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.raised,
   },
 });
