@@ -256,10 +256,11 @@ export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, 
   const avg = n ? values.reduce((a, b) => a + b, 0) / n : 0;
   const pid = useMemo(() => `hatch${Math.round(Math.random() * 1e6)}`, []);
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View>
       <View onLayout={onLayout} style={{ height }}>
         {w > 0 ? (
           <>
+            <View accessible accessibilityRole="image" accessibilityLabel={label}>
             <Svg width={w} height={height}>
               <Defs>
                 <Pattern id={pid} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
@@ -286,6 +287,7 @@ export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, 
               })}
               {avg > 0 ? <Line x1={0} x2={w} y1={y(avg)} y2={y(avg)} stroke={colors.textMuted} strokeWidth={1} strokeDasharray="3 4" /> : null}
             </Svg>
+            </View>
             {sel !== null && values[sel] !== undefined ? (
               <View style={[styles.tipAt, { left: Math.max(0, Math.min(w - 120, sel * (bw + gap) + bw / 2 - 60)), top: Math.max(0, tipH + chartH - Math.max(4, (values[sel]! / top) * chartH) - tipH - 2) }]} pointerEvents="none">
                 <Tip text={tip(sel)} />
@@ -326,10 +328,11 @@ export const DotPlot = memo(function DotPlot({ points, threshold, tip, startLabe
   const x = (i: number) => (points.length <= 1 ? w / 2 : pad + (i / (points.length - 1)) * (w - pad * 2));
   const tone = (v: number) => (v < threshold ? colors.danger : v < threshold + 15 ? colors.warning : colors.accent);
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View>
       <View onLayout={onLayout} style={{ height }}>
         {w > 0 ? (
           <>
+            <View accessible accessibilityRole="image" accessibilityLabel={label}>
             <Svg width={w} height={height}>
               <Line x1={0} x2={w} y1={y(threshold)} y2={y(threshold)} stroke={colors.danger} strokeOpacity={0.5} strokeWidth={1} strokeDasharray="3 4" />
               {sel !== null ? <Line x1={x(sel)} x2={x(sel)} y1={0} y2={height} stroke={colors.chartGrid} strokeWidth={1} /> : null}
@@ -337,6 +340,7 @@ export const DotPlot = memo(function DotPlot({ points, threshold, tip, startLabe
                 <Circle key={i} cx={x(i)} cy={y(p.value)} r={i === sel ? 5.5 : 4} fill={tone(p.value)} stroke={i === sel ? colors.surface : 'none'} strokeWidth={2} />
               ))}
             </Svg>
+            </View>
             <Txt variant="caption" tone="danger" style={[styles.thLabel, { top: y(threshold) + 2 }]}>{thresholdLabel}</Txt>
             {sel !== null ? (
               <View style={[styles.tipAt, { left: Math.max(0, Math.min(w - 150, x(sel) - 75)), top: Math.max(0, y(points[sel]!.value) - 32) }]} pointerEvents="none"><Tip text={tip(sel)} /></View>
@@ -380,7 +384,8 @@ export const Radar = memo(function Radar({ axes, target, label, size = 236 }: {
   const ring = (f: number) => axes.map((_, i) => at(i, R * f).join(',')).join(' ');
   const you = axes.map((a, i) => at(i, R * (Math.max(4, a.value) / 100) * k).join(',')).join(' ');
   return (
-    <View style={[styles.radar, { width: size, height: size }]} accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View style={[styles.radar, { width: size, height: size }]}>
+      <View accessible accessibilityRole="image" accessibilityLabel={label}>
       <Svg width={size} height={size}>
         {[0.25, 0.5, 0.75, 1].map((f) => <Polygon key={f} points={ring(f)} fill="none" stroke={colors.chartGrid} strokeWidth={1} />)}
         {axes.map((_, i) => { const [x, y] = at(i, R); return <Line key={i} x1={c} y1={c} x2={x} y2={y} stroke={colors.chartGrid} strokeWidth={1} />; })}
@@ -388,6 +393,7 @@ export const Radar = memo(function Radar({ axes, target, label, size = 236 }: {
         <Polygon points={ring(target / 100)} fill="none" stroke={colors.text} strokeWidth={1.25} strokeDasharray="4 4" strokeOpacity={0.7} />
         {axes.map((a, i) => { const [x, y] = at(i, R * (Math.max(4, a.value) / 100) * k); return <Circle key={i} cx={x} cy={y} r={i === sel ? 4.5 : 3} fill={i === sel ? colors.accent : colors.accentText} />; })}
       </Svg>
+      </View>
       {axes.map((a, i) => {
         const [x, y] = at(i, R + 20);
         return (
@@ -437,16 +443,18 @@ export const DualLine = memo(function DualLine({ series, xLabels, tip, label, he
     return { pts, color: s.color };
   });
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View>
       <View onLayout={onLayout} style={{ height }}>
         {w > 0 && n > 1 ? (
           <>
+            <View accessible accessibilityRole="image" accessibilityLabel={label}>
             <Svg width={w} height={height}>
               {[0.25, 0.5, 0.75].map((f) => <Line key={f} x1={0} x2={w} y1={height * f} y2={height * f} stroke={colors.chartGrid} strokeWidth={1} />)}
               {sel !== null ? <Line x1={x(sel)} x2={x(sel)} y1={0} y2={height} stroke={colors.textFaint} strokeWidth={1} strokeDasharray="2 3" /> : null}
               {lines.map((l, k) => <Path key={k} d={smooth(l.pts)} stroke={l.color} strokeWidth={2} fill="none" strokeLinecap="round" />)}
               {sel !== null ? lines.map((l, k) => <Circle key={k} cx={l.pts[sel]![0]} cy={l.pts[sel]![1]} r={4} fill={colors.surface} stroke={l.color} strokeWidth={2} />) : null}
             </Svg>
+            </View>
             {sel !== null ? (
               <View style={[styles.tipAt, { left: Math.max(0, Math.min(w - 170, x(sel) - 85)), top: 0 }]} pointerEvents="none"><Tip text={tip(sel)} /></View>
             ) : null}
@@ -480,11 +488,12 @@ export const MirrorBars = memo(function MirrorBars({ up, down, labels, tip, labe
   const bw = n ? Math.min(18, (w - gap * (n - 1)) / n) : 0;
   const step = n > 1 ? (w - bw) / (n - 1) : 0;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View>
       {sel !== null ? <View style={styles.mirrorTip}><Tip text={tip(sel)} /></View> : null}
       <View onLayout={onLayout} style={{ height }}>
         {w > 0 ? (
           <>
+            <View accessible accessibilityRole="image" accessibilityLabel={label}>
             <Svg width={w} height={height}>
               <Line x1={0} x2={w} y1={half + 1} y2={half + 1} stroke={colors.chartGrid} strokeWidth={1} />
               {up.map((v, i) => {
@@ -503,6 +512,7 @@ export const MirrorBars = memo(function MirrorBars({ up, down, labels, tip, labe
                 );
               })}
             </Svg>
+            </View>
             <View style={[StyleSheet.absoluteFill, styles.hitRow]}>
               {up.map((_, i) => <Pressable key={i} style={styles.flex} onPress={() => select(i)} accessibilityRole="button" accessibilityLabel={tip(i)} />)}
             </View>
@@ -585,10 +595,11 @@ export const DotLine = memo(function DotLine({ values, labels, invert = false, t
   if (values.length < 2) return null;
   const d = smooth(pts);
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View>
       <View onLayout={onLayout} style={{ height }}>
         {w > 0 ? (
           <>
+            <View accessible accessibilityRole="image" accessibilityLabel={label}>
             <Svg width={w} height={height}>
               <Defs>
                 <LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -602,6 +613,7 @@ export const DotLine = memo(function DotLine({ values, labels, invert = false, t
                 <Circle key={i} cx={x} cy={y} r={i === sel ? 5 : 3.5} fill={i === values.length - 1 || i === sel ? colors.text : colors.surface} stroke={colors.accentText} strokeWidth={i === values.length - 1 || i === sel ? 0 : 1.75} />
               ))}
             </Svg>
+            </View>
             {sel !== null ? <View style={[styles.tipAt, { left: Math.max(0, Math.min(w - 110, pts[sel]![0] - 55)), top: Math.max(0, pts[sel]![1] - 34) }]} pointerEvents="none"><Tip text={tip(sel)} /></View> : null}
             <View style={[StyleSheet.absoluteFill, styles.hitRow]}>
               {values.map((_, i) => <Pressable key={i} style={styles.flex} onPress={() => select(i)} accessibilityRole="button" accessibilityLabel={tip(i)} />)}
