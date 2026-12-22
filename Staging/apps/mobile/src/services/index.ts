@@ -64,7 +64,7 @@ export function useCatalog() {
 }
 
 /** Everything a plant unlock or a Sprout+ change touches. */
-const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'wallet', 'streakInfo'];
+const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'wallet', 'streakInfo', 'myInsights', 'plusCard'];
 
 export function useUnlockWithCredits() {
   const scenario = useScenario();
@@ -876,6 +876,28 @@ export function useDismissPollPrompt() {
   });
 }
 
+/** My insights (S57): the grower's own numbers with Sprout+, a marked sample without. */
+export function useMyInsights() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['myInsights', scenario], queryFn: () => call(scenario, () => service.getMyInsights()) });
+}
+
+/** The weekly Sprout+ card on the Garden home (PRD 22.8.2), or null. */
+export function usePlusCard() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['plusCard', scenario], queryFn: () => call(scenario, () => service.getPlusCard()) });
+}
+
+export function useDismissPlusCard() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => call(scenario, () => service.dismissPlusCard()),
+    onMutate: () => { qc.setQueryData(['plusCard', scenario], null); },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['plusCard'] }); },
+  });
+}
+
 export function useIdeas() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['ideas', scenario], queryFn: () => call(scenario, () => service.getIdeas()) });
@@ -903,6 +925,11 @@ export function useRecordInterest() {
 }
 
 /** Preview only: treat the garden as past Day 5, so the My Garden poll card shows. */
+export function devPlusCard(qc: ReturnType<typeof useQueryClient>) {
+  service.devPlusCard();
+  qc.invalidateQueries({ queryKey: ['plusCard'] });
+}
+
 export function devPollPrompt(on: boolean, qc: ReturnType<typeof useQueryClient>) {
   service.devPollPrompt(on);
   qc.invalidateQueries({ queryKey: ['pollPrompt'] });

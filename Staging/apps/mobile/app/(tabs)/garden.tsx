@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { MAX_PAUSE_DAYS, getPlant, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePollPrompt, failureOf } from '../../src/services';
+import { useDismissPlusCard, useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
@@ -14,7 +14,7 @@ import { placeLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
   ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset, ListRow,
-  MediaCard, MediaSkeleton, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
+  MediaCard, MediaSkeleton, PlusNudge, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
 } from '../../src/ui';
 
 const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
@@ -37,7 +37,8 @@ export default function GardenScreen() {
   const [view, setView] = useState<View_>('garden');
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
   const prompt = usePollPrompt();
-  const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); prompt.refetch(); };
+  const plus = usePlusCard();
+  const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); prompt.refetch(); plus.refetch(); };
 
   return (
     <Screen flush nav="menu" title={t('tab.garden')} onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
@@ -55,7 +56,7 @@ export default function GardenScreen() {
         ) : null}
       </Inset>
       {view === 'garden' ? (
-        <MyGardenPage me={me.data} garden={garden} feed={feed} prompt={prompt} onRetry={refresh} />
+        <MyGardenPage me={me.data} garden={garden} feed={feed} prompt={prompt} plus={plus.data ?? null} onRetry={refresh} />
       ) : (
         <CarePage me={me.data} />
       )}
@@ -66,8 +67,11 @@ export default function GardenScreen() {
 type GardenQuery = ReturnType<typeof useGarden>;
 type FeedQuery = ReturnType<typeof useFeed>;
 
-function MyGardenPage({ me, garden, feed, prompt, onRetry }: { me: Me | undefined; garden: GardenQuery; feed: FeedQuery; prompt: ReturnType<typeof usePollPrompt>; onRetry: () => void }) {
+function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
+  me: Me | undefined; garden: GardenQuery; feed: FeedQuery; prompt: ReturnType<typeof usePollPrompt>; plus: { shownOn: string } | null; onRetry: () => void;
+}) {
   const dismiss = useDismissPollPrompt();
+  const dismissPlus = useDismissPlusCard();
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const past = usePastCrops();
@@ -198,6 +202,18 @@ function MyGardenPage({ me, garden, feed, prompt, onRetry }: { me: Me | undefine
       {prompt.data ? (
         <Inset>
           <PollBlock poll={prompt.data} onDismiss={prompt.data.myVote ? undefined : () => dismiss.mutate(prompt.data!.id)} testID="garden-poll" />
+        </Inset>
+      ) : plus ? (
+        // One quiet Sprout+ card at most once a week, never with a streak at risk or beside the poll (PRD 22.8.2).
+        <Inset>
+          <PlusNudge
+            title={t('pc.title')}
+            body={t('pc.body')}
+            action={t('pc.cta')}
+            closeLabel={t('pc.notNow')}
+            onPress={() => router.push('/plus')}
+            onClose={() => dismissPlus.mutate()}
+          />
         </Inset>
       ) : null}
 

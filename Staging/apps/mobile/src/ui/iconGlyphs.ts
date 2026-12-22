@@ -14,6 +14,7 @@ export const ICON_GLYPHS = {
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
   'ban-outline': { cp: 0xf08c, fill: false }, // block
+  'bar-chart-outline': { cp: 0xe26b, fill: false }, // bar_chart
   'battery-outline': { cp: 0xe19c, fill: false }, // battery_alert
   'bell-outline': { cp: 0xe7f5, fill: false }, // notifications
   'book-outline': { cp: 0xea19, fill: false }, // menu_book
@@ -68,6 +69,7 @@ export const ICON_GLYPHS = {
   'inbox-outline': { cp: 0xe156, fill: false }, // inbox
   'info': { cp: 0xe88e, fill: true }, // info
   'info-outline': { cp: 0xe88e, fill: false }, // info
+  'insights': { cp: 0xf092, fill: false }, // insights
   'language-outline': { cp: 0xe8e2, fill: false }, // translate
   'leaderboard': { cp: 0xf20c, fill: true }, // leaderboard
   'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
@@ -143,4 +145,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_904a7803', fill: 'NelSymbolsFill_904a7803' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_72077885', fill: 'NelSymbolsFill_72077885' } as const;

@@ -544,6 +544,14 @@
     "chevron-up": [
       "keyboard_arrow_up",
       false
+    ],
+    "insights": [
+      "insights",
+      false
+    ],
+    "bar-chart-outline": [
+      "bar_chart",
+      false
     ]
   }
 }

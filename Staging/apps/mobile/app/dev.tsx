@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devPlusCard, devPollPrompt, devSetVersions, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
@@ -88,6 +88,7 @@ export default function DevPanel() {
           <Chip label="Update: none" icon="checkmark" selected={false} onPress={() => { devSetVersions('0.1.0', '0.1.0', qc); useToast.getState().show('This version is the latest'); }} />
           <Chip label="Update: optional" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.1.0', '0.2.0', qc); useToast.getState().show('A newer version is out'); }} />
           <Chip label="Update: required" icon="download-outline" selected={false} onPress={() => { devSetVersions('0.2.0', '0.2.0', qc); }} />
+          <Chip label="Sprout+ card due" icon="sparkles-outline" selected={false} onPress={() => { devPlusCard(qc); useToast.getState().show('The Sprout+ card is due in My Garden'); }} />
           <Chip label={t('pl.dev.prompt')} icon="checklist-outline" selected={false} onPress={() => { devPollPrompt(true, qc); useToast.getState().show('The poll card is due in My Garden'); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
           <Chip label={t('pv.dev.expired')} icon="hourglass-outline" selected={false} onPress={() => { devExport('expired', qc); useToast.getState().show('Data export link ran out'); }} />

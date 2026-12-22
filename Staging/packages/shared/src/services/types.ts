@@ -16,6 +16,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
+import type { DayMark, FeedingCompare, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
 import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
@@ -572,12 +573,24 @@ export interface Idea { id: string; title: string; body: string; status: IdeaSta
 export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner' | 'snap';
 export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
 
-export interface Insights {
-  locked: boolean; // free users see a sample preview (S57)
-  checkInsByWeekday: number[]; // Mon..Sun
-  bestHour: number | null;
-  harvestRate: number; // 0..1
-  growthNotes: string[];
+/**
+ * My insights (PRD 22.8.3, S57). `preview`: no Sprout+ (free or lapsed), so the numbers are a sample, never the
+ * grower's own. A section is null when there is nothing yet to show; the screen says what will fill it.
+ */
+export interface MyInsights {
+  mode: 'own' | 'preview';
+  /** Had Sprout+ before: the preview says nothing was deleted. */
+  lapsed: boolean;
+  asOf: string;
+  streak: { current: number; longest: number; weeks: DayMark[][]; counted: number };
+  rhythm: { byWeekday: number[]; best: { hour: number; share: number } | null; firstTryPct: number | null; firstTryWeekly: number[] } | null;
+  harvests: { rows: PaceRow[]; onTime: number; yields: number[] } | null;
+  feeding: FeedingCompare | null;
+  /** Null for browse-only accounts (no city, no weather). */
+  weather: { city: string; delta: number | null; hot: number; mild: number } | null;
+  rank: { history: number[]; rank: number; total: number; topPercent: number | null } | null;
+  progress: { xp: number[]; credits: number[]; xpNow: number; creditsNow: number };
+  watchers: { perCheckIn: number; cheers: number; followers: number[]; followersNow: number };
 }
 
 /** What the admin Feedback inbox received (PRD 28a). */
@@ -786,7 +799,10 @@ export interface NelService {
   getInbox(): Promise<Result<InboxItem[]>>;
   markRead(id: string): Promise<Result<InboxItem>>;
   markAllRead(): Promise<Result<{ count: number }>>;
-  getInsights(): Promise<Result<Insights>>;
+  getMyInsights(): Promise<Result<MyInsights>>;
+  /** The weekly Sprout+ card on the Garden home (PRD 22.8.2), or null when it is not due. */
+  getPlusCard(): Promise<Result<{ shownOn: DayKey } | null>>;
+  dismissPlusCard(): Promise<Result<{ ok: true }>>;
 }
 
 /** Plant insights (PRD 4.5, S58). A section is null when there is no data: its card is hidden, never empty. */

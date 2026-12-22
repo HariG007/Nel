@@ -32,3 +32,12 @@ export function clockText(hour: number, minute: number): string {
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${h12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`;
 }
+
+/** "7–8 am" for an hour of the day; "11 am–12 pm" when it crosses noon. */
+export function hourSpan(hour: number): string {
+  const h = ((hour % 24) + 24) % 24;
+  const next = (h + 1) % 24;
+  const twelve = (n: number) => (n % 12 === 0 ? 12 : n % 12);
+  const half = (n: number) => (n < 12 ? 'am' : 'pm');
+  return half(h) === half(next) ? `${twelve(h)}–${twelve(next)} ${half(h)}` : `${twelve(h)} ${half(h)}–${twelve(next)} ${half(next)}`;
+}

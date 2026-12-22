@@ -1660,6 +1660,65 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
+  // Part 31 (S57): My insights. With Sprout+ (the trial is on here) the page is the grower's own record; free, it is a
+  // marked sample with one way to Sprout+. The weekly Sprout+ card on My Garden shows once and goes with Not now.
+  {
+    await openMenu();
+    await tapTop('My insights');
+    await page.locator('[data-testid="mi-streak"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My insights should open on the streak card'));
+    await page.waitForTimeout(500);
+    if (await page.locator('[data-testid="mi-sample"]:visible').count()) errors.push('with Sprout+ My insights should be your own numbers, not the sample');
+    await expectText('Longest', 'the streak card shows the longest run');
+    await expectText('Snapped', 'the calendar has a key');
+    await expectText('Only your own data. Never your exact location.', 'the privacy line');
+    await shot('insights-own');
+    await scrollShot('insights-own', 3);
+    await expectText('Export my data', 'your own insights can be exported');
+    await scrollTop();
+    await page.goBack();
+    await page.waitForTimeout(400);
+    await openDev();
+    await tap('free', 'button');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await openMenu();
+    await tapTop('My insights, Sample');
+    await page.locator('[data-testid="mi-sample"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('free, My insights should be a marked sample'));
+    await page.waitForTimeout(500);
+    await expectText('Sample numbers. Yours come with Sprout+.', 'the sample says whose numbers these are');
+    await expectText('usual time', 'the sample shows a best time');
+    await expectText('fastest for you', 'the sample compares feeding');
+    await expectText('A pattern from your grows, not proof.', 'the feeding comparison is not proof');
+    await shot('insights-sample');
+    await scrollShot('insights-sample', 4);
+    if (await page.getByText('Export my data').count()) errors.push('the sample should not offer an export');
+    await tap('See Sprout+', 'button');
+    await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See Sprout+ should open the plans'));
+    await page.goBack();
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await page.waitForTimeout(400);
+    // The weekly card (PRD 22.8.2): due now, once; Not now puts it away.
+    await openDev();
+    await tapTop('Sprout+ card due');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Garden', 'tab');
+    await tap('My garden', 'tab');
+    const nudge = page.locator('[data-testid="plus-nudge"]').first();
+    await nudge.waitFor({ timeout: 8000 }).catch(() => errors.push('the weekly Sprout+ card should show on My Garden when due'));
+    await nudge.scrollIntoViewIfNeeded().catch(() => undefined);
+    await page.waitForTimeout(300);
+    await shot('garden-plus');
+    await nudge.getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => errors.push('the Sprout+ card should have Not now'));
+    await page.waitForTimeout(600);
+    if (await page.locator('[data-testid="plus-nudge"]:visible').count()) errors.push('Not now should put the Sprout+ card away');
+    await scrollTop();
+    await openDev();
+    await tap('trial', 'button');
+    await page.goBack();
+    await page.waitForTimeout(300);
+  }
   // Part 27 (S49): the inbox (a card per day, the next digest on top) and notification settings.
   {
     await openMenu();

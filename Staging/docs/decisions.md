@@ -1084,3 +1084,27 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The marketplace poll also comes to My Garden as the same card when due, with Not now (back in 2 weeks).
 - "Buy from neighbours · Soon" on a harvest reveal counts interest once per harvest.
 - Pull to refresh: the "Refreshed" note is smaller and see-through, and the sound is one soft water drop.
+
+## Part 31: My insights and the weekly Sprout+ card (PRD 22.8.2, 22.8.3; S57)
+
+- Rules in `domain/myInsights.ts`, tested: the streak calendar (`calendarWeeks`, Monday-first weeks as columns,
+  today on the right; `longestRun`, where a freeze or pause keeps a run and a miss ends it), rhythm (`weekdayCounts`,
+  `bestHour` only after 7 check-ins), harvest pace against the plant's guide window (`harvestPace`), harvest size
+  (`yieldTrend`), the feeding comparison (`compareFeeding`: two ways of feeding with 2 finished grows each, or it says
+  how many more), hot-weather pattern (`hotWeatherDelta`: 2 hot and 2 mild harvests), and `plusCardDue`.
+- One card per question, each led by one number: Streak (calendar and key), Rhythm (usual hour, weekday bars,
+  passed-first-try trend), Harvests (days against the guide band), Feeding ("a pattern from your grows, not proof"),
+  Weather in the city, City rank, XP and credits, Watchers (cheers per check-in, followers). Sections with too little
+  data say what will fill them instead of drawing an empty chart. Charts are plain SVG lines and views (`ui/Charts.tsx`),
+  no axes or gridlines, each with a spoken description.
+- Without Sprout+ (free, expired, refunded) the page is a clearly marked sample, never the grower's own numbers, with
+  one button to Sprout+; after a lapse it says nothing was deleted. With Sprout+ it is the grower's own record, with
+  Export my data. Only their own data; the city is the finest place shown.
+- New grower: the calendar shows the weeks since their first plant (at least 5), not 12 weeks of blanks.
+- The weekly Sprout+ card on My Garden: a single quiet row (the row opens the plans, a cross puts it away). At most
+  once a week, not in the first week after joining, never with Sprout+, a pending purchase, account hold or billing
+  unavailable, never when a streak is at risk, and never on a day the poll card is showing or was put away.
+- My insights lives in the drawer next to Sprout+ (marked "Sample" for free growers).
+- Google Play Billing: the purchase already goes through one service call with an idempotency key; the dev build swaps
+  the preview's instant trial for Play Billing and the server sets the entitlement from Play's notifications. Expo Go
+  cannot load the billing module, so this waits for the first dev build.

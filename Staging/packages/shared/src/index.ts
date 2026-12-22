@@ -18,6 +18,7 @@ export * from './domain/garden.ts';
 export * from './domain/hub.ts';
 export * from './domain/doctor.ts';
 export * from './domain/insights.ts';
+export * from './domain/myInsights.ts';
 export * from './domain/harvest.ts';
 export * from './domain/failure.ts';
 export * from './domain/sprouts.ts';

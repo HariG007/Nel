@@ -102,3 +102,41 @@ const styles = StyleSheet.create({
   radioOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   tag: { position: 'absolute', top: -10, right: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
 });
+
+/**
+ * The weekly Sprout+ card on the Garden home (PRD 22.8.2): one quiet row, never a pop-up. The whole row opens the
+ * plans; the small cross puts it away for the week.
+ */
+export function PlusNudge({ title, body, action, closeLabel, onPress, onClose }: {
+  title: string; body: string; action: string; closeLabel: string; onPress: () => void; onClose: () => void;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  return (
+    <View style={nudge.card} testID="plus-nudge">
+      <Pressable
+        onPress={() => { selectFeedback(lite); onPress(); }}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}. ${body} ${action}`}
+        style={({ pressed }) => [nudge.main, { opacity: pressed ? 0.85 : 1 }]}
+      >
+        <View style={nudge.mark}><Icon name="sparkles" size={16} tone="plusInk" /></View>
+        <View style={nudge.text}>
+          <Txt variant="smallStrong">{title}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={2}>{body}</Txt>
+          <Txt variant="smallStrong" tone="accentText">{action}</Txt>
+        </View>
+      </Pressable>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} hitSlop={10} style={nudge.close}>
+        <Icon name="close" size={16} tone="textFaint" />
+      </Pressable>
+    </View>
+  );
+}
+
+const nudge = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', ...shadow.card },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md },
+  mark: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plusMid },
+  text: { flex: 1, gap: 2 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4, marginRight: 4 },
+});

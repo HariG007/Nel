@@ -22,7 +22,7 @@ import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import type { AppStatus } from '../../domain/appStatus.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
-import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
+import { addDays, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
@@ -34,6 +34,8 @@ import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progressi
 import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
+import { ownInsights, previewInsights, sampleMinute, type OwnInput } from './myInsights.ts';
+import { plusCardDue, type FinishedGrow } from '../../domain/myInsights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
 import { careToday, timeline, type CareTask, type SnapRecord } from '../../domain/hub.ts';
@@ -44,7 +46,7 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -120,7 +122,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devPlusCard(): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -131,7 +133,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   };
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
-  let forcePrompt = false;
+  let forcePrompt = false, forcePlus = false;
+  /** IST minute of each day's check-in (My insights' best time), and the weekly Sprout+ card's last showing. */
+  let snapMinutes: Map<string, number>, plusCard: { shownOn: string | null; dismissedOn: string | null };
   let predictions: Prediction[], polls: PollSeed[], ideas: Idea[], pollPromptShown: Map<string, string>, interest: Set<string>, inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
@@ -191,6 +195,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     polls = clone(samplePollSeeds);
     ideas = clone(sampleIdeas);
     pollPromptShown = new Map();
+    plusCard = { shownOn: null, dismissedOn: null };
     interest = new Set();
     inbox = sampleInboxAt(options.now());
     ledger = clone(sampleLedger);
@@ -254,6 +259,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       }
       return [g.id, rec];
     }));
+    snapMinutes = new Map();
+    for (const rec of history.values()) for (const d of Object.keys(rec)) snapMinutes.set(d, sampleMinute(d));
   }
   reset();
 
@@ -386,6 +393,32 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     if (v && !v.on) g.days = g.days.map((d) => ({ ...d, caption: null }));
     else if (custom) g.days = g.days.map((d) => (d.date === today() && d.caption !== null ? { ...d, caption: custom } : d));
     return g;
+  };
+  /** The marketplace poll when its My Garden card is due (PRD 7.6), else null. */
+  const pollDue = (): PollSeed | null => {
+    const p = polls.find((x) => x.kind === 'marketplace');
+    if (!p) return null;
+    const maxDay = Math.max(0, ...[...grows.values()].map((g) => g.day));
+    const due = marketPromptDue({ maxDay: forcePrompt ? Math.max(maxDay, 5) : maxDay, harvests: me.harvests, voted: !!p.myVote, lastShownOn: pollPromptShown.get(p.id) ?? null, today: today(), open: pollOpen(p, options.now()) });
+    return due ? p : null;
+  };
+  /** Finished grows as My insights reads them: days, feeding, amount and how hot the grow's days were. */
+  const finishedGrows = (): FinishedGrow[] => [...grows.values()]
+    .filter((g) => g.status === 'harvested' || g.status === 'failed')
+    .map((g) => ({
+      growId: g.id, plantId: g.plantId, outcome: g.status as FinishedGrow['outcome'], days: g.day, endedOn: endedOn.get(g.id) ?? today(),
+      fertiliser: g.feeding.choice ?? 'later', amount: harvests.get(g.id)?.amount ?? null,
+      // The care-rule weather would say this; December in the pilot cities is mild.
+      hotShare: Number((endedOn.get(g.id) ?? today()).slice(5, 7)) >= 3 && Number((endedOn.get(g.id) ?? today()).slice(5, 7)) <= 5 ? 0.7 : 0.1,
+    }));
+  /** Your rank this month on your city's grower board, as the board computes it; null when you are not on it. */
+  const cityRank = (): { rank: number; total: number } | null => {
+    if (me.browseOnly || me.privacy === 'private' || !settings.publicBoards) return null;
+    const players = boardPlayers.filter((p) => p.city === me.city && !growers.get(p.id)?.blocked);
+    const rows: MonthStats[] = players.map((p) => ({ userId: p.id, harvests: p.grower.harvests, validCheckInDays: p.grower.days, completedPlantTypes: p.grower.types, trustAverage: p.grower.trust, longestStreak: p.grower.streak, lastCheckInAt: p.grower.lastAt }));
+    rows.push(myMonth(options.now()).grower);
+    const r = rankBoard(rows).find((x) => x.userId === me.id);
+    return r ? { rank: r.rank, total: rows.length } : null;
   };
   /** Today's line for one of your plants: off, your own, or the template (with the streak). */
   const voiceFor = (g: GrowDetail, stage: Stage): string | null => {
@@ -1059,6 +1092,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       anchored.add(g.id);
       const rec = history.get(g.id) ?? {};
       history.set(g.id, rec);
+      if (!snapMinutes.has(day)) snapMinutes.set(day, istMinuteOfDay(options.now()));
       if (capture.stage) g.stage = capture.stage;
       const trust = trustScore(moved.has(g.id) ? { ...capture, locationPass: 'off' } : capture);
       moved.delete(g.id);
@@ -1487,11 +1521,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: pollView(p) };
     }),
     getPollPrompt: () => run<Poll | null>(() => {
-      const p = polls.find((x) => x.kind === 'marketplace');
-      if (!p) return { ok: true, data: null };
-      const maxDay = Math.max(0, ...[...grows.values()].map((g) => g.day));
-      const due = marketPromptDue({ maxDay: forcePrompt ? Math.max(maxDay, 5) : maxDay, harvests: me.harvests, voted: !!p.myVote, lastShownOn: pollPromptShown.get(p.id) ?? null, today: today(), open: pollOpen(p, options.now()) });
-      return { ok: true, data: due ? pollView(p) : null };
+      const p = pollDue();
+      return { ok: true, data: p ? pollView(p) : null };
     }, null),
     /** Preview only: treat the garden as past Day 5, so the My Garden poll card can be seen. */
     devPollPrompt: (on: boolean) => { forcePrompt = on; },
@@ -1526,12 +1557,39 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       it.read = true;
       return { ok: true, data: it };
     }),
-    getInsights: () => run<Insights>(() => ({
-      locked: !hasSproutPlus(me.sub),
-      checkInsByWeekday: [1, 1, 0, 1, 1, 1, 0],
-      bestHour: 7,
-      harvestRate: me.harvests > 0 ? 1 : 0,
-      growthNotes: ['You snap most often before 8 am, inside the Morning Window.', 'Weekends are your weak spot: set a Sunday reminder.'],
-    })),
+    getMyInsights: () => run<MyInsights>(() => {
+      const now = options.now().toISOString();
+      if (!hasSproutPlus(me.sub)) return previewInsights(today(), me.sub === 'expired' || me.sub === 'refunded', now);
+      const checkIns: OwnInput['checkIns'] = [];
+      const byDay = new Map<string, 'pass' | 'soft_pass' | 'review'>();
+      const rank = { pass: 0, soft_pass: 1, review: 2 } as const;
+      for (const rec of history.values()) {
+        for (const [d, r] of Object.entries(rec)) {
+          const was = byDay.get(d);
+          if (!was || rank[r.outcome] < rank[was]) byDay.set(d, r.outcome);
+        }
+      }
+      for (const [day, outcome] of byDay) checkIns.push({ day, outcome, minute: snapMinutes.get(day) ?? sampleMinute(day) });
+      const starts = [...grows.values()].map((g) => (g.joinedOn > g.startedOn ? g.joinedOn : g.startedOn)).sort();
+      return ownInsights({
+        today: today(), now, streak: me.streak, since: starts[0] ?? null, checkIns, pausedDays, frozenDays: [],
+        finished: finishedGrows(), city: me.browseOnly ? null : me.city, rank: cityRank(), xp: me.xp,
+        ledger: ledger.map((e) => ({ at: e.at, amount: e.amount })), credits: me.credits,
+        cheers: [...grows.values()].reduce((n, g) => n + Object.values(g.cheers).reduce((a, b) => a + b, 0), 0), followers: me.followers,
+      });
+    }),
+    getPlusCard: () => run<{ shownOn: string } | null>(() => {
+      const t = today();
+      const atRisk = active().some((g) => g.status === 'at_risk');
+      if (!plusCardDue({ sub: me.sub, today: t, joinedOn: forcePlus ? addDays(t, -30) : me.joinedOn, shownOn: plusCard.shownOn, dismissedOn: plusCard.dismissedOn, streakAtRisk: atRisk, otherCard: !!pollDue() || [...pollPromptShown.values()].includes(t) })) return null;
+      plusCard.shownOn = t;
+      return { shownOn: t };
+    }, null),
+    /** Preview only: the weekly Sprout+ card is due now (past the first week, not shown this week). */
+    devPlusCard: () => { forcePlus = true; plusCard = { shownOn: null, dismissedOn: null }; },
+    dismissPlusCard: () => run<{ ok: true }>(() => {
+      plusCard.dismissedOn = today();
+      return { ok: true, data: { ok: true } };
+    }),
   };
 }
