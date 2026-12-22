@@ -593,7 +593,7 @@ try {
   });
   await tap('Follow: Karthik', 'button');
   await page.waitForTimeout(800);
-  await expectText('Following', 'follow button turns to Following');
+  if (!(await page.getByLabel('Following: Karthik', { exact: true }).count())) errors.push('the follow button should turn into a Following tick');
   await shot('watch');
   // S18 Harvest reveal (PRD 7.2): plants you followed or guessed on that ended this week.
   await expectText('Reveals', 'reveal rows on Today');
@@ -1187,8 +1187,9 @@ try {
     await page.getByText('Join your society board').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the society board should ask you to join first'));
     await tap('Choose a society', 'button');
     await page.getByText('Green Acres, Tower B').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the society sheet should list nearby societies'));
+    await expectText('3 so far · opens at 5', 'a society under 5 people says when its board opens (PRD 16.8)');
     await shot('leaderboards-join');
-    await tapTop('Green Acres, Tower B');
+    await tapTop('Green Acres, Tower B. 28 people');
     await page.getByText('Your board: Green Acres, Tower B').first().waitFor({ timeout: 6000 }).catch(() => errors.push('joining should open the society board'));
     await page.waitForTimeout(1200);
     await shot('leaderboards-society');

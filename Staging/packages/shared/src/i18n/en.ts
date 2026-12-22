@@ -2211,6 +2211,7 @@ export const en = {
   'profile.plusSub': 'Plans, the free trial and what it adds.',
   'crash.title': 'Something broke on this screen',
   'crash.body': 'Please send a screenshot of this to the team. Your streak and snaps are safe.',
+  'common.later': 'This arrives in a later update.',
 } as const;
 
 export type MessageKey = keyof typeof en;

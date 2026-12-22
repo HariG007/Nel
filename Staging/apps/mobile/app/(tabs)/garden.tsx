@@ -10,14 +10,15 @@ import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
-import { placeLabel } from '../../src/lib/place';
+import { placeLabel, cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
   ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset, ListRow,
   MediaCard, MediaSkeleton, PlusNudge, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
 } from '../../src/ui';
 
-const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
+/** Features from a later phase say so calmly, in the app language. */
+const soon = (text: string) => () => useToast.getState().show(text);
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
 const snap = (growId?: string) => router.push(growId ? { pathname: '/camera', params: { growId } } : '/camera');
 const growNext = () => router.push('/grow-next');
@@ -44,7 +45,7 @@ export default function GardenScreen() {
     <Screen flush nav="menu" title={t('tab.garden')} onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
       <Inset gap={space.md}>
         <View style={styles.searchRow}>
-          <SearchBar placeholder={t('home.search')} onPress={soon('Search')} />
+          <SearchBar placeholder={t('home.search')} onPress={soon(t('common.later'))} />
         </View>
         <Segmented<View_>
           value={view}
@@ -127,7 +128,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
           <Banner
             tone="accent"
             icon="rainy-outline"
-            title={t(`garden.weather.${weather.reason}` as MessageKey, { city: me?.city ?? '' })}
+            title={t(`garden.weather.${weather.reason}` as MessageKey, { city: cityLabel(me?.city) })}
             body={t('garden.weather.body', { date: shortDay(weather.to, locale) })}
           />
         </Inset>
@@ -277,8 +278,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
                 source={plantPhoto(f.plantId)}
                 title={getPlant(f.plantId).name[locale]}
                 lines={[`${f.growerNickname} · ${t('home.dayOf', { n: f.day, total: f.totalDays })}`, placeLabel(t, f.city, f.distanceBand)]}
-                meta={{ icon: 'heart', value: String(f.cheers), label: `${f.cheers} cheers` }}
-                corner={{ icon: 'heart-outline', label: `Cheer ${f.growerNickname}`, onPress: soon('Cheers') }}
+                meta={{ icon: 'heart', value: String(f.cheers), label: t('watch.cheers', { count: f.cheers }) }}
                 onPress={() => router.navigate('/watch')}
               />
             ))}
@@ -293,14 +293,18 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
 
 function CarePage({ me }: { me: Me | undefined }) {
   const t = useT();
+  const garden = useGarden();
+  // Feeding plans live on each plant's page; open the first plant that is growing, or Grow next with none.
+  const firstGrow = garden.data?.[0];
+  const openFeeding = () => (firstGrow ? router.push({ pathname: '/plant/[id]', params: { id: firstGrow.id } }) : growNext());
   return (
     <>
       <Inset><Txt tone="textMuted">{t('home.care.subtitle')}</Txt></Inset>
       <Inset gap={space.sm}>
-        <ActionCard icon="water" title={t('home.care.feed.title')} body={t('home.care.feed.body')} accent={t('home.care.feed.accent')} action={t('home.care.open')} onPress={soon('Feeding plans')} />
+        <ActionCard icon="water" title={t('home.care.feed.title')} body={t('home.care.feed.body')} accent={t('home.care.feed.accent')} action={t('home.care.open')} onPress={openFeeding} />
         <ActionCard icon="snow" title={t('home.care.freeze.title')} body={t('home.care.freeze.body')} accent={me ? t('home.care.freeze.accent', { count: me.streak.freezes }) : undefined} action={t('home.care.learn')} onPress={() => router.push('/streak')} />
         <ActionCard icon="airplane" title={t('home.care.pause.title')} body={t('home.care.pause.body')} accent={t('home.care.pause.accent', { count: MAX_PAUSE_DAYS })} action={t('home.care.learn')} onPress={() => router.push('/streak')} />
-        <ActionCard icon="shield-checkmark" title={t('home.care.privacy.title')} body={t('home.care.privacy.body')} accent={t('home.care.privacy.accent')} action={t('home.care.learn')} onPress={soon('Privacy settings')} />
+        <ActionCard icon="shield-checkmark" title={t('home.care.privacy.title')} body={t('home.care.privacy.body')} accent={t('home.care.privacy.accent')} action={t('home.care.learn')} onPress={() => router.push('/privacy')} />
         <ActionCard icon="sparkles" title={t('plus.name')} body={t('home.care.plus.body')} accent={t('home.care.plus.accent')} action={t('home.care.learn')} onPress={() => router.push('/plus')} />
       </Inset>
       <Inset><ComingSoonCard icon="book-outline" title={t('home.care.soonTitle')} body={t('home.care.soonBody')} /></Inset>

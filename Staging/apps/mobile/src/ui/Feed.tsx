@@ -200,7 +200,7 @@ export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFo
             <Txt variant="bodyStrong" numberOfLines={1} style={styles.shrink}>{name}</Txt>
             {tag ? <View style={styles.crew}><Txt variant="caption" tone="accentText" fixed numberOfLines={1}>{tag}</Txt></View> : null}
           </View>
-          <Txt variant="small" tone="textMuted" numberOfLines={1}>{place}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={2}>{place}</Txt>
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
         </View>
       </Pressable>
@@ -210,10 +210,11 @@ export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFo
         accessibilityLabel={`${on ? (state === 'following' ? labels.following : labels.requested) : labels.follow}: ${name}`}
         accessibilityState={{ selected: on }}
         hitSlop={6}
-        style={({ pressed }) => [styles.follow, on ? styles.followOn : styles.followOff, { opacity: pressed ? 0.7 : 1 }]}
+        style={({ pressed }) => [styles.follow, on ? styles.followOn : styles.followOff, state === 'following' && styles.followTick, { opacity: pressed ? 0.7 : 1 }]}
       >
+        {/* Following is a quiet tick (its words are in the label), so long Tamil and Kannada words never crowd the name. */}
         {on ? <Icon name="checkmark" size={16} tone="text" /> : null}
-        <Txt variant="smallStrong" tone={on ? 'text' : 'textOnPrimary'}>{on ? (state === 'following' ? labels.following : labels.requested) : labels.follow}</Txt>
+        {state === 'following' ? null : <Txt variant="smallStrong" tone={on ? 'text' : 'textOnPrimary'} numberOfLines={1}>{on ? labels.requested : labels.follow}</Txt>}
       </Pressable>
     </View>
   );
@@ -278,5 +279,6 @@ const styles = StyleSheet.create({
   follow: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 4 },
   followOff: { backgroundColor: colors.primary },
   followOn: { borderWidth: 1, borderColor: colors.border },
+  followTick: { width: 36, paddingHorizontal: 0, justifyContent: 'center' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
 });

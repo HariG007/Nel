@@ -64,3 +64,23 @@ export function isPilotCity(city: string): boolean {
 export function hubState(city: string | null | undefined): Hub['state'] | null {
   return city ? HUBS.find((h) => h.city === city)?.state ?? null : null;
 }
+
+/** Hub names as people write them in Tamil and Kannada (PRD 14.4). The English name stays the key everywhere. */
+const HUB_NAMES: Readonly<Record<string, readonly [ta: string, kn: string]>> = {
+  Bengaluru: ['பெங்களூரு', 'ಬೆಂಗಳೂರು'],
+  Mysuru: ['மைசூரு', 'ಮೈಸೂರು'],
+  Mangaluru: ['மங்களூரு', 'ಮಂಗಳೂರು'],
+  Hubballi: ['ஹுப்பள்ளி', 'ಹುಬ್ಬಳ್ಳಿ'],
+  Chennai: ['சென்னை', 'ಚೆನ್ನೈ'],
+  Coimbatore: ['கோயம்புத்தூர்', 'ಕೊಯಮತ್ತೂರು'],
+  Madurai: ['மதுரை', 'ಮಧುರೈ'],
+  Tiruchirappalli: ['திருச்சிராப்பள்ளி', 'ತಿರುಚಿರಾಪಳ್ಳಿ'],
+  Salem: ['சேலம்', 'ಸೇಲಂ'],
+  Tirunelveli: ['திருநெல்வேலி', 'ತಿರುನೆಲ್ವೇಲಿ'],
+};
+
+/** A city's name for display in the app language; unknown cities stay as written. */
+export function cityName(city: string, locale: 'en' | 'ta' | 'kn'): string {
+  const n = HUB_NAMES[city];
+  return n && locale !== 'en' ? n[locale === 'ta' ? 0 : 1] : city;
+}

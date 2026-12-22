@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cityLabel } from '../src/lib/place';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { color as colors, radius, space, type BoardRow } from '@nel/shared';
@@ -50,7 +51,7 @@ export default function HallOfFameScreen() {
                   <View style={styles.flex}>
                     <Txt variant="caption" tone="goldInk">{t('lb.hall.winner')}</Txt>
                     <Txt variant="h3" numberOfLines={1}>{first.nickname}</Txt>
-                    {first.city ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{first.city}</Txt> : null}
+                    {first.city ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{cityLabel(first.city)}</Txt> : null}
                   </View>
                   <CountUp value={first.score} run variant="h3" tone="goldInk" suffix={` ${t('lb.pts')}`} />
                 </View>
@@ -61,7 +62,7 @@ export default function HallOfFameScreen() {
                     key={r.userId}
                     rank={r.rank}
                     name={r.nickname}
-                    sub={r.city ?? ''}
+                    sub={cityLabel(r.city)}
                     score={r.score.toLocaleString('en-IN')}
                     unit={t('lb.pts')}
                     move={null}

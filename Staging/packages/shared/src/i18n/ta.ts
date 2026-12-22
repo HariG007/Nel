@@ -7,7 +7,7 @@ export const ta: Messages = {
   'tab.garden': 'என் தோட்டம்',
   'tab.gardenShort': 'தோட்டம்',
   'tab.snap': 'படம்',
-  'tab.play': 'விளையாடு',
+  'tab.play': 'ஆட்டம்',
   'tab.profile': 'சுயவிவரம்',
   'common.continue': 'தொடரவும்',
   'common.back': 'பின் செல்',
@@ -2210,4 +2210,5 @@ export const ta: Messages = {
   'profile.plusSub': 'திட்டங்கள், இலவச சோதனை, அது தரும் கூடுதல்கள்.',
   'crash.title': 'இந்தத் திரையில் ஏதோ தவறு நடந்தது',
   'crash.body': 'இதன் திரைப்பிடிப்பைக் குழுவுக்கு அனுப்புங்கள். உங்கள் தொடர்ச்சியும் ஸ்னாப்களும் பாதுகாப்பாக உள்ளன.',
+  'common.later': 'இது அடுத்து வரும் ஒரு புதுப்பிப்பில் வரும்.',
 };

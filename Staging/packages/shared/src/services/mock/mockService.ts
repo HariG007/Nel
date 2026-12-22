@@ -283,12 +283,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
   /** A paused (suspended) account can still report a problem, log out and delete itself (PRD 15.4, 28a). */
   /** A poll as you may see it: counts only once you voted or it closed; your city's distance from the threshold. */
+  /** Console-written text (polls, ideas, inbox lines) in the person's language, as the server sends it (PRD 14.4). */
+  const say = (text: string) => localizeServerMessage(text, options.locale ?? 'en');
   function pollView(p: PollSeed): Poll {
     const show = resultsVisible(p, options.now());
     const total = p.options.reduce((a, o) => a + o.votes, 0);
     return {
-      id: p.id, kind: p.kind, audience: p.audience, question: p.question, myVote: p.myVote, closesAt: p.closesAt, notifyMe: p.notifyMe,
-      options: p.options.map((o) => ({ id: o.id, label: o.label, votes: show ? o.votes : null })),
+      id: p.id, kind: p.kind, audience: p.audience, question: say(p.question), myVote: p.myVote, closesAt: p.closesAt, notifyMe: p.notifyMe,
+      options: p.options.map((o) => ({ id: o.id, label: say(o.label), votes: show ? o.votes : null })),
       totalVotes: show ? total : null,
       threshold: p.threshold && p.city ? (() => {
         const now = thresholdProgress({ wanting: p.city.wanting, activeInCity: p.city.active, notifyCount: p.city.notify }, p.threshold);
@@ -1586,14 +1588,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       pollPromptShown.set(pollId, today());
       return { ok: true, data: { ok: true } };
     }),
-    getIdeas: () => run(() => sortIdeas(ideas).map((i) => ({ ...i })), []),
+    getIdeas: () => run(() => sortIdeas(ideas).map((i) => ({ ...i, title: say(i.title), body: say(i.body) })), []),
     upvoteIdea: (ideaId, on) => run<Idea>(() => {
       const i = ideas.find((x) => x.id === ideaId);
       if (!i) return fail('not_found', 'This idea is no longer on the board.');
       if (!canUpvote(i.status)) return fail('validation', 'This one has shipped.', 'shipped');
       if (i.mine !== on) i.votes += on ? 1 : -1;
       i.mine = on;
-      return { ok: true, data: { ...i } };
+      return { ok: true, data: { ...i, title: say(i.title), body: say(i.body) } };
     }),
     recordInterest: (kind, ref) => run<{ counted: boolean }>(() => {
       const k = `${kind}:${ref}`;
@@ -1601,7 +1603,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       interest.add(k);
       return { ok: true, data: { counted } };
     }),
-    getInbox: () => run(() => inboxView(inbox, 'all').map((i) => ({ ...i })), []),
+    getInbox: () => run(() => inboxView(inbox, 'all').map((i) => ({ ...i, title: say(i.title), body: say(i.body) })), []),
     markAllRead: () => run<{ count: number }>(() => {
       const n = unreadCount(inbox);
       for (const it of inbox) it.read = true;
@@ -1611,7 +1613,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const it = inbox.find((x) => x.id === itemId);
       if (!it) return fail('not_found', 'This message is gone.');
       it.read = true;
-      return { ok: true, data: it };
+      return { ok: true, data: { ...it, title: say(it.title), body: say(it.body) } };
     }),
     getGames: () => run<GamesHub>(() => {
       const t = today();

@@ -37,7 +37,7 @@ export function SplashHero({ hub, lite }: { hub: GamesHub['splash'] | undefined;
       <View style={styles.copy}>
         <Txt variant="caption" tone="textMuted">{t('sp.games')}</Txt>
         <Txt variant="h2">{t('sp.title')}</Txt>
-        <Txt variant="small" tone="textMuted" numberOfLines={2} style={styles.line}>{t('sp.line')}</Txt>
+        <Txt variant="small" tone="textMuted" numberOfLines={3} style={styles.line}>{t('sp.line')}</Txt>
         <View style={styles.foot}>
           <Pill label={status} tone={lite ? 'neutral' : bonus ? 'today' : 'neutral'} icon={lite ? undefined : bonus ? 'gift-outline' : 'checkmark'} />
           {hub && hub.best > 0 ? <Txt variant="caption" tone="textFaint">{t('sp.best', { n: hub.best })}</Txt> : null}

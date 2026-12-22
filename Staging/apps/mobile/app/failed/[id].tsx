@@ -7,7 +7,8 @@ import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { Button, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, NavRows, Note, Screen, Sheet, Txt, LargeTitle } from '../../src/ui';
 
-const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
+/** Features from a later phase say so calmly, in the app language. */
+const soon = (text: string) => () => useToast.getState().show(text);
 
 /**
  * S24 Crop failed (PRD 5.5): a kind ask for what went wrong, a way back to Plant Doctor or Plant SOS first, then a
@@ -69,7 +70,7 @@ export default function CropFailed() {
           <NavRows
             items={[
               { icon: 'medkit-outline', label: t('fail.doctor'), sub: t('fail.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
-              { icon: 'people-outline', label: t('fail.sos'), sub: t('fail.sos.sub'), onPress: soon('Plant SOS') },
+              { icon: 'people-outline', label: t('fail.sos'), sub: t('fail.sos.sub'), onPress: soon(t('common.later')) },
             ]}
           />
         </FlowSection>

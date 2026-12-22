@@ -7,6 +7,7 @@ import {
   nearbyPosts, settleFilter, space, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
+import { useProgressive } from '../../src/lib/progressive';
 import { useFeed, useFollowRequests, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
 import { useDrawer } from '../../src/state/drawer';
@@ -138,6 +139,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   // Quick chips: the three plants with the most posts under the other filters, plus the picked one if it is not among them.
   const quickPlants = [...new Set([...facets.plant.slice(0, 3).map((x) => x.key), ...(filter.plant !== 'all' ? [filter.plant] : [])])];
   const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : data;
+  // The first posts paint at once; the rest mount just after the tab settles (PRD 17.11).
+  const visible = useProgressive(shown.length, `${tab}:${band}:${JSON.stringify(filter)}`);
   const reactions = useReactions();
   const garden = useGarden();
   const seen = useSeenSprouts();
@@ -292,7 +295,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
         </View>
       ) : null}
 
-      {shown.map((f, i) => {
+      {shown.slice(0, visible).map((f, i) => {
         const plant = getPlant(f.plantId).name[locale];
         const left = Math.max(0, f.totalDays - f.day);
         const picked = picks[f.growId];
@@ -326,7 +329,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
           </View>
         );
       })}
-      {leftover.map((st) => <View key={st.id}><Divider /><StakeBlock stake={st} /></View>)}
+      {visible >= shown.length ? leftover.map((st) => <View key={st.id}><Divider /><StakeBlock stake={st} /></View>) : null}
       {tab === 'today' ? <FactBlock divided /> : null}
       <GuessSheet growId={guess} onClose={() => setGuess(null)} />
     </View>

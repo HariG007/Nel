@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cityLabel } from '../src/lib/place';
 import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
 import type { PrivacyMode } from '@nel/shared';
@@ -27,7 +28,7 @@ export default function ProfileScreen() {
       {me.isError ? <ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /> : null}
       {d ? (
         <>
-          <ProfileHeader name={d.nickname} place={d.city}>
+          <ProfileHeader name={d.nickname} place={cityLabel(d.city)}>
             <Row wrap gap={8}>
               <Pill label={d.role === 'grower' ? t('profile.role.grower') : t('profile.role.watcher')} icon={d.role === 'grower' ? 'seedling-outline' : 'eye-outline'} tone="accent" />
               <Pill label={t(`profile.privacy.${d.privacy}`)} icon={PRIVACY_ICON[d.privacy]} />

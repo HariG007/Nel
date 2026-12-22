@@ -493,11 +493,12 @@ export function MediaCard({ source, width, title, lines, meta, badge, corner, fo
         ) : null}
       </View>
       <View style={styles.mediaBody}>
-        <Txt variant="h3" numberOfLines={1}>{title}</Txt>
-        {lines[0] ? <Txt tone="textMuted" numberOfLines={1}>{lines[0]}</Txt> : null}
+        {/* Two lines each, so Tamil and Kannada names and steps read whole; cards in a row share the tallest height. */}
+        <Txt variant="h3" numberOfLines={2}>{title}</Txt>
+        {lines[0] ? <Txt tone="textMuted" numberOfLines={2}>{lines[0]}</Txt> : null}
         {lines[1] || meta ? (
           <View style={styles.mediaFoot}>
-            <Txt tone="textMuted" numberOfLines={1} style={styles.flex}>{lines[1] ?? ''}</Txt>
+            <Txt tone="textMuted" numberOfLines={2} style={styles.flex}>{lines[1] ?? ''}</Txt>
             {meta ? (
               <View style={styles.meta}>
                 <Icon name={meta.icon} size={14} tone="text" />
@@ -660,9 +661,9 @@ const styles = StyleSheet.create({
   lockScrim: { backgroundColor: colors.overlay },
   badge: { position: 'absolute', top: 12, left: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '70%' },
   corner: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },
-  mediaBody: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 2 },
+  mediaBody: { flexGrow: 1, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, gap: 2 },
   mediaFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32, marginTop: 6, paddingRight: space.sm },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32, marginTop: 'auto', paddingTop: 6, paddingRight: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   addCard: { borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', gap: 6, padding: space.md, minHeight: 200 },
   addDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 4, ...shadow.raised },

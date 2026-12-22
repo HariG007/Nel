@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cityLabel } from '../src/lib/place';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
@@ -202,7 +203,7 @@ function PeopleSheet({ what, list, onClose }: { what: null | 'blocked' | 'muted'
               <Avatar name={p.nickname} size={36} />
               <View style={styles.flex}>
                 <Txt variant="bodyStrong" numberOfLines={1}>{p.nickname}</Txt>
-                {p.city ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{p.city}</Txt> : null}
+                {p.city ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{cityLabel(p.city)}</Txt> : null}
               </View>
               <Button
                 label={what === 'muted' ? t('pv.unmute') : t('pv.unblock')}

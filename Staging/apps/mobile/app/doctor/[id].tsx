@@ -23,7 +23,8 @@ const LEVEL: Record<Advice['level'], { tone: 'accent' | 'neutral' | 'warning' | 
   discard: { tone: 'danger', icon: 'delete-outline' },
 };
 
-const soon = (what: string) => () => useToast.getState().show(`${what} arrives in a later phase`);
+/** Features from a later phase say so calmly, in the app language. */
+const soon = (text: string) => () => useToast.getState().show(text);
 
 type Phase = { kind: 'pick' } | { kind: 'ask'; symptom: Symptom; trail: Question[] } | { kind: 'result'; symptom: Symptom; problem: Problem; trail: Question[] };
 
@@ -171,7 +172,7 @@ function Doctor({ growId, plantId, day }: { growId: string; plantId: Parameters<
         <FlowSection title={t('doctor.more')}>
           <NavRows
             items={[
-              { icon: 'people-outline', label: t('doctor.ask'), sub: t('doctor.ask.sub'), onPress: soon('Ask a grower') },
+              { icon: 'people-outline', label: t('doctor.ask'), sub: t('doctor.ask.sub'), onPress: soon(t('common.later')) },
               { icon: 'bug-outline', label: t('ins.pests.link'), onPress: () => router.push({ pathname: '/insight/[id]', params: { id: growId, topic: 'pests' } }) },
               ...(a.offerRestart ? [{ icon: 'book-outline' as const, label: t('hub.failed.action'), sub: t('doctor.failed.sub'), onPress: () => router.push({ pathname: '/failed/[id]', params: { id: growId } }), tone: 'danger' as const }] : []),
             ]}

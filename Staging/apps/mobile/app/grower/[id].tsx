@@ -8,7 +8,7 @@ import {
 import { failureOf, useBlock, useGrower, useMute, useReport, useSetFollow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
-import { DISTANCE_BAND } from '../../src/lib/place';
+import { DISTANCE_BAND, cityLabel } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import {
@@ -67,7 +67,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
   const name = g.nickname;
   const access = profileAccess({ privacy: g.privacy, follow: g.follow, blocked: g.blocked });
   const action = followAction({ privacy: g.privacy, follow: g.follow });
-  const place = g.city ? t('grower.area', { city: g.city, band: g.band ? t(DISTANCE_BAND[g.band]) : '' }).replace(/ · $/, '') : t('grower.areaHidden');
+  const place = g.city ? t('grower.area', { city: cityLabel(g.city), band: g.band ? t(DISTANCE_BAND[g.band]) : '' }).replace(/ · $/, '') : t('grower.areaHidden');
   const fail = (e: unknown) => toast(failureOf(e).message);
 
   const setFollow = (on: boolean) => follow.mutate({ id: g.id, on }, {

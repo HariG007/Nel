@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { cityLabel } from '../../src/lib/place';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -108,7 +109,7 @@ function PriceBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
       </View>
       <Txt tone="textMuted">{t('ins.price.honest', { commodity: p.commodity })}</Txt>
       {p.label !== 'same' ? <Note icon="info-outline">{t(p.label === 'mature_leaf' ? 'ins.price.matureLeaf' : 'ins.price.matureRoot')}</Note> : null}
-      {p.scope === 'state' && d.city ? <Note icon="location-outline">{t('ins.price.state', { city: d.city, state: p.place })}</Note> : null}
+      {p.scope === 'state' && d.city ? <Note icon="location-outline">{t('ins.price.state', { city: cityLabel(d.city), state: p.place })}</Note> : null}
       <FlowSection title={t('ins.price.weeks')}>
         {!lite ? (
           <TrendLine values={s.weeks} label={s.weeks.map((v, i) => `${weekLabel(i)}: ${weekText(v)}`).join('. ')} />
@@ -140,7 +141,7 @@ function WeatherBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
   const icon = (f: InsightForecastDay): IconName => (f.condition === 'hot' ? 'thermometer-outline' : f.condition === 'humid' ? 'rainy-outline' : f.condition === 'cold' ? 'snow-outline' : 'sunny-outline');
   return (
     <View style={styles.gap}>
-      <Txt tone="textMuted">{t('ins.weather.city', { city: w.city })}</Txt>
+      <Txt tone="textMuted">{t('ins.weather.city', { city: cityLabel(w.city) })}</Txt>
       <View style={styles.list}>
         {w.days.map((f, i) => {
           const row = t('ins.weather.row', { max: f.max, min: f.min, hum: f.humidity, rain: f.rainChance });
@@ -187,7 +188,7 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
         </View>
       ) : null}
       {p.struggles && d.city ? (
-        <Note icon="people-outline">{t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: d.city, problem: STRUGGLE_NAME[p.struggles.problem] })}</Note>
+        <Note icon="people-outline">{t('ins.struggles', { n: p.struggles.reporters, plant: plantName, city: cityLabel(d.city), problem: STRUGGLE_NAME[p.struggles.problem] })}</Note>
       ) : null}
       {p.entries.map((e) => (
         <View key={e.problem} style={styles.entry}>

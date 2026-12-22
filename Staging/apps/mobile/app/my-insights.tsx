@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { cityLabel } from '../src/lib/place';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
@@ -176,8 +177,8 @@ function AttentionCard({ t, d }: { t: T; d: MyInsights }) {
                   <Icon name={look.icon} size={16} tone={look.tone} />
                 </View>
                 <View style={styles.flex}>
-                  <Txt variant="smallStrong" numberOfLines={1}>{title}</Txt>
-                  <Txt variant="caption" tone="textMuted" numberOfLines={1}>{sub}</Txt>
+                  <Txt variant="smallStrong" numberOfLines={2}>{title}</Txt>
+                  <Txt variant="caption" tone="textMuted" numberOfLines={2}>{sub}</Txt>
                 </View>
                 <Icon name="chevron-forward" size={16} tone="textFaint" />
               </Pressable>
@@ -396,12 +397,12 @@ function WeatherCard({ t, w }: { t: T; w: NonNullable<MyInsights['weather']> }) 
   const locale = usePrefs((s) => s.locale);
   const n = w.delta === null ? 0 : Math.abs(w.delta);
   return (
-    <VizCard icon="partly-sunny-outline" title={t('mi.weather', { city: w.city })} testID="mi-weather">
+    <VizCard icon="partly-sunny-outline" title={t('mi.weather', { city: cityLabel(w.city) })} testID="mi-weather">
       <DualLine
         series={[{ values: w.days.map((x) => x.max), color: colors.warning }, { values: w.days.map((x) => x.humidity), color: colors.accentText }]}
         xLabels={[shortDay(w.days[0]!.day, locale), shortDay(w.days.at(-1)!.day, locale)]}
         tip={(i) => t('mi.weatherTip', { date: shortDay(w.days[i]!.day, locale), t: w.days[i]!.max, h: w.days[i]!.humidity })}
-        label={t('mi.weatherA11y', { city: w.city })}
+        label={t('mi.weatherA11y', { city: cityLabel(w.city) })}
       />
       <Legend>
         <LegendItem color={colors.warning} label={t('mi.temp')} />

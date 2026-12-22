@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { cityLabel } from '../../src/lib/place';
 import { Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { createURL } from 'expo-linking';
@@ -135,7 +136,7 @@ function useRankReveal({ me, meFailed, ready, board, boardFailed, who, scope }: 
 
   useEffect(() => {
     if (phase !== 'on' || info || timedOut || !usable || !me || !board?.me) return;
-    const place = scope === 'city' ? (me.city || t('lb.scope.city')) : t(`lb.scope.${scope}` as MessageKey);
+    const place = scope === 'city' ? (cityLabel(me.city) || t('lb.scope.city')) : t(`lb.scope.${scope}` as MessageKey);
     const where = t('rv.where', { place, month: monthLabel(board.month, locale) });
     const { rank, score } = board.me;
     const tier = revealTier(rank, score);
@@ -271,7 +272,7 @@ function Row({ r, index, playKey, who, showCity }: { r: BoardRow; index: number;
   const facts = who === 'grower'
     ? [r.harvests === 1 ? t('lb.sub.harvestOne') : t('lb.sub.harvests', { count: r.harvests }), r.streak > 0 ? t('lb.sub.streak', { count: r.streak }) : null]
     : [t('lb.sub.watchDays', { count: r.streak })];
-  const sub = [showCity ? r.city : null, ...facts].filter(Boolean).join(' · ');
+  const sub = [showCity ? cityLabel(r.city) : null, ...facts].filter(Boolean).join(' · ');
   const label = moveText(t, m);
   return (
     <BoardRowView
@@ -308,7 +309,7 @@ function YourPlace({ board }: { board: Board }) {
     : t('lb.me.of', { rank: mine.rank ?? '–', total: board.rows.length });
   const rank = mine.rank !== null ? `#${mine.rank}` : '–';
   // Never names a society or college (only you see which one you joined).
-  const boardName = board.scope === 'city' ? (me.data?.city ?? t('lb.scope.city'))
+  const boardName = board.scope === 'city' ? (cityLabel(me.data?.city) || t('lb.scope.city'))
     : board.scope === 'plant' && board.plantId ? getPlant(board.plantId).name[locale]
     : t(`lb.scope.${board.scope}` as MessageKey);
   const share = async () => {

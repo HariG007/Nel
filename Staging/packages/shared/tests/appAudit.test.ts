@@ -62,6 +62,9 @@ test('no English copy typed into screens: every label, title and body comes from
       .filter((m) => !(m[1] === 'placeholder' && m[2] === 'DELETE')) // the word typed to confirm deletion stays English (PRD 28a)
       .map((m) => `${p}: ${m[1]}="${m[2]}"`),
     ...[...s.matchAll(/>\s*([A-Z][a-z][^<>{}\n]{2,}?)\s*<\//g)].map((m) => `${p}: >${m[1]}<`),
+    // Toasts and labels built in code: `show('Saved')`, label: `Cheer ${name}`.
+    ...[...s.matchAll(/show\(['`]([A-Z][a-z][^'`]*)/g)].map((m) => `${p}: show(${m[1]})`),
+    ...[...s.matchAll(/\b(label|title|body|accessibilityLabel|a11yLabel): ?['`]([A-Z][a-z]+ [^'`]*)/g)].map((m) => `${p}: ${m[1]}: ${m[2]}`),
   ]);
   // Preview-only rows on Profile (Staging tools) and the TaskCard sample states are not user copy.
   const allowed = [/app\/profile\.tsx: (title|label|sub|accessibilityLabel)="(Staging tools|Component gallery|Preview controls|Every building|Switch sample)/, /AppGate\.tsx: label="Preview:/];
