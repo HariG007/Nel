@@ -83,7 +83,7 @@ export function ListRow({ source, heading, body, done, hidden, onPress }: { sour
         {done ? <View style={styles.doneDot}><Icon name="checkmark" size={12} tone="textOnAccent" /></View> : null}
       </View>
       <View style={styles.flex}>
-        <Txt variant="bodyStrong" numberOfLines={1}>{heading}</Txt>
+        <Txt variant="bodyStrong" numberOfLines={2}>{heading}</Txt>
         <Txt variant="small" tone="textMuted" numberOfLines={2}>{body}</Txt>
       </View>
     </Pressable>

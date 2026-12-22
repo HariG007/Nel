@@ -35,12 +35,13 @@ export default function MedicScreen() {
       onError: (e) => useToast.getState().show(failureOf(e).message),
     });
   };
-  const line = (c: SosCard) => [
+  // Once you sent a tip, the card says which; until then, what they see, where, and how many tips so far.
+  const line = (c: SosCard) => (c.myTip ? t('medic.sent', { tip: t(`sos.tip.${c.myTip}` as MessageKey) }) : [
     c.symptom ? t(`doctor.sym.${c.symptom}` as MessageKey) : t('sos.notSure'),
     c.city ? placeLabel(t, c.city, c.band) : null,
-    c.myTip ? t('medic.sent', { tip: t(`sos.tip.${c.myTip}` as MessageKey) }) : c.tipCount === 0 ? t('medic.noTips') : t('medic.tips', { n: c.tipCount }),
+    c.tipCount === 0 ? t('medic.noTips') : t('medic.tips', { n: c.tipCount }),
     relativeTime(c.openedAt, t),
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' · '));
 
   return (
     <>

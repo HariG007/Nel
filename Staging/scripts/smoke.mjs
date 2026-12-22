@@ -1119,9 +1119,9 @@ try {
     await expectText('Watcher streak', 'the watcher streak on Profile');
     await expectText('Level 1 · Seedling', 'the level on Profile');
     await page.getByText(/^[0-9]+ XP to Level 2, Sprouter$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level card should say how far Level 2 is'));
-    await page.getByText(/^[0-9]+ of 10$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge shelf should count earned badges'));
+    await page.getByText(/^[0-9]+ of 12$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge shelf should count earned badges'));
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
-    if (tiles !== 10) errors.push(`the badge shelf should show 10 badges (saw ${tiles})`);
+    if (tiles !== 12) errors.push(`the badge shelf should show 12 badges (saw ${tiles})`);
     const first = await page.locator('[data-testid="badge-tile"]:visible').first().getAttribute('aria-label');
     if (!/, earned$/.test(first ?? '')) errors.push(`earned badges should come first (first is "${first}")`);
     await scrollShot('profile', 3);
@@ -1464,7 +1464,7 @@ try {
   await page.getByRole('button', { name: /^It helped: / }).first().click({ timeout: 5000 }).catch(() => errors.push('a tip should have It helped'));
   await page.getByText('Helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('It helped should mark the tip'));
   await tapTop('Close SOS');
-  await expectText('SOS closed.', 'closing the SOS confirms');
+  await page.getByText('SOS closed.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('closing the SOS should confirm'));
   await page.waitForTimeout(400);
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.
   await tapRx('button', /^Plant Doctor\./);
@@ -1477,7 +1477,7 @@ try {
   await expectText('Nothing wrong', 'root hairs are normal');
   await shot('doctor-root-hairs');
   await tap('Still a problem', 'button');
-  await expectText('Ask a grower', 'more help after Still a problem');
+  await expectText('Ask growers for tips', 'more help after Still a problem');
   await expectText('Pests and problems for this plant', 'Plant Doctor links to the pests sheet');
   await tap('Start again', 'button');
   await tap('Yellow leaves', 'button');
