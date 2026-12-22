@@ -1385,7 +1385,10 @@ try {
   await tap('Garden', 'tab');
   await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
   await shot('garden-queued');
+  // Let the "still offline" toast go first: it sits over the bottom of the menu, where Preview controls is.
+  await page.getByText('You are still offline.', { exact: false }).first().waitFor({ state: 'hidden', timeout: 8000 }).catch(() => undefined);
   await openDev();
+  await page.getByLabel('Normal', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Preview controls should open (Normal)'));
   await tap('Normal');
   await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
   await page.goBack();
