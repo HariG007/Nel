@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   pressed: { transform: [{ scale: 0.98 }] },
   hero: { borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', minHeight: 176, padding: space.lg, justifyContent: 'flex-end' },
-  art: { ...StyleSheet.absoluteFillObject },
+  art: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   cloud: { position: 'absolute', top: 14, right: 18, opacity: 0.95 },
   drop: { position: 'absolute' },
   pot: { position: 'absolute', right: 28, bottom: 0 },

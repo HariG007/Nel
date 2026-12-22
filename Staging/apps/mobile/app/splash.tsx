@@ -271,8 +271,8 @@ const styles = StyleSheet.create({
   bar: { height: 3, marginHorizontal: space.gutter, borderRadius: 2, backgroundColor: colors.chartGrid, overflow: 'hidden' },
   barFill: { flex: 1, backgroundColor: colors.accent, transformOrigin: 'left' },
   play: { flex: 1 },
-  countWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  countWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   count: { color: colors.accentText, fontSize: 88, lineHeight: 96 },
-  pauseVeil: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.lg },
+  pauseVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.lg },
   pauseCard: { width: '100%', maxWidth: 340, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
 });
