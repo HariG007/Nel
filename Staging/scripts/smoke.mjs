@@ -1738,7 +1738,9 @@ try {
     // Charts read a value on tap: a weekday bar shows its tip.
     {
       const bar = page.getByRole('button', { name: /^W · \d+$/ }).first();
-      await bar.scrollIntoViewIfNeeded().catch(() => undefined);
+      // Centred, so the floating "See Sprout+" button does not cover it.
+      await bar.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+      await page.waitForTimeout(300);
       await bar.click({ timeout: 4000 }).catch(() => errors.push('a weekday bar should be tappable'));
       await page.waitForTimeout(400);
       if (!(await page.locator('[data-testid="mi-rhythm"]').getByText(/^W · \d+$/).count())) errors.push('tapping a bar should show its value');
