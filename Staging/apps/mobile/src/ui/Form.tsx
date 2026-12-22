@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   box: { minHeight: FIELD_H, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
   prefix: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: space.md, borderRightWidth: 1, borderRightColor: colors.border },
   // The box draws the focus ring (its border darkens), so the web's own outline stays off.
-  input: { flex: 1, alignSelf: 'stretch', paddingHorizontal: space.md, color: colors.text, minHeight: FIELD_H, outlineStyle: 'none', outlineWidth: 0 },
+  input: { flex: 1, alignSelf: 'stretch', paddingHorizontal: space.md, color: colors.text, minHeight: FIELD_H, outlineWidth: 0 },
   boxMulti: { alignItems: 'stretch' },
   inputMulti: { minHeight: 128, maxHeight: 240, paddingTop: 14, paddingBottom: 14 },
   under: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
