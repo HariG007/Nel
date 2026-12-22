@@ -350,6 +350,7 @@ export function sampleInboxAt(now: Date): InboxItem[] {
   const ago = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
   return [
     { id: 'i_1', kind: 'care', title: 'Mist your mustard today', body: 'Day 4: a light mist in the morning and again in the evening.', at: ago(1.5), read: false, link: '/garden' },
+    { id: 'i_9', kind: 'snap', title: 'Meena sent you a snap', body: 'Methi · Day 6 · “First true leaves!”', at: ago(2), read: false, link: '/snap/rs_1' },
     { id: 'i_2', kind: 'harvest_reveal', title: "Karthik's radish is ready", body: 'See the glow-up and how your guess did.', at: ago(3), read: false, link: '/watch' },
     { id: 'i_3', kind: 'streak', title: 'Meena asked for a Freeze', body: 'Her 9-day streak is at risk today. You can gift one from Sprout Credits.', at: ago(5), read: false, link: '/wallet' },
     { id: 'i_4', kind: 'social', title: "Divya's methi opened its first leaves", body: 'A highlight from a plant you follow.', at: ago(20), read: true, link: '/watch' },
@@ -424,3 +425,19 @@ export function sampleImpactSeed(now: Date): { cheers: Array<{ growId: string; a
 
 /** Community counters for the preview (PRD 6.10). The server counts them for the pilot cities. */
 export const SAMPLE_COMMUNITY = { growingNow: 1248, harvestsThisMonth: 312 } as const;
+
+/** People who follow the sample account (approved): growers you also follow, and watchers. City only. */
+export const sampleFollowers: Array<{ id: string; nickname: string; city: string; role: 'grower' | 'watcher' }> = [
+  { id: 'u_karthik', nickname: 'Karthik', city: 'Bengaluru', role: 'grower' },
+  { id: 'u_meena', nickname: 'Meena', city: 'Chennai', role: 'grower' },
+  { id: 'u_priya', nickname: 'Priya', city: 'Madurai', role: 'grower' },
+  { id: 'u_divya', nickname: 'Divya', city: 'Coimbatore', role: 'grower' },
+  { id: 'u_ravi', nickname: 'Ravi', city: 'Chennai', role: 'grower' },
+  { id: 'w_anitha', nickname: 'Anitha', city: 'Chennai', role: 'watcher' },
+  { id: 'w_bala', nickname: 'Bala', city: 'Bengaluru', role: 'watcher' },
+  { id: 'w_chitra', nickname: 'Chitra', city: 'Coimbatore', role: 'watcher' },
+  { id: 'w_deepak', nickname: 'Deepak', city: 'Bengaluru', role: 'watcher' },
+  { id: 'w_gowri', nickname: 'Gowri', city: 'Mysuru', role: 'watcher' },
+  { id: 'w_imran', nickname: 'Imran', city: 'Bengaluru', role: 'watcher' },
+  { id: 'w_jaya', nickname: 'Jaya', city: 'Madurai', role: 'watcher' },
+];

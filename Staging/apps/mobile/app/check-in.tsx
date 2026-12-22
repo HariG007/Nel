@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import {
   canTapStage, color as colors, expectedStage, formatClock, getPlant, istDayKey, MILESTONES, radius, space, STAGE_TAPS,
@@ -7,6 +7,7 @@ import {
 } from '@nel/shared';
 import { failureOf, useConsents, useSetStage, useSettings } from '../src/services';
 import { useCheckIn } from '../src/state/checkin';
+import { snapKey, useSnapSends } from '../src/state/snapSends';
 import { useQueue } from '../src/state/queue';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
@@ -50,6 +51,7 @@ export default function CheckInResultScreen() {
   const [leaves, setLeaves] = useState(false); // first true leaves, reached from the stage tap
   const [asking, setAsking] = useState(false);
   const [denied, setDenied] = useState(false);
+  const sends = useSnapSends((s) => s.sent);
 
   if (!last) return <Redirect href="/garden" />;
   const { outcome } = last;
@@ -124,6 +126,7 @@ export default function CheckInResultScreen() {
   return (
     <FlowScreen
       top={
+        <View>
         <View style={styles.photo} accessible accessibilityLabel={t('res.yourSnap')}>
           {last.photoUri && !lite ? (
             <Image source={{ uri: last.photoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -138,6 +141,8 @@ export default function CheckInResultScreen() {
               <Txt variant="smallStrong" tone="warningText">{outcome.kind === 'review' ? t('res.badge.review') : t('res.badge.queued')}</Txt>
             </View>
           ) : null}
+        </View>
+        {c && !c.late ? <SendPill count={sends[snapKey(last.growId, today)] ?? 0} onPress={() => router.push({ pathname: '/send/[growId]', params: { growId: last.growId, day: today } })} /> : null}
         </View>
       }
       title={title}
@@ -212,7 +217,31 @@ export default function CheckInResultScreen() {
   );
 }
 
+/** Send this snap to people (PRD 7.14): a glass pill on the photo; after sending it says to how many. */
+function SendPill({ count, onPress }: { count: number; onPress: () => void }) {
+  const t = useT();
+  const label = count ? (count === 1 ? t('sn.sentCountOne') : t('sn.sentCount', { count })) : t('sn.send');
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `${label}. ${t('sn.sendA11y')}` : t('sn.sendA11y')}
+      hitSlop={8}
+      testID="send-snap"
+      style={({ pressed }) => [styles.send, pressed && styles.sendPressed]}
+    >
+      <Icon name={count ? 'checkmark' : 'send-outline'} size={16} tone="textOnPrimary" />
+      <Txt variant="smallStrong" tone="textOnPrimary">{label}</Txt>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  send: {
+    position: 'absolute', right: space.sm, top: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36,
+    paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.scrim,
+  },
+  sendPressed: { transform: [{ scale: 0.97 }] },
   photo: { aspectRatio: 4 / 3, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.accentSoft },
   center: { alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', left: space.sm, bottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },

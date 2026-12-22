@@ -110,6 +110,7 @@ export const ICON_GLYPHS = {
   'search-outline': { cp: 0xef7a, fill: false }, // search
   'seedling': { cp: 0xe123, fill: true }, // psychiatry
   'seedling-outline': { cp: 0xe123, fill: false }, // psychiatry
+  'send-outline': { cp: 0xe163, fill: false }, // send
   'settings-outline': { cp: 0xe8b8, fill: false }, // settings
   'share-outline': { cp: 0xe80d, fill: false }, // share
   'shield-checkmark': { cp: 0xf013, fill: true }, // verified_user
@@ -141,4 +142,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_516a3974', fill: 'NelSymbolsFill_516a3974' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_0f56a957', fill: 'NelSymbolsFill_0f56a957' } as const;

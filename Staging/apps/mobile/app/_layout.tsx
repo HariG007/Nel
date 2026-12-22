@@ -109,6 +109,8 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: t('st.title') }} />
             <Stack.Screen name="privacy" options={{ title: t('pv.title') }} />
             <Stack.Screen name="help" options={{ title: t('help.title') }} />
+            <Stack.Screen name="send/[growId]" options={{ title: t('sn.title') }} />
+            <Stack.Screen name="snap/[id]" options={{ title: t('rs.title') }} />
             <Stack.Screen name="legal/index" options={{ title: t('lg.title') }} />
             <Stack.Screen name="legal/[doc]" options={{ title: t('lg.title') }} />
             <Stack.Screen name="feedback" options={{ headerShown: false }} />

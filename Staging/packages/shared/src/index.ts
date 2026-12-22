@@ -38,4 +38,5 @@ export * from './domain/notify.ts';
 export * from './domain/privacy.ts';
 export * from './domain/appStatus.ts';
 export * from './domain/help.ts';
+export * from './domain/snapShare.ts';
 export * from './domain/account.ts';

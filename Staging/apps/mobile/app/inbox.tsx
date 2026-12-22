@@ -17,7 +17,7 @@ import {
 
 const KIND_ICON: Record<InboxKind, IconName> = {
   care: 'water-outline', harvest_reveal: 'grass', streak: 'flame-outline', social: 'people-outline',
-  poll: 'checklist-outline', system: 'sparkles-outline', partner: 'storefront-outline',
+  poll: 'checklist-outline', system: 'sparkles-outline', partner: 'storefront-outline', snap: 'send-outline',
 };
 
 /** Checked in today: every plant still to snap today already has its snap. */

@@ -8,7 +8,7 @@ import { addDays, istDayKey, type DayKey } from './time.ts';
 export type NotifyCategory = 'care' | 'harvest' | 'sos' | 'social' | 'polls';
 export const NOTIFY_CATEGORIES: readonly NotifyCategory[] = ['care', 'harvest', 'sos', 'social', 'polls'];
 
-export type InboxKindName = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner';
+export type InboxKindName = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner' | 'snap';
 
 /** Which switch governs an inbox item. System notes (account, recap) and partner offers have no push of their own. */
 export function categoryOf(kind: InboxKindName): NotifyCategory | null {
@@ -16,14 +16,15 @@ export function categoryOf(kind: InboxKindName): NotifyCategory | null {
     case 'care': return 'care';
     case 'harvest_reveal': return 'harvest';
     case 'streak': return 'sos';
-    case 'social': return 'social';
+    case 'social':
+    case 'snap': return 'social'; // snaps sent to you are Highlights in the digest (PRD 7.14)
     case 'poll': return 'polls';
     default: return null;
   }
 }
 
 /** The digest's order (PRD 9.2): your care today first, then harvests, requests for help, nudges, highlights, polls. */
-export const DIGEST_ORDER: readonly InboxKindName[] = ['care', 'harvest_reveal', 'streak', 'social', 'system', 'poll'];
+export const DIGEST_ORDER: readonly InboxKindName[] = ['care', 'harvest_reveal', 'streak', 'snap', 'social', 'system', 'poll'];
 
 export interface DigestCandidate { id: string; kind: InboxKindName; title: string; at: string; read: boolean }
 

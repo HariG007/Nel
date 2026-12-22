@@ -560,7 +560,7 @@ export interface Poll {
 }
 
 
-export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner';
+export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner' | 'snap';
 export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
 
 export interface Insights {
@@ -576,6 +576,37 @@ export interface FeedbackReceipt { id: string; at: string; status: 'new' }
 
 /** Someone you blocked or muted, as listed on Privacy and data (S51). City only. */
 export interface PersonRef { id: string; nickname: string; city: string | null }
+
+// ── Send a snap (PRD 7.14; S61, S62) ─────────────────────────────────────────
+
+/** The counted snap being sent: a pointer to the check-in photo, never a copy, never a place. */
+export interface SnapToSend { growId: string; plantId: PlantId; day: number; takenOn: DayKey; photoUrl: string | null }
+
+/** A follower you can send to. `sent`: already has this very snap. */
+export interface SnapTarget { id: string; nickname: string; city: string | null; role: 'grower' | 'watcher'; lastSentAt: string | null; sent: boolean }
+
+export interface SnapTargets { snap: SnapToSend; people: SnapTarget[]; dailyLeft: number }
+
+export interface SendSnapInput { growId: string; takenOn: DayKey; to: string[]; note: string; key: string }
+
+export interface SendSnapResult {
+  delivered: PersonRef[];
+  skipped: Array<{ id: string; reason: 'not_follower' | 'blocked' | 'already' | 'self' }>;
+  dailyLeft: number;
+}
+
+/** A snap someone sent you (S62). Gone after 30 days, or at once when the sender removes it or you block them. */
+export interface ReceivedSnap {
+  id: string;
+  from: PersonRef;
+  plantId: PlantId;
+  day: number;
+  photoUrl: string | null;
+  note: string;
+  sentAt: string;
+  expiresOn: DayKey;
+  reaction: CheerReaction | null;
+}
 
 /** Everything on Privacy and data (S51) in one read. */
 export interface PrivacyCenter {
@@ -611,6 +642,14 @@ export interface NelService {
   setPartnerSuggestions(on: boolean): Promise<Result<Me>>;
   requestData(kind: 'export' | 'delete'): Promise<Result<DataRequest>>;
   cancelDeletion(id: string): Promise<Result<DataRequest>>;
+  /** Send a snap (S61): your followers you can send this counted snap to. */
+  getSnapTargets(growId: string, takenOn: DayKey | null): Promise<Result<SnapTargets>>;
+  /** Idempotent by key; the server checks followers, blocks, the 7-day window and the caps, and masks the note. */
+  sendSnap(input: SendSnapInput): Promise<Result<SendSnapResult>>;
+  /** A snap sent to you (S62). */
+  getReceivedSnap(id: string): Promise<Result<ReceivedSnap>>;
+  /** Cheer back on a received snap; null takes the cheer back. Counts as a cheer (PRD 6.3). */
+  reactToSnap(id: string, reaction: CheerReaction | null): Promise<Result<ReceivedSnap>>;
   /** Minimum and latest app versions and any maintenance window (S54). Served even during maintenance. */
   getAppStatus(): Promise<Result<AppStatus>>;
   /** Privacy and data (S51). */

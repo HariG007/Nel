@@ -1013,3 +1013,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   hours, resolved in 15 days; Settings now says the same) and the account-deletion web page. Full texts after legal
   review. The officer's name, the addresses and the web page are placeholders for the founder to fill.
 - Drawer: Help now opens Help. Settings: Terms and privacy policy opens Legal; Help is listed under About.
+
+## Part 29a: Send a snap to people (PRD 7.14; S61, S62)
+
+- Added to the PRD as 7.14, with S61 and S62 in the screen list. Recipients are only people who follow you; anyone
+  else is reached with Share outside Nel (the phone's share sheet, a link to the plant page, no place in it).
+  Blocked people never appear; a follower who muted you still gets it, silently.
+- What travels: a pointer to the counted check-in photo (no copy), the plant, Day N and an optional note of up to 80
+  characters with phone numbers, links, emails and UPI IDs masked. Snaps can be sent for 7 days and stay 30.
+- Rules in `domain/snapShare.ts`, tested: `checkSnapSend` (followers only, duplicates collapse, blocked, self and
+  repeats skipped, 10 per send and 30 a day hold the whole send), `maskNote`, `snapSendable`, `orderTargets`
+  (recent first, up to 6, then A to Z; search by nickname and city), `sentSummary`.
+- S61 is one quiet page: the snap thumbnail with "plant · Day N" and one privacy line, a search box, Recent as
+  avatar circles, followers as rows with a check circle. Note chips and the note field appear only once someone is
+  picked; the footer shows the picked avatars and Send to N. Share outside Nel is the header button.
+- After sending, a toast names who got it, and the glass pill on the result photo says "Sent to N". One key per
+  visit makes a retry safe. Offline keeps the picks and says to send when back online.
+- S62: one large photo with "plant · Day N", who sent it and until when it stays, their note, a cheer back that
+  counts as a cheer, and their garden. Gone, expired or blocked: one neutral line. Received snaps are Highlights in
+  the digest (no push of their own) and show in the inbox with a send icon.

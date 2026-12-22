@@ -536,6 +536,10 @@
     "hourglass-outline": [
       "hourglass_empty",
       false
+    ],
+    "send-outline": [
+      "send",
+      false
     ]
   }
 }

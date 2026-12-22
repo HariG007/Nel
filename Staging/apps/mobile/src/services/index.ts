@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -813,6 +813,44 @@ export function useSetConsents() {
     },
     onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['consents', scenario], ctx.before); },
     onSuccess: (data) => { qc.setQueryData(['consents', scenario], data); },
+  });
+}
+
+// ── Send a snap (PRD 7.14; S61, S62) ────────────────────────────────────────
+
+export function useSnapTargets(growId: string, takenOn: string | null) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['snapTargets', growId, takenOn, scenario], queryFn: () => call(scenario, () => service.getSnapTargets(growId, takenOn)), enabled: !!growId });
+}
+
+/** One key per send screen visit, so a retry after a dropped reply never sends twice. */
+export function useSendSnap() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: SendSnapInput) => call(scenario, () => service.sendSnap(v)),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['snapTargets'] }); },
+  });
+}
+
+export function useReceivedSnap(id: string) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['receivedSnap', id, scenario], queryFn: () => call(scenario, () => service.getReceivedSnap(id)), enabled: !!id });
+}
+
+/** Cheer back on a received snap: shown at once, put back if the server refuses. */
+export function useReactToSnap(id: string) {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (reaction: CheerReaction | null) => call(scenario, () => service.reactToSnap(id, reaction)),
+    onMutate: (reaction) => {
+      const before = qc.getQueryData<ReceivedSnap>(['receivedSnap', id, scenario]);
+      if (before) qc.setQueryData<ReceivedSnap>(['receivedSnap', id, scenario], { ...before, reaction });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['receivedSnap', id, scenario], ctx.before); },
+    onSuccess: (data) => { qc.setQueryData(['receivedSnap', id, scenario], data); },
   });
 }
 

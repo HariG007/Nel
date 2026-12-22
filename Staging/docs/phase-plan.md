@@ -56,6 +56,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 28 | Settings, privacy modes, download data, delete account (7-day grace) | 15.4, 16.1 | S50, S51 | Done (delete account and log out came early with 28a) |
 | 28a | Founder additions: feedback (suggest a feature, report a problem, offline outbox), log out, delete account, the rank reveal on Ranks | 28a | S46, S47 | Done; the admin inbox for feedback comes with Phase 7 |
 | 29 | Help, legal, forced update and maintenance screens | 20.5, 21 | S52 to S54 | Done |
+| 29a | Founder addition: send a snap to followers, received snaps, cheer back | 7.14 | S61, S62 | Done |
 | 30 | Polls and Notify me | 7.6 | S34 | |
 | 31 | Sprout+ plans (all subscription states) and My insights | 22.8 | S56, S57 | Plans done in Part 16; left: My insights, the weekly Garden card rule, Google Play Billing in the dev build |
 | 32 | Play tab: water-splash mini game and Phase 2 teasers | 8 | S41 | |

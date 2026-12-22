@@ -20,6 +20,7 @@ import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRec
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import type { AppStatus } from '../../domain/appStatus.ts';
+import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
@@ -42,11 +43,11 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, InboxItem, PersonRef, PrivacyCenter, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerProfile, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
   sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -134,6 +135,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   let dataExport: ExportRequest | null, historyCount: number;
+  /** Snaps you sent (S61) and snaps sent to you (S62). */
+  let sentSnaps: Array<{ id: string; to: string; growId: string; takenOn: string; note: string; sentAt: string }>;
+  let receivedSnaps: ReceivedSnap[];
   /** What the console says about versions (preview controls change it). */
   let versions = { min: '0.1.0', latest: '0.1.0' };
   /** The admin Feedback inbox (the console reads it in the admin phase). */
@@ -205,6 +209,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     lastCheckInDay = null;
     deletion = null;
     dataExport = null;
+    {
+      const t0 = options.now().getTime();
+      const at = (h: number) => new Date(t0 - h * 3600_000).toISOString();
+      // Earlier sends, so the picker has people under Recent.
+      sentSnaps = [
+        { id: 'ss_1', to: 'u_meena', growId: 'g_1', takenOn: addDays(today(), -2), note: '', sentAt: at(50) },
+        { id: 'ss_2', to: 'w_anitha', growId: 'g_1', takenOn: addDays(today(), -2), note: '', sentAt: at(49) },
+        { id: 'ss_3', to: 'u_karthik', growId: 'g_2', takenOn: addDays(today(), -5), note: '', sentAt: at(120) },
+      ];
+      receivedSnaps = [{
+        id: 'rs_1', from: { id: 'u_meena', nickname: 'Meena', city: 'Chennai' }, plantId: 'methi', day: 6, photoUrl: null,
+        note: 'First true leaves!', sentAt: at(2), expiresOn: snapExpiresOn(istDayKey(new Date(t0 - 2 * 3600_000))), reaction: null,
+      }];
+    }
     historyCount = 46; // seen sprouts and recent searches in the sample account
     feedbackInbox = [];
     leaveReasons = [];
@@ -552,6 +570,75 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason: amount < 0 ? 'fraud_reversal' : 'admin_adjustment', ref: `dev:${id('adj')}`, note });
       me.credits = ledgerBalance(ledger);
     },
+    getSnapTargets: (growId, takenOnIn) => run<SnapTargets>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant is not in your garden.');
+      const rec = history.get(growId) ?? {};
+      const takenOn = takenOnIn ?? today();
+      const r = rec[takenOn];
+      // The sample garden has no stored day for a fresh session: today's counted snap stands in for it.
+      const counted = r ? r.outcome === 'pass' || r.outcome === 'soft_pass' : takenOn === today() && g.status === 'done_today';
+      if (!counted) return fail('validation', 'Only counted snaps can be sent.', 'not_counted');
+      if (!snapSendable(takenOn, today())) return fail('validation', 'Snaps can be sent for 7 days.', 'too_old');
+      const blocked = (id: string) => !!growers.get(id)?.blocked;
+      const sentToday = sentSnaps.filter((x) => istDayKey(new Date(x.sentAt)) === today()).length;
+      const people: SnapTarget[] = sampleFollowers.filter((f) => !blocked(f.id)).map((f) => {
+        const mine = sentSnaps.filter((x) => x.to === f.id);
+        return {
+          id: f.id, nickname: f.nickname, city: f.city, role: f.role,
+          lastSentAt: mine.length ? mine.map((x) => x.sentAt).sort().at(-1)! : null,
+          sent: mine.some((x) => x.growId === growId && x.takenOn === takenOn),
+        };
+      });
+      return {
+        ok: true,
+        data: {
+          snap: { growId, plantId: g.plantId, day: Math.max(1, daysBetween(g.startedOn, takenOn) + 1), takenOn, photoUrl: r?.photoUrl ?? g.photoUrl ?? null },
+          people, dailyLeft: Math.max(0, SNAP_PER_DAY - sentToday),
+        },
+      };
+    }),
+    sendSnap: (input) => run<SendSnapResult>(() => once(`snap:${input.key}`, () => {
+      const g = grows.get(input.growId);
+      if (!g) return fail('not_found', 'This plant is not in your garden.');
+      const check = checkSnapSend({
+        to: input.to, me: me.id,
+        followers: new Set(sampleFollowers.map((f) => f.id)),
+        blocked: new Set([...growers.values()].filter((x) => x.blocked).map((x) => x.id)),
+        alreadySent: new Set(sentSnaps.filter((x) => x.growId === input.growId && x.takenOn === input.takenOn).map((x) => x.to)),
+        sentToday: sentSnaps.filter((x) => istDayKey(new Date(x.sentAt)) === today()).length,
+        takenOn: input.takenOn, today: today(),
+      });
+      if (!check.ok) {
+        const words = { none: 'Pick someone to send it to.', too_many: `Pick up to ${SNAP_PER_SEND} people at a time.`, daily_limit: 'That is all the snaps you can send today.', too_old: 'Snaps can be sent for 7 days.' };
+        return fail(check.reason === 'daily_limit' ? 'rate_limited' : 'validation', words[check.reason], `snap_${check.reason}`);
+      }
+      const note = maskNote(input.note);
+      const at = options.now().toISOString();
+      for (const to of check.deliver) sentSnaps.push({ id: id('ss'), to, growId: input.growId, takenOn: input.takenOn, note, sentAt: at });
+      const byId = new Map(sampleFollowers.map((f) => [f.id, f]));
+      const sentToday = sentSnaps.filter((x) => istDayKey(new Date(x.sentAt)) === today()).length;
+      return {
+        ok: true,
+        data: {
+          delivered: check.deliver.map((pid) => ({ id: pid, nickname: byId.get(pid)!.nickname, city: byId.get(pid)!.city })),
+          skipped: check.skipped,
+          dailyLeft: Math.max(0, SNAP_PER_DAY - sentToday),
+        },
+      };
+    })),
+    getReceivedSnap: (rid) => run<ReceivedSnap>(() => {
+      const r = receivedSnaps.find((x) => x.id === rid);
+      // Expired, removed by the sender, or from someone you blocked: the same neutral answer (PRD 16.6).
+      if (!r || r.expiresOn < today() || growers.get(r.from.id)?.blocked) return fail('not_found', 'This snap is no longer available.');
+      return { ok: true, data: { ...r } };
+    }),
+    reactToSnap: (rid, reaction) => run<ReceivedSnap>(() => {
+      const r = receivedSnaps.find((x) => x.id === rid);
+      if (!r || r.expiresOn < today() || growers.get(r.from.id)?.blocked) return fail('not_found', 'This snap is no longer available.');
+      r.reaction = reaction;
+      return { ok: true, data: { ...r } };
+    }),
     getAppStatus: () => run<AppStatus>(() => {
       const on = options.scenario === 'maintenance';
       // A window ends on the next quarter hour at least 30 minutes away.

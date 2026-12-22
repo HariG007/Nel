@@ -1116,6 +1116,35 @@ try {
   await page.getByText('First true leaves').first().waitFor({ timeout: 5000 }).catch(() => errors.push('first leaves milestone should show after the stage tap'));
   await scrollShot('check-in-stage', 1);
   await expectText('Snap Coriander next', 'offers the next plant due');
+  // PRD 7.14 (S61): send this snap to chosen followers; search; a second visit shows who already has it.
+  {
+    await scrollTop();
+    await tapTopSel('[data-testid="send-snap"]', 'Send on the snap photo');
+    await page.locator('[role="checkbox"][aria-label="Meena, Chennai"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Send should list your followers'));
+    await expectText('Recent', 'people you sent to before come first');
+    await page.waitForTimeout(400);
+    await shot('send');
+    await tapTopSel('[role="checkbox"][aria-label="Meena, Chennai"]', 'Meena in the list');
+    await tapTopSel('[role="checkbox"][aria-label="Bala, Bengaluru"]', 'Bala in the list');
+    if (!(await page.getByRole('button', { name: 'Send to 2' }).count())) errors.push('picking two people should offer Send to 2');
+    await shot('send-picked');
+    await page.locator('[data-testid="send-search"]').first().fill('mysuru');
+    await page.waitForTimeout(400);
+    if (!(await page.locator('[role="checkbox"][aria-label="Gowri, Mysuru"]:visible').count()) || (await page.locator('[role="checkbox"][aria-label="Karthik, Bengaluru"]:visible').count())) errors.push('searching a city should show only people there');
+    await shot('send-search');
+    await page.locator('[data-testid="send-search"]').first().fill('');
+    await page.waitForTimeout(300);
+    await page.locator('[data-testid="send-note"]').first().fill('Look, my mobile is 98450 12345');
+    await tap('Send to 2', 'button');
+    await page.getByText('Sent to Meena and Bala').first().waitFor({ timeout: 6000 }).catch(() => errors.push('sending should say who got it'));
+    await page.waitForTimeout(600);
+    if (!(await page.locator('[data-testid="send-snap"][aria-label^="Sent to 2"]').count())) errors.push('the result card should say the snap was sent to 2');
+    await tapTopSel('[data-testid="send-snap"]', 'Send again');
+    await page.locator('[role="checkbox"][aria-label="Meena, Sent"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('people who already have this snap should show as Sent'));
+    await shot('send-again');
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
   await tap('Done', 'button');
   await page.waitForTimeout(800);
 
@@ -1587,7 +1616,7 @@ try {
   // Part 27 (S49): the inbox (a card per day, the next digest on top) and notification settings.
   {
     await openMenu();
-    await expectText('3 new', 'the drawer shows how many inbox messages are unread');
+    await expectText('4 new', 'the drawer shows how many inbox messages are unread');
     await tapTop('Inbox');
     await page.getByText('Mist your mustard today').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the inbox should list messages'));
     await expectText('Next digest', 'the inbox says when the next digest goes out');
@@ -1596,7 +1625,7 @@ try {
     await shot('inbox');
     await scrollShot('inbox', 2);
     await scrollTop();
-    await tapTop('Unread · 3');
+    await tapTop('Unread · 4');
     await page.waitForTimeout(500);
     if (await page.getByText('Your week in Nel').count()) errors.push('Unread should hide messages already read');
     await shot('inbox-unread');
@@ -1605,7 +1634,17 @@ try {
     await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a message about a Freeze should open Sprout Credits'));
     await page.goBack();
     await page.waitForTimeout(600);
-    await expectText('Unread · 2', 'an opened message is read');
+    await expectText('Unread · 3', 'an opened message is read');
+    // A snap a follower sent you (S62): one photo, their note, a cheer back.
+    await tapTopSel('[data-testid="inbox-i_9"]', "Meena's snap");
+    await page.locator('text="Meena sent you a snap" >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a received snap should open'));
+    await page.waitForTimeout(500);
+    await shot('snap-received');
+    await tapRx('button', /^Sprout power$/);
+    await page.locator('text="You cheered" >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('cheering back should show'));
+    await shot('snap-cheered');
+    await page.goBack();
+    await page.waitForTimeout(600);
     await tapTopSel('[data-testid="inbox-read-all"]', 'Mark all read');
     await page.getByText('No unread messages').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Mark all read should leave nothing unread'));
     await shot('inbox-read');
