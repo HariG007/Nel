@@ -35,7 +35,7 @@ export default function LegalDocScreen() {
   }
   return (
     <>
-      <Stack.Screen options={{ title: t(`lg.${d}` as MessageKey) }} />
+      <Stack.Screen options={{ title: t('lg.title') }} />
       <Screen withTabBar={false} underHeader>
         <View style={styles.head}>
           <View style={styles.icon}><Icon name={DOC_ICON[d]} size={22} tone="accentText" /></View>
