@@ -1856,13 +1856,21 @@ try {
       await page.waitForTimeout(300);
     }
     const nudge = page.locator('[data-testid="plus-nudge"]').first();
-    await nudge.waitFor({ timeout: 8000 }).catch(() => errors.push('the weekly Sprout+ card should show on My Garden when due'));
-    await nudge.scrollIntoViewIfNeeded().catch(() => undefined);
-    await page.waitForTimeout(300);
-    await shot('garden-plus');
-    await nudge.getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => errors.push('the Sprout+ card should have Not now'));
-    await page.waitForTimeout(600);
-    if (await page.locator('[data-testid="plus-nudge"]:visible').count()) errors.push('Not now should put the Sprout+ card away');
+    // From 9 pm IST an unsnapped streak is at risk, and the card stays away so the snap comes first (PRD 22.8.2).
+    const istHour = (new Date().getUTCHours() + 5 + (new Date().getUTCMinutes() + 30 >= 60 ? 1 : 0)) % 24;
+    if (istHour >= 21) {
+      await page.waitForTimeout(1500);
+      if (await page.locator('[data-testid="plus-nudge"]:visible').count()) errors.push('the Sprout+ card should wait while a streak is at risk');
+      console.log('sprout+ card: held back (streak at risk after 9 pm IST)');
+    } else {
+      await nudge.waitFor({ timeout: 8000 }).catch(() => errors.push('the weekly Sprout+ card should show on My Garden when due'));
+      await nudge.scrollIntoViewIfNeeded().catch(() => undefined);
+      await page.waitForTimeout(300);
+      await shot('garden-plus');
+      await nudge.getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => errors.push('the Sprout+ card should have Not now'));
+      await page.waitForTimeout(600);
+      if (await page.locator('[data-testid="plus-nudge"]:visible').count()) errors.push('Not now should put the Sprout+ card away');
+    }
     await scrollTop();
     await openDev();
     await tap('trial', 'button');
