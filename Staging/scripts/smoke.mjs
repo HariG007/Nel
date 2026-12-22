@@ -911,32 +911,7 @@ try {
   await tap('On mobile data', 'button');
   await page.goBack();
   await page.waitForTimeout(400);
-  await tap('Play', 'tab');
-  // Part 30 (S34): polls (results only after voting), Notify me, a growers-only question, closed results, the ideas board.
-  {
-    const card = page.locator('[data-testid="poll-p_market"]').first();
-    await card.waitFor({ timeout: 8000 }).catch(() => errors.push('Play should show the open polls'));
-    await page.waitForTimeout(400);
-    await shot('play');
-    if (await card.locator('text=/\\d+%/').count()) errors.push('results should stay hidden until you vote');
-    await expectText('For growers', 'the grower-only question is marked');
-    await expectText('Voting does not promise a launch.', 'the honest line on a build poll');
-    await tapTopSel('[data-testid="poll-p_market-notify"]', 'Notify me when live');
-    await page.getByText('We will tell you if it goes live.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Notify me should confirm'));
-    await tapRx('radio', /^Swap seeds and saplings$/);
-    await card.locator('text=/\\d+%/').first().waitFor({ timeout: 6000 }).catch(() => errors.push('voting should show the results'));
-    await page.waitForTimeout(700);
-    await expectText('1,010 votes', 'the total after voting');
-    await expectText('Built only if 30% of active people in Bengaluru want it and 200 tap Notify me. Now 22% and 141.', 'the threshold and the city now');
-    await shot('play-voted');
-    await scrollShot('play', 3);
-    await tapRx('button', /^Vote for Voice tips in Tamil and Kannada, 241$/);
-    await page.waitForTimeout(500);
-    if (!(await page.getByRole('button', { name: /^Vote for Voice tips in Tamil and Kannada, 242$/ }).count())) errors.push('an upvote should count once');
-    await shot('play-ideas');
-    await scrollTop();
-  }
-  // The marketplace card in My Garden (after Day 5; preview control makes it due), and Not now.
+  // The marketplace card in My Garden (after Day 5; the preview control makes it due) and Not now. Before voting: it never shows after you vote.
   {
     await openDev();
     await tapTop('Polls: My Garden card due');
@@ -953,7 +928,31 @@ try {
     await page.waitForTimeout(600);
     if (await page.locator('[data-testid="garden-poll"]:visible').count()) errors.push('Not now should hide the poll card');
     await scrollTop();
-    await tap('Play', 'tab');
+  }
+  await tap('Play', 'tab');
+  // Part 30 (S34): polls (results only after voting), Notify me, a growers-only question, closed results, the ideas board.
+  {
+    const card = page.locator('[data-testid="poll-p_market"]').first();
+    await card.waitFor({ timeout: 8000 }).catch(() => errors.push('Play should show the open polls'));
+    await page.waitForTimeout(400);
+    await shot('play');
+    if (await card.locator('text=/\\d+%/').count()) errors.push('results should stay hidden until you vote');
+    await expectText('For growers', 'the grower-only question is marked');
+    await expectText('Voting does not promise a launch.', 'the honest line on a build poll');
+    await tapTopSel('[data-testid="poll-p_market-notify"]', 'Notify me when live');
+    await page.getByText('We will tell you if it goes live.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Notify me should confirm'));
+    await card.getByRole('radio', { name: 'Swap seeds and saplings', exact: true }).click({ timeout: 8000 }).catch((e) => errors.push(`could not vote: ${String(e.message).split('\n')[0]}`));
+    await card.locator('text=/\\d+%/').first().waitFor({ timeout: 6000 }).catch(() => errors.push('voting should show the results'));
+    await page.waitForTimeout(700);
+    await expectText('1,010 votes', 'the total after voting');
+    await expectText('Built only if 30% of active people in Bengaluru want it and 200 tap Notify me. Now 22% and 141.', 'the threshold and the city now');
+    await shot('play-voted');
+    await scrollShot('play', 3);
+    await tapRx('button', /^Vote for Voice tips in Tamil and Kannada, 241$/);
+    await page.waitForTimeout(500);
+    if (!(await page.getByRole('button', { name: /^Vote for Voice tips in Tamil and Kannada, 242$/ }).count())) errors.push('an upvote should count once');
+    await shot('play-ideas');
+    await scrollTop();
   }
   // Profile moved from the tab bar into the drawer; Ranks took its tab.
   if (await page.getByRole('tab', { name: 'Profile', exact: true }).count()) errors.push('Profile should no longer be a tab');
