@@ -72,6 +72,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
             accessibilityLabel={c.label}
             accessibilityState={{ selected: on }}
             aria-selected={on}
+            hitSlop={{ top: 8, bottom: 8 }}
             style={({ pressed }) => [styles.cat, !c.icon && styles.catText, { opacity: pressed ? 0.6 : 1 }]}
           >
             {c.icon ? (

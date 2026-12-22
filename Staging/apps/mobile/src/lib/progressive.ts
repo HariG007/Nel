@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 
+const SETTLE_MS = 280;
+
 /**
  * Long lists in scroll pages (PRD 17.11: 60 fps on mid-range phones): the first rows paint at once, the rest mount
  * in small batches just after the tab switch or push has settled, one batch a frame, so opening a page never waits on
  * rows below the fold. A new list (count or key) starts again from the first rows.
  */
-const SETTLE_MS = 280;
-
 export function useProgressive(count: number, key: string, first = 4, step = 4): number {
   const [shown, setShown] = useState(Math.min(count, first));
   useEffect(() => {

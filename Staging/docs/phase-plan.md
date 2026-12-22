@@ -60,7 +60,7 @@ rescue, quests, Learning Hub, Ask a farmer, recap, games, widget) come after the
 | 30 | Polls and Notify me | 7.6 | S34 | Done |
 | 31 | Sprout+ plans (all subscription states) and My insights | 22.8 | S56, S57 | Done. Google Play Billing itself waits for the dev build (Expo Go cannot load it) |
 | 32 | Play tab: water-splash mini game and Phase 2 teasers | 8 | S41, S42 | Done |
-| 33 | PRD 16 edge-case sweep, accessibility, Tamil and Kannada review, performance pass | 16, 18 | all | |
+| 33 | PRD 16 edge-case sweep, accessibility, Tamil and Kannada review, performance pass | 16, 18 | all | Done (matrix in `edge-cases.md`; native-speaker review and device profiling still to do) |
 
 Between Parts 21 and 22: the app shell (round top bar, collapsing large titles, grouped lists, side drawer) for
 every tab, pushed page and sheet. Done; see decisions.md.

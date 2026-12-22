@@ -255,7 +255,8 @@ function GiftRow({ r, price, onGift }: { r: GiftRequest; price: number; onGift: 
         <Txt variant="bodyStrong" numberOfLines={1}>{r.nickname}</Txt>
         <Txt variant="small" tone="textMuted" numberOfLines={2}>{why ?? t('wl.gift.sub', { count: r.streak })}</Txt>
       </View>
-      <Button label={t('wl.gift.button', { count: price })} icon="gift-outline" variant="secondary" disabled={!c.ok} onPress={onGift} accessibilityLabel={`${t('wl.gift.button', { count: price })}, ${r.nickname}`} />
+      {/* The gift icon and the price say it; the words stay in the label, so long Tamil and Kannada never squeeze the row. */}
+      <Button label={String(price)} icon="gift-outline" variant="secondary" disabled={!c.ok} onPress={onGift} accessibilityLabel={`${t('wl.gift.button', { count: price })}, ${r.nickname}`} />
     </View>
   );
 }

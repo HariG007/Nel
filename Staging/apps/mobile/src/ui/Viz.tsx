@@ -94,7 +94,7 @@ export function KpiCard({ icon, label, value, unit, delta, children, testID }: {
     <View style={styles.kpi} testID={testID} accessible accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}`}>
       <View style={styles.cardHead}>
         <Icon name={icon} size={15} tone="textMuted" />
-        <Txt variant="caption" tone="textMuted" numberOfLines={1} style={styles.flex}>{label}</Txt>
+        <Txt variant="caption" tone="textMuted" numberOfLines={2} style={styles.flex}>{label}</Txt>
       </View>
       <View style={styles.kpiValue}>
         <Txt variant="h1" style={styles.num}>{value}</Txt>
