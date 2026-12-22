@@ -294,12 +294,10 @@ export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, 
               </View>
             ) : null}
             {avgLabel && avg > 0 ? <Txt variant="caption" tone="textMuted" style={[styles.avg, { top: Math.max(0, y(avg) - 16) }]}>{avgLabel}</Txt> : null}
-            <View style={StyleSheet.absoluteFill}>
-              <View style={styles.hitRow}>
-                {values.map((_, i) => (
-                  <Pressable key={i} style={styles.flex} onPress={() => select(i)} accessibilityRole="button" accessibilityLabel={tip(i)} accessibilityState={{ selected: i === sel }} />
-                ))}
-              </View>
+            <View style={[StyleSheet.absoluteFill, styles.hitRow, { gap }]}>
+              {values.map((_, i) => (
+                <Pressable key={i} style={styles.flex} onPress={() => select(i)} accessibilityRole="button" accessibilityLabel={tip(i)} accessibilityState={{ selected: i === sel }} />
+              ))}
             </View>
           </>
         ) : null}

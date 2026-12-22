@@ -1064,13 +1064,21 @@ try {
     // pedestal finished for your rank and the number rolls to your place; then the board opens by itself.
     await page.locator('[data-testid="rank-reveal"]').first().waitFor({ timeout: 3000 }).catch(() => errors.push('the first visit to Ranks should open on the rank reveal'));
     await page.getByText('YOUR RANK THIS MONTH').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the reveal should show your rank'));
-    await page.waitForTimeout(2600); // the sprout grows and opens its leaves, then the number settles
-    await shot('rank-reveal');
+    // The sprout grows and opens its leaves, then the number settles; the reveal closes itself after a short hold,
+    // so it is read while it is up (a slow runner must not miss it).
     {
-      const n = await page.evaluate(() => [...document.querySelectorAll('[data-testid="rank-reveal"] div')].map((d) => d.textContent).find((x) => /^#[0-9]+$/.test(x ?? '')) ?? null);
-      if (!n) errors.push('the reveal should settle on "#<rank>"');
-      const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /pedestal-|spot|glow-|mist-|sprout-stem|sprout-leaf/.test(i.src)).map((i) => i.naturalWidth));
-      if (art.length < 7 || art.some((w) => !w)) errors.push(`the reveal art should load: pedestal, light, mist and the growing sprout (${JSON.stringify(art)})`);
+      const read = () => page.evaluate(() => ({
+        n: [...document.querySelectorAll('[data-testid="rank-reveal"] div')].map((d) => d.textContent).find((x) => /^#[0-9]+$/.test(x ?? '')) ?? null,
+        art: [...document.querySelectorAll('img')].filter((i) => /pedestal-|spot|glow-|mist-|sprout-stem|sprout-leaf/.test(i.src)).map((i) => i.naturalWidth),
+      }));
+      let seen = await read();
+      for (let i = 0; i < 24 && !(seen.n && seen.art.length >= 7 && seen.art.every((w) => w)); i++) {
+        await page.waitForTimeout(120);
+        seen = await read();
+      }
+      await shot('rank-reveal');
+      if (!seen.n) errors.push('the reveal should settle on "#<rank>"');
+      if (seen.art.length < 7 || seen.art.some((w) => !w)) errors.push(`the reveal art should load: pedestal, light, mist and the growing sprout (${JSON.stringify(seen.art)})`);
     }
     await page.locator('[data-testid="rank-reveal"]').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => errors.push('the reveal should open the board by itself'));
     await page.locator('[data-testid="podium"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Leaderboards should open with the podium'));
