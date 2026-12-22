@@ -1,37 +1,32 @@
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  color as colors, getPlant, istDayKey, radius, space,
-  type CareTask, type GrowDetail, type InsightTopic, type MessageKey,
+  getPlant, harvestIn, istDayKey, plantRun, space,
+  type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useHarvestResult, useMarkCare, usePlantInsights, useSos } from '../../src/services';
+import { failureOf, useGrow, useHarvestResult, usePlantInsights, useSos } from '../../src/services';
 import { DayTimeline } from '../../src/features/days/DayTimeline';
 import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
 import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
 import { SosBlock } from '../../src/features/sos/SosBlock';
+import { PlantHero } from '../../src/features/grow/PlantHero';
+import { TodayPanel } from '../../src/features/grow/TodayPanel';
 import { AskGrowerCard } from '../../src/features/chat/AskGrowerCard';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
-import { usePrefs, useToast } from '../../src/state/prefs';
+import { usePrefs } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
-import { plantPhoto } from '../../src/lib/photos';
 import { shortDay } from '../../src/lib/dates';
 import {
-  Banner, Button, ChoiceRow, EmptyState, ErrorState, FlowSection, Icon, InsightCard, InsightGrid, InsightSkeleton,
-  LoadingState, NavRows, Pill, Row, Screen, Sheet, Txt,
-  type IconName, RoundButton,
+  Banner, EmptyState, ErrorState, FlowSection, InsightCard, InsightGrid, InsightSkeleton,
+  LoadingState, NavRows, Pill, Screen, Sheet, Txt, RoundButton, type HeroStat,
 } from '../../src/ui';
 
-
-const CARE_ICON: Record<CareTask, IconName> = {
-  mist: 'water-outline', cover: 'lock-closed-outline', uncover: 'lock-open-outline', light: 'sunny-outline', rinse: 'water',
-  water_change: 'refresh', water: 'water-outline', pinch: 'content-cut', harvest_check: 'scissors-outline',
-};
-
 /**
- * S21: one plant (PRD 4.4, 11). Today's snap and care, the insight cards (price, weather, pests, feeding; the
- * Feeding plan itself lives in its sheet), the day-by-day timeline, Plant Doctor and Harvest. The rare actions
+ * S21: one plant (PRD 4.4, 11). The hero (name, four numbers, the illustration on its podium, the latest snaps), what
+ * needs attention, today's card (the week, care, snap or send), Ask a grower, the insight cards (price, weather,
+ * pests, feeding; the Feeding plan itself lives in its sheet), the day-by-day timeline, Plant Doctor and Harvest. The rare actions
  * (move, pause, crop failed) sit in the header's ⋯ menu. Care ticks and feeding never touch the streak.
  */
 export default function PlantHub() {
@@ -50,7 +45,8 @@ export default function PlantHub() {
     <>
       <Stack.Screen
         options={{
-          title: name,
+          title: '',
+          headerTitle: () => null,
           headerRight: g && !ended
             ? () => <RoundButton icon="more" label={t('hub.menu')} onPress={() => setMenu(true)} />
             : undefined,
@@ -91,17 +87,13 @@ export default function PlantHub() {
 function Hub({ g }: { g: GrowDetail }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
-  const lite = usePrefs((s) => s.lite);
-  const toast = useToast((s) => s.show);
   const plant = getPlant(g.plantId);
   const name = plant.name[locale];
   const today = istDayKey(new Date());
-  const markCare = useMarkCare();
   const startDay = (g.days.find((d) => d.outcome === 'today') ?? g.days[Math.min(g.day, g.days.length) - 1] ?? g.days[0])?.day ?? 1;
   const ended = g.status === 'harvested' || g.status === 'failed';
   const openHarvest = () => router.push({ pathname: '/harvest/[id]', params: { id: g.id } });
   const due = g.status === 'snap_today' || g.status === 'at_risk';
-  const lastPhoto = [...g.days].reverse().find((d) => d.photoUrl)?.photoUrl ?? g.photoUrl;
 
   const statusPill =
     g.status === 'at_risk' ? { label: t('garden.badge.atRisk'), tone: 'warning' as const, icon: 'flame' as const }
@@ -114,27 +106,32 @@ function Hub({ g }: { g: GrowDetail }) {
 
   const [asking, setAsking] = useState(false);
   const sos = useSos(g.id);
-  const toggle = (task: CareTask, done: boolean) => {
-    markCare.mutate({ growId: g.id, task, done }, { onError: (e) => toast(failureOf(e).message) });
-  };
+
+  const run = plantRun(g.days, today);
+  const left = harvestIn(g.day, plant.cycle.min, g.harvestReady);
+  const stats: HeroStat[] = [
+    { icon: 'calendar-outline', value: `${g.day}/${g.totalDays}`, label: t('hub.stat.day') },
+    { icon: 'flame-outline', value: String(run), label: t('hub.stat.run'), tone: g.status === 'at_risk' ? 'warning' : undefined },
+    {
+      icon: 'scissors-outline',
+      value: g.status === 'harvested' ? t('hub.stat.done') : g.status === 'failed' ? '–' : left === 0 ? t('hub.stat.ready') : t('hub.stat.inDays', { n: left }),
+      label: t('hub.stat.harvest'),
+    },
+    { icon: 'eye-outline', value: String(g.watchers), label: t('hub.stat.watching') },
+  ];
 
   return (
     <View style={styles.page}>
-      <View style={styles.photo} accessible accessibilityLabel={`${name}. ${t('home.dayOf', { n: g.day, total: g.totalDays })}`}>
-        {!lite ? (
-          <Image source={lastPhoto ? { uri: lastPhoto } : plantPhoto(g.plantId)} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-        ) : (
-          <View style={[StyleSheet.absoluteFill, styles.center]}><Icon name="seedling" size={40} tone="accentText" /></View>
-        )}
-        <View style={styles.photoFoot}>
-          <Txt variant="smallStrong" tone="onCamera">{t('home.dayOf', { n: g.day, total: g.totalDays })} · {t(`stage.${g.stage}` as MessageKey)}</Txt>
-        </View>
-      </View>
-
-      <Row wrap gap={space.xs}>
-        <Pill label={statusPill.label} tone={statusPill.tone} icon={statusPill.icon} />
-        {g.watchers > 0 ? <Pill label={t('hub.watchers', { n: g.watchers })} icon="eye-outline" /> : null}
-      </Row>
+      <PlantHero
+        plantId={g.plantId}
+        title={name}
+        subtitle={`${t(`stage.${g.stage}` as MessageKey)} · ${t('hub.started', { date: shortDay(g.startedOn, locale) })}`}
+        status={<Pill label={statusPill.label} tone={statusPill.tone} icon={statusPill.icon} />}
+        stats={stats}
+        days={g.days}
+        day={g.day}
+        testID="plant-hero"
+      />
 
       {g.needsHelp && due ? (
         <Banner
@@ -156,28 +153,8 @@ function Hub({ g }: { g: GrowDetail }) {
         <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={openHarvest} actionLabel={t('hub.harvest')} />
       ) : null}
       {!ended ? <SosBlock g={g} onAsk={() => setAsking(true)} /> : null}
-      {due ? (
-        <Button label={t('garden.snapNow')} icon="camera" size="lg" full onPress={() => router.push({ pathname: '/camera', params: { growId: g.id } })} />
-      ) : null}
 
-      {!ended ? (
-        <FlowSection title={t('hub.care.title')}>
-          <View style={styles.care}>
-            {g.careToday.map((c) => (
-              <ChoiceRow
-                key={c.task}
-                role="checkbox"
-                label={t(`care.${c.task}` as MessageKey)}
-                sub={c.times > 1 ? t('hub.care.times', { n: c.times }) : undefined}
-                selected={c.done}
-                left={<Icon name={CARE_ICON[c.task]} size={20} tone="accentText" />}
-                onPress={() => toggle(c.task, !c.done)}
-              />
-            ))}
-          </View>
-          <Txt variant="small" tone="textMuted">{t('hub.care.note')}</Txt>
-        </FlowSection>
-      ) : null}
+      {!ended ? <TodayPanel g={g} /> : null}
 
       {!ended ? <AskGrowerCard grow={g} /> : null}
 
@@ -270,9 +247,4 @@ function HarvestStrip({ growId }: { growId: string }) {
 
 const styles = StyleSheet.create({
   page: { gap: space.lg },
-  flex: { flex: 1, gap: 2 },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  photo: { aspectRatio: 16 / 10, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.accentSoft },
-  photoFoot: { position: 'absolute', left: space.sm, bottom: space.sm, backgroundColor: colors.cameraScrim, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
-  care: { gap: space.xs },
 });

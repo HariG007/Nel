@@ -1322,3 +1322,32 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - A live session links to YouTube Live (chat off, reactions only).
 - Report sits at the end of every item (no block switch for content).
 - The words "learn." were taken by the failure lessons, so the Hub's translations use "lh.".
+
+## Plant page redesign (Part 37a, founder's references, 23 Dec 2026)
+
+- The plant page (S21) and someone's plant page (S14) open with a hero, not a photo:
+  - The name in large type, the stage and the start date, and the status pill under it. The bar keeps only Back
+    and the menu.
+  - Four numbers in a column: Day N of M, days in a row (this plant's counted snaps; today never breaks the run
+    while it is open), Harvest (in N days, Ready, Done) and Watching. Someone's plant shows cheers and "grew it
+    too" instead of the harvest and watchers.
+  - The plant's illustration stands on a soft podium (a ring, its shadow and a Day N tag). It sways slowly and
+    wiggles on a tap. It stops when the page is covered, in Lite mode and with Reduce Motion.
+  - The latest six counted snaps sit under it as thumbnails. A tap shows that snap in the plant's place; the first
+    thumbnail brings the illustration back. Lite mode and hidden photos show no thumbnails. Data saver loads a snap
+    only when its thumbnail is tapped.
+- The illustration is the plant's picture on garden cards, past crops and profile plant lists too. The garden card
+  keeps the latest snap as a small round inset, so the grower's own picture still shows. It is a local WebP (110 KB),
+  so it costs no data and shows in Lite mode. One sprout stands in for every plant until per-plant art arrives.
+- Order on the page follows what needs the grower first: hero, then anything urgent (needs help, paused, harvest
+  ready, SOS), then today's card, Ask a grower, insights, day by day, and More for this plant (unchanged).
+- Today's card (after the founder's "watering schedule" reference):
+  - The week around today, one column per day: date, weekday and how it went. Today is dark.
+  - Today's care steps as round checks; ticking never touches the streak.
+  - One action at the bottom: Snap Day N (a quieter "Snap today (optional)" on a slow crop's off day). Once today's
+    snap counted, it says who got it ("Sent to Karthik and Meena", Send more). If nobody has it yet, "Send today's
+    snap" opens the send screen.
+- Insights: rows of two that share the taller card's height. Each card has the icon in a soft circle on top, then
+  the title and its line, so every card lines up.
+- Day by day: a rail of every day (Day N, date, how it went), the picked day dark, then that day large (the snap
+  4:3, how it went, the stage and the plant's line).

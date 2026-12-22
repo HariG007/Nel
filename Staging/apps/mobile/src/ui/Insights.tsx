@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space, type Source } from '@nel/shared';
 import { useT } from '../lib/i18n';
@@ -12,7 +12,20 @@ import { Icon, type IconName } from './Icon';
  * A tap opens that topic's sheet. A topic without data has no card (the caller leaves it out).
  */
 export function InsightGrid({ children }: { children: ReactNode }) {
-  return <View style={styles.grid}>{children}</View>;
+  // Rows of two that share the taller card's height, so titles and lines line up across each row.
+  const items = Children.toArray(children);
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2));
+  return (
+    <View style={styles.grid}>
+      {rows.map((r, i) => (
+        <View key={i} style={styles.gridRow}>
+          {r.map((c, j) => <View key={j} style={styles.cell}>{c}</View>)}
+          {r.length === 1 ? <View style={styles.cell} /> : null}
+        </View>
+      ))}
+    </View>
+  );
 }
 
 export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
@@ -27,10 +40,10 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed && !lite ? 0.98 : 1 }] }]}
     >
       <View style={styles.head}>
-        <Icon name={icon} size={18} tone="accentText" />
-        <Txt variant="smallStrong" numberOfLines={2} style={styles.flex}>{title}</Txt>
+        <View style={styles.iconWrap}><Icon name={icon} size={18} tone="accentText" /></View>
         {nudge ? <View style={styles.nudge} /> : null}
       </View>
+      <Txt variant="smallStrong" numberOfLines={2}>{title}</Txt>
       <Txt variant="small" tone="textMuted" numberOfLines={2}>{line}</Txt>
     </Pressable>
   );
@@ -40,9 +53,10 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
 export function InsightSkeleton() {
   const t = useT();
   return (
-    <View style={styles.grid} accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
+    <View style={styles.skelGrid} accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
       {[0, 1, 2, 3].map((i) => (
-        <View key={i} style={[styles.card, styles.skeleton]}>
+        <View key={i} style={[styles.card, styles.skeleton, styles.skelCard]}>
+          <View style={styles.skelDot} />
           <View style={styles.skelLine} />
           <View style={[styles.skelLine, styles.skelLong]} />
         </View>
@@ -121,21 +135,24 @@ export function SourceFooter({ sources, asOf, draft, sample, saved }: { sources:
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  grid: { gap: space.xs },
+  skelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   card: {
-    flexBasis: '48%',
-    flexGrow: 1,
-    gap: 6,
-    paddingHorizontal: space.md,
-    paddingVertical: 14,
+    flex: 1,
+    gap: 2,
+    padding: 14,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nudge: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-  skeleton: { justifyContent: 'center', minHeight: 72 },
+  gridRow: { flexDirection: 'row', gap: space.xs, alignItems: 'stretch' },
+  cell: { flex: 1, minWidth: 0 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 },
+  iconWrap: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  nudge: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent, marginTop: 4 },
+  skelCard: { flexBasis: '48%', flexGrow: 1, flexShrink: 0 },
+  skelDot: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.surfaceMuted, marginBottom: 4 },
+  skeleton: { minHeight: 96, gap: 6 },
   skelLine: { height: 12, width: '55%', borderRadius: 6, backgroundColor: colors.surfaceMuted },
   skelLong: { width: '85%', height: 16 },
   base: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },

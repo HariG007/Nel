@@ -76,6 +76,7 @@ with their rules in `packages/shared`, the same way as Parts 1 to 33.
 | 35 | Plant SOS and the Plant Medic board; finish save-the-streak rescue (opt-in, Rescue Hero) | 7.3, 7.4 | | Done |
 | 36 | Grower chat: Messages in Inbox, chat requests, quick questions, struggle tags, masking, limits | 7.13 | S49, S60 | Built |
 | 37 | Learning Hub and Ask a farmer: categories, videos (links in Lite), saved, questions and upvotes | 7.8 | | Built |
+| 37a | Plant page redesign: illustration hero on a podium, four numbers, snap thumbnails, today's card (week, care, snap or send, who got today's snap), aligned insights, new day by day; same hero on someone's plant page; illustration on garden cards and plant rows | 4.4, 11, 7.14 | S21, S14 | Built |
 | 38 | Festival quests: quest card, steps, seasonal unlock, badge and quest board | 7.7 | | |
 | 39 | Weekly recap, Sprout Cinema, On this day, shareable watcher cards | 7.5, 7.10, 7.12 | | |
 | 40 | Memory tree, calendar and list view of every crop | 11 | | |
@@ -87,6 +88,11 @@ with their rules in `packages/shared`, the same way as Parts 1 to 33.
 | 46 | Admin: users, moderation queue, reports and takedowns | 12.2 | | |
 | 47 | Admin: content (plants, guides, polls, quests, Learning Hub, games) | 12.2 | | |
 | 48 | Admin: rewards, credits, leaderboards, partners, Sprout+, cost monitor, settings and kill switches | 12.2 | | |
+
+**Backlog (founder's list, later):**
+
+- Revamp the whole onboarding as a to-do list (bucket list) experience.
+- Per-plant illustrations to replace the stand-in sprout (add each to `ART_BY_PLANT`).
 
 After part 48: Phase 6 backend (Supabase, R2, OTP, push), then Phase 8 hardening and release, each broken into
 parts the same way.

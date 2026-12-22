@@ -8,7 +8,7 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { plantPhoto } from '../../src/lib/photos';
+import { plantArt, plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
 import { placeLabel, cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
@@ -173,6 +173,12 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
                   key={g.id}
                   width={cardW}
                   source={g.photoUrl ? { uri: g.photoUrl } : plantPhoto(g.plantId)}
+                  art={{
+                    image: plantArt(g.plantId),
+                    // The grower's latest snap stays in view as a small round picture on the card.
+                    inset: g.photoUrl ? { uri: g.photoUrl } : g.lastSnapOn ? plantPhoto(g.plantId) : null,
+                    insetLabel: t('garden.lastSnap'),
+                  }}
                   title={getPlant(g.plantId).name[locale]}
                   lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, v.line]}
                   badge={v.badge}
@@ -240,6 +246,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
               <ListRow
                 key={p.growId}
                 source={p.photoUrl ? { uri: p.photoUrl } : plantPhoto(p.plantId)}
+                art={plantArt(p.plantId, 'thumb')}
                 heading={getPlant(p.plantId).name[locale]}
                 body={p.status === 'harvested'
                   ? t('harvest.past.harvested', { date: shortDay(p.endedOn, locale), days: p.days })

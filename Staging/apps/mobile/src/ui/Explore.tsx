@@ -437,6 +437,8 @@ export function Carousel({ children, itemWidth, label }: { children: ReactNode; 
 
 export type BadgeTone = 'light' | 'accent' | 'dark';
 
+const ART_RATIO = 523 / 900;
+
 export interface MediaCardProps {
   source: ImageSourcePropType;
   width: number;
@@ -453,11 +455,16 @@ export interface MediaCardProps {
    */
   footer?: { label: string; icon?: IconName; onPress?: () => void; a11yLabel?: string };
   locked?: boolean;
+  /**
+   * The plant's illustration: drawn standing on a soft shadow in place of the photo, with `source` (the latest
+   * snap, or null) as a small round inset so the grower's own picture still shows.
+   */
+  art?: { image: ImageSourcePropType; inset: ImageSourcePropType | null; insetLabel?: string };
   onPress: () => void;
 }
 
 /** Photo card for carousels: badge top left, round action top right, then title, details and a small stat. */
-export function MediaCard({ source, width, title, lines, meta, badge, corner, footer, locked, onPress }: MediaCardProps) {
+export function MediaCard({ source, width, title, lines, meta, badge, corner, footer, locked, art, onPress }: MediaCardProps) {
   const lite = usePrefs((s) => s.lite);
   const photoH = Math.round(width * 0.66);
   const label = [title, ...lines, meta ? meta.label : '', badge?.label ?? ''].filter(Boolean).join('. ');
@@ -469,7 +476,17 @@ export function MediaCard({ source, width, title, lines, meta, badge, corner, fo
       style={({ pressed }) => [styles.media, { width, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
       <View style={[styles.mediaPhoto, { height: photoH }]}>
-        {lite ? (
+        {art ? (
+          <View style={[FILL, styles.artStage]}>
+            <View style={styles.artShadow} />
+            <Image source={art.image} style={{ height: photoH - 22, width: (photoH - 22) * ART_RATIO }} resizeMode="contain" />
+            {art.inset && !lite ? (
+              <View style={styles.inset} accessible accessibilityLabel={art.insetLabel}>
+                <Image source={art.inset} style={FILL} resizeMode="cover" />
+              </View>
+            ) : null}
+          </View>
+        ) : lite ? (
           <View style={[FILL, styles.center]}><Icon name="leaf" size={30} tone="accentText" /></View>
         ) : (
           <Image source={source} style={FILL} resizeMode="cover" />
@@ -659,6 +676,12 @@ const styles = StyleSheet.create({
   carousel: { paddingHorizontal: space.gutter, gap: CAROUSEL_GAP, paddingBottom: 4 },
   media: { ...card, overflow: 'hidden', ...shadow.card },
   mediaPhoto: { backgroundColor: colors.accentSoft, overflow: 'hidden' },
+  artStage: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10 },
+  artShadow: { position: 'absolute', bottom: 8, width: '46%', height: 14, borderRadius: 999, backgroundColor: colors.text, opacity: 0.08 },
+  inset: {
+    position: 'absolute', right: 10, bottom: 10, width: 46, height: 46, borderRadius: 23, overflow: 'hidden',
+    borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.surfaceMuted,
+  },
   lockScrim: { backgroundColor: colors.overlay },
   badge: { position: 'absolute', top: 12, left: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '70%' },
   corner: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center' },

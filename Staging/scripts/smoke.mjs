@@ -1405,6 +1405,18 @@ try {
   await expectText('Day by day', 'plant hub timeline');
   await expectText('Snap counted', 'today\'s counted snap in the timeline');
   await shot('hub-mustard');
+  // The plant page redesign: the hero (illustration, four numbers, snaps), today's card with who got today's snap.
+  if (!(await page.locator('[data-testid="plant-hero"]:visible').count())) errors.push('the plant page should open with its hero');
+  if (!(await page.locator('[data-testid="today-card"]:visible').count())) errors.push("the plant page should show today's card");
+  {
+    const sent = (await page.locator('[data-testid="sent-row"]:visible').count()) + (await page.getByRole('button', { name: "Send today's snap" }).count());
+    if (!sent) errors.push("a snapped plant should say who got today's snap, or offer to send it");
+  }
+  await page.getByRole('button', { name: /^Day \d+ snap, / }).first().click({ timeout: 5000 }).catch(() => errors.push('a snap thumbnail should show that snap'));
+  await page.waitForTimeout(500);
+  await clipShot('hub-snap-view', 0, 520);
+  await page.getByRole('button', { name: /illustration$/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the illustration thumbnail should bring the plant back'));
+  await page.waitForTimeout(400);
   await tapRx('checkbox', /^Mist the tray/);
   await page.waitForTimeout(600);
   const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);
@@ -1936,7 +1948,9 @@ try {
       await page.locator('[data-testid="garden-poll"]:visible').first().getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => undefined);
       await page.waitForTimeout(400);
       await openDev();
-      await tapTop('Sprout+ card due');
+      // The preview controls may still be scrolled from the first visit: let Playwright bring the chip into view.
+      await page.locator('[aria-label="Sprout+ card due"]:visible').last().click({ timeout: 6000 }).catch(() => errors.push('could not tap "Sprout+ card due" after putting the poll away'));
+      await page.waitForTimeout(400);
       await page.goBack();
       await page.waitForTimeout(300);
     }

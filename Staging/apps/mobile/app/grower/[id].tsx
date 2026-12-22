@@ -7,7 +7,7 @@ import {
 } from '@nel/shared';
 import { failureOf, useBlock, useChatCandidates, useGarden, useGrower, useMute, useSetFollow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
-import { plantPhoto } from '../../src/lib/photos';
+import { plantArt, plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, cityLabel } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
@@ -162,6 +162,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
                   <ListRow
                     key={p.id}
                     source={plantPhoto(p.plantId)}
+                    art={plantArt(p.plantId, 'thumb')}
                     hidden={g.photosHidden}
                     heading={getPlant(p.plantId).name[locale]}
                     body={t('home.dayOf', { n: p.day, total: p.totalDays })}

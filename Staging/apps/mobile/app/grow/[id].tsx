@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  clampVitality, color as colors, getPlant, radius, space, vitalityWord, type CheerReaction, type MessageKey, type PlantPage,
+  clampVitality, color as colors, getPlant, istDayKey, plantRun, radius, space, vitalityWord, type CheerReaction, type MessageKey, type PlantPage,
 } from '@nel/shared';
 import { failureOf, usePlantPage } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
-import { plantPhoto } from '../../src/lib/photos';
 import { placeLabel } from '../../src/lib/place';
 import { usePrefs } from '../../src/state/prefs';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { DayTimeline } from '../../src/features/days/DayTimeline';
+import { PlantHero } from '../../src/features/grow/PlantHero';
 import {
   Avatar, Button, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, Pill, ProfileGate, ReactionBar, Screen, Txt, VitalityChip,
 } from '../../src/ui';
@@ -25,13 +25,12 @@ export default function PlantPageScreen() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const page = usePlantPage(id);
-  const locale = usePrefs((s) => s.locale);
   const p = page.data;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/watch'));
 
   return (
     <>
-      <Stack.Screen options={{ title: p ? getPlant(p.grow.plantId).name[locale] : t('pp.title') }} />
+      <Stack.Screen options={{ title: p ? '' : t('pp.title'), headerTitle: p ? () => null : undefined }} />
       <Screen withTabBar={false} underHeader onRefresh={() => page.refetch()} refreshing={page.isRefetching}>
         {page.isPending ? (
           <LoadingState rows={4} />
@@ -56,13 +55,10 @@ export default function PlantPageScreen() {
 function Page({ p }: { p: PlantPage }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
-  const lite = usePrefs((s) => s.lite);
-  const dataSaver = usePrefs((s) => s.dataSaver);
   const { picks } = useCheersToday();
   const [guess, setGuess] = useState(false);
   const cheer = useCheerAction();
   const reactions = useReactions();
-  const [load, setLoad] = useState(false);
   const plant = getPlant(p.grow.plantId);
   const name = plant.name[locale];
   const g = p.grower;
@@ -70,34 +66,34 @@ function Page({ p }: { p: PlantPage }) {
   const total = Object.values(p.cheers).reduce((a, b) => a + b, 0);
   const score = clampVitality(p.vitality);
   const word = t(`sprouts.vital.${vitalityWord(score)}` as MessageKey);
-  const lastPhoto = [...p.days].reverse().find((d) => d.photoUrl)?.photoUrl ?? null;
   const place = g.city ? placeLabel(t, g.city, g.band) : t('grower.areaHidden');
   const ended = p.harvested || p.failed;
-  const showPhoto = !lite && !p.photosHidden;
   const today = p.days.find((d) => d.day === p.grow.day) ?? p.days[p.days.length - 1];
 
   return (
     <>
-      <View style={styles.photo} accessible accessibilityRole="image" accessibilityLabel={`${g.nickname}, ${name}, ${t('home.dayOf', { n: p.grow.day, total: p.grow.totalDays })}`}>
-        {showPhoto && (!dataSaver || load) ? (
-          <Image source={lastPhoto ? { uri: lastPhoto } : plantPhoto(plant.id)} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-        ) : showPhoto ? (
-          <Pressable onPress={() => setLoad(true)} accessibilityRole="button" accessibilityLabel={t('pp.tapToLoad')} style={[StyleSheet.absoluteFill, styles.center]}>
-            <Icon name="image-outline" size={28} tone="accentText" />
-            <Txt variant="small" tone="textMuted">{t('pp.tapToLoad')}</Txt>
-          </Pressable>
-        ) : (
-          <View style={[StyleSheet.absoluteFill, styles.center]}><Icon name="leaf" size={44} tone="accentText" /></View>
-        )}
-        <View style={styles.photoFoot}><Txt variant="smallStrong" tone="onCamera" fixed>{t('home.dayOf', { n: p.grow.day, total: p.grow.totalDays })}</Txt></View>
-      </View>
-
-      <View style={styles.meta}>
-        <VitalityChip score={score} word={word} label={t('sprouts.vitality', { score, word })} />
-        {p.stageToday ? <Pill label={t(`stage.${p.stageToday}` as MessageKey)} icon="seedling-outline" /> : null}
-        {ended ? <Pill label={t('pp.ended')} /> : null}
-      </View>
-
+      <PlantHero
+        plantId={plant.id}
+        title={name}
+        subtitle={t('pp.by', { name: g.nickname })}
+        status={
+          <>
+            <VitalityChip score={score} word={word} label={t('sprouts.vitality', { score, word })} />
+            {p.stageToday ? <Pill label={t(`stage.${p.stageToday}` as MessageKey)} icon="seedling-outline" /> : null}
+            {ended ? <Pill label={t('pp.ended')} /> : null}
+          </>
+        }
+        stats={[
+          { icon: 'calendar-outline', value: `${p.grow.day}/${p.grow.totalDays}`, label: t('hub.stat.day') },
+          { icon: 'flame-outline', value: String(plantRun(p.days, istDayKey(new Date()))), label: t('hub.stat.run') },
+          { icon: 'sparkles-outline', value: String(total), label: t('hub.stat.cheers') },
+          { icon: 'seedling-outline', value: String(p.inspired), label: t('hub.stat.inspired') },
+        ]}
+        days={p.days}
+        day={p.grow.day}
+        photosHidden={p.photosHidden}
+        testID="plant-hero"
+      />
       <Pressable
         onPress={() => router.push({ pathname: '/grower/[id]', params: { id: g.id } })}
         accessibilityRole="button"
@@ -157,10 +153,6 @@ function Page({ p }: { p: PlantPage }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center', gap: space.xs },
-  photo: { aspectRatio: 16 / 10, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
-  photoFoot: { position: 'absolute', left: space.sm, bottom: space.sm, backgroundColor: colors.cameraScrim, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
   grower: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
   voice: { gap: space.xs, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.accentSoft },
   cheers: { gap: space.xs },

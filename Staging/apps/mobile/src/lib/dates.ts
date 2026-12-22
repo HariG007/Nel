@@ -61,3 +61,21 @@ export function relativeTime(iso: string, t: (key: MessageKey, vars?: Record<str
   if (min < 24 * 60) return t('time.hours', { n: Math.floor(min / 60) });
   return t('time.days', { n: Math.floor(min / (24 * 60)) });
 }
+
+const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+/** "W" (or the app language's short weekday) for an IST day key, for the week strip. */
+export function weekdayShort(day: string, locale: Locale): string {
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const at = new Date(Date.UTC(y, m - 1, d, 12));
+  try {
+    const s = at.toLocaleDateString(TAG[locale], { weekday: locale === 'en' ? 'narrow' : 'short', timeZone: 'UTC' });
+    if (s && s.length <= 5) return s;
+  } catch { /* fall back below */ }
+  return WD[at.getUTCDay()] ?? '';
+}
+
+/** "23" for an IST day key. */
+export function dateNum(day: string): string {
+  return String(Number(day.slice(8, 10)) || '');
+}

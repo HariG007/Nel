@@ -101,3 +101,52 @@ export function feedingCard(plantId: PlantId, choice: FertiliserChoice | null, p
   if (f === 'later' && !potted) return 'in_water';
   return choice === 'natural' || choice === 'artificial' ? 'plan' : 'choose';
 }
+
+// ── Plant page hero and week (Part 38a, the plant page redesign) ─────────────────────────────────────────────────
+
+type DayLike = { day: number; date: string; outcome: string; photoUrl: string | null };
+const COUNTED = new Set(['pass', 'soft_pass']);
+
+/** Whether a day's snap counted (a pass or a soft pass). Review, rejected and queued snaps do not count yet. */
+export function counted(outcome: string): boolean {
+  return COUNTED.has(outcome);
+}
+
+/**
+ * This plant's own run of counted days, ending today when today is snapped, otherwise yesterday (today is still
+ * open, so it never breaks the run). Frozen and paused days carry the run without adding to it.
+ */
+export function plantRun(days: readonly DayLike[], today: string): number {
+  const past = [...days].filter((d) => d.date <= today).sort((a, b) => b.date.localeCompare(a.date));
+  let run = 0;
+  for (const d of past) {
+    if (d.date === today && !counted(d.outcome)) continue;
+    if (counted(d.outcome)) run += 1;
+    else if (d.outcome === 'frozen' || d.outcome === 'paused') continue;
+    else break;
+  }
+  return run;
+}
+
+/** Days until the harvest window opens: 0 once it is open (or the plant says it is ready). */
+export function harvestIn(day: number, cycleMin: number, ready: boolean): number {
+  return ready ? 0 : Math.max(0, cycleMin - day);
+}
+
+/**
+ * Seven days around today for the week strip: today in the middle where the plant's days allow, else the first or
+ * last seven. Days before the plant started or after its cycle are left out, so a new plant shows fewer than seven.
+ */
+export function weekAround<D extends { date: string }>(days: readonly D[], today: string): Array<D & { isToday: boolean }> {
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  const i = sorted.findIndex((d) => d.date === today);
+  const at = i < 0 ? (sorted.length && today > sorted[sorted.length - 1]!.date ? sorted.length - 1 : 0) : i;
+  let start = Math.max(0, at - 3);
+  start = Math.max(0, Math.min(start, sorted.length - 7));
+  return sorted.slice(start, start + 7).map((d) => ({ ...d, isToday: d.date === today }));
+}
+
+/** The newest counted snaps, newest first, for the thumbnails under the illustration. */
+export function recentSnaps<D extends DayLike>(days: readonly D[], n = 6): D[] {
+  return [...days].filter((d) => counted(d.outcome)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, n);
+}

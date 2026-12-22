@@ -39,3 +39,22 @@ const BY_PLANT: Partial<Record<PlantId, ImageSourcePropType>> = {
 export function plantPhoto(id: PlantId): ImageSourcePropType {
   return BY_PLANT[id] ?? photos.balcony1;
 }
+
+/**
+ * The plant's illustration (its "profile picture" on cards and the plant page). One sprout for every plant until
+ * the per-plant art arrives; then add each file here. Local, so it costs no data and shows in Lite mode too.
+ * Source: supplied by the founder (assets/plants/SOURCES.md).
+ */
+const ART = {
+  sprout: require('../../assets/plants/sprout.webp') as ImageSourcePropType,
+  sproutThumb: require('../../assets/plants/sprout-thumb.webp') as ImageSourcePropType,
+};
+const ART_BY_PLANT: Partial<Record<PlantId, { full: ImageSourcePropType; thumb: ImageSourcePropType }>> = {};
+/** Width over height of the art, so it is laid out without waiting for the file. */
+export const ART_ASPECT = 523 / 900;
+
+export function plantArt(id: PlantId, size: 'full' | 'thumb' = 'full'): ImageSourcePropType {
+  const a = ART_BY_PLANT[id];
+  if (a) return a[size];
+  return size === 'full' ? ART.sprout : ART.sproutThumb;
+}

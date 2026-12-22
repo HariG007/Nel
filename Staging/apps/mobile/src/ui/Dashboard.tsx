@@ -74,12 +74,17 @@ export function ListCard({ title, onOpen, children, footer }: { title: string; o
 
 /** One row in a ListCard: photo thumbnail, a bold time line, then two lines of text. */
 /** `hidden`: the owner keeps photos private, so the row shows a leaf instead of the picture. */
-export function ListRow({ source, heading, body, done, hidden, onPress }: { source: ImageSourcePropType; heading: string; body: string; done?: boolean; hidden?: boolean; onPress?: () => void }) {
+export function ListRow({ source, heading, body, done, hidden, art, onPress }: {
+  source: ImageSourcePropType; heading: string; body: string; done?: boolean; hidden?: boolean;
+  /** The plant's illustration in place of the photo (local, so it shows in Lite mode and for hidden photos too). */
+  art?: ImageSourcePropType;
+  onPress?: () => void;
+}) {
   const lite = usePrefs((s) => s.lite);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${heading}. ${body}`} style={({ pressed }) => [styles.listRow, { opacity: pressed ? 0.8 : 1 }]}>
       <View style={styles.thumb}>
-        {lite || hidden ? <Icon name="leaf" size={24} tone="accentText" /> : <Image source={source} style={FILL} resizeMode="cover" />}
+        {art ? <Image source={art} style={styles.thumbArt} resizeMode="contain" /> : lite || hidden ? <Icon name="leaf" size={24} tone="accentText" /> : <Image source={source} style={FILL} resizeMode="cover" />}
         {done ? <View style={styles.doneDot}><Icon name="checkmark" size={12} tone="textOnAccent" /></View> : null}
       </View>
       <View style={styles.flex}>
@@ -139,6 +144,7 @@ const styles = StyleSheet.create({
   listBody: { gap: 14 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   thumb: { width: 84, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  thumbArt: { height: 62, width: 62 * (523 / 900) },
   doneDot: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   tile: { flexBasis: '46%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: 28, borderCurve: 'continuous', padding: 8, gap: 10, ...shadow.card },
   tilePhoto: { height: 150, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.accentSoft },
