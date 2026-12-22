@@ -117,7 +117,7 @@ export function CreditCard({ balance, holder, since, negative, label, unit, sinc
             <View style={[StyleSheet.absoluteFill, { padding: pad }]}>
               <View style={styles.top}>
                 <Txt variant="caption" tone="cardInkMuted" fixed style={styles.caps} numberOfLines={1}>{label}</Txt>
-                <Logo height={22 * k} variant="wordmark" mono={negative ? colors.cardInkMuted : undefined} />
+                <Logo height={22 * k} variant="wordmark" mono={negative ? colors.cardInkMuted : colors.cardInk} />
               </View>
               <Image source={IMG.chip} style={{ width: CARD.chipWidth * k, height: CARD.chipHeight * k, marginTop: 10 * k }} />
               <View style={styles.balance}>

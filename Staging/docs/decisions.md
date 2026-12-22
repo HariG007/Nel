@@ -1043,7 +1043,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   adaptive icon (wordmark inside the 66% safe circle on the pill colour), the native splash, the web favicon, and
   `src/ui/logoGeometry.ts` for the in-app `<Logo>` (react-native-svg, sharp at any size).
 - In the app: the launch moment (the logo fades in under the growing sprout, on the logo's own light ground), the
-  first onboarding screen, and the credits card (the wordmark, muted with the card when the balance is negative).
+  first onboarding screen, and the credits card (the wordmark in one colour, the card's ink, since the card itself is
+  green; muted with the card when the balance is negative).
 - On the beige page the pill takes `logoPillOnPage`, one step darker than the page, so the pill reads the way the
   brand pill reads on its light ground; elsewhere it is the exact brand colour.
 - The icon and native splash appear from the next app build; Expo Go keeps its own icon.
