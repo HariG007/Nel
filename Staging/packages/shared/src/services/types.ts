@@ -21,6 +21,7 @@ import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/acco
 import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
 import type { ExportRequest } from '../domain/privacy.ts';
 import type { AppStatus } from '../domain/appStatus.ts';
+import type { IdeaStatus, PollAudience, PollKind } from '../domain/polls.ts';
 import type { IntroStory } from '../domain/profile.ts';
 import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
@@ -552,13 +553,21 @@ export interface HallMonth { month: string; rows: BoardRow[] }
 
 export interface Poll {
   id: string;
+  kind: PollKind;
+  audience: PollAudience;
   question: string;
-  options: Array<{ id: string; label: string; votes: number }>;
-  myVote: string | null; // results show only after voting (S34)
+  /** Counts are null until you vote or the poll closes, so they cannot steer a vote (S34). */
+  options: Array<{ id: string; label: string; votes: number | null }>;
+  totalVotes: number | null;
+  myVote: string | null;
   closesAt: string;
   notifyMe: boolean; // interest signal (PRD 7.6)
+  /** For polls that decide a build: the threshold (goal) and where your city stands now. */
+  threshold: { city: string; goalPct: number; goalNotify: number; nowPct: number; nowNotify: number; met: boolean } | null;
 }
 
+/** The ideas board (PRD 7.6): candidate features people upvote, with where each stands. */
+export interface Idea { id: string; title: string; body: string; status: IdeaStatus; votes: number; mine: boolean }
 
 export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner' | 'snap';
 export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
@@ -766,6 +775,14 @@ export interface NelService {
   getPolls(): Promise<Result<Poll[]>>;
   vote(pollId: string, optionId: string): Promise<Result<Poll>>;
   setNotifyMe(pollId: string, on: boolean): Promise<Result<Poll>>;
+  /** The marketplace poll as a My Garden card when it is due (after Day 5 or a harvest, every 2 weeks), else null. */
+  getPollPrompt(): Promise<Result<Poll | null>>;
+  /** "Not now" on that card: it comes back in 2 weeks. */
+  dismissPollPrompt(pollId: string): Promise<Result<{ ok: true }>>;
+  getIdeas(): Promise<Result<Idea[]>>;
+  upvoteIdea(ideaId: string, on: boolean): Promise<Result<Idea>>;
+  /** A tap on a "coming soon" button counts as interest, once per account and thing (PRD 7.6). */
+  recordInterest(kind: 'buy_nearby', ref: string): Promise<Result<{ counted: boolean }>>;
   getInbox(): Promise<Result<InboxItem[]>>;
   markRead(id: string): Promise<Result<InboxItem>>;
   markAllRead(): Promise<Result<{ count: number }>>;

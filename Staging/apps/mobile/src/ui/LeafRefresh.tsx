@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { color as colors, radius, shadow, space } from '@nel/shared';
+import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useT } from '../lib/i18n';
 import { selectFeedback, tapFeedback } from '../lib/haptics';
@@ -303,8 +303,8 @@ export function LeafRefresh({ onRefresh, refreshing, atTop, inset, children }: {
             style={[styles.toastWrap, { top: inset + space.sm, opacity: toast, transform: [{ translateY: toast.interpolate({ inputRange: [0, 1], outputRange: [-6, 0] }) }] }]}
           >
             <View style={styles.toast} testID="refreshed">
-              <Svg width={12} height={12} viewBox="611 134 72 72"><Path d={LEAF_PATH} fill={colors.logoGreen} /></Svg>
-              <Txt variant="smallStrong">{doneText}</Txt>
+              <Svg width={9} height={9} viewBox="611 134 72 72"><Path d={LEAF_PATH} fill={colors.logoGreen} /></Svg>
+              <Txt variant="caption" tone="textMuted">{doneText}</Txt>
             </View>
           </Animated.View>
         ) : null}
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   faller: { position: 'absolute', top: 2 },
   toastWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 5 },
   toast: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7,
-    borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.raised,
+    flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 3,
+    borderRadius: radius.pill, backgroundColor: colors.notePill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.notePillEdge,
   },
 });

@@ -134,6 +134,9 @@ export const color = {
   leafDark: '#11793A',
   leafRib: 'rgba(255,255,255,0.42)',
   leafGlint: '#FFFFFF',
+  // The small "Refreshed" note: see-through white with a hairline edge.
+  notePill: 'rgba(255,255,255,0.58)',
+  notePillEdge: 'rgba(17,17,17,0.06)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

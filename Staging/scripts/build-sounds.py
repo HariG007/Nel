@@ -9,7 +9,7 @@ the rank settles. Quiet and round: no hard attacks, peaks at -6 dBFS, played at 
 
     python3 scripts/build-sounds.py
 
-refresh.m4a (1.3 s), after a pull to refresh: a leaf rustle and two soft bells.
+refresh.m4a (0.35 s), after a pull to refresh: one soft water drop.
 
 Writes apps/mobile/assets/sounds/*.m4a.
 """
@@ -100,22 +100,23 @@ def reveal():
 
 
 def refresh():
-    """refresh.m4a (1.3 s), after a pull to refresh: a brief leaf rustle, then two soft bells a fifth apart (G5, D6).
-    Quieter than the reveal (peaks at -9 dBFS): a small "done", not an event."""
-    dur = 1.3
+    """refresh.m4a (0.35 s), after a pull to refresh: one soft water drop. A short sine whose pitch rises fast as the
+    bubble closes (the "plip" of a drop on water), a faint second ring a little higher, a quick decay and almost no
+    room. No noise, no chime. Very quiet: peaks at -16 dBFS, then played at the app's low cue volume."""
+    dur = 0.35
     t = np.arange(int(SR * dur)) / SR
-    out = np.zeros_like(t)
-    # The rustle: band-limited noise with a quick flutter, like a leaf brushing past.
-    rustle = band(rng.standard_normal(len(t)), 2400, 8000)
-    flutter = 0.55 + 0.45 * np.sin(2 * np.pi * 23 * t + 1.3) * np.sin(2 * np.pi * 9 * t)
-    out += rustle * flutter * env(t, 0.05, 0.11, 0.0, curve=1.5) * 0.12
-    # Refreshed: two soft bells, the second a little lower in level so the phrase falls gently.
-    out += bell(t, 783.99, 0.16, 0.16, decay=0.7)
-    out += bell(t, 1174.66, 0.30, 0.12, decay=0.85)
-    out = room(out, seconds=1.0, wet=0.28)
-    out *= np.clip((dur - t) / 0.35, 0, 1) ** 2
-    out *= np.clip(t / 0.01, 0, 1)
-    out = out / np.max(np.abs(out)) * 10 ** (-9 / 20)
+    # Pitch glides up from 520 Hz to about 1500 Hz in the first 45 ms, then holds: a bubble resonance.
+    f = 520 + 980 * (1 - np.exp(-t / 0.016))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    drop = np.sin(ph) * np.exp(-t / 0.055) * np.clip(t / 0.002, 0, 1)
+    # A softer, shorter second ring a fifth up, 18 ms later.
+    t2 = np.clip(t - 0.018, 0, None)
+    f2 = 780 + 1500 * (1 - np.exp(-t2 / 0.014))
+    ring = np.sin(2 * np.pi * np.cumsum(f2) / SR) * np.exp(-t2 / 0.04) * (t >= 0.018) * 0.28
+    out = lowpass(drop + ring, 5000)
+    out = room(out, seconds=0.25, wet=0.12)
+    out *= np.clip((dur - t) / 0.08, 0, 1)
+    out = out / np.max(np.abs(out)) * 10 ** (-16 / 20)
     return out
 
 

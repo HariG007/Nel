@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { MAX_PAUSE_DAYS, getPlant, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useFeed, useGarden, useMe, usePastCrops, failureOf } from '../../src/services';
+import { useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePollPrompt, failureOf } from '../../src/services';
+import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
@@ -35,7 +36,8 @@ export default function GardenScreen() {
   const feed = useFeed('nearby');
   const [view, setView] = useState<View_>('garden');
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
-  const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); };
+  const prompt = usePollPrompt();
+  const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); prompt.refetch(); };
 
   return (
     <Screen flush nav="menu" title={t('tab.garden')} onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
@@ -53,7 +55,7 @@ export default function GardenScreen() {
         ) : null}
       </Inset>
       {view === 'garden' ? (
-        <MyGardenPage me={me.data} garden={garden} feed={feed} onRetry={refresh} />
+        <MyGardenPage me={me.data} garden={garden} feed={feed} prompt={prompt} onRetry={refresh} />
       ) : (
         <CarePage me={me.data} />
       )}
@@ -64,7 +66,8 @@ export default function GardenScreen() {
 type GardenQuery = ReturnType<typeof useGarden>;
 type FeedQuery = ReturnType<typeof useFeed>;
 
-function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garden: GardenQuery; feed: FeedQuery; onRetry: () => void }) {
+function MyGardenPage({ me, garden, feed, prompt, onRetry }: { me: Me | undefined; garden: GardenQuery; feed: FeedQuery; prompt: ReturnType<typeof usePollPrompt>; onRetry: () => void }) {
+  const dismiss = useDismissPollPrompt();
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const past = usePastCrops();
@@ -188,6 +191,13 @@ function MyGardenPage({ me, garden, feed, onRetry }: { me: Me | undefined; garde
             }
             onPress={sum.due > 0 ? () => snap() : undefined}
           />
+        </Inset>
+      ) : null}
+
+      {/* The marketplace poll, after Day 5 or a harvest, at most every 2 weeks (PRD 7.6). */}
+      {prompt.data ? (
+        <Inset>
+          <PollBlock poll={prompt.data} onDismiss={prompt.data.myVote ? undefined : () => dismiss.mutate(prompt.data!.id)} testID="garden-poll" />
         </Inset>
       ) : null}
 

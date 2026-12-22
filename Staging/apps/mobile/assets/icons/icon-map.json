@@ -540,6 +540,10 @@
     "send-outline": [
       "send",
       false
+    ],
+    "chevron-up": [
+      "keyboard_arrow_up",
+      false
     ]
   }
 }

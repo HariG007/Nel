@@ -31,6 +31,7 @@ export const ICON_GLYPHS = {
   'chevron-back': { cp: 0xe5cb, fill: false }, // chevron_left
   'chevron-down': { cp: 0xe313, fill: false }, // keyboard_arrow_down
   'chevron-forward': { cp: 0xe5cc, fill: false }, // chevron_right
+  'chevron-up': { cp: 0xe316, fill: false }, // keyboard_arrow_up
   'close': { cp: 0xe5cd, fill: false }, // close
   'cloud-offline-outline': { cp: 0xe2c1, fill: false }, // cloud_off
   'color-palette-outline': { cp: 0xe40a, fill: false }, // palette
@@ -142,4 +143,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_0f56a957', fill: 'NelSymbolsFill_0f56a957' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_904a7803', fill: 'NelSymbolsFill_904a7803' } as const;

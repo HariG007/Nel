@@ -5,8 +5,9 @@ import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
 import { predictionFor } from '../../domain/predictions.ts';
 import type {
-  Consents, DayEntry, FeedItem, Grow, GrowerProfile, InboxItem, Me, Poll, Prediction, Settings, Stage, WeatherStake,
+  Consents, DayEntry, FeedItem, Grow, GrowerProfile, Idea, InboxItem, Me, Prediction, Settings, Stage, WeatherStake,
 } from '../types.ts';
+import type { PollAudience, PollKind, PollThreshold } from '../../domain/polls.ts';
 import type { IntroStory } from '../../domain/profile.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import type { FailReason } from '../../domain/failure.ts';
@@ -323,23 +324,63 @@ export const sampleGiftsReceived: Record<string, string> = { u_meena: '2026-12-1
 export const sampleBadgeEarned: Record<string, string> = { sprout_scout: '2026-12-04T03:00:00.000Z' };
 export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1 };
 
-export const samplePolls: Poll[] = [
+/** Polls as the server keeps them (votes always counted; the service hides them until you vote). PRD 7.6. */
+export interface PollSeed {
+  id: string; kind: PollKind; audience: PollAudience; question: string;
+  options: Array<{ id: string; label: string; votes: number }>;
+  myVote: string | null; closesAt: string; notifyMe: boolean;
+  threshold: PollThreshold | null;
+  /** Your city's picture for the threshold: active users, how many want something built, Notify me taps. */
+  city: { name: string; active: number; wanting: number; notify: number } | null;
+}
+
+export const samplePollSeeds: PollSeed[] = [
   {
-    id: 'p_1',
-    question: 'Should Nel let growers share extra harvest with neighbours?',
-    options: [{ id: 'yes', label: 'Yes, nearby swaps', votes: 312 }, { id: 'later', label: 'Maybe later', votes: 140 }, { id: 'no', label: 'No, keep it a hobby', votes: 88 }],
-    myVote: null,
-    closesAt: '2026-12-31T18:29:00.000Z',
-    notifyMe: false,
+    id: 'p_market', kind: 'marketplace', audience: 'all',
+    question: 'What should Nel add for your city?',
+    options: [
+      { id: 'buy', label: 'Buy fresh harvest from growers near me', votes: 318 },
+      { id: 'swap', label: 'Swap seeds and saplings', votes: 254 },
+      { id: 'sell', label: 'Sell my surplus', votes: 121 },
+      { id: 'supplies', label: 'Buy seeds and supplies', votes: 176 },
+      { id: 'cafe', label: 'Supply a local café', votes: 43 },
+      { id: 'none', label: 'Nothing, keep it a pure hobby app', votes: 97 },
+    ],
+    myVote: null, closesAt: '2027-01-31T18:29:00.000Z', notifyMe: false,
+    threshold: { cityPct: 30, notify: 200 },
+    city: { name: 'Bengaluru', active: 1840, wanting: 405, notify: 140 },
   },
   {
-    id: 'p_2',
+    id: 'p_sell', kind: 'grower_sell', audience: 'growers',
+    question: 'Would you sell your extra harvest?',
+    options: [{ id: 'yes', label: 'Yes, to people nearby', votes: 186 }, { id: 'maybe', label: 'Maybe, if it is simple', votes: 140 }, { id: 'no', label: 'No, I grow for myself', votes: 92 }],
+    myVote: null, closesAt: '2027-01-31T18:29:00.000Z', notifyMe: false,
+    threshold: null, city: null,
+  },
+  {
+    id: 'p_festival', kind: 'festival', audience: 'all',
+    question: 'Pick the Pongal theme for January',
+    options: [{ id: 'sugarcane', label: 'Sugarcane and turmeric', votes: 162 }, { id: 'kolam', label: 'Kolam garden', votes: 141 }, { id: 'harvest', label: 'First harvest feast', votes: 118 }],
+    myVote: null, closesAt: '2027-01-05T18:29:00.000Z', notifyMe: false,
+    threshold: null, city: null,
+  },
+  {
+    id: 'p_plant', kind: 'plant', audience: 'all',
     question: 'Which plant should unlock next month?',
     options: [{ id: 'tulsi', label: 'Tulsi', votes: 210 }, { id: 'chilli', label: 'Green chilli', votes: 198 }, { id: 'ctomato', label: 'Cherry tomato', votes: 175 }],
-    myVote: 'tulsi',
-    closesAt: '2026-12-20T18:29:00.000Z',
-    notifyMe: true,
+    myVote: 'tulsi', closesAt: '2026-12-20T18:29:00.000Z', notifyMe: false,
+    threshold: null, city: null,
   },
+];
+
+/** The ideas board (PRD 7.6): what people asked for and where each stands. */
+export const sampleIdeas: Idea[] = [
+  { id: 'id_widget', title: 'Home-screen widget', body: "Today's photo of a plant you follow, on your home screen.", status: 'building', votes: 412, mine: false },
+  { id: 'id_dark', title: 'Dark mode', body: 'A calm dark theme for evening check-ins.', status: 'planned', votes: 288, mine: true },
+  { id: 'id_voice', title: 'Voice tips in Tamil and Kannada', body: 'Short spoken care tips for each plant day.', status: 'considering', votes: 241, mine: false },
+  { id: 'id_family', title: 'Family garden', body: 'Grow one plant together with family on two phones.', status: 'considering', votes: 196, mine: false },
+  { id: 'id_hydro', title: 'Hydroponic jars', body: 'Plant guides for growing in water.', status: 'considering', votes: 87, mine: false },
+  { id: 'id_compare', title: 'Day compare slider', body: 'Slide between two days of a plant.', status: 'shipped', votes: 530, mine: true },
 ];
 
 /**

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap } from '@nel/shared';
+import { createMockService, istDayKey, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -814,6 +814,98 @@ export function useSetConsents() {
     onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['consents', scenario], ctx.before); },
     onSuccess: (data) => { qc.setQueryData(['consents', scenario], data); },
   });
+}
+
+// ── Polls, Notify me and the ideas board (PRD 7.6; S34) ─────────────────────
+
+const POLL_KEYS = ['polls', 'pollPrompt'];
+const putPoll = (qc: ReturnType<typeof useQueryClient>, scenario: string, poll: Poll) => {
+  qc.setQueryData<Poll[]>(['polls', scenario], (old) => old?.map((p) => (p.id === poll.id ? poll : p)));
+  qc.setQueryData<Poll | null>(['pollPrompt', scenario], (old) => (old && old.id === poll.id ? poll : old));
+};
+
+export function usePolls() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['polls', scenario], queryFn: () => call(scenario, () => service.getPolls()) });
+}
+
+export function usePollPrompt() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['pollPrompt', scenario], queryFn: () => call(scenario, () => service.getPollPrompt()) });
+}
+
+/** A vote: results appear when the server answers (it is the one that counts). */
+export function useVote() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { pollId: string; optionId: string }) => call(scenario, () => service.vote(v.pollId, v.optionId)),
+    onSuccess: (poll) => putPoll(qc, scenario, poll),
+    onError: () => { for (const key of POLL_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
+  });
+}
+
+/** Notify me: on at once, put back if refused. */
+export function useNotifyMe() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { pollId: string; on: boolean }) => call(scenario, () => service.setNotifyMe(v.pollId, v.on)),
+    onMutate: (v) => {
+      const before = qc.getQueryData<Poll[]>(['polls', scenario]);
+      const prompt = qc.getQueryData<Poll | null>(['pollPrompt', scenario]);
+      qc.setQueryData<Poll[]>(['polls', scenario], (old) => old?.map((p) => (p.id === v.pollId ? { ...p, notifyMe: v.on } : p)));
+      if (prompt && prompt.id === v.pollId) qc.setQueryData<Poll | null>(['pollPrompt', scenario], { ...prompt, notifyMe: v.on });
+      return { before, prompt };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) qc.setQueryData(['polls', scenario], ctx.before);
+      if (ctx?.prompt !== undefined) qc.setQueryData(['pollPrompt', scenario], ctx.prompt);
+    },
+    onSuccess: (poll) => putPoll(qc, scenario, poll),
+  });
+}
+
+export function useDismissPollPrompt() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (pollId: string) => call(scenario, () => service.dismissPollPrompt(pollId)),
+    onMutate: () => { qc.setQueryData(['pollPrompt', scenario], null); },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['pollPrompt'] }); },
+  });
+}
+
+export function useIdeas() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['ideas', scenario], queryFn: () => call(scenario, () => service.getIdeas()) });
+}
+
+/** One upvote per idea: shown at once, put back if refused. The order stays put until the next load. */
+export function useUpvoteIdea() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.upvoteIdea(v.id, v.on)),
+    onMutate: (v) => {
+      const before = qc.getQueryData<Idea[]>(['ideas', scenario]);
+      qc.setQueryData<Idea[]>(['ideas', scenario], (old) => old?.map((i) => (i.id === v.id && i.mine !== v.on ? { ...i, mine: v.on, votes: i.votes + (v.on ? 1 : -1) } : i)));
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['ideas', scenario], ctx.before); },
+    onSuccess: (idea) => { qc.setQueryData<Idea[]>(['ideas', scenario], (old) => old?.map((i) => (i.id === idea.id ? idea : i))); },
+  });
+}
+
+export function useRecordInterest() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: (v: { kind: 'buy_nearby'; ref: string }) => call(scenario, () => service.recordInterest(v.kind, v.ref)) });
+}
+
+/** Preview only: treat the garden as past Day 5, so the My Garden poll card shows. */
+export function devPollPrompt(on: boolean, qc: ReturnType<typeof useQueryClient>) {
+  service.devPollPrompt(on);
+  qc.invalidateQueries({ queryKey: ['pollPrompt'] });
 }
 
 // ── Send a snap (PRD 7.14; S61, S62) ────────────────────────────────────────

@@ -49,3 +49,4 @@ export { FaqItem, FaqCard } from './Help';
 export { RecentPick, PersonPick, PickedStack, NoteField } from './Share';
 export { Logo } from './Logo';
 export { LeafRefresh } from './LeafRefresh';
+export { PollCard, IdeaRow, type PollCardOption } from './Poll';

@@ -249,9 +249,9 @@ test('cheers: three growers make the watcher-streak day, once; Wall of cheers gr
 
 test('polls: vote once, results after voting; predictions: one per plant, 3 a day', async () => {
   const s = svc();
-  const v = await s.vote('p_1', 'yes');
-  assert.ok(v.ok && v.data.myVote === 'yes' && v.data.options[0]!.votes === 313);
-  const twice = await s.vote('p_1', 'no');
+  const v = await s.vote('p_festival', 'kolam');
+  assert.ok(v.ok && v.data.myVote === 'kolam' && v.data.options[1]!.votes === 142);
+  const twice = await s.vote('p_festival', 'harvest');
   assert.equal(!twice.ok && twice.error.code, 'already_voted');
   const first = (await s.getPredictions());
   // Sample: Karthik and Meena are followed; Karthik's earlier guess resolved right; Divya is not followed.

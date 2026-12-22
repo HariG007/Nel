@@ -20,6 +20,7 @@ import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRec
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import type { AppStatus } from '../../domain/appStatus.ts';
+import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
 import { addDays, daysBetween, isMorningWindow, istDayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
@@ -43,12 +44,12 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, Insights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
   sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived,
-  sampleMe, samplePolls, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
+  sampleMe, samplePollSeeds, sampleIdeas, type PollSeed, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
 import { followingOrder, nearbyPosts, requestsToShow, type FollowRequest } from '../../domain/discover.ts';
@@ -119,7 +120,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -130,7 +131,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   };
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
-  let predictions: Prediction[], polls: Poll[], inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
+  let forcePrompt = false;
+  let predictions: Prediction[], polls: PollSeed[], ideas: Idea[], pollPromptShown: Map<string, string>, interest: Set<string>, inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
@@ -186,7 +188,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }
     // Today's questions close at IST midnight tonight (23:59 IST is 18:29 UTC).
     predictions = [...clone(samplePredictions).map((p) => ({ ...p, closesAt: `${today()}T18:29:59.000Z` })), clone(sampleResolvedPrediction)];
-    polls = clone(samplePolls);
+    polls = clone(samplePollSeeds);
+    ideas = clone(sampleIdeas);
+    pollPromptShown = new Map();
+    interest = new Set();
     inbox = sampleInboxAt(options.now());
     ledger = clone(sampleLedger);
     badgeEarned = new Map(Object.entries(sampleBadgeEarned));
@@ -256,6 +261,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
   /** A paused (suspended) account can still report a problem, log out and delete itself (PRD 15.4, 28a). */
+  /** A poll as you may see it: counts only once you voted or it closed; your city's distance from the threshold. */
+  function pollView(p: PollSeed): Poll {
+    const show = resultsVisible(p, options.now());
+    const total = p.options.reduce((a, o) => a + o.votes, 0);
+    return {
+      id: p.id, kind: p.kind, audience: p.audience, question: p.question, myVote: p.myVote, closesAt: p.closesAt, notifyMe: p.notifyMe,
+      options: p.options.map((o) => ({ id: o.id, label: o.label, votes: show ? o.votes : null })),
+      totalVotes: show ? total : null,
+      threshold: p.threshold && p.city ? (() => {
+        const now = thresholdProgress({ wanting: p.city.wanting, activeInCity: p.city.active, notifyCount: p.city.notify }, p.threshold);
+        return { city: p.city.name, goalPct: p.threshold.cityPct, goalNotify: p.threshold.notify, nowPct: now.cityPct, nowNotify: now.notify, met: now.met };
+      })() : null,
+    };
+  }
   const ALWAYS = { whileSuspended: true } as const;
   async function run<T>(make: () => Result<T> | T, empty?: T, opts?: { whileSuspended?: boolean; config?: boolean }): Promise<Result<T>> {
     // Each call keeps the scenario and clock it started with: another call may change them while this one waits.
@@ -1442,22 +1461,58 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: { credits: me.credits, nickname: g.nickname } };
     })),
     getBadges: () => run<BadgeShelf>(() => { syncBadges(); return badgeShelf(badgeStats(), Object.fromEntries(badgeEarned)); }),
-    getPolls: () => run(() => polls, []),
+    getPolls: () => run(() => polls.filter((p) => p.audience === 'all' || me.role === 'grower').map(pollView), []),
     vote: (pollId, optionId) => run<Poll>(() => {
       const p = polls.find((x) => x.id === pollId);
       if (!p) return fail('not_found', 'This poll has closed.');
-      if (p.myVote) return fail('validation', 'You already voted.', 'already_voted');
+      const check = canVote(p, { role: me.role, now: options.now() });
+      if (!check.ok) {
+        return check.reason === 'voted' ? fail('validation', 'You already voted.', 'already_voted')
+          : check.reason === 'closed' ? fail('validation', 'This poll has closed.', 'poll_closed')
+          : fail('forbidden', 'This question is for growers.', 'not_for_you');
+      }
       const opt = p.options.find((o) => o.id === optionId);
       if (!opt) return fail('validation', 'Pick one of the answers.');
       opt.votes += 1;
       p.myVote = optionId;
-      return { ok: true, data: p };
+      if (p.city && optionId !== 'none') p.city.wanting += 1;
+      return { ok: true, data: pollView(p) };
     }),
     setNotifyMe: (pollId, on) => run<Poll>(() => {
       const p = polls.find((x) => x.id === pollId);
       if (!p) return fail('not_found', 'This poll has closed.');
+      if (!hasNotify(p.kind)) return fail('validation', 'There is nothing to notify about here.', 'no_notify');
+      if (p.notifyMe !== on && p.city) p.city.notify += on ? 1 : -1;
       p.notifyMe = on;
-      return { ok: true, data: p };
+      return { ok: true, data: pollView(p) };
+    }),
+    getPollPrompt: () => run<Poll | null>(() => {
+      const p = polls.find((x) => x.kind === 'marketplace');
+      if (!p) return { ok: true, data: null };
+      const maxDay = Math.max(0, ...[...grows.values()].map((g) => g.day));
+      const due = marketPromptDue({ maxDay: forcePrompt ? Math.max(maxDay, 5) : maxDay, harvests: me.harvests, voted: !!p.myVote, lastShownOn: pollPromptShown.get(p.id) ?? null, today: today(), open: pollOpen(p, options.now()) });
+      return { ok: true, data: due ? pollView(p) : null };
+    }, null),
+    /** Preview only: treat the garden as past Day 5, so the My Garden poll card can be seen. */
+    devPollPrompt: (on: boolean) => { forcePrompt = on; },
+    dismissPollPrompt: (pollId) => run<{ ok: true }>(() => {
+      pollPromptShown.set(pollId, today());
+      return { ok: true, data: { ok: true } };
+    }),
+    getIdeas: () => run(() => sortIdeas(ideas).map((i) => ({ ...i })), []),
+    upvoteIdea: (ideaId, on) => run<Idea>(() => {
+      const i = ideas.find((x) => x.id === ideaId);
+      if (!i) return fail('not_found', 'This idea is no longer on the board.');
+      if (!canUpvote(i.status)) return fail('validation', 'This one has shipped.', 'shipped');
+      if (i.mine !== on) i.votes += on ? 1 : -1;
+      i.mine = on;
+      return { ok: true, data: { ...i } };
+    }),
+    recordInterest: (kind, ref) => run<{ counted: boolean }>(() => {
+      const k = `${kind}:${ref}`;
+      const counted = !interest.has(k);
+      interest.add(k);
+      return { ok: true, data: { counted } };
     }),
     getInbox: () => run(() => inboxView(inbox, 'all').map((i) => ({ ...i })), []),
     markAllRead: () => run<{ count: number }>(() => {

@@ -567,6 +567,9 @@ try {
   await expectText('Wall of cheers', 'the wall on the reveal');
   await expectBarTitle('Harvest reveal', true, 'the reveal title');
   await shot('reveal');
+  // PRD 7.6: "Buy from neighbours" is not built yet; a tap counts interest once.
+  await tapTopSel('[data-testid="buy-nearby"]', 'Buy from neighbours');
+  await page.getByText('Interest like yours decides what comes next', { exact: false }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Buy from neighbours should note the interest'));
   await scrollShot('reveal', 2);
   await page.goBack();
   await page.waitForTimeout(600);
@@ -909,7 +912,49 @@ try {
   await page.goBack();
   await page.waitForTimeout(400);
   await tap('Play', 'tab');
-  await shot('play');
+  // Part 30 (S34): polls (results only after voting), Notify me, a growers-only question, closed results, the ideas board.
+  {
+    const card = page.locator('[data-testid="poll-p_market"]').first();
+    await card.waitFor({ timeout: 8000 }).catch(() => errors.push('Play should show the open polls'));
+    await page.waitForTimeout(400);
+    await shot('play');
+    if (await card.locator('text=/\\d+%/').count()) errors.push('results should stay hidden until you vote');
+    await expectText('For growers', 'the grower-only question is marked');
+    await expectText('Voting does not promise a launch.', 'the honest line on a build poll');
+    await tapTopSel('[data-testid="poll-p_market-notify"]', 'Notify me when live');
+    await page.getByText('We will tell you if it goes live.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Notify me should confirm'));
+    await tapRx('radio', /^Swap seeds and saplings$/);
+    await card.locator('text=/\\d+%/').first().waitFor({ timeout: 6000 }).catch(() => errors.push('voting should show the results'));
+    await page.waitForTimeout(700);
+    await expectText('1,010 votes', 'the total after voting');
+    await expectText('Built only if 30% of active people in Bengaluru want it and 200 tap Notify me. Now 22% and 141.', 'the threshold and the city now');
+    await shot('play-voted');
+    await scrollShot('play', 3);
+    await tapRx('button', /^Vote for Voice tips in Tamil and Kannada, 241$/);
+    await page.waitForTimeout(500);
+    if (!(await page.getByRole('button', { name: /^Vote for Voice tips in Tamil and Kannada, 242$/ }).count())) errors.push('an upvote should count once');
+    await shot('play-ideas');
+    await scrollTop();
+  }
+  // The marketplace card in My Garden (after Day 5; preview control makes it due), and Not now.
+  {
+    await openDev();
+    await tapTop('Polls: My Garden card due');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Garden', 'tab');
+    await tap('My garden', 'tab');
+    const gp = page.locator('[data-testid="garden-poll"]').first();
+    await gp.waitFor({ timeout: 8000 }).catch(() => errors.push('the marketplace poll should show in My Garden when due'));
+    await gp.scrollIntoViewIfNeeded().catch(() => undefined);
+    await page.waitForTimeout(300);
+    await shot('garden-poll');
+    await gp.getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => errors.push('the garden poll should have Not now'));
+    await page.waitForTimeout(600);
+    if (await page.locator('[data-testid="garden-poll"]:visible').count()) errors.push('Not now should hide the poll card');
+    await scrollTop();
+    await tap('Play', 'tab');
+  }
   // Profile moved from the tab bar into the drawer; Ranks took its tab.
   if (await page.getByRole('tab', { name: 'Profile', exact: true }).count()) errors.push('Profile should no longer be a tab');
   if (!(await page.getByRole('tab', { name: 'Ranks', exact: true }).count())) errors.push('the tab bar should have Ranks');

@@ -1057,7 +1057,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   the page on a rubber band and the logo's leaf comes in, turning upright as you pull; at the refresh point it
   settles with one light tick. Let go there and the page rests 64 px down while three leaves drift and sway behind
   it (at least 0.9 s, at most 10 s, until the page's data is back). Then the page springs back and "Refreshed"
-  shows for about a second with a quiet rustle-and-two-bells cue (refresh.m4a, -9 dBFS). Offline it says so and
+  shows for about a second in a small see-through note, with one soft water-drop sound (refresh.m4a, 0.35 s,
+  -16 dBFS: a quick rising "plip", no noise or chime). Offline it says so and
   stays silent. A short pull springs back without refreshing; a sideways swipe or a scroll up is never a pull.
 - The pull is a react-native-gesture-handler Pan (manual activation: only a downward drag at the very top) that runs
   simultaneously with the scroll view's own native gesture, and every end, cancel or take-over finalises it (refresh
@@ -1067,3 +1068,19 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   pale midrib and a stem, and a white glint that flashes as the leaf turns to the light. Five fall at once, each on
   its own lane and pace, swinging like a pendulum, tilting into each swing, falling faster at the bottom of a swing
   and lifting a little at its ends, easing in from rest.
+
+## Part 30: Polls, Notify me and the ideas board (PRD 7.6, S34)
+
+- Rules in `domain/polls.ts`, tested: `canVote` (once per account, while open, grower questions for growers only),
+  `resultsVisible` (after you vote or once closed, so counts never steer a vote), `percents` (whole numbers that add
+  up to 100), `marketPromptDue` (after Day 5 or a first harvest, at most every 2 weeks, never after voting),
+  `thresholdProgress` (the city's share wanting it and Notify-me taps, both needed), `sortIdeas` and `canUpvote`.
+- The service hides counts until you vote (null, not zero) and returns the city's distance from the threshold.
+- Play is now "your say first": open polls, closed polls with results, the ideas board (building, planned,
+  considering by votes, shipped last; one upvote per idea), and a small note that games come after launch.
+- A poll is one quiet card: when it closes, the question, answers as soft rows. A tap votes; the results then fill in
+  behind each answer, your pick marked, with the total. Build polls (marketplace, selling) add Notify me, the line
+  "Voting does not promise a launch" and the threshold in plain words with where the city is now.
+- The marketplace poll also comes to My Garden as the same card when due, with Not now (back in 2 weeks).
+- "Buy from neighbours · Soon" on a harvest reveal counts interest once per harvest.
+- Pull to refresh: the "Refreshed" note is smaller and see-through, and the sound is one soft water drop.

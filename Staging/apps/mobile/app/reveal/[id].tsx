@@ -2,10 +2,10 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  CHEER_REACTIONS, getPlant, revealScore, space,
+  CHEER_REACTIONS, color as colors, getPlant, radius, revealScore, space,
   type HarvestReveal, type MessageKey, type RevealGuessRow,
 } from '@nel/shared';
-import { failureOf, useReveal } from '../../src/services';
+import { failureOf, useRecordInterest, useReveal } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { placeLabel } from '../../src/lib/place';
@@ -56,6 +56,7 @@ function Reveal({ r }: { r: HarvestReveal }) {
   const plant = getPlant(r.plantId).name[locale];
   const g = r.grower;
   const failed = r.outcome === 'failed';
+  const interest = useRecordInterest();
   const place = g.city ? placeLabel(t, g.city, g.band) : t('grower.areaHidden');
   const frames: GlowFrame[] = r.reel.map((d) => ({
     day: d.day,
@@ -82,6 +83,20 @@ function Reveal({ r }: { r: HarvestReveal }) {
         <Txt tone="textMuted">{failed ? t('reveal.failedBody') : t('reveal.readyBody', { n: r.days })}</Txt>
         {r.amount ? (
           <View style={styles.pillRow}><Pill label={`${t('harvest.stat.amount')}: ${t(`harvest.amount.${r.amount}` as MessageKey)}`} tone="accent" icon="content-cut" /></View>
+        ) : null}
+        {!failed ? (
+          // Not built yet: a tap counts interest (PRD 7.6), once per harvest.
+          <Pressable
+            onPress={() => interest.mutate({ kind: 'buy_nearby', ref: r.growId }, { onSuccess: () => toast(t('pl.interest')) })}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('pl.buyNearby')}, ${t('pl.soon')}`}
+            style={({ pressed }) => [styles.soon, pressed && { opacity: 0.7 }]}
+            testID="buy-nearby"
+          >
+            <Icon name="storefront-outline" size={16} tone="textMuted" />
+            <Txt variant="smallStrong" tone="textMuted">{t('pl.buyNearby')}</Txt>
+            <View style={styles.soonTag}><Txt variant="caption" tone="textFaint">{t('pl.soon')}</Txt></View>
+          </Pressable>
         ) : null}
       </View>
 
@@ -176,5 +191,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   intro: { gap: space.xxs },
   pillRow: { flexDirection: 'row', marginTop: space.xxs },
+  soon: {
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 36, marginTop: space.xxs,
+    paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed',
+  },
+  soonTag: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   grower: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
 });
