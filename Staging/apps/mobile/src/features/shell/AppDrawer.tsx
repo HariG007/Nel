@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router, usePathname, type Href } from 'expo-router';
 import Constants from 'expo-constants';
 import { color as colors, hasSproutPlus, levelFor, radius, space, unreadCount } from '@nel/shared';
-import { useInbox, useMe } from '../../services';
+import { useChats, useInbox, useMe } from '../../services';
 import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
 import { Avatar, formatCredits, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
@@ -24,7 +24,9 @@ export function AppDrawer() {
   const m = me.data;
   const lv = m ? levelFor(m.xp) : null;
   const inbox = useInbox();
-  const unread = inbox.data ? unreadCount(inbox.data) : 0;
+  const chats = useChats();
+  // Unread updates plus chats waiting on me (a new reply or a request), as the Inbox's tabs count them.
+  const unread = (inbox.data ? unreadCount(inbox.data) : 0) + (chats.data ?? []).filter((c) => c.unread > 0 || c.status === 'request_in').length;
   const path = usePathname();
   // Any navigation (a tab change, a deep link, Back) closes the drawer, so it is never left over another page.
   useEffect(() => { hide(); }, [path, hide]);

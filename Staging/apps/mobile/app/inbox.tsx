@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, Stack, type Href } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import {
   formatClock, groupByDay, inboxView, INBOX_FILTERS, istHhmm, nextDigest, planDigest, safeInboxLink, space, unreadCount,
   type Grow, type InboxFilter, type InboxItem, type InboxKind, type Settings,
 } from '@nel/shared';
-import { failureOf, useConsents, useGarden, useInbox, useMarkAllRead, useMarkRead, useSettings } from '../src/services';
+import { failureOf, useChats, useConsents, useGarden, useInbox, useMarkAllRead, useMarkRead, useSettings } from '../src/services';
+import { MessagesList } from '../src/features/chat/MessagesList';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { shortDay } from '../src/lib/dates';
@@ -14,6 +15,9 @@ import {
   Banner, DigestCard, EmptyState, ErrorState, InboxCard, LoadingState, RoundButton, Row, Screen, Segmented, Txt,
   type IconName, type InboxLine,
 } from '../src/ui';
+
+/** The Inbox's tabs: its own two filters, then Messages (grower chats, PRD 7.13). */
+type Tab = InboxFilter | 'messages';
 
 const KIND_ICON: Record<InboxKind, IconName> = {
   care: 'water-outline', harvest_reveal: 'grass', streak: 'flame-outline', social: 'people-outline',
@@ -39,11 +43,15 @@ export default function InboxScreen() {
   const consents = useConsents();
   const garden = useGarden();
   const markAll = useMarkAllRead();
-  const [filter, setFilter] = useState<InboxFilter>('all');
+  const chats = useChats();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [filter, setFilter] = useState<Tab>(params.tab === 'messages' ? 'messages' : 'all');
   const items = inbox.data;
   const unread = items ? unreadCount(items) : 0;
+  const chatUnread = (chats.data ?? []).reduce((n, c) => n + (c.unread > 0 || c.status === 'request_in' ? 1 : 0), 0);
+  const onMessages = filter === 'messages';
 
-  const refresh = () => { inbox.refetch(); settings.refetch(); consents.refetch(); };
+  const refresh = () => { inbox.refetch(); settings.refetch(); consents.refetch(); chats.refetch(); };
   const readAll = () => {
     if (!unread || markAll.isPending) return;
     tapFeedback('light', lite);
@@ -52,7 +60,8 @@ export default function InboxScreen() {
       onError: () => useToast.getState().show(t('nt.failed')),
     });
   };
-  const ready = !!items && !inbox.isPending;
+  // The tabs show once the inbox answered (or failed), so Messages stays reachable when updates cannot load.
+  const ready = !inbox.isPending;
   return (
     <>
       <Stack.Screen
@@ -60,7 +69,7 @@ export default function InboxScreen() {
           title: t('in.title'),
           headerRight: () => (
             <Row gap={6}>
-              <RoundButton icon="checkmark-done" label={t('in.markAll')} onPress={readAll} disabled={!unread} testID="inbox-read-all" />
+              <RoundButton icon="checkmark-done" label={t('in.markAll')} onPress={readAll} disabled={!unread || onMessages} testID="inbox-read-all" />
               <RoundButton icon="settings-outline" label={t('in.settings')} onPress={() => router.push('/notifications')} testID="inbox-settings" />
             </Row>
           ),
@@ -71,16 +80,19 @@ export default function InboxScreen() {
         underHeader
         onRefresh={refresh}
         refreshing={inbox.isRefetching}
-        sticky={ready && items && items.length > 0 ? (
+        sticky={ready ? (
           <Segmented
-            options={INBOX_FILTERS.map((k) => ({ key: k, label: k === 'unread' && unread ? t('in.unreadN', { count: unread }) : t(`in.${k}`) }))}
+            options={[
+              ...INBOX_FILTERS.map((k) => ({ key: k as Tab, label: k === 'unread' && unread ? t('in.unreadN', { count: unread }) : t(`in.${k}`) })),
+              { key: 'messages' as Tab, label: chatUnread ? t('in.messagesN', { count: chatUnread }) : t('in.messages') },
+            ]}
             value={filter}
             onChange={(k) => { selectFeedback(lite); setFilter(k); }}
           />
         ) : undefined}
-        after={ready && items && items.length > 0 ? <Days items={items} filter={filter} /> : undefined}
+        after={!ready ? undefined : onMessages ? <MessagesList /> : !items ? undefined : items.length > 0 ? <Days items={items} filter={filter} /> : <EmptyState title={t('in.empty.title')} body={t('in.empty.body')} />}
       >
-        {inbox.isPending ? (
+        {onMessages ? null : inbox.isPending ? (
           <LoadingState rows={4} />
         ) : inbox.isError && !items ? (
           <ErrorState failure={failureOf(inbox.error)} onRetry={refresh} />
@@ -91,7 +103,6 @@ export default function InboxScreen() {
             ) : settings.data ? (
               <Digest items={items} settings={settings.data} grows={garden.data} />
             ) : null}
-            {!items.length ? <EmptyState title={t('in.empty.title')} body={t('in.empty.body')} /> : null}
           </>
         ) : null}
       </Screen>
@@ -112,7 +123,7 @@ function Digest({ items, settings, grows }: { items: InboxItem[]; settings: Sett
 }
 
 /** The rows for one filter, a card per day. */
-function Days({ items, filter }: { items: InboxItem[]; filter: InboxFilter }) {
+function Days({ items, filter }: { items: InboxItem[]; filter: Tab }) {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
   const locale = usePrefs((s) => s.locale);
@@ -124,7 +135,7 @@ function Days({ items, filter }: { items: InboxItem[]; filter: InboxFilter }) {
       const to = safeInboxLink(it.link);
       if (to) router.push(to as Href);
     };
-    return groupByDay(inboxView(items, filter), new Date()).map((g) => ({
+    return groupByDay(inboxView(items, filter === 'unread' ? 'unread' : 'all'), new Date()).map((g) => ({
       key: g.key,
       day: g.label === 'today' ? t('in.today') : g.label === 'yesterday' ? t('in.yesterday') : shortDay(g.key, locale),
       lines: g.items.map((it): InboxLine => ({

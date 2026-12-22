@@ -41,8 +41,24 @@
       "arrow_outward",
       false
     ],
+    "arrow-up": [
+      "arrow_upward",
+      false
+    ],
     "arrow-up-outline": [
       "arrow_upward",
+      false
+    ],
+    "ban-outline": [
+      "block",
+      false
+    ],
+    "bar-chart-outline": [
+      "bar_chart",
+      false
+    ],
+    "battery-outline": [
+      "battery_alert",
       false
     ],
     "bell-outline": [
@@ -77,6 +93,10 @@
       "cameraswitch",
       false
     ],
+    "chat": [
+      "chat",
+      true
+    ],
     "chat-outline": [
       "chat_bubble",
       false
@@ -93,6 +113,10 @@
       "check_circle",
       true
     ],
+    "checkmark-done": [
+      "done_all",
+      false
+    ],
     "chevron-back": [
       "chevron_left",
       false
@@ -103,6 +127,10 @@
     ],
     "chevron-forward": [
       "chevron_right",
+      false
+    ],
+    "chevron-up": [
+      "keyboard_arrow_up",
       false
     ],
     "close": [
@@ -137,6 +165,14 @@
       "delete",
       false
     ],
+    "document-text-outline": [
+      "description",
+      false
+    ],
+    "download-outline": [
+      "download",
+      false
+    ],
     "edit-outline": [
       "edit",
       false
@@ -148,6 +184,10 @@
     "eye": [
       "visibility",
       true
+    ],
+    "eye-off-outline": [
+      "visibility_off",
+      false
     ],
     "eye-outline": [
       "visibility",
@@ -205,6 +245,10 @@
       "help",
       false
     ],
+    "history": [
+      "history",
+      false
+    ],
     "home": [
       "home",
       true
@@ -212,6 +256,14 @@
     "home-outline": [
       "home",
       false
+    ],
+    "hourglass-outline": [
+      "hourglass_empty",
+      false
+    ],
+    "image": [
+      "image",
+      true
     ],
     "image-outline": [
       "image",
@@ -227,6 +279,14 @@
     ],
     "info-outline": [
       "info",
+      false
+    ],
+    "insights": [
+      "insights",
+      false
+    ],
+    "language-outline": [
+      "translate",
       false
     ],
     "leaderboard": [
@@ -249,6 +309,10 @@
       "location_on",
       true
     ],
+    "location-off-outline": [
+      "location_off",
+      false
+    ],
     "location-outline": [
       "location_on",
       false
@@ -269,6 +333,10 @@
       "logout",
       false
     ],
+    "mail-outline": [
+      "mail",
+      false
+    ],
     "medal": [
       "military_tech",
       true
@@ -285,6 +353,10 @@
       "menu",
       false
     ],
+    "moon-outline": [
+      "bedtime",
+      false
+    ],
     "more": [
       "more_horiz",
       false
@@ -293,8 +365,16 @@
       "movie",
       false
     ],
+    "notifications-off": [
+      "notifications_off",
+      false
+    ],
     "options-outline": [
       "tune",
+      false
+    ],
+    "partly-sunny-outline": [
+      "partly_cloudy_day",
       false
     ],
     "pause": [
@@ -377,6 +457,10 @@
       "psychiatry",
       false
     ],
+    "send-outline": [
+      "send",
+      false
+    ],
     "settings-outline": [
       "settings",
       false
@@ -437,6 +521,10 @@
       "thermostat",
       false
     ],
+    "thumbs-up-outline": [
+      "thumb_up",
+      false
+    ],
     "time-outline": [
       "schedule",
       false
@@ -451,6 +539,14 @@
     ],
     "trophy-outline": [
       "trophy",
+      false
+    ],
+    "volume-high-outline": [
+      "volume_up",
+      false
+    ],
+    "volume-off-outline": [
+      "volume_off",
       false
     ],
     "wallet-outline": [
@@ -471,86 +567,6 @@
     ],
     "wifi-off-outline": [
       "wifi_off",
-      false
-    ],
-    "checkmark-done": [
-      "done_all",
-      false
-    ],
-    "moon-outline": [
-      "bedtime",
-      false
-    ],
-    "battery-outline": [
-      "battery_alert",
-      false
-    ],
-    "notifications-off": [
-      "notifications_off",
-      false
-    ],
-    "language-outline": [
-      "translate",
-      false
-    ],
-    "volume-high-outline": [
-      "volume_up",
-      false
-    ],
-    "partly-sunny-outline": [
-      "partly_cloudy_day",
-      false
-    ],
-    "document-text-outline": [
-      "description",
-      false
-    ],
-    "mail-outline": [
-      "mail",
-      false
-    ],
-    "eye-off-outline": [
-      "visibility_off",
-      false
-    ],
-    "ban-outline": [
-      "block",
-      false
-    ],
-    "volume-off-outline": [
-      "volume_off",
-      false
-    ],
-    "download-outline": [
-      "download",
-      false
-    ],
-    "history": [
-      "history",
-      false
-    ],
-    "location-off-outline": [
-      "location_off",
-      false
-    ],
-    "hourglass-outline": [
-      "hourglass_empty",
-      false
-    ],
-    "send-outline": [
-      "send",
-      false
-    ],
-    "chevron-up": [
-      "keyboard_arrow_up",
-      false
-    ],
-    "insights": [
-      "insights",
-      false
-    ],
-    "bar-chart-outline": [
-      "bar_chart",
       false
     ]
   }

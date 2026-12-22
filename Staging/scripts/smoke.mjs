@@ -1466,6 +1466,20 @@ try {
   await tapTop('Close SOS');
   await page.getByText('SOS closed.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('closing the SOS should confirm'));
   await page.waitForTimeout(400);
+  // Part 36 Grower chat (PRD 7.13): "Ask a grower" on the hub lists growers of the same plant (city and band only);
+  // a struggle tag and a quick question go as a request, and the chat waits for them to accept.
+  await page.getByText('Growing Mustard microgreens too, near your day.').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the hub should offer Ask a grower'));
+  await tapRx('button', /^Ask: Priya\. Day \d+ · Madurai/);
+  await page.locator('text="Ask Priya" >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Ask should open the request sheet'));
+  await tapTop('Mold');
+  await tapTop('Did you cover the seeds?');
+  await shot('chat-ask');
+  await tapTop('Send request');
+  await page.locator('text="Waiting for Priya to accept." >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a sent request should open the chat, waiting'));
+  await expectText('Did you cover the seeds?', 'the quick question shows in the chat');
+  await shot('chat-waiting');
+  await page.goBack();
+  await page.waitForTimeout(600);
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.
   await tapRx('button', /^Plant Doctor\./);
   await page.getByText('What do you see?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Plant Doctor should open on What do you see?'));
@@ -1945,7 +1959,7 @@ try {
   // Part 27 (S49): the inbox (a card per day, the next digest on top) and notification settings.
   {
     await openMenu();
-    await expectText('4 new', 'the drawer shows how many inbox messages are unread');
+    await expectText('6 new', 'the drawer counts unread updates and chats waiting on me');
     await tapTop('Inbox');
     await page.getByText('Mist your mustard today').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the inbox should list messages'));
     await expectText('Next digest', 'the inbox says when the next digest goes out');
@@ -1997,6 +2011,40 @@ try {
     await page.waitForTimeout(500);
     await page.goBack();
     await page.waitForTimeout(300);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
+  // Part 36 (S49, S60): Messages in the Inbox; accept a request; a reply that helped; masking; a quick question; mute.
+  {
+    await openMenu();
+    await tapTop('Inbox');
+    await page.getByText('Mist your mustard today').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the inbox should open'));
+    await tapTop('Messages · 2');
+    await page.locator('[data-testid="chat-c_farhan"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Messages should list the chats'));
+    await shot('messages');
+    await tapTopSel('[data-testid="chat-c_farhan"]', "Farhan's request");
+    await page.locator('text="Farhan wants to ask about Coriander." >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a request should show Accept and Decline'));
+    await shot('chat-request');
+    await tapTop('Accept');
+    await page.locator('[data-testid="chat-input"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('accepting should open the composer'));
+    await page.goBack();
+    await page.waitForTimeout(600);
+    await tapTopSel('[data-testid="chat-c_karthik"]', "Karthik's chat");
+    await page.locator('text=/^You · Day \\d+$/ >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the chat should pin both Day N counters'));
+    await page.getByRole('button', { name: /^That helped: / }).first().click({ timeout: 5000 }).catch(() => errors.push('their reply should have That helped'));
+    await page.locator('text="Helped" >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('That helped should mark the reply'));
+    await page.locator('[data-testid="chat-input"]:visible').first().fill('Call me on 98450 12345 tomorrow?').catch(() => errors.push('the chat should take text'));
+    await tapTopSel('[data-testid="chat-send"]', 'Send');
+    await page.locator('text="Contact hidden" >> visible=true').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a phone number should be hidden'));
+    if (await page.getByText('98450 12345').count()) errors.push('the phone number should never show');
+    await tapTop('How often do you water?');
+    await page.waitForTimeout(800);
+    await shot('chat-open');
+    await tapTopSel('[data-testid="chat-menu"]', 'chat options');
+    await tapRx('button', /^Mute\./);
+    await page.getByText('Chat muted').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Mute should confirm'));
+    await page.goBack();
+    await page.waitForTimeout(500);
     await page.goBack();
     await page.waitForTimeout(400);
   }

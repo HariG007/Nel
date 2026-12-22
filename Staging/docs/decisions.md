@@ -1273,3 +1273,27 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - New badges: Rescue Hero and Plant Medic, as stickers in the same style.
 - More of what the service says is now translated: snap hints, task lines and every message table. The language
   test now scans all of them.
+
+## Part 36: Grower chat (PRD 7.13)
+
+- Who can chat: two growers of the same plant (growing now, or harvested in the last 30 days) who follow each other,
+  or who are in the same city. Watchers use Plant SOS instead. Followers-only and private growers take requests only
+  from people they follow back.
+- Every chat starts as a request. The other grower sees the plant, both Day N counters and the first message, and
+  accepts or declines. A declined grower is not told why.
+- Where to ask:
+  - "Ask a grower" on the plant hub: up to 5 growers, nearest your day first, with nickname, Day N, city and band.
+  - Message on a grower's profile, when you grow a plant they grow now.
+  - "Ask someone growing this" in Plant Doctor, with the struggle tag filled in from the symptom.
+- Messages are 200 characters. Quick questions are chips in the reader's language; a tap in the chat sends one.
+  A struggle tag can go on the first message. Today's snap can be attached only if today's check-in exists; it
+  points to the stored photo, so chat adds no new media.
+- Phone numbers, links, UPI IDs and emails are masked before saving; the bubble says "Contact hidden".
+- Limits: 5 new chats a day, 20 messages per chat a day, closed after 7 quiet days, deleted 30 days after the last
+  message. The composer shows the reason instead of the field when a limit applies.
+- "That helped" on a reply gives the helper 5 XP once.
+- Messages is the Inbox's third tab. Requests come first, then chats by the newest line. The drawer's count adds
+  chats waiting on me (an unread reply or a request).
+- The chat is a full screen with the plant pinned at the top. While it is open it refreshes every 15 seconds
+  (Supabase Realtime later). Mute, block and report are in its header menu; Report is the same sheet as on profiles.
+- Sample data: Priya now follows back, so mustard has someone to ask in the preview.

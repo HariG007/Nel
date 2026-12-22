@@ -12,6 +12,7 @@ export const ICON_GLYPHS = {
   'arrow-drop-up': { cp: 0xe5c7, fill: true }, // arrow_drop_up
   'arrow-forward': { cp: 0xe5c8, fill: false }, // arrow_forward
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
+  'arrow-up': { cp: 0xe5d8, fill: false }, // arrow_upward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
   'ban-outline': { cp: 0xf08c, fill: false }, // block
   'bar-chart-outline': { cp: 0xe26b, fill: false }, // bar_chart
@@ -24,6 +25,7 @@ export const ICON_GLYPHS = {
   'camera': { cp: 0xe412, fill: true }, // photo_camera
   'camera-outline': { cp: 0xe412, fill: false }, // photo_camera
   'camera-switch': { cp: 0xefeb, fill: false }, // cameraswitch
+  'chat': { cp: 0xe0c9, fill: true }, // chat
   'chat-outline': { cp: 0xe0cb, fill: false }, // chat_bubble
   'checklist-outline': { cp: 0xe6b1, fill: false }, // checklist
   'checkmark': { cp: 0xe668, fill: false }, // check
@@ -65,6 +67,7 @@ export const ICON_GLYPHS = {
   'home': { cp: 0xe9b2, fill: true }, // home
   'home-outline': { cp: 0xe9b2, fill: false }, // home
   'hourglass-outline': { cp: 0xe88b, fill: false }, // hourglass_empty
+  'image': { cp: 0xe3f4, fill: true }, // image
   'image-outline': { cp: 0xe3f4, fill: false }, // image
   'inbox-outline': { cp: 0xe156, fill: false }, // inbox
   'info': { cp: 0xe88e, fill: true }, // info
@@ -129,6 +132,7 @@ export const ICON_GLYPHS = {
   'sunny-outline': { cp: 0xe81a, fill: false }, // sunny
   'text-outline': { cp: 0xe262, fill: false }, // text_fields
   'thermometer-outline': { cp: 0xf076, fill: false }, // thermostat
+  'thumbs-up-outline': { cp: 0xf577, fill: false }, // thumb_up
   'time-outline': { cp: 0xefd6, fill: false }, // schedule
   'trending-up': { cp: 0xe8e5, fill: false }, // trending_up
   'trophy': { cp: 0xea23, fill: true }, // trophy
@@ -145,4 +149,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_72077885', fill: 'NelSymbolsFill_72077885' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_d62d8064', fill: 'NelSymbolsFill_d62d8064' } as const;

@@ -22,6 +22,7 @@ import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import { activeWeatherPause, type AppStatus, type WeatherPause } from '../../domain/appStatus.ts';
 import { localizeServerMessage } from '../../i18n/server.ts';
 import { normalizeSearch, SEARCH_MIN_CHARS, searchAllowed, searchGrowers } from '../../domain/search.ts';
+import { canAttachSnap, canStartChat, chatState, chatSuggestions, checkMessage, samePlantWindow, sentToday, type ChatStatus, type StruggleTag } from '../../domain/chat.ts';
 import { canAskSos, canSendTip, medicOrder, PLANT_MEDIC_TIPS, SOS_OPEN_HOURS, sosClosesAt, sosSuggestion, type SosTip } from '../../domain/sos.ts';
 import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
@@ -51,11 +52,11 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  ChatCandidate, ChatMessage, ChatSummary, ChatThread, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived, sampleSos, sampleSosReplies,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived, sampleSos, sampleSosReplies, sampleChats,
   sampleMe, samplePollSeeds, sampleIdeas, type PollSeed, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -160,6 +161,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let searchTimes: number[] = [];
   /** Plant SOS (PRD 7.4): mine by plant, when each plant's last one closed, and the Medic board's cards. */
   let mySos: Map<string, PlantSos>, sosClosed: Map<string, string>;
+  /** Grower chats (PRD 7.13): messages as stored (masked already) and how many chats I started today. */
+  let chats: Map<string, { id: string; peerId: string; plantId: PlantId; status: ChatStatus; tag: StruggleTag | null; muted: boolean; readAt: string; messages: ChatMessage[] }>;
+  let chatsStarted: { day: string; count: number };
   let board: Array<{ id: string; growerId: string; symptom: Symptom | null; openedAt: string; tips: SosTipSent[]; myTip: SosTip | null }>;
   /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
   let startedAt: Map<string, string>, swapped: Set<string>;
@@ -270,6 +274,17 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     weatherPause = null;
     searchTimes = [];
     mySos = new Map();
+    chats = new Map(sampleChats.map((c) => {
+      const messages: ChatMessage[] = c.messages.map((m, i) => ({
+        id: `${c.id}_m${i}`, mine: m.mine, text: m.text, chip: m.chip ?? null, masked: false, helped: !!m.helped,
+        snap: m.snapDay ? { url: null, day: m.snapDay } : null,
+        at: new Date(options.now().getTime() - m.minutesAgo * 60_000).toISOString(),
+      }));
+      // Karthik's reply is unread; the rest were read.
+      const readAt = c.id === 'c_karthik' ? messages[0]!.at : messages.at(-1)!.at;
+      return [c.id, { id: c.id, peerId: c.peerId, plantId: c.plantId, status: c.status, tag: c.tag, muted: !!c.muted, readAt, messages }];
+    }));
+    chatsStarted = { day: '', count: 0 };
     sosClosed = new Map();
     board = sampleSos.map((x) => ({
       id: x.id, growerId: x.growerId, symptom: x.symptom, myTip: null,
@@ -298,6 +313,30 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Applies the scenario, then runs `make`. `empty` is what an empty account returns. */
   /** A paused (suspended) account can still report a problem, log out and delete itself (PRD 15.4, 28a). */
   /** A poll as you may see it: counts only once you voted or it closed; your city's distance from the threshold. */
+  /** A chat as Messages shows it; null once 30 days quiet (deleted) or the other grower is blocked. */
+  const chatView = (c: (typeof chats extends Map<string, infer V> ? V : never)): ChatSummary | null => {
+    const peer = growers.get(c.peerId);
+    const last = c.messages.at(-1);
+    if (!peer || peer.blocked || !last) return null;
+    const life = chatState(last.at, options.now());
+    if (life === 'deleted') return null;
+    const status: ChatStatus = (c.status === 'open' || c.status === 'request_out' || c.status === 'request_in') && life === 'closed' ? 'closed' : c.status;
+    const mine = [...grows.values()].find((g) => g.plantId === c.plantId && g.status !== 'harvested' && g.status !== 'failed');
+    const theirs = peer.plants.find((p) => p.plantId === c.plantId && p.status !== 'harvested' && p.status !== 'failed');
+    return {
+      id: c.id, peer: { id: peer.id, nickname: peer.nickname, city: peer.city, band: peer.band }, plantId: c.plantId,
+      myDay: mine?.day ?? null, theirDay: theirs?.day ?? null, status, tag: c.tag,
+      lastText: last.text, lastChip: last.chip, lastAt: last.at, lastMine: last.mine,
+      unread: c.messages.filter((m) => !m.mine && m.at > c.readAt).length, muted: c.muted,
+    };
+  };
+  const threadOf = (c: (typeof chats extends Map<string, infer V> ? V : never)): ChatThread | null => {
+    const chat = chatView(c);
+    if (!chat) return null;
+    return { chat, messages: clone(c.messages), sentToday: sentToday(c.messages, options.now()) };
+  };
+  const startedDay = () => chatsStarted.day;
+  const mutualWith = (gid: string) => growers.get(gid)?.follow === 'following' && sampleFollowers.some((f) => f.id === gid);
   const sosState = (g: GrowDetail): SosState => {
     let open = mySos.get(g.id) ?? null;
     if (open && open.status === 'open' && new Date(open.closesAt).getTime() <= options.now().getTime()) {
@@ -1258,6 +1297,108 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
     }, []),
+    getChats: () => run<ChatSummary[]>(() => {
+      const rank = (c: ChatSummary) => (c.status === 'request_in' ? 0 : c.status === 'closed' || c.status === 'declined' ? 2 : 1);
+      const list = [...chats.values()].map(chatView).filter((c): c is ChatSummary => c !== null);
+      return { ok: true, data: list.sort((a, b) => rank(a) - rank(b) || b.lastAt.localeCompare(a.lastAt)) };
+    }, []),
+    getChat: (chatId) => run<ChatThread>(() => {
+      const c = chats.get(chatId);
+      const th = c ? threadOf(c) : null;
+      if (!c || !th) return fail('not_found', 'This chat is no longer here.', 'chat_gone');
+      c.readAt = options.now().toISOString();
+      return { ok: true, data: { ...th, chat: { ...th.chat, unread: 0 } } };
+    }),
+    getChatCandidates: (growId) => run<ChatCandidate[]>(() => {
+      const g = grows.get(growId);
+      if (!g) return fail('not_found', 'This plant was not found.');
+      if (startedDay() !== today()) chatsStarted = { day: today(), count: 0 };
+      const list = [...growers.values()].filter((p) => p.id !== me.id && !p.blocked && p.privacy !== 'private').flatMap((p) => {
+        const theirs = p.plants.find((x) => x.plantId === g.plantId && x.status !== 'harvested' && x.status !== 'failed');
+        if (!theirs) return [];
+        const mutual = mutualWith(p.id);
+        const sameCity = !!p.city && p.city === me.city;
+        const existing = [...chats.values()].find((c) => c.peerId === p.id && c.plantId === g.plantId && chatView(c)?.status !== 'closed');
+        const check = canStartChat({
+          myRole: me.role, self: false, blocked: p.blocked, samePlant: true, mutualFollow: mutual, sameCity,
+          theirPrivacy: p.privacy, newChatsToday: chatsStarted.count, existing: !!existing,
+        });
+        if (!check.ok && check.reason !== 'exists' && check.reason !== 'daily_cap') return [];
+        return [{ id: p.id, nickname: p.nickname, city: p.city, band: p.band, day: theirs.day, mutual, sameCity, check, chatId: existing?.id ?? null }];
+      });
+      return { ok: true, data: chatSuggestions(list, g.day).map(({ sameCity: _s, ...c }) => c) };
+    }, []),
+    startChat: (input, key) => run<ChatSummary>(() => once(`chat:${key}`, () => {
+      const g = grows.get(input.growId);
+      const p = growers.get(input.growerId);
+      if (!g || !p) return fail('not_found', 'This grower is not available.');
+      if (startedDay() !== today()) chatsStarted = { day: today(), count: 0 };
+      const existing = [...chats.values()].find((c) => c.peerId === p.id && c.plantId === g.plantId && chatView(c)?.status !== 'closed');
+      const check = canStartChat({
+        myRole: me.role, self: p.id === me.id, blocked: p.blocked, samePlant: samePlantWindow(p.plants, g.plantId, today()),
+        mutualFollow: mutualWith(p.id), sameCity: !!p.city && p.city === me.city, theirPrivacy: p.privacy, newChatsToday: chatsStarted.count, existing: !!existing,
+      });
+      if (!check.ok) {
+        const msg: Record<string, string> = {
+          watcher: 'Chats are between growers. Watchers can send a tip on Plant SOS.', self: 'You cannot message yourself.',
+          blocked: 'Unblock this grower first.', not_same_plant: 'Chats are for growers of the same plant.',
+          not_connected: 'Follow each other, or grow in the same city, to start a chat.', requests_off: 'This grower is not taking chat requests.',
+          daily_cap: 'You can start 5 new chats a day.', exists: 'You already have a chat with this grower about this plant.',
+        };
+        return fail(check.reason === 'daily_cap' ? 'rate_limited' : 'validation', msg[check.reason] ?? 'Not possible now.', `chat_${check.reason}`);
+      }
+      const msgCheck = checkMessage({ text: input.text || (input.chip ? ' ' : ''), sentToday: 0, status: 'open', mine: true });
+      if (!input.chip && !msgCheck.ok) return fail('validation', msgCheck.reason === 'too_long' ? 'Keep it to 200 characters.' : 'Write a short question.', `chat_${msgCheck.reason}`);
+      const text = msgCheck.ok ? msgCheck.text.trim() : '';
+      const now = options.now().toISOString();
+      const id = `c_${p.id}_${g.plantId}_${options.now().getTime()}`;
+      const snapDay = input.attachSnap && canAttachSnap(g.lastSnapOn, options.now()) ? g.day : null;
+      chats.set(id, {
+        id, peerId: p.id, plantId: g.plantId, status: 'request_out', tag: input.tag, muted: false, readAt: now,
+        messages: [{ id: `${id}_m0`, mine: true, text, chip: input.chip, snap: snapDay ? { url: g.photoUrl, day: snapDay } : null, at: now, helped: false, masked: msgCheck.ok && msgCheck.masked }],
+      });
+      chatsStarted.count += 1;
+      return { ok: true, data: chatView(chats.get(id)!)! };
+    })),
+    sendMessage: (chatId, input, key) => run<ChatThread>(() => once(`msg:${key}`, () => {
+      const c = chats.get(chatId);
+      const view = c ? chatView(c) : null;
+      if (!c || !view) return fail('not_found', 'This chat is no longer here.', 'chat_gone');
+      const check = checkMessage({ text: input.text || (input.chip ? ' ' : ''), sentToday: sentToday(c.messages, options.now()), status: view.status, mine: true });
+      if (!check.ok && !(input.chip && check.reason === 'empty')) {
+        const msg = { empty: 'Write a short message.', too_long: 'Keep it to 200 characters.', daily_cap: 'That is 20 messages in this chat today. Carry on tomorrow.', closed: 'This chat has closed.', pending: 'Wait for them to accept your request.' }[check.reason];
+        return fail(check.reason === 'daily_cap' ? 'rate_limited' : 'validation', msg, `chat_${check.reason}`);
+      }
+      const g = [...grows.values()].find((x) => x.plantId === c.plantId && x.status !== 'harvested' && x.status !== 'failed');
+      const now = options.now().toISOString();
+      c.messages.push({
+        id: `${c.id}_m${c.messages.length}`, mine: true, text: check.ok ? check.text : '', chip: input.chip, at: now, helped: false,
+        masked: check.ok && check.masked, snap: input.attachSnap && g && canAttachSnap(g.lastSnapOn, options.now()) ? { url: g.photoUrl, day: g.day } : null,
+      });
+      c.readAt = now;
+      return { ok: true, data: threadOf(c)! };
+    })),
+    answerChat: (chatId, accept) => run<ChatSummary>(() => {
+      const c = chats.get(chatId);
+      if (!c || c.status !== 'request_in') return fail('not_found', 'This request is no longer open.', 'request_gone');
+      c.status = accept ? 'open' : 'declined';
+      c.readAt = options.now().toISOString();
+      return { ok: true, data: chatView(c)! };
+    }),
+    markReplyHelped: (chatId, messageId) => run<ChatThread>(() => {
+      const c = chats.get(chatId);
+      const m = c?.messages.find((x) => x.id === messageId);
+      if (!c || !m || m.mine) return fail('not_found', 'This message is gone.');
+      // The helper earns +5 XP once (on the server, for them).
+      m.helped = true;
+      return { ok: true, data: threadOf(c)! };
+    }),
+    setChatMuted: (chatId, muted) => run<ChatSummary>(() => {
+      const c = chats.get(chatId);
+      if (!c) return fail('not_found', 'This chat is no longer here.', 'chat_gone');
+      c.muted = muted;
+      return { ok: true, data: chatView(c)! };
+    }),
     getSos: (growId) => run<SosState>(() => {
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');

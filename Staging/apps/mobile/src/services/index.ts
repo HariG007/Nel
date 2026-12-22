@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type SosState, type SosTip, type Symptom } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -608,6 +608,93 @@ export function useSendTip() {
   });
 }
 
+/** Grower chats (Part 36, PRD 7.13): Messages lists them; a chat opens and is read. */
+export function useChats() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['chats', scenario], queryFn: () => call(scenario, () => service.getChats()) });
+}
+
+export function useChat(id: string | undefined) {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ['chat', id, scenario], enabled: !!id,
+    // Live while open (Supabase Realtime later); closed chats wait for the inbox.
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const th = await call(scenario, () => service.getChat(id ?? ''));
+      // Opening reads it: drop the unread count in Messages without another fetch.
+      qc.setQueriesData<ChatSummary[]>({ queryKey: ['chats'] }, (old) => old?.map((c) => (c.id === th.chat.id ? { ...c, unread: 0 } : c)));
+      return th;
+    },
+  });
+}
+
+/** Up to 5 growers of the same plant I could ask (the plant hub's "Ask a grower"). */
+export function useChatCandidates(growId: string | undefined) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['chatCandidates', growId, scenario], enabled: !!growId, queryFn: () => call(scenario, () => service.getChatCandidates(growId ?? '')) });
+}
+
+export function useStartChat() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { input: ChatStart; key: string }) => call(scenario, () => service.startChat(v.input, v.key)),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['chats'] });
+      qc.invalidateQueries({ queryKey: ['chatCandidates'] });
+    },
+  });
+}
+
+const putThread = (qc: ReturnType<typeof useQueryClient>, th: ChatThread) => {
+  qc.setQueriesData<ChatThread>({ queryKey: ['chat', th.chat.id] }, () => th);
+  qc.setQueriesData<ChatSummary[]>({ queryKey: ['chats'] }, (old) => old?.map((c) => (c.id === th.chat.id ? { ...th.chat, unread: 0 } : c)));
+};
+
+export function useSendMessage() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chatId: string; input: ChatSend; key: string }) => call(scenario, () => service.sendMessage(v.chatId, v.input, v.key)),
+    onSuccess: (th) => putThread(qc, th),
+  });
+}
+
+export function useAnswerChat() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chatId: string; accept: boolean }) => call(scenario, () => service.answerChat(v.chatId, v.accept)),
+    onSettled: (_d, _e, v) => {
+      qc.invalidateQueries({ queryKey: ['chats'] });
+      qc.invalidateQueries({ queryKey: ['chat', v.chatId] });
+    },
+  });
+}
+
+export function useMarkReplyHelped() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chatId: string; messageId: string }) => call(scenario, () => service.markReplyHelped(v.chatId, v.messageId)),
+    onSuccess: (th) => putThread(qc, th),
+  });
+}
+
+export function useSetChatMuted() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { chatId: string; muted: boolean }) => call(scenario, () => service.setChatMuted(v.chatId, v.muted)),
+    onSuccess: (chat) => {
+      qc.setQueriesData<ChatSummary[]>({ queryKey: ['chats'] }, (old) => old?.map((c) => (c.id === chat.id ? { ...c, muted: chat.muted } : c)));
+      qc.setQueriesData<ChatThread>({ queryKey: ['chat', chat.id] }, (old) => (old ? { ...old, chat: { ...old.chat, muted: chat.muted } } : old));
+    },
+  });
+}
+
 /** Growers by nickname (Part 34): only from 2 letters; a result stays for a minute so retyping costs no search. */
 export function useSearchGrowers(query: string) {
   const scenario = useScenario();
@@ -623,7 +710,7 @@ export function useSearchGrowers(query: string) {
 }
 
 /** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
-const SOCIAL_KEYS = ['searchGrowers', 'grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState', 'reveals', 'reveal'];
+const SOCIAL_KEYS = ['chats', 'chat', 'chatCandidates', 'searchGrowers', 'grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState', 'reveals', 'reveal'];
 
 export function useBlock() {
   const scenario = useScenario();

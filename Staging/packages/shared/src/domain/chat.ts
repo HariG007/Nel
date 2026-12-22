@@ -26,7 +26,7 @@ export type QuickQuestion = (typeof QUICK_QUESTIONS)[number];
 
 export type ChatStatus = 'request_in' | 'request_out' | 'open' | 'closed' | 'declined';
 
-export type StartCheck =
+export type ChatStartCheck =
   | { ok: true; needsAccept: true }
   | { ok: false; reason: 'watcher' | 'self' | 'blocked' | 'not_same_plant' | 'not_connected' | 'requests_off' | 'daily_cap' | 'exists' };
 
@@ -38,7 +38,7 @@ export type StartCheck =
 export function canStartChat(x: {
   myRole: 'grower' | 'watcher'; self: boolean; blocked: boolean; samePlant: boolean; mutualFollow: boolean; sameCity: boolean;
   theirPrivacy: 'public' | 'followers' | 'private'; newChatsToday: number; existing: boolean;
-}): StartCheck {
+}): ChatStartCheck {
   if (x.self) return { ok: false, reason: 'self' };
   if (x.myRole !== 'grower') return { ok: false, reason: 'watcher' };
   if (x.blocked) return { ok: false, reason: 'blocked' };
@@ -123,4 +123,34 @@ export function chatSuggestions<G extends { id: string; day: number; mutual: boo
 export function sentToday(messages: ReadonlyArray<{ mine: boolean; at: string }>, now: Date): number {
   const d = istDayKey(now);
   return messages.filter((m) => m.mine && istDayKey(new Date(m.at)) === d).length;
+}
+
+/** The struggle tag a Plant Doctor symptom starts a chat with ("Ask someone growing this"); null when none fits. */
+export function tagForSymptom(symptom: string | null | undefined): StruggleTag | null {
+  switch (symptom) {
+    case 'fuzz': case 'slimy': case 'smell': return 'mold';
+    case 'yellow': case 'brown_tips': return 'yellow';
+    case 'leggy': return 'leggy';
+    case 'bugs': case 'holes': case 'lines': return 'pests';
+    case 'not_sprouting': return 'not_sprouting';
+    case 'wilting': case 'stem': return 'wilting';
+    default: return null;
+  }
+}
+
+/** Messages in runs per IST day, oldest first, for the day labels in a chat. */
+export function chatDays<M extends { at: string }>(messages: readonly M[]): Array<{ day: string; messages: M[] }> {
+  const out: Array<{ day: string; messages: M[] }> = [];
+  for (const m of messages) {
+    const d = istDayKey(new Date(m.at));
+    const last = out.at(-1);
+    if (last && last.day === d) last.messages.push(m);
+    else out.push({ day: d, messages: [m] });
+  }
+  return out;
+}
+
+/** Whether "Attach today's snap" can be offered: the plant has today's check-in photo (chat stores no new media). */
+export function canAttachSnap(lastSnapOn: string | null | undefined, now: Date): boolean {
+  return !!lastSnapOn && lastSnapOn === istDayKey(now);
 }

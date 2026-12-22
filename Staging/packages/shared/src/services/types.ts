@@ -31,6 +31,7 @@ import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
 import type { Problem, Source, Symptom } from '../domain/doctor.ts';
 import type { SosAsk, SosTip, SosTrigger } from '../domain/sos.ts';
+import type { ChatStartCheck, ChatStatus, QuickQuestion, StruggleTag } from '../domain/chat.ts';
 import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Recipe, WeatherCondition } from '../domain/insights.ts';
 import type { FeedingCardState } from '../domain/hub.ts';
 import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
@@ -420,6 +421,49 @@ export interface SosCard {
 }
 
 export interface MedicBoard { cards: SosCard[]; helpedTips: number; goal: number }
+
+/** The other grower in a chat: nickname, city and distance band only (PRD 7.13, 15.7). */
+export interface ChatPeer { id: string; nickname: string; city: string | null; band: DistanceBand | null }
+
+/** One chat in Messages (S49). */
+export interface ChatSummary {
+  id: string;
+  peer: ChatPeer;
+  plantId: PlantId;
+  /** Both Day N counters, pinned at the top of the chat; null once that plant has ended. */
+  myDay: number | null;
+  theirDay: number | null;
+  status: ChatStatus;
+  tag: StruggleTag | null;
+  lastText: string;
+  lastChip: QuickQuestion | null;
+  lastAt: string;
+  lastMine: boolean;
+  unread: number;
+  muted: boolean;
+}
+
+/** A message: up to 200 characters, an optional quick question, today's snap by reference (no new media). */
+export interface ChatMessage {
+  id: string;
+  mine: boolean;
+  text: string;
+  chip: QuickQuestion | null;
+  snap: { url: string | null; day: number } | null;
+  at: string;
+  /** "That helped" on their reply (+5 XP for them, once). */
+  helped: boolean;
+  /** Contact details were masked in this message. */
+  masked: boolean;
+}
+
+export interface ChatThread { chat: ChatSummary; messages: ChatMessage[]; sentToday: number }
+
+/** A grower you could ask on a plant's page (up to 5) or from a profile. */
+export interface ChatCandidate { id: string; nickname: string; city: string | null; band: DistanceBand | null; day: number; mutual: boolean; check: ChatStartCheck; chatId: string | null }
+
+export interface ChatStart { growerId: string; growId: string; text: string; chip: QuickQuestion | null; tag: StruggleTag | null; attachSnap: boolean }
+export interface ChatSend { text: string; chip: QuickQuestion | null; attachSnap: boolean }
 
 export interface GrowerHit {
   id: string;
@@ -834,6 +878,15 @@ export interface NelService {
 
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
+  /** Grower chat (PRD 7.13). */
+  getChats(): Promise<Result<ChatSummary[]>>;
+  getChat(chatId: string): Promise<Result<ChatThread>>;
+  getChatCandidates(growId: string): Promise<Result<ChatCandidate[]>>;
+  startChat(input: ChatStart, key: string): Promise<Result<ChatSummary>>;
+  sendMessage(chatId: string, input: ChatSend, key: string): Promise<Result<ChatThread>>;
+  answerChat(chatId: string, accept: boolean): Promise<Result<ChatSummary>>;
+  markReplyHelped(chatId: string, messageId: string): Promise<Result<ChatThread>>;
+  setChatMuted(chatId: string, muted: boolean): Promise<Result<ChatSummary>>;
   /** Plant SOS (PRD 7.4): my plant's SOS, ask, close, and mark a tip that helped. */
   getSos(growId: string): Promise<Result<SosState>>;
   askSos(growId: string, symptom: Symptom | null, key: string): Promise<Result<PlantSos>>;

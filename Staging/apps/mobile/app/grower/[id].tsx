@@ -1,19 +1,21 @@
-import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  followAction, getPlant, introCards, profileAccess, REPORT_REASONS, shownCheerers, space, wallSummary,
-  type CheerReaction, type GrowerProfile, type MessageKey, type ReportReason,
+  followAction, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
+  type CheerReaction, type GrowerProfile, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useBlock, useGrower, useMute, useReport, useSetFollow } from '../../src/services';
+import { failureOf, useBlock, useChatCandidates, useGarden, useGrower, useMute, useSetFollow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, cityLabel } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { REACTION_ICONS } from '../../src/features/watch/cheer';
+import { ReportSheet } from '../../src/features/profile/ReportSheet';
+import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import {
-  Button, CheerWall, ChoiceRow, EmptyState, ErrorState, FlowSection, Icon, IntroCards, ListRow, LoadingState, NavRows, Note, Pill,
-  ProfileGate, ProfileHeader, Screen, Sheet, StatTile, SwitchRow, Txt, RoundButton,
+  Button, CheerWall, EmptyState, ErrorState, FlowSection, Icon, IntroCards, ListRow, LoadingState, NavRows, Note, Pill,
+  ProfileGate, ProfileHeader, Screen, Sheet, StatTile, Txt, RoundButton,
 } from '../../src/ui';
 
 type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report';
@@ -64,6 +66,8 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
   const follow = useSetFollow();
   const block = useBlock();
   const mute = useMute();
+  const chatWith = useChatWith(g);
+  const [asking, setAsking] = useState(false);
   const name = g.nickname;
   const access = profileAccess({ privacy: g.privacy, follow: g.follow, blocked: g.blocked });
   const action = followAction({ privacy: g.privacy, follow: g.follow });
@@ -113,7 +117,20 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
   return (
     <>
       <ProfileHeader name={name} place={place} bio={g.bio}>
-        {followButton}
+        {chatWith ? (
+          <View style={styles.actions}>
+            <View style={styles.flex}>{followButton}</View>
+            <View style={styles.flex}>
+              <Button
+                full
+                label={t('chat.message')}
+                variant="secondary"
+                icon="chat-outline"
+                onPress={() => (chatWith.c.chatId ? router.push({ pathname: '/chat/[id]', params: { id: chatWith.c.chatId } }) : setAsking(true))}
+              />
+            </View>
+          </View>
+        ) : followButton}
         {g.muted ? <Note icon="eye-outline">{t('grower.mutedNote', { name })}</Note> : null}
       </ProfileHeader>
 
@@ -210,57 +227,30 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
         </View>
       </Sheet>
 
-      <ReportSheet visible={dialog === 'report'} g={g} onClose={() => setDialog(null)} onBlock={() => setBlock(true)} />
+      {chatWith ? <AskGrowerSheet grow={chatWith.grow} visible={asking} preset={chatWith.c} onClose={() => setAsking(false)} /> : null}
+      <ReportSheet visible={dialog === 'report'} target={{ id: g.id, name: g.nickname }} onClose={() => setDialog(null)} onBlock={() => setBlock(true)} />
     </>
   );
 }
 
-/** Report (PRD 16.6): one reason, optionally block too. "Someone may be at risk" shows who to call right away. */
-function ReportSheet({ visible, g, onClose, onBlock }: { visible: boolean; g: GrowerProfile; onClose: () => void; onBlock: () => void }) {
-  const t = useT();
-  const report = useReport();
-  const [reason, setReason] = useState<ReportReason | null>(null);
-  const [alsoBlock, setAlsoBlock] = useState(false);
-  const key = useRef(`report:${g.id}:${Date.now().toString(36)}`);
-  const close = () => { setReason(null); setAlsoBlock(false); onClose(); };
-  const send = () => {
-    if (!reason) return;
-    report.mutate({ targetId: g.id, reason, key: key.current }, {
-      onSuccess: () => {
-        useToast.getState().show(t('report.done'));
-        if (alsoBlock) onBlock();
-        close();
-      },
-      onError: (e) => useToast.getState().show(failureOf(e).message),
-    });
-  };
-  return (
-    <Sheet visible={visible} onClose={close} title={t('report.title', { name: g.nickname })}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.sheet} showsVerticalScrollIndicator={false}>
-        <View style={styles.list} accessibilityRole="radiogroup">
-          {REPORT_REASONS.map((r) => (
-            <ChoiceRow key={r} label={t(`report.reason.${r}` as MessageKey)} selected={reason === r} onPress={() => setReason(r)} />
-          ))}
-        </View>
-        {reason === 'self_harm' ? (
-          <Note icon="alert-circle-outline">{`${t('report.helpTitle')} ${t('report.helpBody')}`}</Note>
-        ) : null}
-        <SwitchRow label={t('report.alsoBlock', { name: g.nickname })} value={alsoBlock} onChange={setAlsoBlock} />
-        <Txt variant="small" tone="textMuted">{t('grower.reportSub')}</Txt>
-      </ScrollView>
-      {/* The button stays in view however long the list is (Large text, Tamil, Kannada). */}
-      <View style={styles.footer}>
-        <Button label={t('report.send')} variant="danger" full disabled={!reason} loading={report.isPending} onPress={send} />
-      </View>
-    </Sheet>
-  );
+/**
+ * Message on a profile (PRD 7.13): only when you grow a plant they grow now and the chat rules allow it, or a chat
+ * about it already exists (then it opens). The first plant you share decides which chat it is.
+ */
+function useChatWith(g: GrowerProfile) {
+  const garden = useGarden();
+  const shared = (garden.data ?? []).find((mine) => mine.status !== 'harvested' && mine.status !== 'failed'
+    && g.plants.some((p) => p.plantId === mine.plantId && p.status !== 'harvested' && p.status !== 'failed'));
+  const cands = useChatCandidates(g.blocked ? undefined : shared?.id);
+  const c = cands.data?.find((x) => x.id === g.id && (x.check.ok || x.chatId));
+  return shared && c ? { grow: shared, c } : null;
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  actions: { flexDirection: 'row', gap: space.xs },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   list: { gap: space.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   sheet: { gap: space.md },
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  footer: { paddingTop: space.sm },
 });

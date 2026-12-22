@@ -11,6 +11,7 @@ import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
 import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
 import { SosBlock } from '../../src/features/sos/SosBlock';
+import { AskGrowerCard } from '../../src/features/chat/AskGrowerCard';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
@@ -177,6 +178,8 @@ function Hub({ g }: { g: GrowDetail }) {
           <Txt variant="small" tone="textMuted">{t('hub.care.note')}</Txt>
         </FlowSection>
       ) : null}
+
+      {!ended ? <AskGrowerCard grow={g} /> : null}
 
       <InsightStrip g={g} name={name} />
 

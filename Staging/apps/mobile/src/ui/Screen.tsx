@@ -44,10 +44,12 @@ export interface ScreenProps {
   /** Pinned under the top of the page once scrolled to (a filter above a long list); `after` scrolls beneath it. */
   sticky?: ReactNode;
   after?: ReactNode;
+  /** Keep the bottom in view as content grows (a chat): it opens at the newest line and follows new ones. */
+  stickToEnd?: boolean;
 }
 
 /** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after }: ScreenProps) {
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after, stickToEnd = false }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const maintenance = useAppStatusStore((s) => s.maintenance.on);
@@ -90,6 +92,8 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       }}
       contentContainerStyle={{ paddingTop: top, paddingBottom: (withTabBar ? 128 : space.xl) + (footer ? footerH + space.xs : 0) }}
       keyboardShouldPersistTaps="handled"
+      // A chat opens at its newest line without a visible jump, then glides to each new one.
+      onContentSizeChange={stickToEnd ? () => scroller.current?.scrollToEnd({ animated: y.current > 0 }) : undefined}
       showsVerticalScrollIndicator={!barred}
       // Pull to refresh is the leaf interaction (LeafRefresh): the page itself never bounces or glows at the top.
       bounces={!onRefresh}

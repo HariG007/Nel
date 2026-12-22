@@ -1,6 +1,7 @@
 /** Sample data for Phases 1 to 5. Names are fictional. Cities only, never exact locations. */
 
 import type { SosTip } from '../../domain/sos.ts';
+import type { QuickQuestion, StruggleTag } from '../../domain/chat.ts';
 import type { Symptom } from '../../domain/doctor.ts';
 import type { LedgerEntry } from '../../domain/credits.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
@@ -124,7 +125,7 @@ export const sampleFeed: FeedItem[] = [
   f('f_9', 'Ravi', 'Chennai', null, 'moong', 2, 3, 'Tails out. Tomorrow I am breakfast.', 21, 'sprouted', 'ta', 47, '2026-12-13T03:15:00.000Z'),
 ];
 
-export const FOLLOWING = new Set(['u_karthik', 'u_meena']);
+export const FOLLOWING = new Set(['u_karthik', 'u_meena', 'u_priya']);
 
 /** Two people asked to follow you while your account was followers-only (PRD 6.2). Shown only while it still is. */
 export function sampleFollowRequests(now: Date): FollowRequest[] {
@@ -331,6 +332,32 @@ export const sampleSos: Array<{ id: string; growerId: string; symptom: Symptom |
   { id: 'sos_farhan', growerId: 'u_farhan', symptom: 'yellow', hoursAgo: 1, tips: [] },
   { id: 'sos_meena', growerId: 'u_meena', symptom: 'fuzz', hoursAgo: 3, tips: [{ tip: 'air_flow', from: 'Karthik' }] },
   { id: 'sos_lakshmi', growerId: 'u_lakshmi', symptom: 'leggy', hoursAgo: 20, tips: [{ tip: 'more_light', from: 'Nel expert', expert: true }, { tip: 'give_time', from: 'Divya' }] },
+];
+
+/** Chats in Messages (PRD 7.13). People write in their own words and language; quick questions are chips. */
+export const sampleChats: Array<{
+  id: string; peerId: string; plantId: PlantId; status: 'open' | 'request_in' | 'closed'; tag: StruggleTag | null; muted?: boolean;
+  messages: Array<{ mine: boolean; text: string; chip?: QuickQuestion; snapDay?: number; minutesAgo: number; helped?: boolean }>;
+}> = [
+  {
+    id: 'c_karthik', peerId: 'u_karthik', plantId: 'mustard', status: 'open', tag: 'mold',
+    messages: [
+      { mine: true, text: 'Is this white fuzz mold or root hairs?', snapDay: 6, minutesAgo: 190 },
+      { mine: false, text: 'Root hairs! They go away when you mist. Mine looked the same on Day 3.', minutesAgo: 150 },
+    ],
+  },
+  {
+    id: 'c_farhan', peerId: 'u_farhan', plantId: 'coriander', status: 'request_in', tag: 'not_sprouting',
+    messages: [{ mine: false, text: 'Day 11 and still patchy here.', chip: 'sprout', minutesAgo: 40 }],
+  },
+  {
+    id: 'c_lakshmi', peerId: 'u_lakshmi', plantId: 'radish', status: 'closed', tag: null,
+    messages: [
+      { mine: false, text: 'How often do you rinse?', chip: 'water', minutesAgo: 60 * 24 * 9 + 30 },
+      { mine: true, text: 'Twice a day, morning and night.', minutesAgo: 60 * 24 * 9 + 10 },
+      { mine: false, text: 'நன்றி! நாளை முயல்கிறேன்.', minutesAgo: 60 * 24 * 9 },
+    ],
+  },
 ];
 
 /** The first tips that reach a new SOS in the preview, so Helped can be tried at once. */

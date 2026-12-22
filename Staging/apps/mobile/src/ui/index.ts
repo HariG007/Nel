@@ -56,3 +56,4 @@ export {
   SegmentBar, DotProgress, ProgressRow, DotLine, MiniLine, MiniBars,
 } from './Viz';
 export { Drop, Cloud, SeedlingPot } from './Game';
+export { ChatRow, ChatPin, ChatDay, ChatBubble, ChatComposer, type BubbleProps } from './Chat';

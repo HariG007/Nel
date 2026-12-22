@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  adviceFor, color as colors, firstStep, getPlant, istDayKey, radius, space, symptomsFor,
+  adviceFor, color as colors, firstStep, tagForSymptom, getPlant, istDayKey, radius, space, symptomsFor,
   type Advice, type MessageKey, type Problem, type Question, type Symptom,
 } from '@nel/shared';
 import { failureOf, service, useGrow } from '../../src/services';
 import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
+import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { Button, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Txt, type IconName } from '../../src/ui';
@@ -57,6 +58,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
   const toast = useToast((s) => s.show);
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const [asking, setAsking] = useState(false);
+  const [chatting, setChatting] = useState(false);
   const grow = useGrow(growId);
   const [answered, setAnswered] = useState<boolean | null>(null);
   const plant = getPlant(plantId).name[locale];
@@ -184,6 +186,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
           <NavRows
             items={[
               ...(grow.data ? [{ icon: 'people-outline' as const, label: t('doctor.ask'), sub: t('doctor.ask.sub'), onPress: () => setAsking(true) }] : []),
+              ...(grow.data ? [{ icon: 'chat-outline' as const, label: t('chat.askDoctor'), sub: t('chat.askDoctorSub'), onPress: () => setChatting(true) }] : []),
               { icon: 'bug-outline', label: t('ins.pests.link'), onPress: () => router.push({ pathname: '/insight/[id]', params: { id: growId, topic: 'pests' } }) },
               ...(a.offerRestart ? [{ icon: 'book-outline' as const, label: t('hub.failed.action'), sub: t('doctor.failed.sub'), onPress: () => router.push({ pathname: '/failed/[id]', params: { id: growId } }), tone: 'danger' as const }] : []),
             ]}
@@ -202,6 +205,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
       </View>
       {englishNote}
       {grow.data ? <SosAskSheet g={grow.data} visible={asking} preset={phase.symptom} onClose={() => setAsking(false)} /> : null}
+      {grow.data ? <AskGrowerSheet grow={grow.data} visible={chatting} tag={tagForSymptom(phase.symptom)} onClose={() => setChatting(false)} /> : null}
     </FlowScreen>
   );
 }

@@ -72,9 +72,9 @@ with their rules in `packages/shared`, the same way as Parts 1 to 33.
 
 | # | Part | PRD | Screens | Status |
 |---|---|---|---|---|
-| 34 | Search: plants, growers and guides from the Garden and Watch search | 6.2, 4 | S10 | |
-| 35 | Plant SOS and the Plant Medic board; finish save-the-streak rescue (opt-in, Rescue Hero) | 7.3, 7.4 | | |
-| 36 | Grower chat: Messages in Inbox, chat requests, quick questions, struggle tags, masking, limits | 7.13 | S49, S60 | |
+| 34 | Search: plants, growers and guides from the Garden and Watch search | 6.2, 4 | S10 | Done |
+| 35 | Plant SOS and the Plant Medic board; finish save-the-streak rescue (opt-in, Rescue Hero) | 7.3, 7.4 | | Done |
+| 36 | Grower chat: Messages in Inbox, chat requests, quick questions, struggle tags, masking, limits | 7.13 | S49, S60 | Built |
 | 37 | Learning Hub and Ask a farmer: categories, videos (links in Lite), saved, questions and upvotes | 7.8 | | |
 | 38 | Festival quests: quest card, steps, seasonal unlock, badge and quest board | 7.7 | | |
 | 39 | Weekly recap, Sprout Cinema, On this day, shareable watcher cards | 7.5, 7.10, 7.12 | | |
