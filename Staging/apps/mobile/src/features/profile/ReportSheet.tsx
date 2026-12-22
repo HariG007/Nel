@@ -7,7 +7,11 @@ import { useToast } from '../../state/prefs';
 import { Button, ChoiceRow, Note, Sheet, SwitchRow, Txt } from '../../ui';
 
 /** Report (PRD 16.6): one reason, optionally block too. "Someone may be at risk" shows who to call right away. */
-export function ReportSheet({ visible, target, onClose, onBlock }: { visible: boolean; target: { id: string; name: string }; onClose: () => void; onBlock: () => void }) {
+export function ReportSheet({ visible, target, onClose, onBlock, hideBlock = false }: {
+  visible: boolean; target: { id: string; name: string }; onClose: () => void; onBlock: () => void;
+  /** Content (a Learning Hub item) has no one to block. */
+  hideBlock?: boolean;
+}) {
   const t = useT();
   const report = useReport();
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -36,7 +40,7 @@ export function ReportSheet({ visible, target, onClose, onBlock }: { visible: bo
         {reason === 'self_harm' ? (
           <Note icon="alert-circle-outline">{`${t('report.helpTitle')} ${t('report.helpBody')}`}</Note>
         ) : null}
-        <SwitchRow label={t('report.alsoBlock', { name: target.name })} value={alsoBlock} onChange={setAlsoBlock} />
+        {hideBlock ? null : <SwitchRow label={t('report.alsoBlock', { name: target.name })} value={alsoBlock} onChange={setAlsoBlock} />}
         <Txt variant="small" tone="textMuted">{t('grower.reportSub')}</Txt>
       </ScrollView>
       {/* The button stays in view however long the list is (Large text, Tamil, Kannada). */}

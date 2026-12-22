@@ -1296,4 +1296,29 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   chats waiting on me (an unread reply or a request).
 - The chat is a full screen with the plant pinned at the top. While it is open it refreshes every 15 seconds
   (Supabase Realtime later). Mute, block and report are in its header menu; Report is the same sheet as on profiles.
-- Sample data: Priya now follows back, so mustard has someone to ask in the preview.
+- Sample data: Priya has sent a request about mustard; Farhan (coriander, Bengaluru, public) is someone to ask.
+
+## Part 37: Learning Hub and Ask a farmer (PRD 7.8)
+
+- The Learning Hub opens from the menu and from "Learn about this plant" on a plant page (then it starts filtered to
+  that plant).
+- Items are videos, field tips, interviews, myth-or-fact and seasonal advice, from verified experts (a tick by the
+  name). Titles and text show in the app language. A video is spoken in one language and lists its subtitles; the
+  row says "In Kannada, with subtitles" only when that differs from the app language.
+- Quick filters, not a filter sheet: My plants, this season (summer March to May, monsoon June to September, the cool
+  season October to February, on IST), my region (Bengaluru or Tamil Nadu, only when the city is in one), and my
+  language. An item with no crop, season or region tag applies to all.
+- Order: pinned first, then my plants, this season, my language, newest.
+- Videos open on YouTube; no player is embedded, so no WebView and no extra package. Only https youtube.com and
+  youtu.be links are accepted (tested). Lite mode shows no photo and says the video opens only when tapped; offline
+  keeps the text readable. Sample items have no video link and say so on the photo.
+- Saved is the second tab (200 at most). Save shows at once and rolls back if it fails.
+- Ask a farmer: one session a month with a farmer or horticulture student. People ask (10 to 140 characters, 3 a month,
+  contacts masked) and upvote (10 a day, never their own, taking a vote back is free). Questions and votes close two
+  days before the session at IST midnight. A near-copy of an open question (most words the same) is refused with a
+  pointer, and that question is highlighted for an upvote.
+- Board order: answered, then picked for the session, then by votes, then oldest. An answered question opens its
+  Learning Hub item; the item shows the question it answers.
+- A live session links to YouTube Live (chat off, reactions only).
+- Report sits at the end of every item (no block switch for content).
+- The words "learn." were taken by the failure lessons, so the Hub's translations use "lh.".

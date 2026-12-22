@@ -29,6 +29,8 @@ import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
+import type { LearnKind, LearnRegion, Season, SessionStatus } from '../domain/learn.ts';
+import type { Locale } from '../theme/tokens.ts';
 import type { Problem, Source, Symptom } from '../domain/doctor.ts';
 import type { SosAsk, SosTip, SosTrigger } from '../domain/sos.ts';
 import type { ChatStartCheck, ChatStatus, QuickQuestion, StruggleTag } from '../domain/chat.ts';
@@ -38,7 +40,6 @@ import type { HarvestAmount, ReelDay } from '../domain/harvest.ts';
 import type { FailReason, MoveKind } from '../domain/failure.ts';
 import type { RevealOutcome } from '../domain/reveal.ts';
 import type { FollowRequest } from '../domain/discover.ts';
-import type { Locale } from '../theme/tokens.ts';
 
 export type ServiceErrorKind = 'offline' | 'network' | 'server' | 'not_found' | 'forbidden' | 'rate_limited' | 'validation' | 'suspended' | 'maintenance';
 
@@ -424,6 +425,63 @@ export interface MedicBoard { cards: SosCard[]; helpedTips: number; goal: number
 
 /** The other grower in a chat: nickname, city and distance band only (PRD 7.13, 15.7). */
 export interface ChatPeer { id: string; nickname: string; city: string | null; band: DistanceBand | null }
+
+/** A Learning Hub contributor (PRD 7.8): verified after the admin checks identity and the release form. */
+export interface LearnExpert { id: string; name: string; role: string; verified: boolean; city: string | null }
+
+/** A Learning Hub item: title and text in the app language; a video is spoken in one language, with subtitles. */
+export interface LearnItem {
+  id: string;
+  kind: LearnKind;
+  title: string;
+  summary: string;
+  /** Short paragraphs (a field tip, a myth and the fact, an interview's key points). */
+  body: string[];
+  plantIds: PlantId[];
+  seasons: Season[];
+  regions: LearnRegion[];
+  language: Locale;
+  subtitles: Locale[];
+  expert: LearnExpert;
+  /** A YouTube link (the only video host); null on text items and in sample data. */
+  videoUrl: string | null;
+  minutes: number;
+  publishedAt: string;
+  pinned: boolean;
+  saved: boolean;
+  /** The Ask a farmer question this answers. */
+  answers: string | null;
+}
+
+export interface QnaSession {
+  id: string;
+  title: string;
+  expert: LearnExpert;
+  startsAt: string;
+  minutes: number;
+  /** A YouTube Live link once the admin schedules it; chat is off, reactions only. */
+  liveUrl: string | null;
+  status: SessionStatus;
+  questionsCloseAt: string;
+}
+
+export interface QnaQuestion {
+  id: string;
+  text: string;
+  plantId: PlantId | null;
+  votes: number;
+  myVote: boolean;
+  mine: boolean;
+  status: 'open' | 'picked' | 'answered';
+  askedAt: string;
+  askedBy: string;
+  /** The Hub item with the answer, once published. */
+  answerId: string | null;
+  masked: boolean;
+}
+
+export interface LearnHub { items: LearnItem[]; savedCount: number; session: QnaSession | null; openQuestions: number }
+export interface QnaBoard { session: QnaSession; questions: QnaQuestion[]; askedThisMonth: number; votedToday: number; closed: boolean }
 
 /** One chat in Messages (S49). */
 export interface ChatSummary {
@@ -879,6 +937,13 @@ export interface NelService {
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
   /** Grower chat (PRD 7.13). */
+  /** Learning Hub and Ask a farmer (PRD 7.8). */
+  getLearnHub(): Promise<Result<LearnHub>>;
+  getLearnItem(id: string): Promise<Result<LearnItem>>;
+  saveLearnItem(id: string, on: boolean): Promise<Result<LearnItem>>;
+  getQnaBoard(): Promise<Result<QnaBoard>>;
+  askQuestion(text: string, plantId: PlantId | null, key: string): Promise<Result<QnaQuestion>>;
+  voteQuestion(id: string, on: boolean): Promise<Result<QnaQuestion>>;
   getChats(): Promise<Result<ChatSummary[]>>;
   getChat(chatId: string): Promise<Result<ChatThread>>;
   getChatCandidates(growId: string): Promise<Result<ChatCandidate[]>>;

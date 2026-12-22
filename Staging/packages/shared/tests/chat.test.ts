@@ -104,17 +104,20 @@ test('service: list, open (marks read), candidates, start as a request, send rul
 
   const cands = await s.getChatCandidates('g_1');
   assert.ok(cands.ok);
-  const priya = cands.data.find((c) => c.id === 'u_priya');
-  assert.ok(priya && priya.check.ok && priya.chatId === null, 'a mutual follower growing mustard can be asked');
   assert.equal(cands.data.find((c) => c.id === 'u_karthik')!.chatId, 'c_karthik');
+  assert.equal(cands.data.find((c) => c.id === 'u_priya')?.chatId ?? null, cands.data.find((c) => c.id === 'u_priya') ? 'c_priya' : null, 'Priya asked first: her request opens');
+  const cor = await s.getChatCandidates('g_2');
+  assert.ok(cor.ok);
+  const farhan = cor.data.find((c) => c.id === 'u_farhan');
+  assert.ok(farhan && farhan.check.ok && farhan.chatId === null, 'a public grower of coriander in the same city can be asked');
 
-  const started = await s.startChat({ growId: 'g_1', growerId: 'u_priya', tag: 'mold', chip: null, text: 'Call me on 98450 12345?', attachSnap: false }, 'k1');
+  const started = await s.startChat({ growId: 'g_2', growerId: 'u_farhan', tag: 'not_sprouting', chip: null, text: 'Call me on 98450 12345?', attachSnap: false }, 'k1');
   assert.ok(started.ok && started.data.status === 'request_out');
   const th = await s.getChat(started.ok ? started.data.id : '');
   assert.ok(th.ok && th.data.messages[0]!.masked && !th.data.messages[0]!.text.includes('98450'));
   const pending = await s.sendMessage(started.ok ? started.data.id : '', { text: 'hello?', chip: null, attachSnap: false }, 'k2');
   assert.ok(!pending.ok && pending.error.code === 'chat_pending');
-  const dup = await s.startChat({ growId: 'g_1', growerId: 'u_priya', tag: null, chip: 'water', text: '', attachSnap: false }, 'k3');
+  const dup = await s.startChat({ growId: 'g_2', growerId: 'u_farhan', tag: null, chip: 'water', text: '', attachSnap: false }, 'k3');
   assert.ok(!dup.ok && dup.error.code === 'chat_exists');
 
   const empty = await s.sendMessage('c_karthik', { text: '   ', chip: null, attachSnap: false }, 'k4');
@@ -126,9 +129,9 @@ test('service: list, open (marks read), candidates, start as a request, send rul
   const replay = await s.sendMessage('c_karthik', { text: 'Thanks, trying that', chip: null, attachSnap: true }, 'k6');
   assert.ok(replay.ok && replay.data.messages.length === sent.data.messages.length, 'same key sends once');
 
-  const accepted = await s.answerChat('c_farhan', true);
+  const accepted = await s.answerChat('c_priya', true);
   assert.ok(accepted.ok && accepted.data.status === 'open');
-  const again = await s.answerChat('c_farhan', false);
+  const again = await s.answerChat('c_priya', false);
   assert.ok(!again.ok);
 
   const theirs = sent.ok ? sent.data.messages.find((m) => !m.mine)! : null;

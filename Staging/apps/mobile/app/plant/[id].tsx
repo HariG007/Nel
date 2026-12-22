@@ -198,6 +198,7 @@ function Hub({ g }: { g: GrowDetail }) {
               disabled: !!sos.data && !sos.data.canAsk.ok,
               onPress: () => setAsking(true),
             }] : []),
+            { icon: 'school-outline', label: t('lh.forPlant'), sub: t('lh.forPlantSub'), onPress: () => router.push({ pathname: '/learn', params: { plant: g.plantId } }) },
             { icon: 'photo-library-outline', label: t('compare.title'), sub: t('compare.menuSub'), onPress: () => router.push({ pathname: '/compare/[id]', params: { id: g.id, mine: '1' } }) },
             {
               icon: 'scissors-outline',

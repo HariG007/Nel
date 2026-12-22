@@ -60,6 +60,7 @@ export function AppDrawer() {
       { key: 'insights', icon: 'insights', label: t('mi.drawer'), to: '/my-insights', value: m && !hasSproutPlus(m.sub) ? t('mi.drawerSample') : undefined },
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
       { key: 'medic', icon: 'medkit-outline', label: t('medic.title'), to: '/medic' },
+      { key: 'learn', icon: 'school-outline', label: t('lh.title'), to: '/learn' },
     ],
     [
       { key: 'settings', icon: 'settings-outline', label: t('drawer.settings'), to: '/settings' },

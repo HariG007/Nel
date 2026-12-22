@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -605,6 +605,67 @@ export function useSendTip() {
       qc.setQueriesData<MedicBoard>({ queryKey: ['medic'] }, (old) => (old ? { ...old, cards: old.cards.map((c) => (c.id === card.id ? card : c)) } : old));
     },
     onSettled: () => { qc.invalidateQueries({ queryKey: ['medic'] }); },
+  });
+}
+
+/** Learning Hub (Part 37, PRD 7.8): curated items, saved, and the month's Ask a farmer session. */
+export function useLearnHub() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['learn', scenario], queryFn: () => call(scenario, () => service.getLearnHub()) });
+}
+
+export function useLearnItem(id: string | undefined) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['learnItem', id, scenario], enabled: !!id, queryFn: () => call(scenario, () => service.getLearnItem(id ?? '')) });
+}
+
+export function useSaveLearn() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.saveLearnItem(v.id, v.on)),
+    // Saved shows at once; a failure puts it back.
+    onMutate: (v) => {
+      const prev = qc.getQueriesData<LearnHub>({ queryKey: ['learn'] });
+      qc.setQueriesData<LearnHub>({ queryKey: ['learn'] }, (old) => (old ? {
+        ...old, savedCount: old.savedCount + (v.on ? 1 : -1), items: old.items.map((i) => (i.id === v.id ? { ...i, saved: v.on } : i)),
+      } : old));
+      qc.setQueriesData<LearnItem>({ queryKey: ['learnItem', v.id] }, (old) => (old ? { ...old, saved: v.on } : old));
+      return { prev };
+    },
+    onError: (_e, v, ctx) => {
+      for (const [key, data] of ctx?.prev ?? []) qc.setQueryData(key, data);
+      qc.setQueriesData<LearnItem>({ queryKey: ['learnItem', v.id] }, (old) => (old ? { ...old, saved: !v.on } : old));
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['learn'] }); },
+  });
+}
+
+export function useQnaBoard() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['qna', scenario], queryFn: () => call(scenario, () => service.getQnaBoard()) });
+}
+
+export function useAskQuestion() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { text: string; plantId: PlantId | null; key: string }) => call(scenario, () => service.askQuestion(v.text, v.plantId, v.key)),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['qna'] }); qc.invalidateQueries({ queryKey: ['learn'] }); },
+  });
+}
+
+export function useVoteQuestion() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  const put = (q: Pick<QnaQuestion, 'id' | 'votes' | 'myVote'>) => qc.setQueriesData<QnaBoard>({ queryKey: ['qna'] }, (old) => (old ? {
+    ...old, questions: old.questions.map((x) => (x.id === q.id ? { ...x, votes: q.votes, myVote: q.myVote } : x)),
+  } : old));
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean; votes: number }) => call(scenario, () => service.voteQuestion(v.id, v.on)),
+    onMutate: (v) => { put({ id: v.id, myVote: v.on, votes: Math.max(0, v.votes + (v.on ? 1 : -1)) }); },
+    onError: (_e, v) => { put({ id: v.id, myVote: !v.on, votes: v.votes }); },
+    onSuccess: (q) => put(q),
   });
 }
 

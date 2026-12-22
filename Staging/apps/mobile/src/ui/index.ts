@@ -57,3 +57,4 @@ export {
 } from './Viz';
 export { Drop, Cloud, SeedlingPot } from './Game';
 export { ChatRow, ChatPin, ChatDay, ChatBubble, ChatComposer, type BubbleProps } from './Chat';
+export { LearnRow, ExpertLine, LearnMedia, SessionCard, QuestionRow } from './Learn';

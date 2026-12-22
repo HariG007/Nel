@@ -19,6 +19,8 @@ export const ICON_GLYPHS = {
   'battery-outline': { cp: 0xe19c, fill: false }, // battery_alert
   'bell-outline': { cp: 0xe7f5, fill: false }, // notifications
   'book-outline': { cp: 0xea19, fill: false }, // menu_book
+  'bookmark': { cp: 0xe8e7, fill: true }, // bookmark
+  'bookmark-outline': { cp: 0xe8e7, fill: false }, // bookmark
   'bug-outline': { cp: 0xe868, fill: false }, // bug_report
   'bulb-outline': { cp: 0xe90f, fill: false }, // lightbulb
   'calendar-outline': { cp: 0xe935, fill: false }, // calendar_today
@@ -78,6 +80,7 @@ export const ICON_GLYPHS = {
   'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
   'leaf': { cp: 0xea35, fill: true }, // eco
   'leaf-outline': { cp: 0xea35, fill: false }, // eco
+  'live': { cp: 0xe51e, fill: true }, // sensors
   'location': { cp: 0xf1db, fill: true }, // location_on
   'location-off-outline': { cp: 0xe0c7, fill: false }, // location_off
   'location-outline': { cp: 0xf1db, fill: false }, // location_on
@@ -106,11 +109,13 @@ export const ICON_GLYPHS = {
   'photo-library-outline': { cp: 0xe413, fill: false }, // photo_library
   'plant': { cp: 0xf8aa, fill: true }, // potted_plant
   'plant-outline': { cp: 0xf8aa, fill: false }, // potted_plant
+  'play': { cp: 0xe037, fill: true }, // play_arrow
   'play-circle-outline': { cp: 0xe1c4, fill: false }, // play_circle
   'rainy-outline': { cp: 0xf176, fill: false }, // rainy
   'refresh': { cp: 0xe5d5, fill: false }, // refresh
   'remove': { cp: 0xe15b, fill: false }, // remove
   'replay': { cp: 0xe042, fill: false }, // replay
+  'school-outline': { cp: 0xe80c, fill: false }, // school
   'scissors-outline': { cp: 0xe14e, fill: false }, // content_cut
   'search': { cp: 0xef7a, fill: false }, // search
   'search-outline': { cp: 0xef7a, fill: false }, // search
@@ -137,6 +142,7 @@ export const ICON_GLYPHS = {
   'trending-up': { cp: 0xe8e5, fill: false }, // trending_up
   'trophy': { cp: 0xea23, fill: true }, // trophy
   'trophy-outline': { cp: 0xea23, fill: false }, // trophy
+  'verified': { cp: 0xef76, fill: true }, // verified
   'volume-high-outline': { cp: 0xe050, fill: false }, // volume_up
   'volume-off-outline': { cp: 0xe04f, fill: false }, // volume_off
   'wallet-outline': { cp: 0xe850, fill: false }, // account_balance_wallet
@@ -149,4 +155,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_d62d8064', fill: 'NelSymbolsFill_d62d8064' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_4e6ba46a', fill: 'NelSymbolsFill_4e6ba46a' } as const;

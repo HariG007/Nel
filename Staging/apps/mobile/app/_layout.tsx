@@ -111,6 +111,9 @@ export default function RootLayout() {
             <Stack.Screen name="search" options={{ title: t('search.title') }} />
             <Stack.Screen name="medic" options={{ title: t('medic.title') }} />
             <Stack.Screen name="chat/[id]" options={{ title: t('chat.title') }} />
+            <Stack.Screen name="learn/index" options={{ title: t('lh.title') }} />
+            <Stack.Screen name="learn/[id]" options={{ title: t('lh.title') }} />
+            <Stack.Screen name="ask-farmer" options={{ title: t('qna.title') }} />
             <Stack.Screen name="profile" options={{ title: t('tab.profile') }} />
             <Stack.Screen name="wallet" options={{ title: t('wl.title') }} />
             <Stack.Screen name="inbox" options={{ title: t('in.title') }} />

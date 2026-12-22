@@ -69,6 +69,14 @@
       "menu_book",
       false
     ],
+    "bookmark": [
+      "bookmark",
+      true
+    ],
+    "bookmark-outline": [
+      "bookmark",
+      false
+    ],
     "bug-outline": [
       "bug_report",
       false
@@ -305,6 +313,10 @@
       "eco",
       false
     ],
+    "live": [
+      "sensors",
+      true
+    ],
     "location": [
       "location_on",
       true
@@ -417,6 +429,10 @@
       "potted_plant",
       false
     ],
+    "play": [
+      "play_arrow",
+      true
+    ],
     "play-circle-outline": [
       "play_circle",
       false
@@ -435,6 +451,10 @@
     ],
     "replay": [
       "replay",
+      false
+    ],
+    "school-outline": [
+      "school",
       false
     ],
     "scissors-outline": [
@@ -540,6 +560,10 @@
     "trophy-outline": [
       "trophy",
       false
+    ],
+    "verified": [
+      "verified",
+      true
     ],
     "volume-high-outline": [
       "volume_up",

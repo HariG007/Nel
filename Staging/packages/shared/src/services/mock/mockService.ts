@@ -22,6 +22,7 @@ import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import { activeWeatherPause, type AppStatus, type WeatherPause } from '../../domain/appStatus.ts';
 import { localizeServerMessage } from '../../i18n/server.ts';
 import { normalizeSearch, SEARCH_MIN_CHARS, searchAllowed, searchGrowers } from '../../domain/search.ts';
+import { canSave, canVoteQuestion, checkQuestion, monthKey, orderQuestions, questionsCloseAt, sessionStatus } from '../../domain/learn.ts';
 import { canAttachSnap, canStartChat, chatState, chatSuggestions, checkMessage, samePlantWindow, sentToday, type ChatStatus, type StruggleTag } from '../../domain/chat.ts';
 import { canAskSos, canSendTip, medicOrder, PLANT_MEDIC_TIPS, SOS_OPEN_HOURS, sosClosesAt, sosSuggestion, type SosTip } from '../../domain/sos.ts';
 import type { Locale } from '../../theme/tokens.ts';
@@ -52,11 +53,11 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  ChatCandidate, ChatMessage, ChatSummary, ChatThread, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived, sampleSos, sampleSosReplies, sampleChats,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived, sampleSos, sampleSosReplies, sampleChats, sampleExperts, sampleLearn, sampleSession, sampleQuestions,
   sampleMe, samplePollSeeds, sampleIdeas, type PollSeed, samplePredictions, sampleResolvedPrediction, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -164,6 +165,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Grower chats (PRD 7.13): messages as stored (masked already) and how many chats I started today. */
   let chats: Map<string, { id: string; peerId: string; plantId: PlantId; status: ChatStatus; tag: StruggleTag | null; muted: boolean; readAt: string; messages: ChatMessage[] }>;
   let chatsStarted: { day: string; count: number };
+  /** Learning Hub saves and Ask a farmer questions and votes (Part 37). */
+  let learnSaved: Set<string>;
+  let questions: Array<{ id: string; text: string; plantId: PlantId | null; votes: number; status: 'open' | 'picked' | 'answered'; askedBy: string; at: string; answerId: string | null; myVote: boolean; mine: boolean; masked: boolean }>;
+  let qnaVotes: { day: string; count: number };
   let board: Array<{ id: string; growerId: string; symptom: Symptom | null; openedAt: string; tips: SosTipSent[]; myTip: SosTip | null }>;
   /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
   let startedAt: Map<string, string>, swapped: Set<string>;
@@ -285,6 +290,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return [c.id, { id: c.id, peerId: c.peerId, plantId: c.plantId, status: c.status, tag: c.tag, muted: !!c.muted, readAt, messages }];
     }));
     chatsStarted = { day: '', count: 0 };
+    learnSaved = new Set(['l_monsoon']);
+    questions = sampleQuestions.map((q) => ({
+      id: q.id, text: q.text, plantId: q.plantId, votes: q.votes, status: q.status, askedBy: q.askedBy, answerId: q.answerId ?? null,
+      at: new Date(options.now().getTime() - q.daysAgo * 86_400_000).toISOString(), myVote: !!q.myVote, mine: false, masked: false,
+    }));
+    qnaVotes = { day: '', count: 0 };
     sosClosed = new Map();
     board = sampleSos.map((x) => ({
       id: x.id, growerId: x.growerId, symptom: x.symptom, myTip: null,
@@ -335,6 +346,31 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     if (!chat) return null;
     return { chat, messages: clone(c.messages), sentToday: sentToday(c.messages, options.now()) };
   };
+  const lang = () => options.locale ?? 'en';
+  const expertOf = (id: string): LearnExpert => {
+    const e = sampleExperts[id]!;
+    return { id, name: e.name, role: e.role[lang()], verified: e.verified, city: e.city };
+  };
+  const learnItem = (it: (typeof sampleLearn)[number]): LearnItem => ({
+    id: it.id, kind: it.kind, title: it.title[lang()], summary: it.summary[lang()], body: it.body.map((b) => b[lang()]),
+    plantIds: [...it.plantIds], seasons: [...it.seasons], regions: [...it.regions], language: it.language, subtitles: [...it.subtitles],
+    expert: expertOf(it.expert), videoUrl: null, minutes: it.minutes, pinned: !!it.pinned, saved: learnSaved.has(it.id), answers: it.answers ?? null,
+    publishedAt: new Date(options.now().getTime() - it.daysAgo * 86_400_000).toISOString(),
+  });
+  const session = (): QnaSession => {
+    // The month's session: a few days ahead at 7 pm IST.
+    const day = addDays(istDayKey(options.now()), sampleSession.daysAhead);
+    const startsAt = new Date(`${day}T13:30:00.000Z`).toISOString();
+    return {
+      id: sampleSession.id, title: sampleSession.title[lang()], expert: expertOf(sampleSession.expert), startsAt, minutes: sampleSession.minutes,
+      liveUrl: null, status: sessionStatus(startsAt, options.now(), sampleSession.minutes), questionsCloseAt: questionsCloseAt(startsAt).toISOString(),
+    };
+  };
+  const questionView = (q: (typeof questions)[number]): QnaQuestion => ({
+    id: q.id, text: q.text, plantId: q.plantId, votes: q.votes, myVote: q.myVote, mine: q.mine, status: q.status,
+    askedAt: q.at, askedBy: q.mine ? me.nickname : q.askedBy, answerId: q.answerId, masked: q.masked,
+  });
+  const votedToday = () => (qnaVotes.day === today() ? qnaVotes.count : 0);
   const startedDay = () => chatsStarted.day;
   const mutualWith = (gid: string) => growers.get(gid)?.follow === 'following' && sampleFollowers.some((f) => f.id === gid);
   const sosState = (g: GrowDetail): SosState => {
@@ -1297,6 +1333,74 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
     }, []),
+    getLearnHub: () => run<LearnHub>(() => {
+      const s = session();
+      return { ok: true, data: { items: sampleLearn.map(learnItem), savedCount: learnSaved.size, session: s, openQuestions: questions.filter((q) => q.status !== 'answered').length } };
+    }),
+    getLearnItem: (id) => run<LearnItem>(() => {
+      const it = sampleLearn.find((x) => x.id === id);
+      if (!it) return fail('not_found', 'This item is no longer in the Learning Hub.', 'learn_gone');
+      return { ok: true, data: learnItem(it) };
+    }),
+    saveLearnItem: (id, on) => run<LearnItem>(() => {
+      const it = sampleLearn.find((x) => x.id === id);
+      if (!it) return fail('not_found', 'This item is no longer in the Learning Hub.', 'learn_gone');
+      if (on) {
+        const check = canSave(learnSaved.size, learnSaved.has(id));
+        if (!check.ok) return fail('validation', 'Your saved list is full. Remove one to save this.', 'learn_full');
+        learnSaved.add(id);
+      } else learnSaved.delete(id);
+      return { ok: true, data: learnItem(it) };
+    }),
+    getQnaBoard: () => run<QnaBoard>(() => {
+      const s = session();
+      const month = monthKey(options.now());
+      return {
+        ok: true,
+        data: {
+          session: s, questions: orderQuestions(questions.map(questionView)),
+          askedThisMonth: questions.filter((q) => q.mine && monthKey(new Date(q.at)) === month).length,
+          votedToday: votedToday(), closed: options.now().getTime() >= new Date(s.questionsCloseAt).getTime(),
+        },
+      };
+    }),
+    askQuestion: (text, plantId, key) => run<QnaQuestion>(() => once(`qna:${key}`, () => {
+      const s = session();
+      const month = monthKey(options.now());
+      const check = checkQuestion({
+        text, now: options.now(), sessionStartsAt: s.startsAt, existing: questions.filter((q) => q.status !== 'answered'),
+        askedThisMonth: questions.filter((q) => q.mine && monthKey(new Date(q.at)) === month).length,
+      });
+      if (!check.ok) {
+        const msg = {
+          too_short: 'Write a little more: at least 10 characters.', too_long: 'Keep it to 140 characters.',
+          monthly_cap: 'You can ask 3 questions a month.', closed: 'Questions for this session have closed.',
+          duplicate: 'Someone asked this already. Upvote theirs instead.',
+        }[check.reason];
+        return fail(check.reason === 'monthly_cap' ? 'rate_limited' : 'validation', msg, check.reason === 'duplicate' ? `qna_duplicate:${check.duplicateOf}` : `qna_${check.reason}`);
+      }
+      const q = { id: `q_${options.now().getTime()}`, text: check.text, plantId, votes: 0, status: 'open' as const, askedBy: me.nickname, at: options.now().toISOString(), answerId: null, myVote: false, mine: true, masked: check.masked };
+      questions.push(q);
+      return { ok: true, data: questionView(q) };
+    })),
+    voteQuestion: (id, on) => run<QnaQuestion>(() => {
+      const q = questions.find((x) => x.id === id);
+      if (!q) return fail('not_found', 'This question is no longer here.');
+      if (q.myVote === on) return { ok: true, data: questionView(q) };
+      const s = session();
+      const check = canVoteQuestion({ mine: q.mine, votedToday: votedToday(), alreadyVoted: q.myVote, closed: q.status !== 'open' || options.now().getTime() >= new Date(s.questionsCloseAt).getTime() });
+      if (!check.ok) {
+        const msg = { own: 'You cannot upvote your own question.', daily_cap: 'That is 10 upvotes today. More tomorrow.', closed: 'Voting has closed for this question.' }[check.reason];
+        return fail(check.reason === 'daily_cap' ? 'rate_limited' : 'validation', msg, `qna_${check.reason}`);
+      }
+      if (on) {
+        if (qnaVotes.day !== today()) qnaVotes = { day: today(), count: 0 };
+        qnaVotes.count += 1;
+      }
+      q.myVote = on;
+      q.votes = Math.max(0, q.votes + (on ? 1 : -1));
+      return { ok: true, data: questionView(q) };
+    }),
     getChats: () => run<ChatSummary[]>(() => {
       const rank = (c: ChatSummary) => (c.status === 'request_in' ? 0 : c.status === 'closed' || c.status === 'declined' ? 2 : 1);
       const list = [...chats.values()].map(chatView).filter((c): c is ChatSummary => c !== null);

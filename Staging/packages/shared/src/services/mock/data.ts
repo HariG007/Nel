@@ -125,7 +125,7 @@ export const sampleFeed: FeedItem[] = [
   f('f_9', 'Ravi', 'Chennai', null, 'moong', 2, 3, 'Tails out. Tomorrow I am breakfast.', 21, 'sprouted', 'ta', 47, '2026-12-13T03:15:00.000Z'),
 ];
 
-export const FOLLOWING = new Set(['u_karthik', 'u_meena', 'u_priya']);
+export const FOLLOWING = new Set(['u_karthik', 'u_meena']);
 
 /** Two people asked to follow you while your account was followers-only (PRD 6.2). Shown only while it still is. */
 export function sampleFollowRequests(now: Date): FollowRequest[] {
@@ -347,8 +347,8 @@ export const sampleChats: Array<{
     ],
   },
   {
-    id: 'c_farhan', peerId: 'u_farhan', plantId: 'coriander', status: 'request_in', tag: 'not_sprouting',
-    messages: [{ mine: false, text: 'Day 11 and still patchy here.', chip: 'sprout', minutesAgo: 40 }],
+    id: 'c_priya', peerId: 'u_priya', plantId: 'mustard', status: 'request_in', tag: 'not_sprouting',
+    messages: [{ mine: false, text: 'Day 2 and only half my tray is up. Normal?', chip: 'sprout', minutesAgo: 40 }],
   },
   {
     id: 'c_lakshmi', peerId: 'u_lakshmi', plantId: 'radish', status: 'closed', tag: null,
@@ -523,4 +523,119 @@ export const sampleFollowers: Array<{ id: string; nickname: string; city: string
   { id: 'w_gowri', nickname: 'Gowri', city: 'Mysuru', role: 'watcher' },
   { id: 'w_imran', nickname: 'Imran', city: 'Bengaluru', role: 'watcher' },
   { id: 'w_jaya', nickname: 'Jaya', city: 'Madurai', role: 'watcher' },
+];
+
+/** Learning Hub sample (Part 37, PRD 7.8): text in all three languages; drafts for the agri expert to confirm. */
+type L3 = Record<'en' | 'ta' | 'kn', string>;
+export const sampleExperts: Record<string, { name: string; role: L3; verified: boolean; city: string | null }> = {
+  e_kavitha: { name: 'Dr. Kavitha Rao', role: { en: 'Horticulturist', ta: 'தோட்டக்கலை நிபுணர்', kn: 'ತೋಟಗಾರಿಕೆ ತಜ್ಞರು' }, verified: true, city: 'Bengaluru' },
+  e_murugan: { name: 'Murugan K.', role: { en: 'Organic farmer', ta: 'இயற்கை விவசாயி', kn: 'ಸಾವಯವ ರೈತರು' }, verified: true, city: 'Chennai' },
+  e_shruthi: { name: 'Shruthi N.', role: { en: 'Horticulture student', ta: 'தோட்டக்கலை மாணவி', kn: 'ತೋಟಗಾರಿಕೆ ವಿದ್ಯಾರ್ಥಿನಿ' }, verified: true, city: 'Bengaluru' },
+};
+
+export const sampleLearn: Array<{
+  id: string; kind: 'video' | 'field_tip' | 'interview' | 'myth' | 'seasonal'; title: L3; summary: L3; body: L3[];
+  plantIds: PlantId[]; seasons: Array<'summer' | 'monsoon' | 'winter'>; regions: Array<'bengaluru' | 'tamil_nadu'>;
+  language: 'en' | 'ta' | 'kn'; subtitles: Array<'en' | 'ta' | 'kn'>; expert: string; minutes: number; daysAgo: number; pinned?: boolean; answers?: string;
+}> = [
+  {
+    id: 'l_mold', kind: 'video', expert: 'e_kavitha', language: 'kn', subtitles: ['en', 'ta'], minutes: 2, daysAgo: 3, pinned: true,
+    plantIds: ['mustard', 'sunflower', 'methi', 'radish'], seasons: ['monsoon', 'winter'], regions: [],
+    title: { en: 'Mold or root hairs? The 20-second check', ta: 'பூஞ்சையா, வேர் முடியா? 20 விநாடி சோதனை', kn: 'ಬೂಷ್ಟೋ, ಬೇರಿನ ಕೂದಲೋ? 20 ಸೆಕೆಂಡ್ ಪರೀಕ್ಷೆ' },
+    summary: { en: 'Mist the tray: root hairs fade, mold stays.', ta: 'தட்டில் தெளியுங்கள்: வேர் முடி மறையும், பூஞ்சை இருக்கும்.', kn: 'ಟ್ರೇಗೆ ಸಿಂಪಡಿಸಿ: ಬೇರಿನ ಕೂದಲು ಮಾಯವಾಗುತ್ತದೆ, ಬೂಷ್ಟು ಉಳಿಯುತ್ತದೆ.' },
+    body: [
+      { en: 'Root hairs are fine white fuzz on the roots only. They show as the tray dries and fade when you mist.', ta: 'வேர் முடி என்பது வேர்களில் மட்டும் உள்ள மெல்லிய வெள்ளை இழை. தட்டு உலரும்போது தெரியும், தெளித்தால் மறையும்.', kn: 'ಬೇರಿನ ಕೂದಲು ಬೇರುಗಳ ಮೇಲೆ ಮಾತ್ರ ಇರುವ ತೆಳು ಬಿಳಿ ನಾರು. ಟ್ರೇ ಒಣಗಿದಾಗ ಕಾಣುತ್ತದೆ, ಸಿಂಪಡಿಸಿದಾಗ ಮಾಯವಾಗುತ್ತದೆ.' },
+      { en: 'Mold is grey or cottony, spreads over stems and seeds, and smells musty. Remove that patch, give more air and water less from the top.', ta: 'பூஞ்சை சாம்பல் அல்லது பஞ்சு போல் இருக்கும், தண்டுகளிலும் விதைகளிலும் பரவும், மக்கிய வாசனை வரும். அந்தப் பகுதியை அகற்றி, காற்றோட்டம் கொடுத்து, மேலிருந்து குறைவாக நீர் ஊற்றுங்கள்.', kn: 'ಬೂಷ್ಟು ಬೂದು ಅಥವಾ ಹತ್ತಿಯಂತೆ ಇರುತ್ತದೆ, ಕಾಂಡ ಮತ್ತು ಬೀಜಗಳ ಮೇಲೆ ಹರಡುತ್ತದೆ, ಮುಗ್ಗಲು ವಾಸನೆ ಬರುತ್ತದೆ. ಆ ಭಾಗ ತೆಗೆದು, ಗಾಳಿ ಕೊಡಿ, ಮೇಲಿನಿಂದ ಕಡಿಮೆ ನೀರು ಹಾಕಿ.' },
+      { en: 'Check in the morning, before the first mist.', ta: 'காலையில், முதல் தெளிப்புக்கு முன் பாருங்கள்.', kn: 'ಬೆಳಿಗ್ಗೆ, ಮೊದಲ ಸಿಂಪಡಣೆಗೆ ಮುನ್ನ ನೋಡಿ.' },
+    ],
+  },
+  {
+    id: 'l_monsoon', kind: 'seasonal', expert: 'e_kavitha', language: 'en', subtitles: ['ta', 'kn'], minutes: 3, daysAgo: 20,
+    plantIds: [], seasons: ['monsoon'], regions: ['bengaluru'],
+    title: { en: 'Monsoon on the balcony', ta: 'பால்கனியில் மழைக்காலம்', kn: 'ಬಾಲ್ಕನಿಯಲ್ಲಿ ಮಳೆಗಾಲ' },
+    summary: { en: 'Less misting, more air, and shelter from heavy rain.', ta: 'குறைவாகத் தெளிப்பு, அதிகக் காற்று, கனமழையிலிருந்து பாதுகாப்பு.', kn: 'ಕಡಿಮೆ ಸಿಂಪಡಣೆ, ಹೆಚ್ಚು ಗಾಳಿ, ಜೋರು ಮಳೆಯಿಂದ ರಕ್ಷಣೆ.' },
+    body: [
+      { en: 'Humid days need less water: mist once instead of twice if the soil still feels damp.', ta: 'ஈரப்பதமான நாட்களில் குறைவான நீர் போதும்: மண் இன்னும் ஈரமாக இருந்தால் இருமுறைக்குப் பதில் ஒருமுறை தெளியுங்கள்.', kn: 'ತೇವದ ದಿನಗಳಲ್ಲಿ ಕಡಿಮೆ ನೀರು ಸಾಕು: ಮಣ್ಣು ಇನ್ನೂ ತೇವವಿದ್ದರೆ ಎರಡು ಬಾರಿ ಬದಲು ಒಮ್ಮೆ ಸಿಂಪಡಿಸಿ.' },
+      { en: 'Keep trays where air moves, out of driving rain.', ta: 'காற்று ஓடும் இடத்தில், சாரல் படாமல் தட்டுகளை வையுங்கள்.', kn: 'ಗಾಳಿ ಓಡಾಡುವ, ಎರಚಲು ಮಳೆ ತಾಗದ ಜಾಗದಲ್ಲಿ ಟ್ರೇ ಇಡಿ.' },
+      { en: 'Bottom-water so the top stays dry and mold has less to grow on.', ta: 'அடியிலிருந்து நீர் ஊற்றுங்கள்; மேற்பரப்பு உலர்ந்திருந்தால் பூஞ்சை குறையும்.', kn: 'ಕೆಳಗಿನಿಂದ ನೀರು ಕೊಡಿ; ಮೇಲ್ಭಾಗ ಒಣಗಿದ್ದರೆ ಬೂಷ್ಟು ಕಡಿಮೆ.' },
+    ],
+  },
+  {
+    id: 'l_keerai', kind: 'interview', expert: 'e_murugan', language: 'ta', subtitles: ['en'], minutes: 6, daysAgo: 9,
+    plantIds: ['keerai'], seasons: [], regions: ['tamil_nadu'],
+    title: { en: 'Thandu keerai, from seed to plate', ta: 'தண்டுக் கீரை: விதை முதல் தட்டு வரை', kn: 'ದಂಟಿನ ಸೊಪ್ಪು: ಬೀಜದಿಂದ ತಟ್ಟೆಯವರೆಗೆ' },
+    summary: { en: "A farmer's way to sow fine seeds evenly.", ta: 'சிறு விதைகளைச் சீராக விதைக்க ஒரு விவசாயியின் வழி.', kn: 'ಸಣ್ಣ ಬೀಜಗಳನ್ನು ಸಮವಾಗಿ ಬಿತ್ತಲು ರೈತರ ವಿಧಾನ.' },
+    body: [
+      { en: 'Mix the fine seeds with dry sand so they spread thinly.', ta: 'சிறு விதைகளை உலர்ந்த மணலுடன் கலந்தால் மெல்லியதாகப் பரவும்.', kn: 'ಸಣ್ಣ ಬೀಜಗಳನ್ನು ಒಣ ಮರಳಿನೊಂದಿಗೆ ಬೆರೆಸಿದರೆ ತೆಳುವಾಗಿ ಹರಡುತ್ತವೆ.' },
+      { en: 'Water gently with a mist; a heavy pour washes seeds into one corner.', ta: 'மெதுவாகத் தெளித்து நீர் ஊற்றுங்கள்; வேகமாக ஊற்றினால் விதைகள் ஒரு மூலைக்குப் போகும்.', kn: 'ಮೆಲ್ಲಗೆ ಸಿಂಪಡಿಸಿ ನೀರು ಕೊಡಿ; ಜೋರಾಗಿ ಸುರಿದರೆ ಬೀಜಗಳು ಒಂದು ಮೂಲೆಗೆ ಹೋಗುತ್ತವೆ.' },
+      { en: 'Cut baby leaves at 10 to 15 cm and the plant sends out more.', ta: '10 முதல் 15 செ.மீ.யில் இளம் இலைகளை வெட்டினால் மேலும் துளிர்க்கும்.', kn: '10 ರಿಂದ 15 ಸೆಂ.ಮೀ.ನಲ್ಲಿ ಎಳೆ ಎಲೆ ಕತ್ತರಿಸಿದರೆ ಮತ್ತೆ ಚಿಗುರುತ್ತದೆ.' },
+    ],
+  },
+  {
+    id: 'l_sugar', kind: 'myth', expert: 'e_kavitha', language: 'en', subtitles: ['ta', 'kn'], minutes: 1, daysAgo: 14,
+    plantIds: [], seasons: [], regions: [],
+    title: { en: 'Myth: sugar water makes seeds sprout faster', ta: 'தவறான நம்பிக்கை: சர்க்கரை நீர் விதைகளை வேகமாக முளைக்கச் செய்யும்', kn: 'ತಪ್ಪು ನಂಬಿಕೆ: ಸಕ್ಕರೆ ನೀರು ಬೀಜಗಳನ್ನು ಬೇಗ ಮೊಳಕೆಯೊಡೆಸುತ್ತದೆ' },
+    summary: { en: 'Seeds carry their own food. Sugar feeds mold instead.', ta: 'விதைகளுக்குள்ளேயே உணவு உண்டு. சர்க்கரை பூஞ்சைக்குத்தான் உணவாகும்.', kn: 'ಬೀಜದೊಳಗೇ ಆಹಾರವಿದೆ. ಸಕ್ಕರೆ ಬೂಷ್ಟಿಗೆ ಆಹಾರವಾಗುತ್ತದೆ.' },
+    body: [
+      { en: 'Seeds carry their own food. Sugar in the water feeds mold and bacteria, not the seed.', ta: 'விதைகளுக்குள்ளேயே உணவு உண்டு. நீரில் உள்ள சர்க்கரை விதைக்கு அல்ல, பூஞ்சைக்கும் பாக்டீரியாவுக்கும் உணவாகும்.', kn: 'ಬೀಜದೊಳಗೇ ಆಹಾರವಿದೆ. ನೀರಿನಲ್ಲಿರುವ ಸಕ್ಕರೆ ಬೀಜಕ್ಕಲ್ಲ, ಬೂಷ್ಟು ಮತ್ತು ಬ್ಯಾಕ್ಟೀರಿಯಾಕ್ಕೆ ಆಹಾರ.' },
+      { en: 'Clean water, warmth and air are what a seed needs.', ta: 'சுத்தமான நீர், வெதுவெதுப்பு, காற்று இவையே விதைக்குத் தேவை.', kn: 'ಶುದ್ಧ ನೀರು, ಬೆಚ್ಚನೆ ಮತ್ತು ಗಾಳಿ ಇವೇ ಬೀಜಕ್ಕೆ ಬೇಕು.' },
+    ],
+  },
+  {
+    id: 'l_coriander', kind: 'field_tip', expert: 'e_murugan', language: 'ta', subtitles: ['en', 'kn'], minutes: 2, daysAgo: 6,
+    plantIds: ['coriander'], seasons: [], regions: [],
+    title: { en: 'Split coriander seeds before sowing', ta: 'விதைக்கும் முன் கொத்தமல்லி விதைகளை உடையுங்கள்', kn: 'ಬಿತ್ತುವ ಮುನ್ನ ಕೊತ್ತಂಬರಿ ಬೀಜ ಒಡೆಯಿರಿ' },
+    summary: { en: 'Each round seed holds two; splitting helps both sprout.', ta: 'ஒவ்வொரு உருண்டை விதையிலும் இரண்டு விதைகள்; உடைத்தால் இரண்டும் முளைக்கும்.', kn: 'ಪ್ರತಿ ದುಂಡು ಬೀಜದಲ್ಲಿ ಎರಡು ಬೀಜ; ಒಡೆದರೆ ಎರಡೂ ಮೊಳೆಯುತ್ತವೆ.' },
+    body: [
+      { en: 'Each coriander "seed" is a small fruit with two seeds inside.', ta: 'ஒவ்வொரு கொத்தமல்லி "விதை"யும் உள்ளே இரண்டு விதைகள் கொண்ட சிறு பழம்.', kn: 'ಪ್ರತಿ ಕೊತ್ತಂಬರಿ "ಬೀಜ"ವೂ ಒಳಗೆ ಎರಡು ಬೀಜಗಳಿರುವ ಸಣ್ಣ ಹಣ್ಣು.' },
+      { en: 'Press gently with a rolling pin to split them, then soak for a few hours.', ta: 'சப்பாத்திக் கட்டையால் மெதுவாக அழுத்தி உடைத்து, சில மணி நேரம் ஊற வையுங்கள்.', kn: 'ಲಟ್ಟಣಿಗೆಯಿಂದ ಮೆಲ್ಲಗೆ ಒತ್ತಿ ಒಡೆದು, ಕೆಲವು ಗಂಟೆ ನೆನೆಸಿ.' },
+      { en: 'Sprouts show in about 7 to 14 days. Keep the soil evenly moist meanwhile.', ta: 'சுமார் 7 முதல் 14 நாளில் முளை தெரியும். அதுவரை மண்ணைச் சீராக ஈரமாக வையுங்கள்.', kn: 'ಸುಮಾರು 7 ರಿಂದ 14 ದಿನದಲ್ಲಿ ಮೊಳಕೆ ಕಾಣುತ್ತದೆ. ಅಲ್ಲಿಯವರೆಗೆ ಮಣ್ಣನ್ನು ಸಮವಾಗಿ ತೇವವಾಗಿಡಿ.' },
+    ],
+  },
+  {
+    id: 'l_heat', kind: 'seasonal', expert: 'e_shruthi', language: 'kn', subtitles: ['en', 'ta'], minutes: 2, daysAgo: 40,
+    plantIds: ['palak', 'coriander', 'pudina'], seasons: ['summer'], regions: [],
+    title: { en: 'Keep leafy greens cool in summer', ta: 'கோடையில் கீரைகளைக் குளிர்ச்சியாக வையுங்கள்', kn: 'ಬೇಸಿಗೆಯಲ್ಲಿ ಸೊಪ್ಪನ್ನು ತಂಪಾಗಿಡಿ' },
+    summary: { en: 'An evening check above 35°C, and shade after noon.', ta: '35°C-க்கு மேல் மாலையில் ஒரு சோதனை, மதியத்துக்குப் பின் நிழல்.', kn: '35°C ಮೇಲೆ ಸಂಜೆ ಒಂದು ಪರೀಕ್ಷೆ, ಮಧ್ಯಾಹ್ನದ ನಂತರ ನೆರಳು.' },
+    body: [
+      { en: 'Above 35°C, add an evening check and move pots out of the afternoon sun.', ta: '35°C-க்கு மேல், மாலையிலும் ஒருமுறை பாருங்கள்; மதிய வெயிலிலிருந்து தொட்டிகளை நகர்த்துங்கள்.', kn: '35°C ಮೇಲೆ, ಸಂಜೆಯೂ ಒಮ್ಮೆ ನೋಡಿ; ಮಧ್ಯಾಹ್ನದ ಬಿಸಿಲಿನಿಂದ ಕುಂಡಗಳನ್ನು ಸರಿಸಿ.' },
+      { en: 'Coriander flowers early in heat: sow in partial shade and harvest young.', ta: 'வெப்பத்தில் கொத்தமல்லி சீக்கிரம் பூக்கும்: பகுதி நிழலில் விதைத்து, இளமையிலேயே அறுவடை செய்யுங்கள்.', kn: 'ಬಿಸಿಲಿನಲ್ಲಿ ಕೊತ್ತಂಬರಿ ಬೇಗ ಹೂ ಬಿಡುತ್ತದೆ: ಭಾಗಶಃ ನೆರಳಿನಲ್ಲಿ ಬಿತ್ತಿ, ಎಳೆಯದಾಗಿರುವಾಗಲೇ ಕೊಯ್ಯಿರಿ.' },
+    ],
+  },
+  {
+    id: 'l_mint', kind: 'video', expert: 'e_shruthi', language: 'en', subtitles: ['ta', 'kn'], minutes: 4, daysAgo: 12,
+    plantIds: ['pudina'], seasons: [], regions: [],
+    title: { en: 'One mint cutting, endless chutneys', ta: 'ஒரு புதினாத் தண்டு, முடிவில்லாச் சட்னி', kn: 'ಒಂದು ಪುದೀನ ಕಡ್ಡಿ, ಮುಗಿಯದ ಚಟ್ನಿ' },
+    summary: { en: 'Root a stem in water, then pot it and pinch the tips.', ta: 'தண்டை நீரில் வேர்விடச் செய்து, தொட்டியில் நட்டு, நுனிகளைக் கிள்ளுங்கள்.', kn: 'ಕಡ್ಡಿಗೆ ನೀರಿನಲ್ಲಿ ಬೇರು ಬರಿಸಿ, ಕುಂಡದಲ್ಲಿ ನೆಟ್ಟು, ತುದಿ ಚಿವುಟಿ.' },
+    body: [
+      { en: 'Take a 10 cm stem, strip the lower leaves and stand it in water.', ta: '10 செ.மீ. தண்டை எடுத்து, கீழ் இலைகளை நீக்கி, நீரில் வையுங்கள்.', kn: '10 ಸೆಂ.ಮೀ. ಕಡ್ಡಿ ತೆಗೆದು, ಕೆಳಗಿನ ಎಲೆ ತೆಗೆದು, ನೀರಿನಲ್ಲಿ ಇಡಿ.' },
+      { en: 'Roots show in about 7 to 10 days; then move it to a pot.', ta: 'சுமார் 7 முதல் 10 நாளில் வேர் வரும்; பிறகு தொட்டிக்கு மாற்றுங்கள்.', kn: 'ಸುಮಾರು 7 ರಿಂದ 10 ದಿನದಲ್ಲಿ ಬೇರು ಬರುತ್ತದೆ; ನಂತರ ಕುಂಡಕ್ಕೆ ಸ್ಥಳಾಂತರಿಸಿ.' },
+      { en: 'Pinch the tips often to make it bushy.', ta: 'அடர்த்தியாக வளர நுனிகளை அடிக்கடி கிள்ளுங்கள்.', kn: 'ದಟ್ಟವಾಗಿ ಬೆಳೆಯಲು ತುದಿಗಳನ್ನು ಆಗಾಗ ಚಿವುಟಿ.' },
+    ],
+  },
+  {
+    id: 'l_sour', kind: 'field_tip', expert: 'e_murugan', language: 'ta', subtitles: ['en', 'kn'], minutes: 2, daysAgo: 25, answers: 'q_sour',
+    plantIds: ['moong'], seasons: [], regions: [],
+    title: { en: 'Why moong sprouts turn sour', ta: 'பாசிப்பயறு முளை ஏன் புளிக்கிறது', kn: 'ಹೆಸರುಕಾಳು ಮೊಳಕೆ ಏಕೆ ಹುಳಿಯಾಗುತ್ತದೆ' },
+    summary: { en: 'Rinse, drain well, and let them breathe.', ta: 'அலசி, நன்றாக வடித்து, காற்றோட்டம் கொடுங்கள்.', kn: 'ತೊಳೆದು, ಚೆನ್ನಾಗಿ ಸೋಸಿ, ಗಾಳಿ ಆಡಲು ಬಿಡಿ.' },
+    body: [
+      { en: 'Rinse 2 to 3 times a day and drain well; standing water turns sour.', ta: 'நாளுக்கு 2 முதல் 3 முறை அலசி நன்றாக வடியுங்கள்; தேங்கிய நீர் புளிக்கும்.', kn: 'ದಿನಕ್ಕೆ 2 ರಿಂದ 3 ಬಾರಿ ತೊಳೆದು ಚೆನ್ನಾಗಿ ಸೋಸಿ; ನಿಂತ ನೀರು ಹುಳಿಯಾಗುತ್ತದೆ.' },
+      { en: 'Use a container that breathes, not a sealed box.', ta: 'மூடிய பெட்டி அல்ல, காற்றோட்டமுள்ள பாத்திரம் பயன்படுத்துங்கள்.', kn: 'ಮುಚ್ಚಿದ ಡಬ್ಬಿ ಬೇಡ, ಗಾಳಿಯಾಡುವ ಪಾತ್ರೆ ಬಳಸಿ.' },
+      { en: 'If it smells sour or feels slimy, throw that batch away and start fresh.', ta: 'புளிப்பு வாசனையோ வழுவழுப்போ இருந்தால் அதை எறிந்துவிட்டுப் புதிதாகத் தொடங்குங்கள்.', kn: 'ಹುಳಿ ವಾಸನೆ ಅಥವಾ ಲೋಳೆ ಇದ್ದರೆ ಆ ಬ್ಯಾಚ್ ಎಸೆದು ಹೊಸದಾಗಿ ಶುರುಮಾಡಿ.' },
+    ],
+  },
+];
+
+export const sampleSession = {
+  id: 's_dec', expert: 'e_murugan', minutes: 45, daysAhead: 5,
+  title: { en: 'Balcony greens through the cool season', ta: 'குளிர்காலத்தில் பால்கனிக் கீரைகள்', kn: 'ಚಳಿಗಾಲದಲ್ಲಿ ಬಾಲ್ಕನಿ ಸೊಪ್ಪು' } as L3,
+};
+
+/** Ask a farmer questions as people typed them (any language). */
+export const sampleQuestions: Array<{ id: string; text: string; plantId: PlantId | null; votes: number; status: 'open' | 'picked' | 'answered'; askedBy: string; daysAgo: number; answerId?: string; myVote?: boolean }> = [
+  { id: 'q_palak', text: 'How deep should a pot be for palak on a small balcony?', plantId: 'palak', votes: 14, status: 'open', askedBy: 'Divya', daysAgo: 4 },
+  { id: 'q_light', text: 'Is a north-facing balcony enough light for methi?', plantId: 'methi', votes: 11, status: 'picked', askedBy: 'Arjun', daysAgo: 6 },
+  { id: 'q_tray', text: 'My mustard tray gets white fuzz every monsoon. What am I doing wrong?', plantId: 'mustard', votes: 9, status: 'open', askedBy: 'Karthik', daysAgo: 2, myVote: true },
+  { id: 'q_keerai', text: 'கீரை விதைகள் ஏன் சீராக முளைக்கவில்லை?', plantId: 'keerai', votes: 6, status: 'open', askedBy: 'Lakshmi', daysAgo: 1 },
+  { id: 'q_sour', text: 'How do I stop my moong sprouts smelling sour?', plantId: 'moong', votes: 21, status: 'answered', askedBy: 'Ravi', daysAgo: 32, answerId: 'l_sour' },
 ];

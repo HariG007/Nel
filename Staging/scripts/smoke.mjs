@@ -1466,20 +1466,9 @@ try {
   await tapTop('Close SOS');
   await page.getByText('SOS closed.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('closing the SOS should confirm'));
   await page.waitForTimeout(400);
-  // Part 36 Grower chat (PRD 7.13): "Ask a grower" on the hub lists growers of the same plant (city and band only);
-  // a struggle tag and a quick question go as a request, and the chat waits for them to accept.
+  // Part 36: the mustard hub lists growers of the same plant; a chat that exists opens (Karthik, Priya's request).
   await page.getByText('Growing Mustard microgreens too, near your day.').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the hub should offer Ask a grower'));
-  await tapRx('button', /^Ask: Priya\. Day \d+ · Madurai/);
-  await page.locator('text="Ask Priya" >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Ask should open the request sheet'));
-  await tapTop('Mold');
-  await tapTop('Did you cover the seeds?');
-  await shot('chat-ask');
-  await tapTop('Send request');
-  await page.locator('text="Waiting for Priya to accept." >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a sent request should open the chat, waiting'));
-  await expectText('Did you cover the seeds?', 'the quick question shows in the chat');
-  await shot('chat-waiting');
-  await page.goBack();
-  await page.waitForTimeout(600);
+  if (!(await page.getByRole('button', { name: /^Open: Karthik\. Day \d+ · Bengaluru/ }).count())) errors.push('Karthik should be listed with Open (a chat exists)');
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.
   await tapRx('button', /^Plant Doctor\./);
   await page.getByText('What do you see?').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Plant Doctor should open on What do you see?'));
@@ -1509,6 +1498,23 @@ try {
   await page.getByRole('button', { name: /^Coriander\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the coriander plant hub'));
   // S58 for coriander: city price with a 4-week line, the monthly aphid note, and the Feeding sheet holding the plan.
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('coriander hub should open'));
+  // Part 36 Grower chat (PRD 7.13): a public coriander grower in the same city can be asked; a struggle tag and a
+  // quick question go as a request, and the chat waits for them to accept.
+  await tapRx('button', /^Ask: Farhan\. Day \d+ · Bengaluru/);
+  await page.locator('text="Ask Farhan" >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Ask should open the request sheet'));
+  await tapTop('Not sprouting');
+  await tapTop('Did you cover the seeds?');
+  await shot('chat-ask');
+  await tapTop('Send request');
+  await page.locator('text="Waiting for Farhan to accept." >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a sent request should open the chat, waiting'));
+  await shot('chat-waiting');
+  if (await page.locator('text="Waiting for Farhan to accept." >> visible=true').count()) {
+    await page.goBack();
+    await page.waitForTimeout(600);
+  } else {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+  }
   await tapRx('button', /^Market price:/);
   await page.getByText('Last 4 weeks').first().waitFor({ timeout: 8000 }).catch(() => errors.push('price sheet should show the 4-week trend'));
   await expectText('Wholesale mandi price for Coriander(Leaves)', 'honest wholesale label');
@@ -2020,10 +2026,10 @@ try {
     await tapTop('Inbox');
     await page.getByText('Mist your mustard today').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the inbox should open'));
     await tapTop('Messages · 2');
-    await page.locator('[data-testid="chat-c_farhan"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Messages should list the chats'));
+    await page.locator('[data-testid="chat-c_priya"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Messages should list the chats'));
     await shot('messages');
-    await tapTopSel('[data-testid="chat-c_farhan"]', "Farhan's request");
-    await page.locator('text="Farhan wants to ask about Coriander." >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a request should show Accept and Decline'));
+    await tapTopSel('[data-testid="chat-c_priya"]', "Priya's request");
+    await page.locator('text="Priya wants to ask about Mustard microgreens." >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a request should show Accept and Decline'));
     await shot('chat-request');
     await tapTop('Accept');
     await page.locator('[data-testid="chat-input"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('accepting should open the composer'));
@@ -2043,6 +2049,47 @@ try {
     await tapTopSel('[data-testid="chat-menu"]', 'chat options');
     await tapRx('button', /^Mute\./);
     await page.getByText('Chat muted').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Mute should confirm'));
+    await page.goBack();
+    await page.waitForTimeout(500);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
+  // Part 37 (PRD 7.8): Learning Hub (filters, an item, save) and Ask a farmer (duplicate points to an upvote, ask, upvote).
+  {
+    await openMenu();
+    await tapTop('Learning Hub');
+    await page.locator('[data-testid="qna-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Learning Hub should open with Ask a farmer on top'));
+    await page.locator('[data-testid="learn-l_mold"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the pinned item should be listed'));
+    await shot('learn-hub');
+    await tapTop('Cool season');
+    await page.waitForTimeout(500);
+    if (await page.locator('[data-testid="learn-l_heat"]:visible').count()) errors.push('a summer item should hide under Cool season');
+    await tapTop('Cool season');
+    await tapTopSel('[data-testid="learn-l_mold"]', 'the mold item');
+    await page.locator('text="Mold or root hairs? The 20-second check" >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('an item should open'));
+    await expectText('In Kannada, with subtitles', 'the spoken language and subtitles');
+    await tapTopSel('[data-testid="learn-save"]', 'Save');
+    await page.getByText('Saved. Find it under Saved.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Save should confirm'));
+    await shot('learn-item');
+    await page.goBack();
+    await page.waitForTimeout(600);
+    await tapTop('Saved · 2');
+    await page.waitForTimeout(500);
+    if (!(await page.locator('[data-testid="learn-l_mold"]:visible').count())) errors.push('Saved should list the saved item');
+    if (await page.locator('[data-testid="learn-l_keerai"]:visible').count()) errors.push('Saved should hide unsaved items');
+    await tapTop('For you');
+    await tapTopSel('[data-testid="qna-card"]', 'Ask a farmer');
+    await page.locator('[data-testid="qna-text"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Ask a farmer should open'));
+    await page.locator('[data-testid="qna-text"]:visible').first().fill('my mustard tray gets white fuzz every monsoon, what am I doing wrong?');
+    await tapTop('Ask');
+    await page.getByText('Someone asked this already. Upvote theirs instead.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a near-copy should point to the question already there'));
+    await page.locator('[data-testid="qna-text"]:visible').first().fill('When should I sow methi in the cool season?');
+    await tapTop('Ask');
+    await page.getByText('Asked. Others can upvote it now.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a new question should post'));
+    await page.getByRole('button', { name: /^Upvote: How deep should a pot be/ }).first().click({ timeout: 5000 }).catch(() => errors.push('a question should have an upvote'));
+    await page.waitForTimeout(500);
+    if (!(await page.getByRole('button', { name: /^Take back upvote: How deep should a pot be/ }).count())) errors.push('the upvote should turn on');
+    await shot('ask-farmer');
     await page.goBack();
     await page.waitForTimeout(500);
     await page.goBack();

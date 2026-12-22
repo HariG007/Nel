@@ -205,6 +205,17 @@ const STATIC: Record<string, readonly [ta: string, kn: string]> = {
   "That is 20 messages in this chat today. Carry on tomorrow.": ["இன்று இந்த உரையாடலில் 20 செய்திகள் ஆகிவிட்டன. நாளை தொடருங்கள்.", "ಇಂದು ಈ ಚಾಟ್‌ನಲ್ಲಿ 20 ಸಂದೇಶಗಳಾಗಿವೆ. ನಾಳೆ ಮುಂದುವರಿಸಿ."],
   "This chat has closed.": ["இந்த உரையாடல் முடிந்துவிட்டது.", "ಈ ಚಾಟ್ ಮುಚ್ಚಿದೆ."],
   "Wait for them to accept your request.": ["உங்கள் கோரிக்கையை அவர் ஏற்கும் வரை காத்திருங்கள்.", "ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಅವರು ಸ್ವೀಕರಿಸುವವರೆಗೆ ಕಾಯಿರಿ."],
+  "This item is no longer in the Learning Hub.": ["இது இப்போது கற்றல் மையத்தில் இல்லை.", "ಇದು ಈಗ ಕಲಿಕಾ ಕೇಂದ್ರದಲ್ಲಿ ಇಲ್ಲ."],
+  "Your saved list is full. Remove one to save this.": ["சேமித்த பட்டியல் நிரம்பியது. இதைச் சேமிக்க ஒன்றை நீக்குங்கள்.", "ಉಳಿಸಿದ ಪಟ್ಟಿ ತುಂಬಿದೆ. ಇದನ್ನು ಉಳಿಸಲು ಒಂದನ್ನು ತೆಗೆಯಿರಿ."],
+  "This question is no longer here.": ["இந்தக் கேள்வி இப்போது இல்லை.", "ಈ ಪ್ರಶ್ನೆ ಈಗ ಇಲ್ಲ."],
+  "Write a little more: at least 10 characters.": ["இன்னும் கொஞ்சம் எழுதுங்கள்: குறைந்தது 10 எழுத்துகள்.", "ಇನ್ನೂ ಸ್ವಲ್ಪ ಬರೆಯಿರಿ: ಕನಿಷ್ಠ 10 ಅಕ್ಷರಗಳು."],
+  "Keep it to 140 characters.": ["140 எழுத்துகளுக்குள் வையுங்கள்.", "140 ಅಕ್ಷರಗಳೊಳಗೆ ಇಡಿ."],
+  "You can ask 3 questions a month.": ["மாதத்துக்கு 3 கேள்விகள் கேட்கலாம்.", "ತಿಂಗಳಿಗೆ 3 ಪ್ರಶ್ನೆ ಕೇಳಬಹುದು."],
+  "Questions for this session have closed.": ["இந்த அமர்வுக்கான கேள்விகள் முடிந்தன.", "ಈ ಅಧಿವೇಶನದ ಪ್ರಶ್ನೆಗಳು ಮುಗಿದಿವೆ."],
+  "Someone asked this already. Upvote theirs instead.": ["இதை ஏற்கனவே ஒருவர் கேட்டுள்ளார். அவருடையதற்கு வாக்களியுங்கள்.", "ಇದನ್ನು ಈಗಾಗಲೇ ಒಬ್ಬರು ಕೇಳಿದ್ದಾರೆ. ಅವರದಕ್ಕೆ ಮತ ನೀಡಿ."],
+  "You cannot upvote your own question.": ["உங்கள் சொந்தக் கேள்விக்கு வாக்களிக்க முடியாது.", "ನಿಮ್ಮದೇ ಪ್ರಶ್ನೆಗೆ ಮತ ನೀಡಲಾಗದು."],
+  "That is 10 upvotes today. More tomorrow.": ["இன்று 10 வாக்குகள் ஆகிவிட்டன. நாளை மேலும்.", "ಇಂದು 10 ಮತಗಳಾಗಿವೆ. ನಾಳೆ ಇನ್ನಷ್ಟು."],
+  "Voting has closed for this question.": ["இந்தக் கேள்விக்கான வாக்களிப்பு முடிந்தது.", "ಈ ಪ್ರಶ್ನೆಗೆ ಮತದಾನ ಮುಗಿದಿದೆ."],
 };
 
 const PATTERNS: ReadonlyArray<readonly [RegExp, string, string]> = [
