@@ -478,7 +478,7 @@ export const MirrorBars = memo(function MirrorBars({ up, down, labels, tip, labe
 }) {
   const [w, onLayout] = useWidth();
   const n = Math.min(up.length, down.length);
-  const [sel, select] = useSelect(n ? n - 1 : null, n, `${up.join(',')}|${down.join(',')}`);
+  const [sel, select] = useSelect(null, n, `${up.join(',')}|${down.join(',')}`);
   const grow = useGrow([...up, ...down].join(','));
   const top = Math.max(1, ...up, ...down);
   const half = (height - 2) / 2;
@@ -487,7 +487,8 @@ export const MirrorBars = memo(function MirrorBars({ up, down, labels, tip, labe
   const step = n > 1 ? (w - bw) / (n - 1) : 0;
   return (
     <View>
-      {sel !== null ? <View style={styles.mirrorTip}><Tip text={tip(sel)} /></View> : null}
+      {/* Room for the tip is kept, so tapping a week never moves the chart. */}
+      <View style={styles.mirrorTip}>{sel !== null ? <Tip text={tip(sel)} /> : null}</View>
       <View onLayout={onLayout} style={{ height }}>
         {w > 0 ? (
           <>
@@ -687,7 +688,7 @@ const styles = StyleSheet.create({
   gaugeCenter: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   radar: { alignSelf: 'center' },
   radarLabel: { position: 'absolute', width: 88, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  mirrorTip: { alignItems: 'flex-start', marginBottom: 6 },
+  mirrorTip: { alignItems: 'flex-start', minHeight: 24, marginBottom: 6 },
   segWrap: { gap: 6 },
   segPcts: { flexDirection: 'row', gap: 3 },
   segBar: { flexDirection: 'row', gap: 3, height: 10 },

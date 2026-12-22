@@ -2105,7 +2105,7 @@ export const kn: Messages = {
   'mi.last8': 'ಕಳೆದ 8 ವಾರ',
   'mi.earned': 'ಗಳಿಸಿದ್ದು',
   'mi.spent': 'ಖರ್ಚು',
-  'mi.weekTip': '{date} ವಾರ · +{e} · −{s}',
+  'mi.weekTip': '{date} ವಾರ · +{e} ಗಳಿಕೆ · {s} ಖರ್ಚು',
   'mi.creditsA11y': '8 ವಾರಗಳ ಕಾಲ ಪ್ರತಿ ವಾರ ಗಳಿಸಿದ ಮತ್ತು ಖರ್ಚಾದ ಕ್ರೆಡಿಟ್‌ಗಳು.',
   'mi.reactions': 'ಹೇಗೆ ಹುರಿದುಂಬಿಸುತ್ತಾರೆ',
   'mi.reactionsA11y': 'ವಿಧದ ಪ್ರಕಾರ ಹುರಿದುಂಬಿಸುವಿಕೆ: {list}.',

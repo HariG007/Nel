@@ -2106,7 +2106,7 @@ export const en = {
   'mi.last8': 'last 8 weeks',
   'mi.earned': 'Earned',
   'mi.spent': 'Spent',
-  'mi.weekTip': 'Week of {date} · +{e} · −{s}',
+  'mi.weekTip': 'Week of {date} · +{e} earned · {s} spent',
   'mi.creditsA11y': 'Credits earned and spent each week for 8 weeks.',
   'mi.reactions': 'How they cheer',
   'mi.reactionsA11y': 'Cheers by kind: {list}.',
