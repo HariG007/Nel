@@ -61,22 +61,22 @@ export function SoonGames({ soon }: { soon: GamesHub['soon'] }) {
         <View key={g.id} style={[styles.row, n > 0 && styles.rowLine]} testID={`soon-${g.id}`}>
           <View style={styles.dot}><Icon name={SOON_ICON[g.id]} size={20} tone="accentText" /></View>
           <View style={styles.flex}>
-            <Txt variant="bodyStrong" numberOfLines={1}>{t(`sp.g.${g.id}` as MessageKey)}</Txt>
-            <Txt variant="small" tone="textMuted" numberOfLines={2}>{t(`sp.g.${g.id}Line` as MessageKey)}</Txt>
+            <Txt variant="bodyStrong">{t(`sp.g.${g.id}` as MessageKey)}</Txt>
+            <Txt variant="small" tone="textMuted">{t(`sp.g.${g.id}Line` as MessageKey)}</Txt>
+            <Pressable
+              onPress={() => notify(g.id)}
+              disabled={g.interested}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: g.interested }}
+              accessibilityLabel={`${g.interested ? t('sp.notified') : t('sp.notify')}: ${t(`sp.g.${g.id}` as MessageKey)}`}
+              testID={`soon-${g.id}-notify`}
+              style={({ pressed }) => [styles.notify, g.interested && styles.notified, pressed && styles.pressed]}
+            >
+              <Icon name={g.interested ? 'checkmark' : 'bell-outline'} size={14} tone={g.interested ? 'accentText' : 'text'} />
+              <Txt variant="smallStrong" tone={g.interested ? 'accentText' : 'text'} numberOfLines={1}>{g.interested ? t('sp.notified') : t('sp.notify')}</Txt>
+            </Pressable>
           </View>
-          <Pressable
-            onPress={() => notify(g.id)}
-            disabled={g.interested}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: g.interested }}
-            accessibilityLabel={`${g.interested ? t('sp.notified') : t('sp.notify')}: ${t(`sp.g.${g.id}` as MessageKey)}`}
-            testID={`soon-${g.id}-notify`}
-            style={({ pressed }) => [styles.notify, g.interested && styles.notified, pressed && styles.pressed]}
-          >
-            {g.interested ? <Icon name="checkmark" size={14} tone="accentText" /> : <Icon name="bell-outline" size={14} tone="text" />}
-            <Txt variant="smallStrong" tone={g.interested ? 'accentText' : 'text'} numberOfLines={1}>{g.interested ? t('sp.notified') : t('sp.notify')}</Txt>
-          </Pressable>
         </View>
       ))}
     </View>
@@ -95,11 +95,11 @@ const styles = StyleSheet.create({
   line: { maxWidth: 230 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, flexWrap: 'wrap' },
   list: { backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous', overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.md },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.md },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   dot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   notify: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill,
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, minHeight: 32, marginTop: space.xs, paddingHorizontal: 12, borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.bg,
   },
   notified: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },

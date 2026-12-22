@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, BackHandler, Easing, StyleSheet, View } from 'react-native';
+import { Animated, AppState, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,8 +94,8 @@ export default function SplashScreen() {
   useEffect(() => {
     if (phase !== 'play' && phase !== 'count') return;
     const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') setPaused(true); });
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { setPaused(true); return true; });
-    return () => { sub.remove(); back.remove(); };
+    const back = Platform.OS === 'android' ? BackHandler.addEventListener('hardwareBackPress', () => { setPaused(true); return true; }) : null;
+    return () => { sub.remove(); back?.remove(); };
   }, [phase]);
 
   const onEnd = useCallback((caught: number[], pausedMs: number) => {

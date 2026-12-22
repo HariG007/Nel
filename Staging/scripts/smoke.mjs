@@ -975,6 +975,8 @@ try {
     if (await card.locator('text=/\\d+%/').count()) errors.push('results should stay hidden until you vote');
     await expectText('For growers', 'the grower-only question is marked');
     await expectText('Voting does not promise a launch.', 'the honest line on a build poll');
+    await page.locator('[data-testid="poll-p_market-notify"]:visible').first().scrollIntoViewIfNeeded().catch(() => undefined);
+    await page.waitForTimeout(300);
     await tapTopSel('[data-testid="poll-p_market-notify"]', 'Notify me when live');
     await page.getByText('We will tell you if it goes live.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Notify me should confirm'));
     await card.getByRole('radio', { name: 'Swap seeds and saplings', exact: true }).click({ timeout: 8000 }).catch((e) => errors.push(`could not vote: ${String(e.message).split('\n')[0]}`));
