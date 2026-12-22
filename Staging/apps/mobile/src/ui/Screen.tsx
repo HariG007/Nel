@@ -38,13 +38,15 @@ export interface ScreenProps {
   underHeader?: boolean;
   /** Pinned over the bottom of the page (for example "your place" on a leaderboard); content scrolls clear of it. */
   footer?: ReactNode;
+  /** The footer sits on its own page-coloured band (a form under a long list), not floating over the content. */
+  footerSolid?: boolean;
   /** Pinned under the top of the page once scrolled to (a filter above a long list); `after` scrolls beneath it. */
   sticky?: ReactNode;
   after?: ReactNode;
 }
 
 /** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, sticky, after }: ScreenProps) {
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const maintenance = useAppStatusStore((s) => s.maintenance.on);
@@ -112,7 +114,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left - EDGE, right: insets.right - EDGE }]}>
           <View testID="page-frame" style={styles.frameFill}>{scroll}</View>
           {footer ? (
-            <View style={[styles.footer, footerPos]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
+            <View style={[styles.footer, footerPos, footerSolid && styles.footerSolid]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
               {footer}
             </View>
           ) : null}
@@ -121,7 +123,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         <GlassTarget path={path} style={styles.flex}>
           {scroll}
           {footer ? (
-            <View style={[styles.footer, footerPos]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
+            <View style={[styles.footer, footerPos, footerSolid && styles.footerSolid]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
               {footer}
             </View>
           ) : null}
@@ -229,5 +231,6 @@ const styles = StyleSheet.create({
   },
   frameFill: { flex: 1 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.gutter },
+  footerSolid: { backgroundColor: colors.bg, paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   clear: { backgroundColor: 'transparent' },
 });

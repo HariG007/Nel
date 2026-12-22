@@ -1120,12 +1120,12 @@ try {
   {
     await scrollTop();
     await tapTopSel('[data-testid="send-snap"]', 'Send on the snap photo');
-    await page.locator('[role="checkbox"][aria-label="Meena, Chennai"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Send should list your followers'));
+    await page.locator('[role="checkbox"][aria-label="Bala, Bengaluru"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Send should list your followers'));
     await expectText('Recent', 'people you sent to before come first');
     await page.waitForTimeout(400);
     await shot('send');
-    await tapTopSel('[role="checkbox"][aria-label="Meena, Chennai"]', 'Meena in the list');
     await tapTopSel('[role="checkbox"][aria-label="Bala, Bengaluru"]', 'Bala in the list');
+    await tapTopSel('[role="checkbox"][aria-label="Chitra, Coimbatore"]', 'Chitra in the list');
     if (!(await page.getByRole('button', { name: 'Send to 2' }).count())) errors.push('picking two people should offer Send to 2');
     await shot('send-picked');
     await page.locator('[data-testid="send-search"]').first().fill('mysuru');
@@ -1136,11 +1136,11 @@ try {
     await page.waitForTimeout(300);
     await page.locator('[data-testid="send-note"]').first().fill('Look, my mobile is 98450 12345');
     await tap('Send to 2', 'button');
-    await page.getByText('Sent to Meena and Bala').first().waitFor({ timeout: 6000 }).catch(() => errors.push('sending should say who got it'));
+    await page.getByText('Sent to Bala and Chitra').first().waitFor({ timeout: 6000 }).catch(() => errors.push('sending should say who got it'));
     await page.waitForTimeout(600);
     if (!(await page.locator('[data-testid="send-snap"][aria-label^="Sent to 2"]').count())) errors.push('the result card should say the snap was sent to 2');
     await tapTopSel('[data-testid="send-snap"]', 'Send again');
-    await page.locator('[role="checkbox"][aria-label="Meena, Sent"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('people who already have this snap should show as Sent'));
+    await page.locator('[role="checkbox"][aria-label="Bala, Sent"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('people who already have this snap should show as Sent'));
     await shot('send-again');
     await page.goBack();
     await page.waitForTimeout(500);

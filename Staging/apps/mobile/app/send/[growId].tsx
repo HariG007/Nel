@@ -138,7 +138,7 @@ function Picker({ snap, people, dailyLeft }: { snap: SnapToSend; people: SnapTar
   );
 
   return (
-    <Screen withTabBar={false} underHeader footer={people.length ? footer : undefined}>
+    <Screen withTabBar={false} underHeader footer={people.length ? footer : undefined} footerSolid>
       <View style={styles.snap} accessible accessibilityLabel={t('sn.photoA11y', { plant, n: snap.day })}>
         <Image source={snap.photoUrl ? { uri: snap.photoUrl } : plantPhoto(snap.plantId)} style={styles.thumb} resizeMode="cover" />
         <View style={styles.flex}>

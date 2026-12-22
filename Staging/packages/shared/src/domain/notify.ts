@@ -117,5 +117,5 @@ export function istHhmm(iso: string): string {
 
 /** Only links inside the app open from an inbox row. */
 export function safeInboxLink(link: string | null): string | null {
-  return link && /^\/[a-z0-9\-/]*$/i.test(link) && !link.startsWith('//') ? link : null;
+  return link && /^\/[a-z0-9_\-/]*$/i.test(link) && !link.startsWith('//') ? link : null;
 }

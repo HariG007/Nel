@@ -76,6 +76,7 @@ test('quiet hours move a swallowed reminder or digest to the next time outside t
   assert.equal(istHhmm('2026-12-16T06:30:00.000Z'), '12:00');
   assert.equal(istHhmm('2026-12-15T20:00:00.000Z'), '01:30');
   assert.equal(safeInboxLink('/wallet'), '/wallet');
+  assert.equal(safeInboxLink('/snap/rs_1'), '/snap/rs_1', 'ids may carry underscores');
   assert.equal(safeInboxLink('//evil.example'), null);
   assert.equal(safeInboxLink('https://evil.example'), null);
   assert.equal(safeInboxLink(null), null);
