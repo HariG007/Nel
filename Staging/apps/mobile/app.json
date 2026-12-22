@@ -12,10 +12,23 @@
       "policy": "sdkVersion"
     },
     "android": {
-      "package": "com.nelorg.nel"
+      "package": "com.nelorg.nel",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-icon.png",
+        "backgroundColor": "#F1EEE4"
+      }
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/splash-logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#F8F7F4"
+        }
+      ],
       [
         "expo-location",
         {
@@ -55,7 +68,9 @@
     "ios": {},
     "web": {
       "output": "single",
-      "bundler": "metro"
-    }
+      "bundler": "metro",
+      "favicon": "./assets/brand/favicon.png"
+    },
+    "icon": "./assets/brand/icon.png"
   }
 }

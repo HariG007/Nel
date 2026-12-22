@@ -47,3 +47,4 @@ export { PlusHero, PlanCard } from './Plus';
 export { InboxCard, DigestCard, type InboxLine } from './Inbox';
 export { FaqItem, FaqCard } from './Help';
 export { RecentPick, PersonPick, PickedStack, NoteField } from './Share';
+export { Logo } from './Logo';

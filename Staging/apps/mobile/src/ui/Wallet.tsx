@@ -6,6 +6,7 @@ import { useSystemFlag } from '../lib/a11y';
 import { selectFeedback } from '../lib/haptics';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { Logo } from './Logo';
 import { CARD } from './walletGeometry';
 
 /*
@@ -116,7 +117,7 @@ export function CreditCard({ balance, holder, since, negative, label, unit, sinc
             <View style={[StyleSheet.absoluteFill, { padding: pad }]}>
               <View style={styles.top}>
                 <Txt variant="caption" tone="cardInkMuted" fixed style={styles.caps} numberOfLines={1}>{label}</Txt>
-                <Txt variant="h2" tone="cardInk" fixed>Nel</Txt>
+                <Logo height={22 * k} variant="wordmark" mono={negative ? colors.cardInkMuted : undefined} />
               </View>
               <Image source={IMG.chip} style={{ width: CARD.chipWidth * k, height: CARD.chipHeight * k, marginTop: 10 * k }} />
               <View style={styles.balance}>

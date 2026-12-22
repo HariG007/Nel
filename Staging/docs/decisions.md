@@ -1032,3 +1032,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - S62: one large photo with "plant · Day N", who sent it and until when it stays, their note, a cheer back that
   counts as a cheer, and their garden. Gone, expired or blocked: one neutral line. Received snaps are Highlights in
   the digest (no push of their own) and show in the inbox with a send icon.
+
+## Brand: the new Nel logo (Dec 2026)
+
+- The founder's logo (design/brand/nel-logo-reference.jpg) is redrawn as vectors by `scripts/build-logo.py`:
+  "n" and "e" traced at 8x and fitted with smooth curves (about 99.5% overlap with the reference), and the "l"
+  built from measured geometry: the bar, the leaf as two circular arcs, and the cut around the leaf as two arcs.
+  Colours from the reference: pill #F1EEE4, ink #121212, green #1CA144 (tokens logoPill, logoInk, logoGreen).
+- One source, every use: `assets/brand/nel-logo.svg` (pill) and `nel-wordmark.svg`, the app icon, the Android
+  adaptive icon (wordmark inside the 66% safe circle on the pill colour), the native splash, the web favicon, and
+  `src/ui/logoGeometry.ts` for the in-app `<Logo>` (react-native-svg, sharp at any size).
+- In the app: the launch moment (the logo fades in under the growing sprout, on the logo's own light ground), the
+  first onboarding screen, and the credits card (the wordmark, muted with the card when the balance is negative).
+- On the beige page the pill takes `logoPillOnPage`, one step darker than the page, so the pill reads the way the
+  brand pill reads on its light ground; elsewhere it is the exact brand colour.
+- The icon and native splash appear from the next app build; Expo Go keeps its own icon.

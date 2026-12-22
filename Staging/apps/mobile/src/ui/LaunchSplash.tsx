@@ -4,11 +4,12 @@ import { color as colors, space } from '@nel/shared';
 import { useStill } from './Motion';
 import { Scene } from './Scene';
 import { Txt } from './Text';
+import { Logo } from './Logo';
 import { SCENE } from './sceneGeometry';
 
 /*
  * The opening moment, once per cold start (PRD brand): the pot settles, a seed drops into the soil, the sprout
- * pushes up and opens its leaves, and "Nel" fades in under it. About two seconds, then it lifts away to the app.
+ * pushes up and opens its leaves, and the logo fades in under it. About two seconds, then it lifts away to the app.
  * A tap skips it. Lite mode and Reduce Motion skip it altogether (the caller does not mount it).
  */
 
@@ -85,7 +86,7 @@ export function LaunchSplash({ tagline, onDone }: { tagline: string; onDone: () 
           />
         </View>
         <Animated.View style={[styles.words, { opacity: word, transform: [{ translateY: word.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
-          <Txt variant="hero" align="center" fixed>Nel</Txt>
+          <Logo height={64} />
           <Txt variant="body" tone="textMuted" align="center">{tagline}</Txt>
         </Animated.View>
       </Pressable>
@@ -94,8 +95,8 @@ export function LaunchSplash({ tagline, onDone }: { tagline: string; onDone: () 
 }
 
 const styles = StyleSheet.create({
-  page: { backgroundColor: colors.bg, zIndex: 100 },
+  page: { backgroundColor: colors.splash, zIndex: 100 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingBottom: space.xl },
   seed: { position: 'absolute', width: 7, height: 10, borderRadius: 4, backgroundColor: colors.seed },
-  words: { alignItems: 'center', gap: 4 },
+  words: { alignItems: 'center', gap: space.sm },
 });

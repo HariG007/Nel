@@ -123,6 +123,12 @@ export const color = {
   cardInkMuted: 'rgba(17,17,17,0.62)',
   cardPlaceholder: 'rgba(255,255,255,0.45)',
   walletSpent: palette.black,
+  // The logo (design/brand, Dec 2026). Keep in step with Staging/scripts/build-logo.py.
+  logoInk: '#121212',
+  logoGreen: '#1CA144',
+  logoPill: '#F1EEE4', // the pill on light ground (white, beige50, the splash)
+  logoPillOnPage: '#E6E2D7', // the same step darker than the beige page as the brand pill is from its light ground
+  splash: palette.beige50, // the launch screen: the logo's own light ground
 } as const;
 
 export type SemanticColor = keyof typeof color;

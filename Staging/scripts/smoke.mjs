@@ -298,7 +298,7 @@ async function scenario(label) {
 
 try {
   await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
-  // The opening moment: a seed drops, the sprout comes up, "Nel" fades in; then it lifts away by itself.
+  // The opening moment: a seed drops, the sprout comes up, the logo fades in; then it lifts away by itself.
   {
     const splash = page.locator('[data-testid="launch-splash"]').first();
     if (await splash.count()) {
@@ -311,6 +311,14 @@ try {
   }
   // First launch (S01, S02): language, phone number, code
   await shot('onb-language');
+  // The logo is drawn as vectors: the pill, "ne" and the green l with its leaf.
+  {
+    const logo = await page.evaluate(() => {
+      const svgs = [...document.querySelectorAll('svg')].filter((s) => s.querySelector('path[fill="#1CA144"]') && s.getBoundingClientRect().width > 40);
+      return svgs.map((s) => ({ w: Math.round(s.getBoundingClientRect().width), h: Math.round(s.getBoundingClientRect().height), paths: s.querySelectorAll('path').length, pill: !!s.querySelector('rect') }));
+    });
+    if (!logo.length || !logo[0].pill || logo[0].paths < 3 || Math.abs(logo[0].w / logo[0].h - 768 / 410) > 0.05) errors.push(`the first screen should show the pill logo (${JSON.stringify(logo)})`);
+  }
   // The 3D sprout scene in the mark has risen in (fully visible), not stuck at the start of its entrance.
   {
     await page.waitForTimeout(800);

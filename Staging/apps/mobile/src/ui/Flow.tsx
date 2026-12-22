@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
+import { Logo } from './Logo';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
@@ -80,7 +81,7 @@ function StepProgress({ n, total, label }: { n: number; total: number; label: st
 }
 
 /**
- * Nel's mark on the first screen: a sprout in its pot (swaying a little), the wordmark, a greeting in the
+ * Nel's mark on the first screen: a sprout in its pot (swaying a little), the logo, a greeting in the
  * chosen language that changes softly when another is picked, and the tagline.
  */
 export function BrandMark({ tagline, greeting }: { tagline: string; greeting?: string }) {
@@ -102,7 +103,7 @@ export function BrandMark({ tagline, greeting }: { tagline: string; greeting?: s
           <Txt variant="h3" tone="accentText">{greeting}</Txt>
         </Animated.View>
       ) : null}
-      <Txt variant="hero" fixed>Nel</Txt>
+      <Logo height={56} ground="page" />
       <Txt tone="textMuted">{tagline}</Txt>
     </View>
   );
