@@ -214,3 +214,91 @@ export function plusCardDue(i: {
   if (i.shownOn === i.today) return true;
   return i.shownOn === null || daysBetween(i.shownOn, i.today) >= PLUS_CARD_EVERY_DAYS;
 }
+
+// ── Range, garden score and the overview (Insights v2) ───────────────────────────────────────────────────────
+
+export type InsightRange = '7d' | '30d' | '90d';
+export const INSIGHT_RANGES: readonly InsightRange[] = ['7d', '30d', '90d'];
+export const RANGE_DAYS: Record<InsightRange, number> = { '7d': 7, '30d': 30, '90d': 90 };
+
+/** The days of a range, oldest first, ending today; `back` 1 gives the window before it (for "vs last period"). */
+export function windowDays(today: DayKey, range: InsightRange, back = 0): DayKey[] {
+  const n = RANGE_DAYS[range];
+  const end = addDays(today, -n * back);
+  return Array.from({ length: n }, (_, i) => addDays(end, i - n + 1));
+}
+
+/** A snap's health below this is flagged (dark, blurry or off the outline: the plant may need light or care). */
+export const HEALTH_LOW = 60;
+
+/**
+ * The garden score, 0 to 100: half consistency (days snapped of days due), three tenths snap health (the average
+ * quality of the check-in photos), one fifth timing (share of snaps in the Morning Window). Null parts count as 0.
+ */
+export const SCORE_WEIGHTS = { consistency: 0.5, health: 0.3, morning: 0.2 } as const;
+
+export function gardenScore(p: { consistency: number; health: number; morning: number }): number {
+  const c = (n: number) => Math.max(0, Math.min(100, n || 0));
+  return Math.round(SCORE_WEIGHTS.consistency * c(p.consistency) + SCORE_WEIGHTS.health * c(p.health) + SCORE_WEIGHTS.morning * c(p.morning));
+}
+
+/** Change against the previous period in whole percent; null when there was nothing before to compare with. */
+export function change(now: number, before: number | null): number | null {
+  if (before === null || before <= 0) return null;
+  return Math.round(((now - before) / before) * 100);
+}
+
+/** Check-ins per hour of the day (IST), 24 values. */
+export function hourCounts(minutesOfDay: readonly number[]): number[] {
+  const out = new Array<number>(24).fill(0);
+  for (const m of minutesOfDay) out[Math.floor(((m % 1440) + 1440) % 1440 / 60)]!++;
+  return out;
+}
+
+/** Shortens a series to at most `max` points by averaging equal runs, oldest first (a 90-day line stays readable). */
+export function bucket(values: readonly number[], max: number): number[] {
+  if (values.length <= max) return [...values];
+  const size = Math.ceil(values.length / max);
+  const out: number[] = [];
+  for (let i = 0; i < values.length; i += size) {
+    const run = values.slice(i, i + size);
+    out.push(Math.round((run.reduce((a, b) => a + b, 0) / run.length) * 10) / 10);
+  }
+  return out;
+}
+
+/** Like `bucket`, but each point is the total of its run (counts: check-ins, cheers, credits). */
+export function bucketSum(values: readonly number[], max: number): number[] {
+  if (values.length <= max) return [...values];
+  const size = Math.ceil(values.length / max);
+  const out: number[] = [];
+  for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size).reduce((a, b) => a + b, 0));
+  return out;
+}
+
+/** The garden balance radar: six habits, each 0 to 100, against one target band. */
+export type BalanceKey = 'consistency' | 'health' | 'morning' | 'pace' | 'watchers' | 'variety';
+export const BALANCE_KEYS: readonly BalanceKey[] = ['consistency', 'health', 'morning', 'pace', 'watchers', 'variety'];
+export const BALANCE_TARGET: readonly [number, number] = [70, 100];
+
+export function gardenBalance(i: {
+  consistency: number; health: number; morning: number; onTimePct: number | null; perCheckIn: number; plantTypes: number;
+}): Array<{ key: BalanceKey; value: number }> {
+  const c = (n: number) => Math.round(Math.max(0, Math.min(100, n)));
+  return [
+    { key: 'consistency', value: c(i.consistency) },
+    { key: 'health', value: c(i.health) },
+    { key: 'morning', value: c(i.morning) },
+    { key: 'pace', value: c(i.onTimePct ?? 0) },
+    { key: 'watchers', value: c((i.perCheckIn / 5) * 100) }, // 5 cheers a check-in fills it
+    { key: 'variety', value: c((i.plantTypes / 5) * 100) }, // 5 kinds of plant fills it
+  ];
+}
+
+/** What needs the grower now, most urgent first; each is one tap from where to act. */
+export type AttentionKind = 'at_risk' | 'harvest_ready' | 'low_health' | 'missed' | 'needs_help';
+export const ATTENTION_ORDER: readonly AttentionKind[] = ['at_risk', 'harvest_ready', 'low_health', 'needs_help', 'missed'];
+
+export function sortAttention<T extends { kind: AttentionKind }>(items: readonly T[], max = 3): T[] {
+  return [...items].sort((a, b) => ATTENTION_ORDER.indexOf(a.kind) - ATTENTION_ORDER.indexOf(b.kind)).slice(0, max);
+}

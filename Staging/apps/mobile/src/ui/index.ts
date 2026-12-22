@@ -51,3 +51,7 @@ export { Logo } from './Logo';
 export { LeafRefresh } from './LeafRefresh';
 export { PollCard, IdeaRow, type PollCardOption } from './Poll';
 export { StatPanel, PanelNote, PanelRule, Spark, DayBars, DayGrid, DayLegend, PaceBar, ShareBar, MiniStats, MiniStat } from './Charts';
+export {
+  VizCard, DeltaChip, KpiCard, KpiGrid, LegendItem, Legend, Tip, TickGauge, DotColumns, BarChart, DotPlot, Radar, DualLine, MirrorBars,
+  SegmentBar, DotProgress, ProgressRow, DotLine, MiniLine, MiniBars,
+} from './Viz';

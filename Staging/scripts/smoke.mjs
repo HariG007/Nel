@@ -1700,7 +1700,7 @@ try {
     await expectText('Snapped', 'the calendar has a key');
     await expectText('Only your own data. Never your exact location.', 'the privacy line');
     await shot('insights-own');
-    await scrollShot('insights-own', 3);
+    await scrollShot('insights-own', 8);
     await expectText('Export my data', 'your own insights can be exported');
     await scrollTop();
     await page.goBack();
@@ -1714,11 +1714,38 @@ try {
     await page.locator('[data-testid="mi-sample"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('free, My insights should be a marked sample'));
     await page.waitForTimeout(500);
     await expectText('Sample numbers. Yours come with Sprout+.', 'the sample says whose numbers these are');
-    await expectText('usual time', 'the sample shows a best time');
+    await expectText('Mostly 7–8 am', 'the sample shows the usual hour');
+    await expectText('Garden score', 'the overview opens on the garden score');
+    await expectText('Needs attention', 'what needs the grower now');
+    await expectText('Radish is ready to harvest', 'an attention row in the sample');
+    await expectText('vs last 30 days', 'headline numbers compare with the period before');
     await expectText('fastest for you', 'the sample compares feeding');
     await expectText('A pattern from your grows, not proof.', 'the feeding comparison is not proof');
     await shot('insights-sample');
-    await scrollShot('insights-sample', 4);
+    // The range drives the score and the headline numbers.
+    {
+      const kpi = async () => (await page.locator('[data-testid="mi-kpi-checkins"]').first().getAttribute('aria-label').catch(() => '')) ?? '';
+      const month = await kpi();
+      await tap('7 days', 'tab');
+      await page.waitForTimeout(900);
+      const week = await kpi();
+      if (!week || week === month) errors.push(`switching to 7 days should change the check-ins (30 days "${month}", 7 days "${week}")`);
+      await expectText('vs last 7 days', 'the comparison follows the range');
+      await shot('insights-sample-7d');
+      await tap('30 days', 'tab');
+      await page.waitForTimeout(900);
+    }
+    // Charts read a value on tap: a weekday bar shows its tip.
+    {
+      const bar = page.getByRole('button', { name: /^W · \d+$/ }).first();
+      await bar.scrollIntoViewIfNeeded().catch(() => undefined);
+      await bar.click({ timeout: 4000 }).catch(() => errors.push('a weekday bar should be tappable'));
+      await page.waitForTimeout(400);
+      if (!(await page.locator('[data-testid="mi-rhythm"]').getByText(/^W · \d+$/).count())) errors.push('tapping a bar should show its value');
+      await shot('insights-bar-tip');
+    }
+    await scrollTop();
+    await scrollShot('insights-sample', 9);
     if (await page.getByText('Export my data').count()) errors.push('the sample should not offer an export');
     await tap('See Sprout+', 'button');
     await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See Sprout+ should open the plans'));

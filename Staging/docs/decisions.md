@@ -1130,3 +1130,28 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   that swaps in the plain button and turns the water off for the session; a watchdog turns it off if ring
   animations come back over 0.6 s late twice in a row or over 2 s once (a struggling phone). The hit area never
   moves. Preview controls have a "Water buttons" switch to compare.
+
+## My insights v2: Nel's analytics home (22 Dec 2026)
+
+- All analytics live on My insights, and all of it is Sprout+ (free and lapsed growers see the same page as a
+  clearly marked sample). Benchmarked on the founder's references: a tick-mark score gauge, KPI cards with change
+  chips, workload-style bars, a dot plot with a threshold, a radar against a target, dual lines, mirrored bars, a
+  segmented bar and dotted progress rows.
+- A range switch (7, 30, 90 days) drives the garden score, the four headline numbers (each against the period
+  before), rhythm, snap health and weather. The calendar (12 weeks), plants, rank (monthly) and credits (8 weeks)
+  keep their own spans.
+- Garden score (tested, `gardenScore`): half consistency (days snapped of days due; pauses excluded), three tenths
+  snap health (the average quality of check-in photos), one fifth the share of snaps in the Morning Window.
+- Needs attention: at most three, most urgent first (`sortAttention`): streak at risk, ready to harvest, poor recent
+  snaps, needs help, missed days. Each opens where to act (the camera or the plant).
+- Cards: Garden score · Needs attention · Check-ins, Snap health, Cheers received, Credits earned · Streak calendar ·
+  Check-ins by day (tap a bar) and by hour (dot matrix, usual hour highlighted) · Snap health per snap with the
+  60 line (tap a dot) · Garden balance radar (consistency, snap health, morning, harvest pace, watchers, variety vs
+  a target of 70) · My plants (dotted progress, open the plant) · Harvest pace · Feeding · Weather in the city
+  (high and humidity, tap a day; hot-weeks pattern) · City rank by month · Credits earned and spent by week, XP ·
+  Watchers (cheers per check-in, followers, how they cheer).
+- Charts: `src/ui/Viz.tsx`, react-native-svg on our tokens (new: chartFill, chartGrid, chartHatch, chartEmpty,
+  chartDeep). Bars grow in once; the gauge fills tick by tick; all still in Lite mode and with Reduce Motion. Each
+  chart has a spoken summary; tapping reads one value in a dark tip.
+- Long ranges are shortened for small charts (`bucket` averages, `bucketSum` totals, 14 points at most).
+- Snap health per check-in: the preview derives it from the outcome; the server keeps the capture's quality score.

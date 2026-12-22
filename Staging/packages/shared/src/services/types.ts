@@ -16,7 +16,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
-import type { DayMark, FeedingCompare, PaceRow } from '../domain/myInsights.ts';
+import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
 import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
@@ -573,24 +573,43 @@ export interface Idea { id: string; title: string; body: string; status: IdeaSta
 export type InboxKind = 'care' | 'harvest_reveal' | 'streak' | 'social' | 'poll' | 'system' | 'partner' | 'snap';
 export interface InboxItem { id: string; kind: InboxKind; title: string; body: string; at: string; read: boolean; link: string | null }
 
+/** A headline number, the same number for the period before, and a short series (at most 14 points) for its mini chart. */
+export interface InsightKpi { value: number; prev: number | null; series: number[] }
+
+/** Something to act on now; `growId` is null in the sample. `n`: days missed, or snaps that looked poor. */
+export interface AttentionItem { kind: AttentionKind; growId: string | null; plantId: PlantId; n: number }
+
 /**
- * My insights (PRD 22.8.3, S57). `preview`: no Sprout+ (free or lapsed), so the numbers are a sample, never the
- * grower's own. A section is null when there is nothing yet to show; the screen says what will fill it.
+ * My insights (PRD 22.8.3, S57): the analytics home, all of it Sprout+. `preview`: no Sprout+ (free or lapsed),
+ * so every number is a marked sample, never the grower's own. `range` drives the score, the headline numbers,
+ * rhythm, snap health and weather; the calendar, plants, rank and credits keep their own spans.
+ * A section is null when there is nothing yet; the screen says what will fill it.
  */
 export interface MyInsights {
   mode: 'own' | 'preview';
   /** Had Sprout+ before: the preview says nothing was deleted. */
   lapsed: boolean;
   asOf: string;
+  range: InsightRange;
+  score: { value: number; prev: number | null; consistency: number; health: number; morning: number };
+  attention: AttentionItem[];
+  /** Check-ins, average snap health, cheers received and credits earned in the range; counts are totals per point. */
+  kpis: { checkIns: InsightKpi; health: InsightKpi; cheers: InsightKpi; credits: InsightKpi };
   streak: { current: number; longest: number; weeks: DayMark[][]; counted: number };
-  rhythm: { byWeekday: number[]; best: { hour: number; share: number } | null; firstTryPct: number | null; firstTryWeekly: number[] } | null;
+  rhythm: { byWeekday: number[]; byHour: number[]; best: { hour: number; share: number } | null } | null;
+  /** Each check-in's photo health, 0 to 100, oldest first. */
+  health: { dots: Array<{ day: DayKey; score: number; plantId: PlantId }>; below: number; avg: number } | null;
+  balance: Array<{ key: BalanceKey; value: number }>;
+  plants: Array<{ growId: string | null; plantId: PlantId; day: number; total: number; status: 'growing' | 'ready' | 'at_risk' }>;
   harvests: { rows: PaceRow[]; onTime: number; yields: number[] } | null;
   feeding: FeedingCompare | null;
-  /** Null for browse-only accounts (no city, no weather). */
-  weather: { city: string; delta: number | null; hot: number; mild: number } | null;
-  rank: { history: number[]; rank: number; total: number; topPercent: number | null } | null;
-  progress: { xp: number[]; credits: number[]; xpNow: number; creditsNow: number };
-  watchers: { perCheckIn: number; cheers: number; followers: number[]; followersNow: number };
+  /** Null for browse-only accounts (no city, no weather). Days are the range, shortened to 14 points at most. */
+  weather: { city: string; days: Array<{ day: DayKey; max: number; humidity: number }>; delta: number | null; hot: number; mild: number } | null;
+  /** Monthly city rank, oldest first, with month keys ("2026-12"). */
+  rank: { history: number[]; months: string[]; rank: number; total: number; topPercent: number | null } | null;
+  /** Credits earned and spent per week (last 8 weeks, oldest first), and XP. */
+  money: { weeks: Array<{ start: DayKey; earned: number; spent: number }>; xpNow: number; creditsNow: number };
+  watchers: { perCheckIn: number; cheers: number; reactions: Record<CheerReaction, number>; followers: number[]; followersNow: number };
 }
 
 /** What the admin Feedback inbox received (PRD 28a). */
@@ -799,7 +818,7 @@ export interface NelService {
   getInbox(): Promise<Result<InboxItem[]>>;
   markRead(id: string): Promise<Result<InboxItem>>;
   markAllRead(): Promise<Result<{ count: number }>>;
-  getMyInsights(): Promise<Result<MyInsights>>;
+  getMyInsights(range: InsightRange): Promise<Result<MyInsights>>;
   /** The weekly Sprout+ card on the Garden home (PRD 22.8.2), or null when it is not due. */
   getPlusCard(): Promise<Result<{ shownOn: DayKey } | null>>;
   dismissPlusCard(): Promise<Result<{ ok: true }>>;

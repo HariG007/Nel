@@ -186,3 +186,16 @@ export function sampleInsights(input: {
 
   return { growId, plantId, city, asOf: now.toISOString(), sample: true, price, weather, pests, feeding };
 }
+
+/** The city's daily high and humidity for past days (My insights), from the same normals as the care forecast. */
+export function cityWeatherDays(city: string, days: readonly DayKey[]): Array<{ day: DayKey; max: number; humidity: number }> | null {
+  const normal = CLIMATE[city];
+  if (!normal) return null;
+  const [max, , humidity] = normal;
+  return days.map((day) => {
+    const w = (k: string) => hash(`${city}:${day}:${k}`);
+    // A slow swing over the weeks plus a little day-to-day noise, so the lines look like weather, not static.
+    const swing = Math.sin(Number(day.slice(8, 10)) / 4.5 + Number(day.slice(5, 7)));
+    return { day, max: Math.round(max + swing * 2.5 + (w('max') - 0.5) * 2), humidity: Math.round(humidity - swing * 7 + (w('hum') - 0.5) * 8) };
+  });
+}

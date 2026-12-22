@@ -41,3 +41,14 @@ export function hourSpan(hour: number): string {
   const half = (n: number) => (n < 12 ? 'am' : 'pm');
   return half(h) === half(next) ? `${twelve(h)}–${twelve(next)} ${half(h)}` : `${twelve(h)} ${half(h)}–${twelve(next)} ${half(next)}`;
 }
+
+/** "Dec" for a "2026-12" month key, in the app language where the phone supports it. */
+export function monthShort(month: string, locale: Locale): string {
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m) return month;
+  try {
+    return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString(TAG[locale], { month: 'short', timeZone: 'UTC' });
+  } catch {
+    return MONTHS[m - 1] ?? month;
+  }
+}

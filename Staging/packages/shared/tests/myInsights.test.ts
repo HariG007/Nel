@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  bucket, change, gardenBalance, gardenScore, hourCounts, sortAttention, windowDays,
   bestHour, calendarWeeks, compareFeeding, cumulative, harvestPace, hotWeatherDelta, longestRun, pct, perCheckIn, plusCardDue,
   weekdayCounts, weekdayOf, yieldTrend, type FinishedGrow,
 } from '../src/domain/myInsights.ts';
@@ -97,7 +98,7 @@ test('weekly Sprout+ card: once a week, never with Sprout+, a pending purchase, 
 
 test('service: free sees the sample, Sprout+ sees their own; the card shows once a week', async () => {
   const s = createMockService({ latencyMs: 0, now: () => NOW });
-  const free = await s.getMyInsights();
+  const free = await s.getMyInsights('30d');
   assert.ok(free.ok);
   if (free.ok) {
     assert.equal(free.data.mode, 'preview');
@@ -105,7 +106,7 @@ test('service: free sees the sample, Sprout+ sees their own; the card shows once
     assert.ok(free.data.feeding?.enough);
   }
   s.devSetSub('active');
-  const own = await s.getMyInsights();
+  const own = await s.getMyInsights('30d');
   assert.ok(own.ok);
   if (own.ok) {
     assert.equal(own.data.mode, 'own');
@@ -125,4 +126,59 @@ test('service: free sees the sample, Sprout+ sees their own; the card shows once
   s2.devPollPrompt(true);
   const busy = await s2.getPlusCard();
   assert.ok(busy.ok && busy.data === null);
+});
+
+test('range windows, change against the last period, and series shortened for small charts', () => {
+  const w = windowDays('2026-12-22', '7d');
+  assert.equal(w.length, 7);
+  assert.equal(w[0], '2026-12-16');
+  assert.equal(w[6], '2026-12-22');
+  assert.equal(windowDays('2026-12-22', '7d', 1)[6], '2026-12-15');
+  assert.equal(change(110, 100), 10);
+  assert.equal(change(90, 100), -10);
+  assert.equal(change(5, 0), null);
+  assert.equal(change(5, null), null);
+  assert.deepEqual(bucket([1, 2, 3], 14), [1, 2, 3]);
+  assert.equal(bucket(Array.from({ length: 90 }, (_, i) => i), 14).length, 13);
+  assert.deepEqual(hourCounts([420, 430, 1200]).slice(6, 8), [0, 2]);
+});
+
+test('garden score: half consistency, three tenths snap health, a fifth morning; clamped', () => {
+  assert.equal(gardenScore({ consistency: 100, health: 100, morning: 100 }), 100);
+  assert.equal(gardenScore({ consistency: 80, health: 70, morning: 50 }), 71);
+  assert.equal(gardenScore({ consistency: 140, health: -5, morning: 0 }), 50);
+});
+
+test('balance radar: six habits on one 0 to 100 scale', () => {
+  const b = gardenBalance({ consistency: 90, health: 80, morning: 60, onTimePct: null, perCheckIn: 2.5, plantTypes: 7 });
+  assert.deepEqual(b.map((x) => x.value), [90, 80, 60, 0, 50, 100]);
+});
+
+test('needs attention: most urgent first, three at most', () => {
+  const items = [{ kind: 'missed' as const }, { kind: 'harvest_ready' as const }, { kind: 'low_health' as const }, { kind: 'at_risk' as const }];
+  assert.deepEqual(sortAttention(items).map((x) => x.kind), ['at_risk', 'harvest_ready', 'low_health']);
+});
+
+test('service: every range answers, the sample changes with the range, own pages list your plants', async () => {
+  const s = createMockService({ latencyMs: 0, now: () => NOW });
+  const week = await s.getMyInsights('7d');
+  const quarter = await s.getMyInsights('90d');
+  assert.ok(week.ok && quarter.ok);
+  if (week.ok && quarter.ok) {
+    assert.equal(week.data.range, '7d');
+    assert.ok(quarter.data.kpis.checkIns.value > week.data.kpis.checkIns.value);
+    assert.ok(week.data.kpis.checkIns.series.length <= 14 && quarter.data.kpis.checkIns.series.length <= 14);
+    assert.ok(week.data.score.value > 0 && week.data.score.value <= 100);
+    assert.equal(week.data.balance.length, 6);
+    assert.equal(week.data.money.weeks.length, 8);
+    assert.ok((week.data.weather?.days.length ?? 0) === 7);
+    assert.ok((quarter.data.weather?.days.length ?? 99) <= 14);
+  }
+  s.devSetSub('active');
+  const own = await s.getMyInsights('7d');
+  assert.ok(own.ok);
+  if (own.ok) {
+    assert.equal(own.data.plants.length, 2);
+    assert.ok(own.data.plants.every((p) => p.growId));
+  }
 });

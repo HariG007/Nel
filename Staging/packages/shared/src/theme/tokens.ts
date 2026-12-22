@@ -137,7 +137,13 @@ export const color = {
   // The small "Refreshed" note: see-through white with a hairline edge.
   notePill: 'rgba(255,255,255,0.58)',
   notePillEdge: 'rgba(17,17,17,0.06)',
-  // Primary buttons as a small pool of water (WaterButton): the lit side, the sheen and the rings that spread from a touch.
+  // Charts (My insights): soft green bars, the chosen one in Magic Green, hatched tracks, quiet grid lines.
+  chartFill: palette.green100,
+  chartGrid: 'rgba(17,17,17,0.07)',
+  chartHatch: 'rgba(17,17,17,0.07)',
+  chartEmpty: palette.beige100,
+  chartDeep: palette.green900,
+    // Primary buttons as a small pool of water (WaterButton): the lit side, the sheen and the rings that spread from a touch.
   waterLit: '#242422', // the black button's top-left, a step lighter so it reads as lit from above
   waterRing: 'rgba(255,255,255,0.5)',
   waterRingGreen: 'rgba(94,208,140,0.55)', // the trailing ring takes a touch of Magic Green

@@ -34,7 +34,7 @@ import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progressi
 import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
-import { ownInsights, previewInsights, sampleMinute, type OwnInput } from './myInsights.ts';
+import { emptyReactions, ownInsights, previewInsights, sampleHealth, sampleMinute } from './myInsights.ts';
 import { plusCardDue, type FinishedGrow } from '../../domain/myInsights.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
@@ -46,7 +46,7 @@ import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
+  GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, Me, NelService, OtpRequest, PlantPage, Poll, Prediction, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, PredictionDay, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -1557,25 +1557,48 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       it.read = true;
       return { ok: true, data: it };
     }),
-    getMyInsights: () => run<MyInsights>(() => {
+    getMyInsights: (range) => run<MyInsights>(() => {
       const now = options.now().toISOString();
-      if (!hasSproutPlus(me.sub)) return previewInsights(today(), me.sub === 'expired' || me.sub === 'refunded', now);
-      const checkIns: OwnInput['checkIns'] = [];
-      const byDay = new Map<string, 'pass' | 'soft_pass' | 'review'>();
+      if (!hasSproutPlus(me.sub)) return previewInsights(today(), me.sub === 'expired' || me.sub === 'refunded', now, range);
+      // One check-in a day across plants: the best outcome counts, with its photo health and plant.
       const rank = { pass: 0, soft_pass: 1, review: 2 } as const;
-      for (const rec of history.values()) {
+      const byDay = new Map<string, { outcome: 'pass' | 'soft_pass' | 'review'; plantId: PlantId }>();
+      for (const [growId, rec] of history) {
+        const plantId = grows.get(growId)?.plantId;
+        if (!plantId) continue;
         for (const [d, r] of Object.entries(rec)) {
           const was = byDay.get(d);
-          if (!was || rank[r.outcome] < rank[was]) byDay.set(d, r.outcome);
+          if (!was || rank[r.outcome] < rank[was.outcome]) byDay.set(d, { outcome: r.outcome, plantId });
         }
       }
-      for (const [day, outcome] of byDay) checkIns.push({ day, outcome, minute: snapMinutes.get(day) ?? sampleMinute(day) });
+      const checkIns = [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, c]) => ({
+        day, outcome: c.outcome, plantId: c.plantId, minute: snapMinutes.get(day) ?? sampleMinute(day), health: sampleHealth(day, c.outcome),
+      }));
+      // Cheers on your plants: the totals by kind, spread over the days you snapped (the server keeps each one's day).
+      const reactions = emptyReactions();
+      for (const g of grows.values()) for (const k of CHEER_REACTIONS) reactions[k] += g.cheers[k];
+      const total = Object.values(reactions).reduce((a, b) => a + b, 0);
+      const snapped = checkIns.filter((c) => c.outcome !== 'review').map((c) => c.day);
+      const cheersByDay: Record<string, number> = {};
+      snapped.forEach((d, i) => { cheersByDay[d] = Math.floor(total / snapped.length) + (i < total % snapped.length ? 1 : 0); });
+      const mine = active();
+      const plants = mine.map((g) => ({ growId: g.id, plantId: g.plantId, day: g.day, total: g.totalDays, status: g.harvestReady ? 'ready' as const : g.status === 'at_risk' ? 'at_risk' as const : 'growing' as const }));
+      const attention: AttentionItem[] = [];
+      for (const g of mine) {
+        if (g.status === 'at_risk') attention.push({ kind: 'at_risk', growId: g.id, plantId: g.plantId, n: 0 });
+        if (g.harvestReady) attention.push({ kind: 'harvest_ready', growId: g.id, plantId: g.plantId, n: 0 });
+        if (g.needsHelp) attention.push({ kind: 'needs_help', growId: g.id, plantId: g.plantId, n: 0 });
+        if (g.missedDays > 0) attention.push({ kind: 'missed', growId: g.id, plantId: g.plantId, n: g.missedDays });
+        const recent = Object.keys(history.get(g.id) ?? {}).sort().slice(-3).map((d) => history.get(g.id)![d]!.outcome);
+        const poor = recent.filter((o) => o === 'review').length;
+        if (poor) attention.push({ kind: 'low_health', growId: g.id, plantId: g.plantId, n: poor });
+      }
       const starts = [...grows.values()].map((g) => (g.joinedOn > g.startedOn ? g.joinedOn : g.startedOn)).sort();
       return ownInsights({
-        today: today(), now, streak: me.streak, since: starts[0] ?? null, checkIns, pausedDays, frozenDays: [],
-        finished: finishedGrows(), city: me.browseOnly ? null : me.city, rank: cityRank(), xp: me.xp,
+        today: today(), now, range, streak: me.streak, since: starts[0] ?? null, checkIns, pausedDays, frozenDays: [],
+        finished: finishedGrows(), plants, attention, city: me.browseOnly ? null : me.city, rank: cityRank(), xp: me.xp,
         ledger: ledger.map((e) => ({ at: e.at, amount: e.amount })), credits: me.credits,
-        cheers: [...grows.values()].reduce((n, g) => n + Object.values(g.cheers).reduce((a, b) => a + b, 0), 0), followers: me.followers,
+        cheersByDay, reactions, followers: me.followers,
       });
     }),
     getPlusCard: () => run<{ shownOn: string } | null>(() => {
