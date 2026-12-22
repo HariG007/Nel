@@ -1705,6 +1705,15 @@ try {
     await page.waitForTimeout(300);
     await tap('Garden', 'tab');
     await tap('My garden', 'tab');
+    // The poll card wins the day when it is due (it was forced on earlier): put it away first.
+    if (await page.locator('[data-testid="garden-poll"]:visible').count()) {
+      await page.locator('[data-testid="garden-poll"]:visible').first().getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => undefined);
+      await page.waitForTimeout(400);
+      await openDev();
+      await tapTop('Sprout+ card due');
+      await page.goBack();
+      await page.waitForTimeout(300);
+    }
     const nudge = page.locator('[data-testid="plus-nudge"]').first();
     await nudge.waitFor({ timeout: 8000 }).catch(() => errors.push('the weekly Sprout+ card should show on My Garden when due'));
     await nudge.scrollIntoViewIfNeeded().catch(() => undefined);
