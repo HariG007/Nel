@@ -3,7 +3,11 @@ import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 're
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 import { Txt } from './Text';
+
+const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
+const ADD: SmoothSpec = { radius: radius.lg, stroke: colors.borderStrong, strokeWidth: 1.5, dashed: true };
 
 /**
  * A plant in My Garden (after the founder's reference): the plant's illustration rises out of the top of a light
@@ -73,6 +77,7 @@ export const GardenCard = memo(function GardenCard({ width, art, artRatio, callo
         accessibilityLabel={a11yLabel}
         style={({ pressed }) => [styles.card, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
       >
+        <SmoothFill {...CARD} />
         <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={width} height={statsTop + 4}>
           <Path d={curve(L, lEnd, -1)} stroke={colors.textFaint} strokeWidth={1.2} fill="none" strokeLinecap="round" />
           <Path d={curve(R, rEnd, 1)} stroke={colors.textFaint} strokeWidth={1.2} fill="none" strokeLinecap="round" />
@@ -131,6 +136,7 @@ export function GardenAddCard({ width, label, sub, onPress }: { width: number; l
         accessibilityLabel={`${label}. ${sub}`}
         style={({ pressed }) => [styles.add, { minHeight: cardBodyHeight(width), transform: [{ scale: pressed ? 0.985 : 1 }] }]}
       >
+        <SmoothFill {...ADD} />
         <View style={styles.addDot}><Icon name="add" size={24} tone="text" /></View>
         <Txt variant="h3" align="center">{label}</Txt>
         <Txt variant="small" tone="textMuted" align="center">{sub}</Txt>
@@ -144,6 +150,7 @@ export function GardenCardSkeleton({ width }: { width: number }) {
   return (
     <View style={[styles.item, { width, paddingTop: gardenCardRise(width) }]} accessibilityElementsHidden importantForAccessibility="no">
       <View style={[styles.card, styles.skel, { minHeight: cardBodyHeight(width) }]}>
+        <SmoothFill {...CARD} />
         <View style={[styles.skelBlock, styles.skelArt, { width: width * 0.36, height: gardenCardArtHeight(width) - gardenCardRise(width) - 6 }]} />
         <View style={[styles.skelBlock, { width: '55%', height: 16, marginTop: 'auto' }]} />
         <View style={[styles.skelBlock, { width: '35%', height: 12, marginTop: 8 }]} />
@@ -166,7 +173,7 @@ const PILL = StyleSheet.create({
 const styles = StyleSheet.create({
   item: { position: 'relative' },
   card: {
-    backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', paddingHorizontal: space.md, paddingBottom: space.md,
+    ...smoothBox(CARD), paddingHorizontal: space.md, paddingBottom: space.md,
     ...shadow.card,
   },
   art: { position: 'absolute', top: 0 },
@@ -184,7 +191,7 @@ const styles = StyleSheet.create({
   },
   snapImg: { width: '100%', height: '100%' },
   add: {
-    borderRadius: radius.lg, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong,
+    ...smoothBox(ADD),
     alignItems: 'center', justifyContent: 'center', gap: 4, padding: space.md,
   },
   addDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 6, ...shadow.raised },

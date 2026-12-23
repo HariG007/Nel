@@ -7,6 +7,12 @@ import { selectFeedback } from '../lib/haptics';
 import { useStill } from './Motion';
 import { Icon } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** Plan choices and the nudge card, with smooth corners. */
+const PLAN: SmoothSpec = { radius: radius.md, fill: colors.surface, stroke: colors.border, strokeWidth: 1.5 };
+const PLAN_ON: SmoothSpec = { ...PLAN, stroke: colors.accent };
+const NUDGE: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
 /*
  * Sprout+ (S56): a calm premium hero, deep green with a soft gold glow and one sweep of light, and the two plans as
@@ -74,6 +80,7 @@ export function PlanCard({ name, price, note, tag, selected, onPress }: { name: 
       accessibilityLabel={[name, price, note, tag].filter(Boolean).join(', ')}
       style={({ pressed }) => [styles.plan, selected ? styles.planOn : null, pressed && styles.pressed]}
     >
+      <SmoothFill {...(selected ? PLAN_ON : PLAN)} />
       <View style={styles.planHead}>
         <Txt variant="smallStrong" tone={selected ? 'text' : 'textMuted'} style={styles.flex}>{name}</Txt>
         <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <Icon name="checkmark" size={14} tone="textOnAccent" /> : null}</View>
@@ -94,8 +101,8 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.xs },
   mark: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plusBadge },
   badge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.plusBadge },
-  plan: { flex: 1, gap: 2, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border },
-  planOn: { borderColor: colors.accent, ...shadow.raised },
+  plan: { ...smoothBox(PLAN), flex: 1, gap: 2, padding: space.md },
+  planOn: { ...shadow.raised },
   pressed: { opacity: 0.9 },
   planHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: 2 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
@@ -113,6 +120,7 @@ export function PlusNudge({ title, body, action, closeLabel, onPress, onClose }:
   const lite = usePrefs((s) => s.lite);
   return (
     <View style={nudge.card} testID="plus-nudge">
+      <SmoothFill {...NUDGE} />
       <Pressable
         onPress={() => { selectFeedback(lite); onPress(); }}
         accessibilityRole="button"
@@ -134,7 +142,7 @@ export function PlusNudge({ title, body, action, closeLabel, onPress, onClose }:
 }
 
 const nudge = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', ...shadow.card },
+  card: { ...smoothBox(NUDGE), flexDirection: 'row', alignItems: 'flex-start', ...shadow.card },
   main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md },
   mark: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.plusMid },
   text: { flex: 1, gap: 2 },

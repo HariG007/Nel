@@ -14,6 +14,9 @@ import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import { useKnownMe } from '../src/features/account/knownMe';
 import { forgetOnThisPhone } from '../src/features/account/leave';
 import { Button, ChoiceRow, FlowScreen, GroupRow, Icon, ListGroup, Reveal, Scene, TextField, Txt, type IconName } from '../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const ALT: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
 
 const STEPS = 4;
 const COMMENT_MAX = 500;
@@ -177,6 +180,7 @@ export default function DeleteAccount() {
         {alt && altInfo ? (
           <Reveal key={alt}>
             <View style={styles.alt} testID="leave-alternative">
+              <SmoothFill {...ALT} />
               <View style={styles.altHead}>
                 <View style={styles.altIcon}><Icon name={altInfo.icon} size={20} tone="accentText" /></View>
                 <View style={styles.flex}>
@@ -268,7 +272,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scene: { alignItems: 'center', paddingTop: space.sm },
   list: { gap: space.xs },
-  alt: { gap: space.sm, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.accentSoft },
+  alt: { ...smoothBox(ALT), gap: space.sm, padding: space.md },
   altHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   altIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6 },

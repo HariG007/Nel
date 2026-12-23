@@ -7,6 +7,10 @@ import { selectFeedback } from '../lib/haptics';
 import { Icon, type IconName } from './Icon';
 import { useStill } from './Motion';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** The accordion's card, with smooth corners. */
+const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
 const NATIVE = Platform.OS !== 'web';
 const EASE = Easing.bezier(0.23, 1, 0.32, 1); // strong ease-out
@@ -78,6 +82,7 @@ export function Accordion({ id, icon, title, summary, trailing, children, testID
 
   return (
     <View style={styles.card} testID={testID}>
+      <SmoothFill {...CARD} />
       <Pressable
         onPress={press}
         accessibilityRole="button"
@@ -116,7 +121,7 @@ export function Accordion({ id, icon, title, summary, trailing, children, testID
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
+  card: { ...smoothBox(CARD), overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: 14, paddingHorizontal: space.md },
   pressed: { backgroundColor: colors.surfaceMuted },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },

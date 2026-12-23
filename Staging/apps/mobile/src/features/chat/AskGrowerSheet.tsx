@@ -11,6 +11,9 @@ import { useT } from '../../lib/i18n';
 import { selectFeedback } from '../../lib/haptics';
 import { Avatar, Button, Chip, LoadingState, NoteField, Sheet, SwitchRow, Txt } from '../../ui';
 import { candidateLine } from './chatText';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+
+const GROUP: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 export interface AskGrow { id: string; plantId: PlantId; day: number; lastSnapOn: string | null }
 
@@ -73,6 +76,7 @@ export function AskGrowerSheet({ grow, visible, onClose, preset, tag: presetTag 
             <Txt tone="textMuted">{t('chat.askNone', { plant })}</Txt>
           ) : (
             <View style={styles.group}>
+              <SmoothFill {...GROUP} />
               {list.map((c, i) => <CandidateRow key={c.id} c={c} first={i === 0} onPress={() => pick(c)} />)}
             </View>
           )}
@@ -134,7 +138,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   scroll: { flexGrow: 0, flexShrink: 1 },
   footer: { paddingTop: space.sm },
-  group: { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
+  group: { ...smoothBox(GROUP), overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingVertical: space.sm },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   pressed: { backgroundColor: colors.surfaceMuted },

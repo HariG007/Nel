@@ -9,6 +9,9 @@ import { monthLabel } from '../src/lib/dates';
 import { selectFeedback } from '../src/lib/haptics';
 import { usePrefs } from '../src/state/prefs';
 import { Avatar, BoardRowView, CountUp, EmptyState, ErrorState, Icon, LoadingState, Screen, Section, Segmented, Txt } from '../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const WINNER: SmoothSpec = { radius: radius.lg, fill: colors.goldSoft, stroke: colors.gold, strokeWidth: 1 };
 
 type Who = 'grower' | 'watcher';
 
@@ -44,6 +47,7 @@ export default function HallOfFameScreen() {
             <Section key={m.month} title={monthLabel(m.month, locale)}>
               {first ? (
                 <View style={styles.winner} accessible accessibilityLabel={`${t('lb.hall.winner')}: ${first.nickname}, ${first.score} ${t('lb.pts')}`}>
+                  <SmoothFill {...WINNER} />
                   <View style={styles.crownWrap}>
                     <Icon name="crown" size={26} tone="gold" />
                     <View style={styles.ring}><Avatar name={first.nickname} size={56} /></View>
@@ -86,10 +90,7 @@ export default function HallOfFameScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0, gap: 1 },
   rows: { gap: space.xs },
-  winner: {
-    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, borderCurve: 'continuous',
-    backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold,
-  },
+  winner: { ...smoothBox(WINNER), flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   crownWrap: { alignItems: 'center', marginTop: -space.xs },
   ring: { padding: 3, borderRadius: 34, borderWidth: 3, borderColor: colors.gold, backgroundColor: colors.surface, marginTop: -4 },
 });

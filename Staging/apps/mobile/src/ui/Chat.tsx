@@ -5,6 +5,9 @@ import { usePrefs } from '../state/prefs';
 import { Avatar } from './Home';
 import { Icon } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const PIN: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 /**
  * Grower chat (PRD 7.13): compact bubbles for quick doubts, not long conversations. Mine are black on the right, theirs
@@ -52,6 +55,7 @@ export function ChatPin({ source, plant, mine, theirs, tag, hidden }: {
   const lite = usePrefs((s) => s.lite);
   return (
     <View style={styles.pin} accessible accessibilityLabel={[plant, mine, theirs, tag].filter(Boolean).join('. ')}>
+      <SmoothFill {...PIN} />
       <View style={styles.pinThumb}>
         {lite || hidden ? <Icon name="leaf" size={18} tone="accentText" /> : <Image source={source} style={styles.fill} resizeMode="cover" />}
       </View>
@@ -218,10 +222,7 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   status: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
   count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  pin: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingVertical: space.xs,
-    backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous',
-  },
+  pin: { ...smoothBox(PIN), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingVertical: space.xs },
   pinThumb: { width: 40, height: 40, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   pinDays: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pinDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.textFaint },

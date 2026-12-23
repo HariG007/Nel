@@ -12,6 +12,11 @@ import { Txt } from './Text';
 import { SOIL } from '../lib/photos';
 import { PlantTalk } from './PlantTalk';
 import { SandSpill } from './SandSpill';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** The plant page's cards, with smooth corners. */
+const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
+const SENT: SmoothSpec = { radius: radius.md, fill: colors.surfaceMuted };
 
 /**
  * The plant page (S21, S14), rebuilt around the plant's illustration: a calm heading, a column of four numbers that
@@ -468,6 +473,7 @@ export function TodayCard({ title, date, week, children, footer, testID }: {
 }) {
   return (
     <View style={styles.card} testID={testID}>
+      <SmoothFill {...CARD} />
       <View style={styles.cardHead}>
         <Txt variant="h3" accessibilityRole="header">{title}</Txt>
         <Txt variant="small" tone="textMuted">{date}</Txt>
@@ -548,6 +554,7 @@ export function SentRow({ names, title, sub, action, onPress, testID }: {
   const more = names.length - shown.length;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={[title, sub, action].filter(Boolean).join('. ')} style={({ pressed }) => [styles.sent, pressed && styles.pressed]} testID={testID}>
+      <SmoothFill {...SENT} />
       {shown.length ? (
         <View style={styles.faces}>
           {shown.map((n, i) => <View key={`${n}-${i}`} style={i > 0 ? styles.overlap : undefined}><Avatar name={n} size={30} /></View>)}
@@ -588,6 +595,7 @@ export function CropCalendar({ weekdays, weeks, runs, selected, onSelect, detail
   const lite = usePrefs((s) => s.lite);
   return (
     <View style={bare ? styles.calBare : styles.cal} accessibilityLabel={label}>
+      {bare ? null : <SmoothFill {...CARD} />}
       <View style={styles.calRow}>
         {weekdays.map((w, i) => (
           <View key={i} style={styles.calCell}><Txt variant="smallStrong" tone="textMuted" fixed numberOfLines={1}>{w}</Txt></View>
@@ -688,7 +696,7 @@ const styles = StyleSheet.create({
   thumbOn: { borderColor: colors.text },
   thumbArt: { height: 44, width: 44 },
   thumbTag: { position: 'absolute', left: 3, bottom: 3, paddingHorizontal: 4, borderRadius: 6, backgroundColor: colors.scrim },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md, gap: space.md },
+  card: { ...smoothBox(CARD), padding: space.md, gap: space.md },
   cardHead: { gap: 2 },
   cardBody: { gap: 0, marginHorizontal: -space.xs },
   cardFoot: { gap: space.sm },
@@ -703,13 +711,13 @@ const styles = StyleSheet.create({
   checkIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   box: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  sent: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surfaceMuted },
+  sent: { ...smoothBox(SENT), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
   faces: { flexDirection: 'row', alignItems: 'center' },
   overlap: { marginLeft: -10 },
   more: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
   sendIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   sentAction: { paddingHorizontal: 4 },
-  cal: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md, gap: 10 },
+  cal: { ...smoothBox(CARD), padding: space.md, gap: 10 },
   calBare: { gap: 10 },
   calRow: { flexDirection: 'row' },
   calWeek: { flexDirection: 'row', height: DOT + 8, alignItems: 'center' },

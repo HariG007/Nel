@@ -5,6 +5,9 @@ import { usePrefs } from '../state/prefs';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const SESSION: SmoothSpec = { radius: radius.group, fill: colors.surface };
 
 /**
  * Learning Hub (PRD 7.8): calm rows like the rest of the app. A photo (a leaf in Lite mode), what kind of item and
@@ -89,6 +92,7 @@ export function SessionCard({ kicker, title, expert, when, status, live, onPress
       style={({ pressed }) => [styles.session, pressed && styles.dim]}
       testID={testID}
     >
+      <SmoothFill {...SESSION} />
       <View style={[styles.sessionIcon, live && styles.sessionLive]}>
         <Icon name={live ? 'live' : 'school-outline'} size={20} tone={live ? 'textOnAccent' : 'accentText'} />
       </View>
@@ -147,10 +151,7 @@ const styles = StyleSheet.create({
   media: { aspectRatio: 16 / 9, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   playBig: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.photoGlass, alignItems: 'center', justifyContent: 'center' },
   mediaTag: { position: 'absolute', left: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.photoGlass, maxWidth: '80%' },
-  session: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, backgroundColor: colors.surface,
-    borderRadius: radius.group, borderCurve: 'continuous',
-  },
+  session: { ...smoothBox(SESSION), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
   sessionIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   sessionLive: { backgroundColor: colors.accent },
   question: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.sm },

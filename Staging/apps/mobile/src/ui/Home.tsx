@@ -4,6 +4,10 @@ import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const PANEL: SmoothSpec = { radius: radius.lg, fill: colors.surface };
+const TASK_ON: SmoothSpec = { radius: radius.lg, fill: colors.today };
 
 const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -47,7 +51,8 @@ export function TaskCard({ time, title, status, active, onPress }: { time: strin
     : status === 'done' ? { bg: colors.accent, fg: 'textOnAccent' as const, text: 'Done' }
     : { bg: colors.border, fg: 'textMuted' as const, text: 'Not started' };
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${time}, ${title}, ${pill.text}`} style={({ pressed }) => [styles.task, { backgroundColor: active ? colors.today : colors.surface, opacity: pressed ? 0.9 : 1 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${time}, ${title}, ${pill.text}`} style={({ pressed }) => [styles.task, { opacity: pressed ? 0.9 : 1 }]}>
+      <SmoothFill {...(active ? TASK_ON : PANEL)} />
       <View style={styles.taskTime}>
         <Icon name="time-outline" size={14} tone="text" />
         <Txt variant="small">{time}</Txt>
@@ -90,7 +95,7 @@ export function PlantRow({ source, title, subtitle, badge, meta, onPress }: { so
 
 /** White sheet that overlaps the photo hero, like the reference's lower panel. */
 export function Panel({ children }: { children: ReactNode }) {
-  return <View style={styles.panel}>{children}</View>;
+  return <View style={styles.panel}><SmoothFill {...PANEL} />{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -99,7 +104,7 @@ const styles = StyleSheet.create({
   hero: { overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, backgroundColor: colors.accentText },
   veil: { backgroundColor: colors.photoVeil },
   heroContent: { flex: 1, paddingHorizontal: space.gutter, paddingBottom: space.xl, justifyContent: 'space-between' },
-  task: { width: 168, minHeight: 168, borderRadius: radius.lg, padding: space.md, gap: space.xs, ...shadow.card },
+  task: { ...smoothBox(PANEL), width: 168, minHeight: 168, padding: space.md, gap: space.xs, ...shadow.card },
   taskTime: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   taskPill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6 },
   flex: { flex: 1 },
@@ -108,5 +113,5 @@ const styles = StyleSheet.create({
   thumb: { width: 92, height: 92, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, gap: 4 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-  panel: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: space.sm, ...shadow.card },
+  panel: { ...smoothBox(PANEL), padding: space.md, gap: space.sm, ...shadow.card },
 });

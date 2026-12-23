@@ -6,6 +6,13 @@ import { useSystemFlag } from '../lib/a11y';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** Board rows, the pinned me-bar and the podium stage, with smooth corners. */
+const ROW: SmoothSpec = { radius: radius.md, fill: colors.surface, stroke: colors.surface, strokeWidth: 1 };
+const ROW_ME: SmoothSpec = { radius: radius.md, fill: colors.accentSoft, stroke: colors.accent, strokeWidth: 1 };
+const BAR: SmoothSpec = { radius: radius.lg, fill: colors.surface, stroke: colors.border, strokeWidth: 1 };
+const STAGE: SmoothSpec = { radius: radius.lg, fill: colors.shell };
 
 /**
  * Leaderboard pieces (S47): ranked rows with movement pills, the break before your place, the pinned "you" bar
@@ -47,8 +54,9 @@ export function BoardRowView({ rank, name, sub, score, unit, move, isMe, youLabe
         accessibilityRole={onPress ? 'button' : 'text'}
         accessibilityLabel={accessibilityLabel}
         testID={isMe ? 'board-me' : 'board-row'}
-        style={({ pressed }) => [styles.row, isMe && styles.rowMe, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
+        <SmoothFill {...(isMe ? ROW_ME : ROW)} />
         <Txt variant="smallStrong" tone={isMe ? 'accentText' : 'textMuted'} fixed align="center" style={styles.rank}>{String(rank)}</Txt>
         <Avatar name={name} size={40} />
         <View style={styles.who}>
@@ -83,6 +91,7 @@ export function MeBar({ rank, title, detail, score, unit, move, onShare, shareLa
 }) {
   return (
     <View style={styles.bar} testID="board-mebar">
+      <SmoothFill {...BAR} />
       <View style={styles.barMain} accessible accessibilityRole="summary" accessibilityLabel={accessibilityLabel}>
         <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnPrimary" fixed numberOfLines={1}>{rank}</Txt></View>
         <View style={styles.who}>
@@ -105,7 +114,7 @@ export function MeBar({ rank, title, detail, score, unit, move, onShare, shareLa
 
 /** The soft card the podium stands in: a label line on top, then the podium. */
 export function Stage({ children }: { children: ReactNode }) {
-  return <View style={styles.stage}>{children}</View>;
+  return <View style={styles.stage}><SmoothFill {...STAGE} />{children}</View>;
 }
 
 /** A row of chips that scrolls sideways, edge to edge inside a padded page. */
@@ -130,11 +139,7 @@ export function InfoTag({ icon, text }: { icon: IconName; text: string }) {
 const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.92 },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingLeft: space.xs, paddingRight: space.md,
-    borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.surface,
-  },
-  rowMe: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  row: { ...smoothBox(ROW), flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingLeft: space.xs, paddingRight: space.md },
   rank: { width: 28 },
   who: { flex: 1, minWidth: 0, gap: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -148,14 +153,11 @@ const styles = StyleSheet.create({
   same: { height: 20, minWidth: 36, alignItems: 'center', justifyContent: 'center' },
   break: { flexDirection: 'row', alignSelf: 'center', gap: 6, paddingVertical: space.xs },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong },
-  bar: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingLeft: space.xs, paddingRight: space.sm,
-    borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-  },
+  bar: { ...smoothBox(BAR), flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: space.xs, paddingLeft: space.xs, paddingRight: space.sm },
   barMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   share: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   barRank: { minWidth: 44, height: 44, paddingHorizontal: space.xs, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  stage: { borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.shell, paddingTop: space.md, paddingBottom: space.xs, paddingHorizontal: space.sm, overflow: 'hidden', gap: space.xs },
+  stage: { ...smoothBox(STAGE), paddingTop: space.md, paddingBottom: space.xs, paddingHorizontal: space.sm, overflow: 'hidden', gap: space.xs },
   bleed: { marginHorizontal: -space.gutter, flexGrow: 0 },
   chips: { paddingHorizontal: space.gutter, gap: space.xs },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.xs, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },

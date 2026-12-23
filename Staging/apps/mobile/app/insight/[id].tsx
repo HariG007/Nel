@@ -18,6 +18,10 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { usePartners } from '../../src/state/partners';
 import { INSIGHT_ICON, INSIGHT_TITLE, rupees, trendText } from '../../src/features/insights/lines';
 import { FeedingPlan } from '../../src/features/feeding/FeedingPlan';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../src/ui/Smooth';
+
+const CARD: SmoothSpec = { radius: radius.md, fill: colors.surface };
+const CALLOUT: SmoothSpec = { radius: radius.md, fill: colors.warningSoft };
 
 /**
  * S58: one plant insight in a sheet (PRD 4.5). It opens at half height and drags to full (a native form sheet),
@@ -148,6 +152,7 @@ function WeatherBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
           const tip = f.tip ?? t('ins.weather.noTip');
           return (
             <View key={f.day} style={styles.dayCard} accessible accessibilityLabel={`${dayName(f, i)}. ${row}. ${tip}`}>
+              <SmoothFill {...CARD} />
               <View style={styles.iconWrap}><Icon name={icon(f)} size={20} tone="accentText" /></View>
               <View style={styles.flexGap}>
                 <Txt variant="bodyStrong">{dayName(f, i)}</Txt>
@@ -183,6 +188,7 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
     <View style={styles.gap}>
       {p.monthNote ? (
         <View style={styles.callout}>
+          <SmoothFill {...CALLOUT} />
           <Txt variant="smallStrong">{t('ins.pests.month')}</Txt>
           <Txt variant="small">{p.monthNote}</Txt>
         </View>
@@ -192,6 +198,7 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
       ) : null}
       {p.entries.map((e) => (
         <View key={e.problem} style={styles.entry}>
+      <SmoothFill {...CARD} />
           <Row gap={space.xs} wrap>
             <Txt variant="h3">{e.problem}</Txt>
             {e.harmless ? <Pill label={t('ins.pests.harmless')} tone="accent" icon="checkmark" /> : null}
@@ -274,6 +281,7 @@ function RecipeCard({ r }: { r: Recipe }) {
   const t = useT();
   return (
     <View style={styles.entry}>
+      <SmoothFill {...CARD} />
       <Row gap={space.xs} wrap>
         <Txt variant="h3">{r.name}</Txt>
         <Pill label={r.use} tone="neutral" />
@@ -333,9 +341,9 @@ const styles = StyleSheet.create({
   weeks: { flexDirection: 'row', gap: space.xs },
   week: { flex: 1, gap: 2, paddingVertical: space.xs, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center' },
   list: { gap: space.xs },
-  dayCard: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md },
-  callout: { gap: 2, backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.md },
-  entry: { gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md },
+  dayCard: { ...smoothBox(CARD), flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', padding: space.md },
+  callout: { ...smoothBox(CALLOUT), gap: 2, padding: space.md },
+  entry: { ...smoothBox(CARD), gap: space.sm, padding: space.md },
   bullets: { gap: 6 },
   bulletRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: colors.accentText },

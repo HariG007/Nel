@@ -16,6 +16,11 @@ import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 import { BarRow, PanelCorners } from './Shell';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** Explore's info and action cards and the add card, with smooth corners (media cards keep their photo's clip). */
+const CARD: SmoothSpec = { radius: radius.md, fill: colors.surface };
+const ADD: SmoothSpec = { radius: radius.md, stroke: colors.borderStrong, strokeWidth: 1.5, dashed: true };
 
 /*
  * Explore pattern: a fixed header (search and category tabs with a sliding underline) above pages that
@@ -558,6 +563,7 @@ export function AddCard({ width, label, sub, onPress }: { width: number; label: 
       accessibilityLabel={`${label}. ${sub}`}
       style={({ pressed }) => [styles.addCard, { width, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
+      <SmoothFill {...ADD} />
       <View style={styles.addDot}><Icon name="add" size={24} tone="text" /></View>
       <Txt variant="h3" align="center">{label}</Txt>
       <Txt tone="textMuted" align="center">{sub}</Txt>
@@ -588,6 +594,7 @@ export function InfoPill({ icon, text, onPress }: { icon: IconName; text: string
       accessibilityLabel={text}
       style={({ pressed }) => [styles.info, { opacity: pressed ? 0.8 : 1 }]}
     >
+      <SmoothFill {...CARD} />
       <View style={styles.infoDot}><Icon name={icon} size={16} tone="textOnAccent" /></View>
       <Txt variant="bodyStrong" numberOfLines={2} style={styles.flex}>{text}</Txt>
       {onPress ? <Icon name="chevron-forward" size={18} tone="textMuted" /> : null}
@@ -606,6 +613,7 @@ export function ActionCard({ icon, title, body, accent, action, onPress }: {
       accessibilityLabel={[title, body, accent ?? '', action].filter(Boolean).join('. ')}
       style={({ pressed }) => [styles.action, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
     >
+      <SmoothFill {...CARD} />
       <View style={styles.actionTop}>
         <View style={styles.actionDot}><Icon name={icon} size={20} tone="textOnAccent" /></View>
         <View style={styles.flex}>
@@ -689,13 +697,13 @@ const styles = StyleSheet.create({
   mediaFoot: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32, marginTop: 'auto', paddingTop: 6, paddingRight: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  addCard: { borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', gap: 6, padding: space.md, minHeight: 200 },
+  addCard: { ...smoothBox(ADD), alignItems: 'center', justifyContent: 'center', gap: 6, padding: space.md, minHeight: 200 },
   addDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 4, ...shadow.raised },
   skel: { ...shadow.none },
   skelBlock: { backgroundColor: colors.surfaceMuted, borderRadius: 6 },
-  info: { ...card, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, minHeight: 58, ...shadow.card },
+  info: { ...smoothBox(CARD), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, minHeight: 58, ...shadow.card },
   infoDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  action: { ...card, padding: space.md, gap: 14, ...shadow.card },
+  action: { ...smoothBox(CARD), padding: space.md, gap: 14, ...shadow.card },
   actionTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actionDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   actionFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

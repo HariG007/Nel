@@ -7,6 +7,9 @@ import { useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { tapFeedback } from '../../lib/haptics';
 import { Cloud, Drop, Icon, Pill, SeedlingPot, Txt, type IconName } from '../../ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+
+const LIST: SmoothSpec = { radius: radius.group, fill: colors.surface };
 
 const SOON_ICON: Record<SoonGame, IconName> = { spot: 'eye-outline', garden: 'flower-outline', merge: 'sparkles-outline' };
 
@@ -57,6 +60,7 @@ export function SoonGames({ soon }: { soon: GamesHub['soon'] }) {
   };
   return (
     <View style={styles.list}>
+      <SmoothFill {...LIST} />
       {soon.map((g, n) => (
         <View key={g.id} style={[styles.row, n > 0 && styles.rowLine]} testID={`soon-${g.id}`}>
           <View style={styles.dot}><Icon name={SOON_ICON[g.id]} size={20} tone="accentText" /></View>
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
   copy: { gap: 2, paddingRight: 104 },
   line: { maxWidth: 230 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, flexWrap: 'wrap' },
-  list: { backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous', overflow: 'hidden' },
+  list: { ...smoothBox(LIST), overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.md },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   dot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

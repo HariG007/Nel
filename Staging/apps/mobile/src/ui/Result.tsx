@@ -4,6 +4,10 @@ import { color as colors, radius, space, type SemanticColor } from '@nel/shared'
 import { usePrefs } from '../state/prefs';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const MILESTONE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
+const ASK: SmoothSpec = { radius: radius.md, fill: colors.surface, stroke: colors.border, strokeWidth: 1 };
 
 /**
  * Milestone moment on the result screen (PRD 5.3): a badge, a tip and the cheer prompt. This is the rare
@@ -34,6 +38,7 @@ export function MilestoneCard({ icon, title, body, foot }: { icon: IconName; tit
 
   return (
     <View style={styles.milestone} accessible accessibilityRole="summary" accessibilityLabel={`${title}. ${body} ${foot}`}>
+      <SmoothFill {...MILESTONE} />
       <Animated.View style={[styles.badge, { opacity, transform: [{ scale }] }]}>
         <Icon name={icon} size={30} tone="textOnAccent" />
       </Animated.View>
@@ -53,6 +58,7 @@ export function MilestoneCard({ icon, title, body, foot }: { icon: IconName; tit
 export function AskPanel({ icon, title, body, children }: { icon: IconName; title: string; body: string; children: ReactNode }) {
   return (
     <View style={styles.ask}>
+      <SmoothFill {...ASK} />
       <View style={styles.askHead}>
         <View style={styles.askIcon}><Icon name={icon} size={20} tone="accentText" /></View>
         <View style={styles.flex}>
@@ -93,10 +99,10 @@ const styles = StyleSheet.create({
   qthumb: { width: 56, height: 56, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   qstatus: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   flex: { flex: 1, gap: 2 },
-  milestone: { flexDirection: 'row', gap: space.md, alignItems: 'center', backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: space.md },
+  milestone: { ...smoothBox(MILESTONE), flexDirection: 'row', gap: space.md, alignItems: 'center', padding: space.md },
   badge: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   cheer: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  ask: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: space.md, gap: space.sm, backgroundColor: colors.surface },
+  ask: { ...smoothBox(ASK), padding: space.md, gap: space.sm },
   askHead: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   askIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   askActions: { flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' },

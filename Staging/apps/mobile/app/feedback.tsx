@@ -14,6 +14,9 @@ import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import { feedbackContext } from '../src/features/account/leave';
 import { useKnownMe } from '../src/features/account/knownMe';
 import { Button, Chip, FlowScreen, FlowSection, Icon, Note, Reveal, Row, Scene, Segmented, TextField, Txt, type IconName } from '../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const SHOT: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 const TOPIC_ICON: Record<FeedbackTopic, IconName> = {
   growing: 'camera-outline', watching: 'eye-outline', ranks: 'leaderboard-outline', new: 'sparkles-outline',
@@ -173,6 +176,7 @@ export default function FeedbackScreen() {
       {kind === 'problem' ? (
         shot ? (
           <View style={styles.shot} accessible accessibilityLabel={t('fb.shotAttached')}>
+            <SmoothFill {...SHOT} />
             <Image source={{ uri: shot.uri }} style={[styles.thumb, { aspectRatio: shot.width / shot.height }]} resizeMode="cover" />
             <View style={styles.flex}>
               <Txt variant="bodyStrong">{t('fb.shotAttached')}</Txt>
@@ -201,7 +205,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scene: { alignItems: 'center', paddingTop: space.lg },
   problem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  shot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
+  shot: { ...smoothBox(SHOT), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
   thumb: { height: 64, maxWidth: 64, borderRadius: 8, backgroundColor: colors.surfaceMuted },
   remove: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
 });

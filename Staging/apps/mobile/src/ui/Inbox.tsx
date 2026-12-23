@@ -3,6 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const DIGEST: SmoothSpec = { radius: radius.group, fill: colors.surface };
 
 export interface InboxLine {
   key: string;
@@ -66,6 +69,7 @@ export function DigestCard({ title, when, detail, icon = 'bell-outline', onPress
       style={({ pressed }) => [styles.digest, pressed && styles.pressed]}
       testID={testID}
     >
+      <SmoothFill {...DIGEST} />
       <View style={[styles.icon, styles.iconOn]}><Icon name={icon} size={16} tone="accentText" /></View>
       <View style={styles.flex}>
         <View style={styles.digestHead}>
@@ -95,9 +99,6 @@ const styles = StyleSheet.create({
   side: { alignItems: 'flex-end', gap: 6, paddingTop: 2 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
   dotOff: { opacity: 0 },
-  digest: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
-    backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous',
-  },
+  digest: { ...smoothBox(DIGEST), flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   digestHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
 });

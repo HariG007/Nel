@@ -7,6 +7,11 @@ import { color as colors, radius, space } from '@nel/shared';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** Profile cards, with smooth corners. */
+const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
+const INTRO: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
 
 /**
  * Profile pieces (S13 grower profile, and S46 your own profile in Part 24): who, the intro story, the Wall of cheers.
@@ -46,6 +51,7 @@ export function IntroCards({ cards, featured, label }: { cards: Array<{ title: s
       <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled accessibilityLabel={label} contentContainerStyle={styles.introRow} style={styles.bleed}>
         {cards.map((c) => (
           <View key={c.title} style={[styles.introCard, cards.length === 1 && styles.introOnly]} accessible accessibilityLabel={`${c.title}. ${c.text}`}>
+            <SmoothFill {...INTRO} />
             <Txt variant="smallStrong" tone="accentText">{c.title}</Txt>
             <Txt variant="bodyStrong">{c.text}</Txt>
           </View>
@@ -113,9 +119,10 @@ export function StreakCard({ icon, title, days, unit, note, noteAccent, foot, fo
       ) : null}
     </>
   );
-  if (!onPress) return <View style={styles.streakCard} accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
+  if (!onPress) return <View style={styles.streakCard} accessible accessibilityLabel={accessibilityLabel}><SmoothFill {...CARD} />{body}</View>;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [styles.streakCard, pressed && styles.pressed]}>
+      <SmoothFill {...CARD} />
       {body}
     </Pressable>
   );
@@ -126,6 +133,7 @@ export function LevelCard({ level, xp, line, progress, progressLabel }: { level:
   const v = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   return (
     <View style={styles.level}>
+      <SmoothFill {...CARD} />
       <View style={styles.levelTop}>
         <Txt variant="h3" style={styles.flex}>{level}</Txt>
         <Txt variant="bodyStrong" tone="accentText">{xp}</Txt>
@@ -144,7 +152,7 @@ export function LevelCard({ level, xp, line, progress, progressLabel }: { level:
  * pressed into the page with a thin bar for how close they are.
  */
 export function BadgeGrid({ children }: { children: ReactNode }) {
-  return <View style={styles.badgeGrid}>{children}</View>;
+  return <View style={styles.badgeGrid}><SmoothFill {...CARD} />{children}</View>;
 }
 
 /** Each sticker's own slight angle, the same every time (as if stuck on by hand). */
@@ -306,27 +314,24 @@ const styles = StyleSheet.create({
   },
   bleed: { marginHorizontal: -space.gutter },
   introRow: { paddingHorizontal: space.gutter, gap: space.xs },
-  introCard: { width: 260, minHeight: 120, padding: space.md, gap: space.xs, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.accentSoft },
+  introCard: { ...smoothBox(INTRO), width: 260, minHeight: 120, padding: space.md, gap: space.xs },
   introOnly: { width: 340 },
   wall: { flexDirection: 'row', gap: space.xs },
   sticker: { flex: 1, alignItems: 'center', gap: 4 },
   stickerDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   stickerOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   pressed: { opacity: 0.85 },
-  streakCard: {
-    flexGrow: 1, flexBasis: 150, gap: space.xxs, padding: space.md, borderRadius: radius.lg, borderCurve: 'continuous',
-    backgroundColor: colors.surface,
-  },
+  streakCard: { ...smoothBox(CARD), flexGrow: 1, flexBasis: 150, gap: space.xxs, padding: space.md },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xxs },
   streakIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
   streakIconOn: { backgroundColor: colors.accent },
   streakValue: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   streakFoot: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.xxs },
-  level: { gap: space.xs, padding: space.md, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  level: { ...smoothBox(CARD), gap: space.xs, padding: space.md },
   levelTop: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   trackFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
-  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md, padding: space.sm, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  badgeGrid: { ...smoothBox(CARD), flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md, padding: space.sm },
   badge: { width: '33.333%', alignItems: 'center', gap: 6, paddingHorizontal: space.xxs, paddingTop: space.xs, paddingBottom: space.xxs },
   badgeProgress: { alignSelf: 'stretch', alignItems: 'center', gap: 4, paddingHorizontal: space.sm },
   badgeTrack: { alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },

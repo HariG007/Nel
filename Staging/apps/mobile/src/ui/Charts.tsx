@@ -4,6 +4,9 @@ import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { color as colors, radius, shadow, space, type DayMark } from '@nel/shared';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const PANEL: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
 /**
  * Quiet charts for My insights (S57): one idea per card, numbers first, a small picture under them.
@@ -16,6 +19,7 @@ export function StatPanel({ label, value, unit, side, children, testID }: {
 }) {
   return (
     <View style={styles.panel} testID={testID}>
+      <SmoothFill {...PANEL} />
       <Txt variant="smallStrong" tone="textMuted">{label}</Txt>
       {value !== undefined ? (
         <View style={styles.heroRow}>
@@ -234,7 +238,7 @@ export function MiniStat({ label, value, children }: { label: string; value: str
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  panel: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md + 4, gap: space.sm, ...shadow.card },
+  panel: { ...smoothBox(PANEL), padding: space.md + 4, gap: space.sm, ...shadow.card },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, marginTop: -2 },
   hero: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
   num: { fontVariant: ['tabular-nums'] },

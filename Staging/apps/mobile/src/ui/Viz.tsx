@@ -7,6 +7,11 @@ import { selectFeedback } from '../lib/haptics';
 import { useStill } from './Motion';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** Chart cards and KPI tiles, with smooth corners. */
+const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
+const CARD_GREEN: SmoothSpec = { radius: radius.lg, fill: colors.plusMid };
 
 /*
  * Data visualisation for My insights (S57). One family of charts on Nel's tokens: soft green bars with the chosen
@@ -56,7 +61,8 @@ export function VizCard({ icon, title, meta, children, testID, tone = 'plain' }:
 }) {
   const green = tone === 'green';
   return (
-    <View style={[styles.card, green && styles.cardGreen]} testID={testID}>
+    <View style={styles.card} testID={testID}>
+      <SmoothFill {...(green ? CARD_GREEN : CARD)} />
       <View style={styles.cardHead}>
         {icon ? <Icon name={icon} size={16} tone={green ? 'plusInk' : 'textMuted'} /> : null}
         <Txt variant="smallStrong" tone={green ? 'plusInk' : 'text'} style={styles.flex} numberOfLines={1}>{title}</Txt>
@@ -92,6 +98,7 @@ export function KpiCard({ icon, label, value, unit, delta, children, testID }: {
 }) {
   return (
     <View style={styles.kpi} testID={testID} accessible accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}`}>
+      <SmoothFill {...CARD} />
       <View style={styles.cardHead}>
         <Icon name={icon} size={15} tone="textMuted" />
         <Txt variant="caption" tone="textMuted" numberOfLines={2} style={styles.flex}>{label}</Txt>
@@ -662,16 +669,12 @@ export function MiniBars({ values, label }: { values: readonly number[]; label: 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   num: { fontVariant: ['tabular-nums'] },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md + 2, gap: space.sm, ...shadow.card },
-  cardGreen: { backgroundColor: colors.plusMid },
+  card: { ...smoothBox(CARD), padding: space.md + 2, gap: space.sm, ...shadow.card },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   delta: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   deltaDot: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  kpi: {
-    flexBasis: '47%', flexGrow: 1, backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous',
-    padding: space.md, gap: 6, ...shadow.card,
-  },
+  kpi: { ...smoothBox(CARD), flexBasis: '47%', flexGrow: 1, padding: space.md, gap: 6, ...shadow.card },
   kpiValue: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 2 },
   kpiChart: { marginTop: 4, minHeight: 30, justifyContent: 'flex-end' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: 4 },

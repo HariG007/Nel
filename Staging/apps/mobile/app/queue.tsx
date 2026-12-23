@@ -10,6 +10,9 @@ import { plantPhoto } from '../src/lib/photos';
 import { syncQueue } from '../src/features/checkin/queueSync';
 import { Button, Divider, EmptyState, Icon, Note, QueueRow, Screen, Txt, type IconName } from '../src/ui';
 import type { SemanticColor } from '@nel/shared';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const WARN: SmoothSpec = { radius: radius.md, fill: colors.warningSoft };
 
 /**
  * S55: snaps taken offline, waiting to send (PRD 13.2, 16.3, 16.4). They send by themselves when the app is
@@ -67,6 +70,7 @@ export default function QueueScreen() {
       </View>
       {room !== 'ok' ? (
         <View style={styles.warn} accessibilityRole="alert">
+          <SmoothFill {...WARN} />
           <Icon name="alert-circle-outline" size={18} tone="warningText" />
           <Txt variant="small" tone="warningText" style={styles.flex}>{room === 'full' ? t('queue.full') : t('queue.nearlyFull')} {`(${items.length}/${QUEUE_CAP})`}</Txt>
         </View>
@@ -98,6 +102,6 @@ export default function QueueScreen() {
 
 const styles = StyleSheet.create({
   head: { gap: space.xs },
-  warn: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
+  warn: { ...smoothBox(WARN), flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', padding: space.sm },
   flex: { flex: 1 },
 });

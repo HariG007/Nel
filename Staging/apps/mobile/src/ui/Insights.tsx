@@ -6,6 +6,9 @@ import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const CARD: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 /**
  * Plant insights (PRD 4.5, S58): four compact cards on the plant page, each with one line to act on today.
@@ -39,6 +42,7 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
       accessibilityLabel={a11yLabel}
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed && !lite ? 0.98 : 1 }] }]}
     >
+      <SmoothFill {...CARD} />
       <View style={styles.head}>
         <View style={styles.iconWrap}><Icon name={icon} size={18} tone="accentText" /></View>
         {nudge ? <View style={styles.nudge} /> : null}
@@ -56,6 +60,7 @@ export function InsightSkeleton() {
     <View style={styles.skelGrid} accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
       {[0, 1, 2, 3].map((i) => (
         <View key={i} style={[styles.card, styles.skeleton, styles.skelCard]}>
+          <SmoothFill {...CARD} />
           <View style={styles.skelDot} />
           <View style={styles.skelLine} />
           <View style={[styles.skelLine, styles.skelLong]} />
@@ -137,14 +142,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { gap: space.xs },
   skelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  card: {
-    flex: 1,
-    gap: 2,
-    padding: 14,
-    borderRadius: radius.md,
-    borderCurve: 'continuous',
-    backgroundColor: colors.surface,
-  },
+  card: { ...smoothBox(CARD), flex: 1, gap: 2, padding: 14 },
   gridRow: { flexDirection: 'row', gap: space.xs, alignItems: 'stretch' },
   cell: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 },

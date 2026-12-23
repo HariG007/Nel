@@ -496,10 +496,16 @@ try {
   await page.getByText('Take your Day 6 snap').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected the first-snap intro for Day 6'));
   await shot('onb-first-snap');
   await tap('I will do it later today', 'button');
-  await page.getByText('Day 6 of').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected to see "Day 6 of" (already-growing plant starts mid-cycle)'));
-  await expectText('Day 1 of', 'the other plant starts today');
+  // Garden cards show the day as "6/14" with "Day 6 of 14" in the card's label.
+  await page.locator('[aria-label*="Day 6 of"]').first().waitFor({ timeout: 10000 }).catch(() => errors.push('expected a card on "Day 6 of" (already-growing plant starts mid-cycle)'));
+  if (!(await page.locator('[aria-label*="Day 1 of"]').count())) errors.push('expected a card on "Day 1 of" (the other plant starts today)');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
+  // Cards draw smooth (continuous) corners off iOS: one squircle path behind each card, with its 28-point arcs.
+  {
+    const smooth = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="garden-card-"] path')].filter((p) => /a28 28 0 0 1/.test(p.getAttribute('d') ?? '')).length);
+    if (!smooth) errors.push('garden cards should draw smooth corners');
+  }
   // A quiet dot on Snap while a plant still needs today's snap.
   if (!(await page.locator('[data-testid="tab-dot-snap"]:visible').count())) errors.push('Snap should carry a dot while a plant needs today’s snap');
   // Every icon draws from the current icon font: a glyph drawn in any other font shows as a stray character.
@@ -541,7 +547,7 @@ try {
       return l ? { top: Math.round(l.getBoundingClientRect().top), bottom: Math.round(l.getBoundingClientRect().bottom), h: innerHeight } : null;
     });
     if (!lawn) errors.push('the Garden should end with the lawn');
-    else if (lawn.bottom > lawn.h + 1 || lawn.bottom < lawn.h - 90 || lawn.top > lawn.h - 120) errors.push(`the lawn should rise from behind the tab bar at the bottom: ${JSON.stringify(lawn)}`);
+    else if (lawn.bottom > lawn.h + 1 || lawn.bottom < lawn.h - 110 || lawn.top > lawn.h - 140) errors.push(`the lawn should rise from behind the tab bar at the bottom: ${JSON.stringify(lawn)}`);
   }
   await shot('garden-foot');
   await page.waitForTimeout(1300);

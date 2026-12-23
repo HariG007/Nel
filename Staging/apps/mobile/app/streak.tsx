@@ -7,6 +7,9 @@ import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { shortDay } from '../src/lib/dates';
 import { Button, Chip, DetailRows, ErrorState, FlowSection, Icon, ListGroup, LoadingState, Note, Row, Screen, StatTile, SwitchRow, Txt } from '../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const FREEZE: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 /**
  * S26 Streak and freezes (PRD 2.4, 5.2, 16.4): Freezes held and how they work, buying one for credits, Pause for
@@ -90,6 +93,7 @@ function Freezes({ s }: { s: StreakInfo }) {
   return (
     <FlowSection title={t('streak.freezes')}>
       <View style={styles.freezeCard} accessible accessibilityLabel={`${t('streak.freezes')}: ${t('streak.freezes.count', { n: s.streak.freezes, cap: s.freezeCap })}`}>
+        <SmoothFill {...FREEZE} />
         <View style={styles.flakes}>
           {Array.from({ length: s.freezeCap }, (_, i) => (
             <View key={i} style={[styles.flake, i < s.streak.freezes && styles.flakeOn]}>
@@ -195,7 +199,7 @@ function Pause({ s }: { s: StreakInfo }) {
 
 const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  freezeCard: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, padding: space.md },
+  freezeCard: { ...smoothBox(FREEZE), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
   flakes: { flexDirection: 'row', gap: space.xs },
   flake: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
   flakeOn: { backgroundColor: colors.accentSoft },

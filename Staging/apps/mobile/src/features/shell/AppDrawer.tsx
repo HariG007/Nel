@@ -7,6 +7,9 @@ import { useChats, useInbox, useMe } from '../../services';
 import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
 import { Avatar, formatCredits, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+
+const ME: SmoothSpec = { radius: radius.group, fill: colors.surface };
 
 interface Item { key: string; icon: IconName; label: string; to?: Href; value?: string }
 
@@ -87,6 +90,7 @@ export function AppDrawer() {
         testID="drawer-profile"
         style={({ pressed }) => [styles.me, pressed && styles.pressed]}
       >
+        <SmoothFill {...ME} />
         <Avatar name={m?.nickname ?? ''} size={52} />
         <View style={styles.flex}>
           <Txt variant="h3" numberOfLines={1}>{m?.nickname ?? t('drawer.profile')}</Txt>
@@ -113,9 +117,6 @@ export function AppDrawer() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', paddingHorizontal: space.xxs, paddingBottom: space.xs },
-  me: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xs,
-    borderRadius: radius.group, borderCurve: 'continuous', backgroundColor: colors.surface,
-  },
+  me: { ...smoothBox(ME), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xs },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 });

@@ -6,6 +6,10 @@ import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 import { useOnSurface } from './Shell';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const ROW: SmoothSpec = { radius: radius.group, fill: colors.surface };
+const ROW_ON_SURFACE: SmoothSpec = { radius: radius.group, fill: colors.bg };
 
 /*
  * On/off switch and the settings row around it. Pattern from React Native Reusables' Switch (MIT):
@@ -64,8 +68,9 @@ export function SwitchRow({ icon, label, body, tag, value, onChange, disabled, l
       aria-checked={value}
       accessibilityLabel={label}
       accessibilityHint={body}
-      style={({ pressed }) => [styles.row, onSurface && styles.rowOnSurface, { opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
     >
+      <SmoothFill {...(onSurface ? ROW_ON_SURFACE : ROW)} />
       {icon ? <View style={[styles.icon, onSurface && styles.iconOnSurface]}><Icon name={icon} size={22} /></View> : null}
       <View style={styles.text}>
         <View style={styles.titleRow}>
@@ -83,8 +88,7 @@ const styles = StyleSheet.create({
   track: { width: W, height: H, borderRadius: H / 2, padding: 3, justifyContent: 'center' },
   thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: colors.surface },
   thumbCenter: { alignItems: 'center', justifyContent: 'center' },
-  row: { minHeight: Math.max(72, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous' },
-  rowOnSurface: { backgroundColor: colors.bg },
+  row: { ...smoothBox(ROW), minHeight: Math.max(72, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14 },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   iconOnSurface: { backgroundColor: colors.surface },
   text: { flex: 1, gap: 2 },

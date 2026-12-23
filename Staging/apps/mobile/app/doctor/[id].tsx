@@ -11,6 +11,9 @@ import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { Button, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Txt, type IconName } from '../../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../src/ui/Smooth';
+
+const DANGER: SmoothSpec = { radius: radius.md, fill: colors.dangerSoft };
 
 const SYMPTOM_ICON: Record<Symptom, IconName> = {
   fuzz: 'snow-outline', yellow: 'leaf-outline', leggy: 'arrow-up-outline', wilting: 'arrow-down-outline', not_sprouting: 'seedling-outline',
@@ -164,6 +167,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
     >
       {a.discardIf ? (
         <View style={styles.danger} accessibilityRole="alert">
+          <SmoothFill {...DANGER} />
           <Icon name="delete-outline" size={18} tone="danger" />
           <Txt variant="smallStrong" tone="danger" style={styles.flex}>{`${t('doctor.discard')}: ${a.discardIf}`}</Txt>
         </View>
@@ -215,6 +219,6 @@ const styles = StyleSheet.create({
   steps: { gap: space.sm },
   stepRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  danger: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: space.sm },
+  danger: { ...smoothBox(DANGER), flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', padding: space.sm },
   source: { gap: 4 },
 });

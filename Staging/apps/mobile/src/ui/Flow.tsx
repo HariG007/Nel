@@ -9,6 +9,10 @@ import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
 import { Pop, useStill } from './Motion';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const TIP: SmoothSpec = { radius: radius.md, fill: colors.surface };
+const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
 
 /**
  * Full-screen step in a flow (onboarding now, harvest and settings later): back button and step progress
@@ -93,6 +97,7 @@ export function BrandMark({ tagline }: { tagline: string }) {
 export function Note({ icon = 'shield-checkmark', children }: { icon?: IconName; children: ReactNode }) {
   return (
     <View style={styles.note}>
+      <SmoothFill {...NOTE} />
       <Icon name={icon} size={18} tone="accentText" />
       <Txt variant="small" style={styles.flex}>{children}</Txt>
     </View>
@@ -106,6 +111,7 @@ export function Note({ icon = 'shield-checkmark', children }: { icon?: IconName;
 export function TipBanner({ icon = 'info-outline', text, dismissLabel, onDismiss }: { icon?: IconName; text: string; dismissLabel: string; onDismiss: () => void }) {
   return (
     <View style={styles.tip} accessibilityRole="summary">
+      <SmoothFill {...TIP} />
       <Icon name={icon} size={18} tone="accentText" />
       <Txt variant="small" style={styles.flex}>{text}</Txt>
       <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={dismissLabel} hitSlop={10} style={({ pressed }) => [styles.tipClose, pressed && styles.tipPressed]}>
@@ -176,7 +182,7 @@ const styles = StyleSheet.create({
   titles: { gap: 6 },
   foot: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.sm, backgroundColor: colors.bg },
   brand: { alignItems: 'flex-start', gap: space.sm, paddingTop: space.sm },
-  tip: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.xs, paddingVertical: space.xs, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface },
+  tip: { ...smoothBox(TIP), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.xs, paddingVertical: space.xs },
   tipClose: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   tipPressed: { backgroundColor: colors.surfaceMuted },
   detail: { flexDirection: 'row', gap: space.sm, paddingVertical: 14, alignItems: 'flex-start' },
@@ -186,5 +192,5 @@ const styles = StyleSheet.create({
   detailIconOnSurface: { backgroundColor: colors.surface },
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.accentSoft },
+  note: { ...smoothBox(NOTE), flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md },
 });

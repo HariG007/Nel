@@ -15,6 +15,10 @@ import {
   Legend, LegendItem, LoadingState, MiniBars, MiniLine, MirrorBars, PaceBar, PanelNote, PanelRule, ProgressRow, Radar, Screen, Segmented,
   SegmentBar, ShareBar, Spark, TickGauge, Txt, VizCard, type IconName,
 } from '../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const PART: SmoothSpec = { radius: radius.md, fill: colors.surfaceMuted };
+const SAMPLE: SmoothSpec = { radius: radius.md, fill: colors.notePill, stroke: colors.notePillEdge, strokeWidth: StyleSheet.hairlineWidth };
 
 type T = ReturnType<typeof useT>;
 type Locale = ReturnType<typeof usePrefs.getState>['locale'];
@@ -55,6 +59,7 @@ export default function MyInsightsScreen() {
       >
         {preview ? (
           <View style={styles.sample} testID="mi-sample">
+            <SmoothFill {...SAMPLE} />
             <View style={styles.sampleTag}>
               <Icon name="lock-closed-outline" size={12} tone="textMuted" />
               <Txt variant="caption" tone="textMuted">{t('mi.sample')}</Txt>
@@ -126,6 +131,7 @@ function ScoreCard({ t, d, vs }: { t: T; d: MyInsights; vs: string }) {
       <View style={styles.parts}>
         {PARTS.map(([k, c]) => (
           <View key={k} style={styles.part} accessible accessibilityLabel={`${t(`mi.part.${k}` as MessageKey)} ${s[k]}`}>
+            <SmoothFill {...PART} />
             <View style={styles.partHead}>
               <View style={[styles.partDot, { backgroundColor: c }]} />
               <Txt variant="h3" style={styles.num}>{String(s[k])}</Txt>
@@ -494,10 +500,7 @@ const styles = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   stack: { gap: space.sm },
   loadingNext: { opacity: 0.6 },
-  sample: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: space.sm,
-    borderRadius: radius.md, backgroundColor: colors.notePill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.notePillEdge,
-  },
+  sample: { ...smoothBox(SAMPLE), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: space.sm },
   sampleTag: {
     flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3,
     borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
@@ -505,7 +508,7 @@ const styles = StyleSheet.create({
   valueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   value: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
   parts: { flexDirection: 'row', gap: space.xs, paddingTop: space.xs },
-  part: { flex: 1, padding: space.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, gap: 2 },
+  part: { ...smoothBox(PART), flex: 1, padding: space.sm, gap: 2 },
   partHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   partDot: { width: 8, height: 8, borderRadius: 4 },
   attList: { marginTop: -4 },

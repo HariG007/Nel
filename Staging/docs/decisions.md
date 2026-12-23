@@ -1564,3 +1564,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   seam, roots fading out) each leaning from its roots on its own uneven rhythm on the native thread, near grass more
   than far. It runs only while the screen is in front, and stands still in Lite mode and with Reduce Motion. The
   screen takes `grow`, so on a short page the footer still sits at the bottom.
+
+## Smooth (continuous) corners on every card (founder, 23 Dec 2026)
+
+- Every card draws iOS-style continuous corners: plant cards, chart and KPI cards, insight cards, profile cards, stat
+  and streak cards, banners, board rows, accordions, the plan picker, sheets' cards and the screens' own cards.
+- iOS draws them natively (`borderCurve: 'continuous'`). Android and the web have no such curve, so `SmoothFill`
+  paints the shape as one SVG path behind the card (`squirclePath` in `@nel/shared`, Figma-style corner smoothing
+  0.6, tested), sized from the card's layout. The card keeps its border width (so nothing moves) and its plain radius
+  for the shadow and clip; the smooth shape lies inside it. Until measured it paints the plain shape, so nothing flashes.
+- Use one spec per kind of card: `smoothBox(SPEC)` in its style and `<SmoothFill {...SPEC} />` first inside it, or
+  `<SmoothView spec={SPEC}>`. Photo cards (snaps, media) keep their photo's clip.

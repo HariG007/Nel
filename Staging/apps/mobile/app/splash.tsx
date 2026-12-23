@@ -14,6 +14,9 @@ import { useSystemFlag } from '../src/lib/a11y';
 import { tapFeedback } from '../src/lib/haptics';
 import { SplashGame } from '../src/features/play/SplashGame';
 import { Button, Icon, Pill, RoundButton, SeedlingPot, Txt } from '../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+
+const PAUSE: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
 type Phase = 'intro' | 'count' | 'play' | 'result';
 interface Round { roundId: string | null; schedule: SplashDrop[]; practice: boolean }
@@ -229,6 +232,7 @@ export default function SplashScreen() {
       {paused ? (
         <View style={styles.pauseVeil} testID="splash-paused">
           <View style={styles.pauseCard}>
+            <SmoothFill {...PAUSE} />
             <Txt variant="h2" align="center">{t('sp.paused')}</Txt>
             <Button label={t('sp.resume')} size="lg" full onPress={() => setPaused(false)} />
             <Button label={t('sp.end')} variant="secondary" size="lg" full onPress={() => { setPaused(false); setPhase('intro'); setRound(null); }} />
@@ -274,5 +278,5 @@ const styles = StyleSheet.create({
   countWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   count: { color: colors.accentText, fontSize: 88, lineHeight: 96 },
   pauseVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  pauseCard: { width: '100%', maxWidth: 340, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  pauseCard: { ...smoothBox(PAUSE), width: '100%', maxWidth: 340, padding: space.lg, gap: space.sm },
 });

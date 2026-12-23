@@ -1,17 +1,22 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { color as colors, radius, shadow, space } from '@nel/shared';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 
 export type CardTone = 'plain' | 'frost' | 'tinted' | 'today' | 'outline' | 'dashed';
 
-const TONE: Record<CardTone, ViewStyle> = {
-  plain: { backgroundColor: colors.surface, ...shadow.card },
-  frost: { backgroundColor: colors.frost },
-  tinted: { backgroundColor: colors.accentSoft },
-  today: { backgroundColor: colors.today },
-  outline: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  dashed: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.borderStrong, borderStyle: 'dashed' },
+/** Each tone's surface, drawn with smooth corners (see Smooth). */
+const SURFACE: Record<CardTone, SmoothSpec> = {
+  plain: { radius: radius.lg, fill: colors.surface },
+  frost: { radius: radius.lg, fill: colors.frost },
+  tinted: { radius: radius.lg, fill: colors.accentSoft },
+  today: { radius: radius.lg, fill: colors.today },
+  outline: { radius: radius.lg, fill: colors.surface, stroke: colors.border, strokeWidth: 1 },
+  dashed: { radius: radius.lg, fill: colors.surface, stroke: colors.borderStrong, strokeWidth: 1.5, dashed: true },
 };
+const TONE = Object.fromEntries(
+  (Object.keys(SURFACE) as CardTone[]).map((k) => [k, { ...smoothBox(SURFACE[k]), ...(k === 'plain' ? shadow.card : null) }]),
+) as Record<CardTone, ViewStyle>;
 
 export interface CardProps {
   children: ReactNode;
@@ -24,15 +29,17 @@ export interface CardProps {
 
 export function Card({ children, tone = 'plain', onPress, accessibilityLabel, padded = true, style }: CardProps) {
   const base = [styles.card, TONE[tone], padded ? styles.padded : null, style];
-  if (!onPress) return <View style={base}>{children}</View>;
+  const fill = <SmoothFill {...SURFACE[tone]} />;
+  if (!onPress) return <View style={base}>{fill}{children}</View>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => [...base, { opacity: pressed ? 0.9 : 1 }]}>
+      {fill}
       {children}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, gap: space.xs, overflow: 'visible' },
+  card: { gap: space.xs, overflow: 'visible' },
   padded: { padding: space.md },
 });

@@ -2,6 +2,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+const IMPACT: SmoothSpec = { radius: radius.group, fill: colors.surface };
 
 /**
  * Feed extras (PRD 6.7, 6.9, 6.10). Flat like the Watch feed: no cards, no shadows; a small green dot marks what
@@ -100,6 +103,7 @@ export function ImpactStrip({ items, label, note, inset = true }: {
   return (
     <View style={[styles.impactGap, inset && styles.impactWrap]}>
       <View style={styles.impact} accessible accessibilityLabel={label}>
+        <SmoothFill {...IMPACT} />
         {items.map((it, i) => (
           <View key={it.label} style={[styles.stat, i > 0 && styles.statRule]}>
             <View style={styles.statTop}>
@@ -150,7 +154,7 @@ const styles = StyleSheet.create({
   optionWon: { borderColor: colors.accent, borderWidth: 2 },
   impactGap: { gap: space.xs },
   impactWrap: { paddingHorizontal: space.gutter, paddingBottom: space.md },
-  impact: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.group, borderCurve: 'continuous', paddingVertical: space.sm + 2 },
+  impact: { ...smoothBox(IMPACT), flexDirection: 'row', paddingVertical: space.sm + 2 },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: space.xs },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, maxWidth: '100%' },
   statRule: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },

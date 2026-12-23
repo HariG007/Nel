@@ -5,6 +5,9 @@ import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { Banner, FlowSection, Icon, Pill, Txt } from '../../ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+
+const TIP: SmoothSpec = { radius: radius.md, fill: colors.surface, stroke: colors.border, strokeWidth: StyleSheet.hairlineWidth };
 
 /**
  * The SOS on a plant's page (PRD 7.4). Open: the tips that came in, each with "It helped" (the helper earns XP and
@@ -51,6 +54,7 @@ export function SosBlock({ g, onAsk }: { g: GrowDetail; onAsk: () => void }) {
         <View style={styles.tips}>
           {o.tips.map((tip) => (
             <View key={tip.id} style={styles.tip} accessible={false}>
+              <SmoothFill {...TIP} />
               <View style={styles.flex}>
                 <Txt variant="bodyStrong">{t(`sos.tip.${tip.tip}` as MessageKey)}</Txt>
                 <View style={styles.from}>
@@ -94,10 +98,7 @@ export function SosBlock({ g, onAsk }: { g: GrowDetail; onAsk: () => void }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   tips: { gap: space.xs },
-  tip: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md,
-    backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
-  },
+  tip: { ...smoothBox(TIP), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
   from: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
   done: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpBtn: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },

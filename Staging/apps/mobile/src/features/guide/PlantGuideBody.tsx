@@ -6,6 +6,9 @@ import {
 import { usePrefs } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { Button, ChoiceRow, Chip, DetailRows, FlowSection, GlowOnce, Icon, Note, Segmented, Stepper, Txt, type IconName } from '../../ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+
+const NEEDS: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 const FEED_BODY: Record<FertiliserChoice, MessageKey> = { natural: 'fert.naturalBody', artificial: 'fert.artificialBody', later: 'fert.laterBody' };
 
@@ -82,6 +85,7 @@ export function PlantGuideBody({ plant, value, onChange, city = null }: { plant:
       {needs.length ? (
         <FlowSection title={t('guide.need')} action={<Button label={t('guide.share')} variant="ghost" icon="share-outline" onPress={shareList} />}>
           <View style={styles.needs}>
+            <SmoothFill {...NEEDS} />
             {needs.map((k) => (
               <View key={k} style={styles.need}>
                 <Icon name="checkmark-circle" size={20} tone="accentText" />
@@ -129,7 +133,7 @@ export function PlantGuideBody({ plant, value, onChange, city = null }: { plant:
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { gap: 10 },
-  needs: { gap: 10, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', padding: 16 },
+  needs: { ...smoothBox(NEEDS), gap: 10, padding: 16 },
   need: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

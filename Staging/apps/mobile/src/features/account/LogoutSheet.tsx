@@ -9,6 +9,9 @@ import { tapFeedback } from '../../lib/haptics';
 import { usePrefs } from '../../state/prefs';
 import { Button, Icon, Sheet, Txt } from '../../ui';
 import { forgetOnThisPhone } from './leave';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+
+const WARN: SmoothSpec = { radius: radius.md, fill: colors.warningSoft };
 
 /**
  * Log out (PRD 28a): a calm reminder that everything stays with the account, and a plain warning when snaps are
@@ -44,6 +47,7 @@ export function LogoutSheet({ visible, onClose }: { visible: boolean; onClose: (
       <Txt tone="textMuted">{t('acc.logout.body')}</Txt>
       {waiting > 0 ? (
         <View style={styles.warn} accessibilityLiveRegion="polite">
+          <SmoothFill {...WARN} />
           <Icon name="time-outline" size={18} tone="warningText" />
           <Txt variant="small" tone="warningText" style={styles.flex}>
             {waiting === 1 ? t('acc.logout.queuedOne') : t('acc.logout.queued', { count: waiting })}
@@ -60,6 +64,6 @@ export function LogoutSheet({ visible, onClose }: { visible: boolean; onClose: (
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  warn: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.warningSoft },
+  warn: { ...smoothBox(WARN), flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md },
   actions: { gap: space.xs, marginTop: space.xs },
 });

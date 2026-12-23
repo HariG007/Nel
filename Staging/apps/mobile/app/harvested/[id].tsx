@@ -14,6 +14,9 @@ import { glowFrames } from '../../src/features/harvest/frames';
 import {
   Button, Card, DetailRows, ErrorState, FlowSection, GlowUp, Icon, LoadingState, MilestoneCard, NavRows, Note, Pill, Screen, Sheet,
   StatTile, TextField, Txt, LargeTitle } from '../../src/ui';
+import { SmoothFill, smoothBox, type SmoothSpec } from '../../src/ui/Smooth';
+
+const DISH: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 /**
  * S23 after Harvest now (PRD 5.4): the glow-up, the stats, the rewards (harvest XP, credits, First Harvest badge,
@@ -114,6 +117,7 @@ function Dish({ h }: { h: HarvestResult }) {
     return (
       <FlowSection title={t('harvest.dish.title')}>
         <View style={styles.dishDone} accessible accessibilityLabel={t('harvest.dish.strip', { caption: h.dish.caption })}>
+          <SmoothFill {...DISH} />
           {!lite ? <Image source={{ uri: h.dish.photoUri }} style={styles.dishPhoto} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
           <View style={styles.flex}>
             <Txt variant="bodyStrong">{h.dish.caption}</Txt>
@@ -203,7 +207,7 @@ const styles = StyleSheet.create({
   pillRow: { flexDirection: 'row', marginTop: space.xxs },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   cert: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
-  dishDone: { flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, padding: space.sm },
+  dishDone: { ...smoothBox(DISH), flexDirection: 'row', gap: space.sm, alignItems: 'center', padding: space.sm },
   dishPhoto: { width: 72, height: 72, borderRadius: radius.sm },
   dishPick: {
     height: 160, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong,

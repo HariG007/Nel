@@ -12,6 +12,12 @@ import { Icon, type IconName } from './Icon';
 import type { ServiceFailure } from '../services';
 import { formatClock, istHhmm } from '@nel/shared';
 import { useAppStatusStore } from '../state/appStatus';
+import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+
+/** Banners and loading blocks, with smooth corners. */
+const SKEL: SmoothSpec = { radius: radius.lg, fill: colors.border };
+const WARN: SmoothSpec = { radius: radius.md, fill: colors.warningSoft };
+const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
 
 /**
  * Skeleton blocks with a soft light sweeping across them. If loading runs long, a small sprout appears with a
@@ -44,6 +50,7 @@ export function LoadingState({ rows = 3 }: { rows?: number }) {
     <View accessibilityLabel={t('state.loading')} accessibilityRole="progressbar" style={styles.stack} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={[styles.skel, { height: i === 0 ? 180 : 88 }]}>
+          <SmoothFill {...SKEL} />
           {!still && w ? (
             <Animated.View style={[styles.band, { width: band, transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-band, w] }) }] }]}>
               <LinearGradient colors={[colors.shimmerClear, colors.shimmer, colors.shimmerClear]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
@@ -141,6 +148,7 @@ export function MaintenanceBanner() {
   const end = useMaintenanceEnd();
   return (
     <View style={styles.banner} accessibilityRole="alert" testID="maintenance-banner">
+      <SmoothFill {...WARN} />
       <Icon name="settings-outline" size={18} tone="warningText" />
       <Txt variant="small" tone="warningText" style={styles.flex}>{end ? t('mt.banner', { time: end }) : t('mt.bannerNoTime')}</Txt>
     </View>
@@ -151,6 +159,7 @@ export function OfflineBanner() {
   const t = useT();
   return (
     <View style={styles.banner} accessibilityRole="alert">
+      <SmoothFill {...WARN} />
       <Icon name="cloud-offline-outline" size={18} tone="warningText" />
       <Txt variant="small" tone="warningText" style={styles.flex}>{t('state.offline.banner')}</Txt>
     </View>
@@ -175,13 +184,15 @@ export function Banner({ tone = 'warning', icon, title, body, onPress, actionLab
       {onPress ? <Icon name="chevron-forward" size={20} tone={warn ? 'warningText' : 'accentText'} /> : null}
     </>
   );
-  const box = [styles.bannerBox, { backgroundColor: warn ? colors.warningSoft : colors.accentSoft }];
+  const box = [styles.bannerBox];
+  const fill = <SmoothFill {...(warn ? WARN : NOTE)} />;
   return onPress ? (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} accessibilityHint={actionLabel} style={({ pressed }) => [...box, pressed && styles.pressed]}>
+      {fill}
       {content}
     </Pressable>
   ) : (
-    <View style={box} accessible accessibilityRole="alert" accessibilityLabel={`${title}. ${body}`}>{content}</View>
+    <View style={box} accessible accessibilityRole="alert" accessibilityLabel={`${title}. ${body}`}>{fill}{content}</View>
   );
 }
 
@@ -196,16 +207,16 @@ export function PermissionState({ kind }: { kind: 'camera' }) {
 
 const styles = StyleSheet.create({
   stack: { gap: space.md },
-  skel: { borderRadius: radius.lg, backgroundColor: colors.border, overflow: 'hidden' },
+  skel: { ...smoothBox(SKEL), overflow: 'hidden' },
   band: { position: 'absolute', top: 0, bottom: 0, left: 0 },
   slow: { alignItems: 'center', gap: space.xs, paddingTop: space.sm },
   msg: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg, paddingHorizontal: space.md },
   iconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  banner: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: space.sm },
+  banner: { ...smoothBox(WARN), flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', padding: space.sm },
   flex: { flex: 1 },
   actions: { alignSelf: 'stretch', alignItems: 'center', gap: space.xs, paddingTop: space.xs },
   centered: { alignSelf: 'center' },
-  bannerBox: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.md, padding: space.sm },
+  bannerBox: { ...smoothBox(NOTE), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
   bannerIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },
 });
