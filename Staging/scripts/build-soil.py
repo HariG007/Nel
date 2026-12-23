@@ -220,6 +220,12 @@ def render(seed=11):
     fr = np.sqrt(rng.uniform(0.6 ** 2, 0.985 ** 2, M))
     gx = np.concatenate([gx, CX + np.cos(fa) * fr * RX])
     gz = np.concatenate([gz, np.sin(fa) * fr * RZ])
+    # The rim all round: a dense crumbly edge, grains sitting right on the outline, so it never reads as a cut.
+    E = 3400
+    ea = rng.uniform(0, 2 * np.pi, E)
+    er = rng.uniform(0.9, 1.0, E)
+    gx = np.concatenate([gx, CX + np.cos(ea) * er * RX])
+    gz = np.concatenate([gz, np.sin(ea) * er * RZ])
     gh, ghx, ghz, _ = height(gx, gz)
     for i in range(len(gx)):
         X_, Z_ = gx[i], gz[i]
@@ -272,9 +278,10 @@ def render(seed=11):
         rdp = rng.uniform(1.8, 3.6) * (0.6 + 0.4 * (Z_ + RZ) / (2 * RZ))
         grains.append((Z_, sx_, sy_ - 0.3, rdp, rng.uniform(0.08, 0.13), rng.uniform(-0.5, 0.5) + (0 if rng.uniform() < 0.6 else np.pi / 2.6), COIR * rng.uniform(0.85, 1.15), 0.12, ms, front_of_foot(sx_, sy_, Z_, 0.5), 0.15))
     # Spilled onto the ground around the rim.
-    for i in range(70):
+    for i in range(220):
         a = rng.uniform(0, 2 * np.pi)
-        t = rng.uniform(1.0, 1.12)
+        t = 1.0 + rng.exponential(0.035)          # thinning out away from the rim
+        if t > 1.16: continue
         X_, Z_ = CX + np.cos(a) * RX * t, np.sin(a) * RZ * t
         base, gloss, _s = material(rng.uniform(0, 0.93))
         rdp = rng.uniform(0.35, 0.8)

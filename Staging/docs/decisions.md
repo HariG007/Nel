@@ -1528,3 +1528,23 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   It ships as one small image per density: about 8 KB at 1x and 50 KB at 3x for the bed. Nothing is drawn or
   computed on the phone, so it costs the same for one user or a million. The vector generator (`soilBed`) and
   its tokens are gone.
+
+## The plant talks from all round; sand falls when it is shaken; a crumblier rim (founder, 23 Dec 2026)
+
+- **Talk from the sides and lower down.**
+  - Points near the art's edges speak sideways at their own height: leaves, seeds and the pot's rim, left and
+    right. Points along the top still speak upwards. The order mixes sides and heights.
+  - The callout is short and bent: out from the leaf at about 45°, then a short level run into the bubble's near
+    edge. Upwards it is a short line, bent once if the bubble had to move aside. No more long strings.
+  - Beside the plant, a bubble wraps between words, never inside one, into a soft rounded box. A side too
+    narrow (a small phone) speaks from above instead.
+  - The line draws piece by piece from the leaf outwards and folds back the other way.
+- **Sand falls when the plant is shaken.** A tap shakes the plant and about 16 grains come loose from the soil
+  around the saucer. Each one hops off, falls under gravity, bounces once or twice (losing most of its speed),
+  slides to a stop and fades, with two faint puffs of dust at the saucer's foot.
+  - The paths come from a small physics run in shared (`sandSpill`, tested: never below the ground, settles,
+    fades, same seed gives the same fall). One native clock drives every grain.
+  - A new tap starts a fresh fall. A fall always clears itself on a timer.
+  - Lite mode and Reduce Motion: no fall.
+- **Crumblier rim.** The render adds about 3,400 grains along the rim all round, and more grains spilled onto
+  the ground, thinning out away from the edge.

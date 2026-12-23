@@ -11,6 +11,7 @@ import { useStill } from './Motion';
 import { Txt } from './Text';
 import { SOIL } from '../lib/photos';
 import { PlantTalk } from './PlantTalk';
+import { SandSpill } from './SandSpill';
 
 /**
  * The plant page (S21, S14), rebuilt around the plant's illustration: a calm heading, a column of four numbers that
@@ -208,8 +209,11 @@ function StageArt({ art, artLabel, active, onArtPress, w, talk }: {
   const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
   const [focused, setFocused] = useState(true);
   const [talking, setTalking] = useState(false);
+  // Each tap shakes a few grains loose (a new burst replaces one still falling).
+  const [spill, setSpill] = useState<number | null>(null);
+  const spills = useRef(0);
   const artW = Math.min(ART_H * ART_RATIO, w);
-  const geometry = useMemo(() => ({ stageW: w, artLeft: (w - artW) / 2, artTop: STAGE_H - ART_BOTTOM - ART_H, artW, artH: ART_H }), [w, artW]);
+  const geometry = useMemo(() => ({ stageW: w, stageH: STAGE_H, artLeft: (w - artW) / 2, artTop: STAGE_H - ART_BOTTOM - ART_H, artW, artH: ART_H }), [w, artW]);
 
   useEffect(() => {
     if (still) { enter.setValue(1); return; }
@@ -238,6 +242,8 @@ function StageArt({ art, artLabel, active, onArtPress, w, talk }: {
     selectFeedback(lite);
     onArtPress?.();
     if (still) return;
+    spills.current += 1;
+    setSpill(spills.current);
     const s = (to: number, d: number) => Animated.timing(nudge, { toValue: to, duration: d, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE });
     Animated.sequence([s(1, 90), s(-0.7, 120), s(0.35, 120), s(0, 140)]).start();
   };
@@ -265,6 +271,7 @@ function StageArt({ art, artLabel, active, onArtPress, w, talk }: {
         </Animated.View>
       </Pressable>
       <Image source={SOIL.front} style={[styles.soil, { left: bedLeft }]} resizeMode="stretch" fadeDuration={0} pointerEvents="none" accessibilityIgnoresInvertColors />
+      {spill !== null ? <SandSpill key={spill} seed={spill * 7919 + 13} left={bedLeft} onDone={() => setSpill((n) => (n === spill ? null : n))} /> : null}
       {talk ? <PlantTalk lines={talk.lines} anchors={talk.anchors} geometry={geometry} active={active && focused} still={still} onTalking={setTalking} /> : null}
     </View>
   );

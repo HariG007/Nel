@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { color as colors, radius, shadow, talkLayout, talkUnits, type TalkAnchor } from '@nel/shared';
+import { color as colors, radius, shadow, talkMaxWidth, talkPlace, talkSegments, talkSide, talkWords, type TalkAnchor, type TalkSide } from '@nel/shared';
 import { Txt } from './Text';
 
 /**
@@ -10,7 +10,9 @@ import { Txt } from './Text';
  * the next line waits.
  *
  * - The points it speaks from belong to the illustration (photos.ts), as fractions of the art's box, so any art
- *   can bring its own; the bubble and line are placed by domain/stage.ts and always stay on the stage.
+ *   can bring its own: leaves at the top speak upwards, leaves and the pot at the sides speak sideways, at their
+ *   own height. The callout is short and bent (out from the leaf at an angle, then level into the bubble); a side
+ *   bubble wraps between words to fit beside the plant. All placed by domain/stage.ts, always on the stage.
  * - Everything moves on the native thread; timers are cleared when the line ends, the page changes, the screen is
  *   covered or the app goes to the background, so nothing runs unseen and nothing can be left half way.
  * - Lite mode and Reduce Motion: the line shows still (no typing, no pulse) and changes now and then.
@@ -24,10 +26,11 @@ const GAP = 4600; // between lines
 const HOLD = 2600; // a line stays this long once typed
 const STILL_HOLD = 6000;
 const UNIT_MS = 38; // typing speed, per letter (per word in Tamil and Kannada: see talkUnits)
-const BUBBLE_TOP = 6;
 const DOT = 12;
+/** A side bubble narrower than this speaks from above instead (a small phone, a point too close to the edge). */
+const MIN_SIDE = 72;
 
-export interface TalkGeometry { stageW: number; artLeft: number; artTop: number; artW: number; artH: number }
+export interface TalkGeometry { stageW: number; stageH: number; artLeft: number; artTop: number; artW: number; artH: number }
 
 /** True while the app is in the foreground. */
 function useAppActive(): boolean {
@@ -90,18 +93,21 @@ export const PlantTalk = memo(function PlantTalk({ lines, anchors, geometry, act
   if (!msg) return null;
   const a = msg.anchor;
   const point = { x: geometry.artLeft + a.x * geometry.artW, y: geometry.artTop + a.y * geometry.artH };
+  let side = talkSide(a);
+  if (side !== 'top' && talkMaxWidth(side, point.x, geometry.stageW) < MIN_SIDE) side = 'top';
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Utterance key={msg.n} text={msg.text} point={point} stageW={geometry.stageW} still={still} onDone={done} />
+      <Utterance key={msg.n} text={msg.text} point={point} side={side} stageW={geometry.stageW} stageH={geometry.stageH} still={still} onDone={done} />
     </View>
   );
 });
 
 /** One line: the node, the line to the bubble, the bubble with its voice bars and the typed words. */
-function Utterance({ text, point, stageW, still, onDone }: {
-  text: string; point: { x: number; y: number }; stageW: number; still: boolean; onDone: () => void;
+function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
+  text: string; point: { x: number; y: number }; side: TalkSide; stageW: number; stageH: number; still: boolean; onDone: () => void;
 }) {
-  const units = useMemo(() => talkUnits(text), [text]);
+  const words = useMemo(() => talkWords(text), [text]);
+  const units = useMemo(() => words.flatMap((w) => w.units), [words]);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const dot = useRef(new Animated.Value(still ? 1 : 0)).current;
   const line = useRef(new Animated.Value(still ? 1 : 0)).current;
@@ -157,20 +163,39 @@ function Utterance({ text, point, stageW, still, onDone }: {
     later(() => finish.current(), typedBy + HOLD + 460);
   }, [box]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const place = box ? talkLayout({ stageW, anchorX: point.x, anchorY: point.y, bubbleW: box.w, bubbleH: box.h, top: BUBBLE_TOP }) : null;
-  const originX = place && box ? Math.round(((place.line.x + Math.cos(place.line.angle) * place.line.length - place.left) / box.w) * 100) : 50;
+  const maxW = talkMaxWidth(side, point.x, stageW);
+  const place = box ? talkPlace({ side, stageW, stageH, anchorX: point.x, anchorY: point.y, bubbleW: box.w, bubbleH: box.h }) : null;
+  const segs = place ? talkSegments(place.points) : [];
+  const end = place ? place.points[place.points.length - 1]! : null;
+  const origin = place && box && end
+    ? `${Math.round(Math.min(100, Math.max(0, ((end.x - place.left) / box.w) * 100)))}% ${Math.round(Math.min(100, Math.max(0, ((end.y - place.top) / box.h) * 100)))}%`
+    : '50% 100%';
+  // The bubble comes out of the callout: from the plant's side towards its place.
+  const enter = side === 'top'
+    ? { translateY: bubble.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }
+    : { translateX: bubble.interpolate({ inputRange: [0, 1], outputRange: [side === 'left' ? 8 : -8, 0] }) };
 
   return (
     <>
       {place ? (
         <>
-          <Animated.View
-            style={[
-              styles.line,
-              { left: place.line.x, top: place.line.y - 0.75, width: place.line.length },
-              { opacity: line.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.55, 0.55] }), transform: [{ rotate: `${place.line.angle}rad` }, { scaleX: line }] },
-            ]}
-          />
+          {segs.map((sg, k) => (
+            <Animated.View
+              key={k}
+              style={[
+                styles.line,
+                { left: sg.x, top: sg.y - 0.75, width: sg.length },
+                {
+                  opacity: line.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.6, 0.6] }),
+                  // Drawn one piece after another, from the leaf outwards; folded back the other way.
+                  transform: [
+                    { rotate: `${sg.angle}rad` },
+                    { scaleX: line.interpolate({ inputRange: [k / segs.length, (k + 1) / segs.length], outputRange: [0.001, 1], extrapolate: 'clamp' }) },
+                  ],
+                },
+              ]}
+            />
+          ))}
           <Node x={point.x} y={point.y} v={dot} speaking={speaking} still={still} />
         </>
       ) : null}
@@ -178,19 +203,21 @@ function Utterance({ text, point, stageW, still, onDone }: {
         onLayout={onLayout}
         style={[
           styles.bubble,
-          { maxWidth: stageW - 24, left: place?.left ?? 0, top: BUBBLE_TOP, transformOrigin: `${Math.min(100, Math.max(0, originX))}% 100%` },
+          side === 'top' ? styles.bubbleTop : styles.bubbleSide,
+          { maxWidth: Math.max(MIN_SIDE, maxW), left: place?.left ?? 0, top: place?.top ?? 0, transformOrigin: origin },
           {
             opacity: place ? bubble : 0,
-            transform: [
-              { translateY: bubble.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
-              { scale: bubble.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
-            ],
+            transform: [enter, { scale: bubble.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) }],
           },
         ]}
       >
         <VoiceBars speaking={speaking} still={still} />
-        <View style={styles.words}>
-          {units.map((u, i) => <TypedUnit key={i} text={u} v={typed[i]!} />)}
+        <View style={styles.words} testID="talk-words">
+          {words.map((w) => (
+            <View key={w.start} style={styles.word}>
+              {w.units.map((u, j) => <TypedUnit key={j} text={u} v={typed[w.start + j]!} />)}
+            </View>
+          ))}
         </View>
       </Animated.View>
     </>
@@ -282,10 +309,14 @@ const styles = StyleSheet.create({
   },
   dotCore: { width: DOT - 5, height: DOT - 5, borderRadius: (DOT - 5) / 2, backgroundColor: colors.accent },
   bubble: {
-    position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 10, paddingRight: 14, paddingVertical: 7,
-    borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.raised,
+    position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 10, paddingRight: 13, paddingVertical: 7,
+    backgroundColor: colors.surface, ...shadow.raised,
   },
-  words: { flexDirection: 'row', flexWrap: 'nowrap', flexShrink: 1, overflow: 'hidden' },
+  bubbleTop: { borderRadius: radius.pill },
+  // Beside the plant a bubble may wrap to two lines: a softer rounded box, not a pill.
+  bubbleSide: { borderRadius: 16, borderCurve: 'continuous' },
+  words: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1 },
+  word: { flexDirection: 'row', flexWrap: 'nowrap' },
   blur: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, filter: [{ blur: 2 }] },
   blurText: { textShadowColor: colors.text, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },
   bars: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 14 },

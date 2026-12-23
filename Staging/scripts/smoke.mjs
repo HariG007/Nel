@@ -1420,10 +1420,9 @@ try {
     const lines = /^(Snap me today!|Thanks for today!|Ready for you!|Hey, sunshine!|Missed you!|Growing for you!|Thanks for caring!|Feeling fresh today!|Look, I grew!|You're the best!|Hey, grower!|Sip of water\?|Proud of us!|Hello, friend!|Little by little!)$/;
     const said = async () => page.evaluate((src) => {
       const rx = new RegExp(src);
-      // The typed line is one letter per text node: read the bubble's row of letters back as a line.
-      const rows = [...document.querySelectorAll('div')].filter((d) => d.children.length > 3 && [...d.children].every((c) => c.children.length === 2));
-      for (const r of rows) {
-        const text = [...r.children].map((c) => c.children[1]?.textContent ?? '').join('');
+      // The typed line is one letter per text node, grouped in words: read the sharp copy of each letter back.
+      for (const box of document.querySelectorAll('[data-testid="talk-words"]')) {
+        const text = [...box.querySelectorAll(':scope > div > div')].map((u) => u.children[1]?.textContent ?? '').join('');
         if (rx.test(text)) return text;
       }
       return null;
@@ -1437,6 +1436,15 @@ try {
     await clipShot('hub-talk-typing', 0, 520);
     await page.waitForTimeout(1200);
     await clipShot('hub-talk', 0, 520);
+  }
+  // A tap shakes the plant and a few grains fall off the soil with a little dust, then they are gone.
+  {
+    await page.locator('[data-testid="stage-art"]:visible').first().click({ timeout: 5000 }).catch(() => errors.push('the plant should answer a tap'));
+    await page.waitForTimeout(330);
+    if (!(await page.locator('[data-testid="sand-spill"]').count())) errors.push('a tap should shake a few grains off the soil');
+    await clipShot('hub-sand-spill', 260, 260);
+    await page.waitForTimeout(1500);
+    if (await page.locator('[data-testid="sand-spill"]').count()) errors.push('fallen grains should clear away');
   }
   if (!(await page.locator('[data-testid="today-card"]:visible').count())) errors.push("the plant page should show today's card");
   {

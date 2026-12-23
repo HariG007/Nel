@@ -278,6 +278,15 @@ export const zIndex = {
  * yesterday's. Each is a lit centre (`mid`) fading to a deep edge (`deep`); white words and the gold star read on
  * all of them (contrast checked in tests/a11y.test.ts). `frost` is the coin of a day a freeze saved.
  */
+/** The soil's colours (matching the rendered soil bed, scripts/build-soil.py), for grains that fall when the plant is shaken. */
+export const soil = {
+  dark: '#4F311C',
+  mid: '#734D2E',
+  light: '#976C45',
+  sand: '#C09C73',
+  laterite: '#A85C37',
+} as const;
+
 export const celebrate = {
   themes: [
     { key: 'lagoon', mid: '#127C7A', deep: '#0A3D42' },

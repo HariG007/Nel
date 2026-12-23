@@ -73,15 +73,20 @@ export function plantArt(id: PlantId, size: 'full' | 'thumb' = 'full'): ImageSou
 }
 
 /**
- * Where on an illustration the plant speaks from (PlantTalk): points on its outer leaves, as fractions of the art's
- * box (0,0 top left), each with a clear way up to the bubble so the line never crosses the drawing. New art brings
- * its own list in ANCHORS_BY_PLANT; without one, the sprout's points are used.
+ * Where on an illustration the plant speaks from (PlantTalk): points just inside its outline, as fractions of the
+ * art's box (0,0 top left). Points along the top speak upwards; points near the left or right edge speak sideways
+ * at their own height (leaves, seeds, the pot's rim), so the plant talks from all round, never through itself.
+ * The order mixes sides and heights. New art brings its own list in ANCHORS_BY_PLANT; without one, the sprout's.
  */
 const ANCHORS_SPROUT: readonly TalkAnchor[] = [
-  { x: 0.42, y: 0.045 }, // the top left leaf
-  { x: 0.84, y: 0.285 }, // the right leaf
-  { x: 0.7, y: 0.04 }, // the top right leaf
-  { x: 0.15, y: 0.235 }, // the left leaf
+  { x: 0.42, y: 0.045 }, // the top left leaf, upwards
+  { x: 0.94, y: 0.3 }, // the right leaf, to the right
+  { x: 0.07, y: 0.43 }, // the left seed, to the left
+  { x: 0.86, y: 0.655 }, // the pot's rim, to the right
+  { x: 0.05, y: 0.27 }, // the left leaf, to the left
+  { x: 0.7, y: 0.04 }, // the top right leaf, upwards
+  { x: 0.09, y: 0.655 }, // the pot's rim, to the left
+  { x: 0.93, y: 0.47 }, // the right seed leaf, to the right
 ];
 const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {};
 
