@@ -11,7 +11,7 @@ export const SNAP_PER_DAY = 30;
 export const SNAP_NOTE_MAX = 80;
 export const SNAP_WINDOW_DAYS = 7;
 export const SNAP_KEEP_DAYS = 30;
-export const SNAP_NOTE_CHIPS = ['first_leaves', 'grown', 'guess'] as const;
+export const SNAP_NOTE_CHIPS = ['first_leaves', 'grown'] as const;
 
 /**
  * Masks what could reach someone off Nel or move money: phone numbers, links, emails and UPI IDs. Spaces are tidied

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { checkInXp, levelFor, plantSlots, monthlyScore, rankBoard, streakBonusXp, type MonthStats } from '../src/domain/progression.ts';
 import { canStartPlant, hasSproutPlus, canUse, subStatusCopy, type SubState } from '../src/domain/entitlement.ts';
 import { grant, spend, adjust, balance, type LedgerEntry } from '../src/domain/credits.ts';
-import { checkCheer, watcherStreakEarned, canPredict, canFollow, canReceiveFreezeGift } from '../src/domain/limits.ts';
+import { checkCheer, watcherStreakEarned, canFollow, canReceiveFreezeGift } from '../src/domain/limits.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
 test('XP: 50 per check-in, 100 in the Morning Window', () => {
@@ -111,10 +111,7 @@ test('cheers: 30 a day, one per plant a day, first 3 distinct growers count for 
   assert.deepEqual(checkCheer(thirty, t('new'), now), { ok: false, reason: 'daily_cap' });
 });
 
-test('predictions, follows and freeze gifts', () => {
-  assert.deepEqual(canPredict(2, false), { ok: true });
-  assert.deepEqual(canPredict(3, false), { ok: false, reason: 'daily_cap' });
-  assert.deepEqual(canPredict(0, true), { ok: false, reason: 'one_per_plant' });
+test('follows and freeze gifts', () => {
   assert.equal(canFollow(299), true);
   assert.equal(canFollow(300), false);
   assert.deepEqual(canReceiveFreezeGift(null, '2026-12-13'), { ok: true });

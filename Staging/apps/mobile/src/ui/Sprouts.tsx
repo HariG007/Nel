@@ -96,7 +96,7 @@ export function VitalityChip({ score, word, label }: { score: number; word: stri
   );
 }
 
-/** A pill button over the picture (Guess, Grow this too). */
+/** A pill button over the picture (Grow this too). */
 export function CameraAction({ label, icon, onPress, accessibilityLabel }: { label: string; icon?: IconName; onPress: () => void; accessibilityLabel?: string }) {
   return (
     <Pressable

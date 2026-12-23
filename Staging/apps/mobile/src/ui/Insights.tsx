@@ -44,7 +44,7 @@ export function InsightCard({ icon, title, line, onPress, a11yLabel, nudge }: {
         {nudge ? <View style={styles.nudge} /> : null}
       </View>
       <Txt variant="smallStrong" numberOfLines={2}>{title}</Txt>
-      <Txt variant="small" tone="textMuted" numberOfLines={2}>{line}</Txt>
+      <Txt variant="small" tone="textMuted" numberOfLines={1}>{line}</Txt>
     </Pressable>
   );
 }

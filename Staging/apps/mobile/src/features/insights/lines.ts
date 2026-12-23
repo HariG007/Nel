@@ -28,6 +28,11 @@ export function rupees(perKg: number): string {
 }
 
 /** Lower-case the first letter of a title when it sits inside a sentence ("reported aphids"). */
+/** The first letter in capitals, for a word that opens a short line ("Mold · 2 nearby"). Other scripts stay as they are. */
+function capital(word: string): string {
+  return word ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
+
 export function inSentence(title: string): string {
   return title ? title.charAt(0).toLowerCase() + title.slice(1) : title;
 }
@@ -97,7 +102,7 @@ export function insightCards(d: PlantInsights, g: GrowDetail, t: T, plantName: s
       const p = d.pests;
       const firstReal = p.entries.find((e) => !e.harmless) ?? p.entries[0];
       const short = p.struggles && d.city
-        ? t('ins.short.struggles', { n: p.struggles.reporters, problem: STRUGGLE_NAME[p.struggles.problem] })
+        ? t('ins.short.struggles', { n: p.struggles.reporters, problem: capital(STRUGGLE_NAME[p.struggles.problem]) })
         : t('ins.short.watch', { problem: inSentence(firstReal?.problem ?? '') });
       return { topic, line, short, nudge: !!(p.monthNote || p.struggles) };
     }

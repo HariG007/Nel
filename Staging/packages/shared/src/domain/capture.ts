@@ -244,7 +244,7 @@ export function assessCapture(input: CaptureInput): CaptureAssessment {
 
 // ── Stage tap (PRD 5.1, 7.1) ────────────────────────────────────────────────
 
-/** The one optional tap after a check-in. Ground truth for predictions; never needed for the snap to count. */
+/** The one optional tap after a check-in: what stage the plant is at. Never needed for the snap to count. */
 export const STAGE_TAPS: readonly Stage[] = ['sprouted', 'first_leaves', 'ready'];
 
 /** What the plant is probably at today, from its cycle length. Used to suggest a chip, never to set it. */

@@ -94,7 +94,7 @@ export type StakePick = 'survive' | 'struggle';
 export const STAKE_LIMITS = { heatC: 38, rainMm: 64.5, humidPct: 85, humidDays: 2 } as const;
 /** A stake resolves from the next check-ins, 24 to 48 hours after it opens. */
 export const STAKE_RESOLVE_HOURS = { from: 24, by: 48 } as const;
-/** Points, as for predictions (PRD 7.1): taking part and being right. */
+/** Points for a weather stake (PRD 6.9): taking part and being right. */
 export const STAKE_POINTS = { join: 2, correct: 10 } as const;
 
 export function weatherExtreme(w: { maxC: number; rainMm: number; humidityPct: number; humidDays: number }): StakeWeather | null {

@@ -11,8 +11,6 @@ export const XP = {
   inspiration: 50, // a Grow-this-too plant reaches Day 3
   streakBonus: { 5: 50, 7: 100, 10: 150 } as Record<number, number>, // amounts are DRAFT: PRD names the days, not the amounts
   watcherCheer: 2,
-  watcherPredictionJoin: 2,
-  watcherPredictionCorrect: 10,
   watcherStreakDay: 20,
   rescue: 50,
   tipHelped: 5,

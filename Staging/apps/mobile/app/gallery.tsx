@@ -153,7 +153,7 @@ export default function Gallery() {
           title="Mustard microgreens" dayLabel="Day 5 of 8" progress={5 / 8} progressLabel="3 days to harvest"
           caption="Day 5: I'm stretching toward the light!" cheersLabel="18 cheers"
           reactions={[{ key: 'mist', label: 'Mist it', icon: 'water-outline', iconOn: 'water' }, { key: 'sun', label: 'Sunshine', icon: 'sunny-outline', iconOn: 'sunny' }]}
-          picked="mist" onReact={() => toast('Cheer')} guessLabel="Guess harvest" onGuess={() => toast('Guess')}
+          picked="mist" onReact={() => toast('Cheer')}
           growLabel="Grow this too" onGrow={() => toast('Grow')} onOpenGrower={() => toast('Grower')}
         />
       </Section>

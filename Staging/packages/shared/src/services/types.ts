@@ -25,7 +25,6 @@ import type { ExportRequest } from '../domain/privacy.ts';
 import type { AppStatus } from '../domain/appStatus.ts';
 import type { IdeaStatus, PollAudience, PollKind } from '../domain/polls.ts';
 import type { IntroStory } from '../domain/profile.ts';
-import type { PredictionKind } from '../domain/predictions.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
@@ -221,7 +220,7 @@ export interface CaptureMeta {
   session: string; // capture-session token from getCaptureContext (PRD 13.2); expires after SESSION_MINUTES
   capturedAt: string; // device time, ISO; the server stamps its own time
   offline: boolean; // taken offline and queued (PRD 16.3, 12-hour rule)
-  stage?: Stage; // quick Stage tap, ground truth for predictions (PRD 7.1)
+  stage?: Stage; // the optional quick Stage tap (PRD 7.1)
   lightOk: boolean;
   sharpOk: boolean | null; // null when the phone could not check
   plantFound: boolean | null;
@@ -574,7 +573,6 @@ export interface PlantPage {
   days: DayEntry[];
   cheers: Record<CheerReaction, number>;
   myCheerToday: CheerReaction | null;
-  predictions: Prediction[];
   harvested: boolean;
   failed: boolean;
   /** Today's line in the plant's voice, or null when the grower turned the voice off (PRD 6.8). */
@@ -588,38 +586,7 @@ export interface PlantPage {
   inspired: number;
 }
 
-export interface Prediction {
-  id: string;
-  growId: string;
-  growerId: string;
-  growerNickname: string;
-  plantId: PlantId;
-  /** What it asks (PRD 7.1): sprout by Day N, first leaves by Day N, or which day it will be ready. */
-  kind: PredictionKind;
-  byDay: number;
-  question: string; // English fallback; the app words it from kind and byDay in the person's language
-  options: Array<{ key: string; label: string }>;
-  myChoice: string | null;
-  /** How watchers picked; shown only after you pick. */
-  counts: Record<string, number>;
-  /** You follow the grower: guesses are for followed plants (PRD 7.1). */
-  following: boolean;
-  closesAt: string;
-  resolved: { answer: string; correct: boolean | null; points: number } | null;
-}
-
-/** One of your guesses on a plant that ended, as the reveal shows it (PRD 7.2). */
-export interface RevealGuessRow {
-  id: string;
-  kind: PredictionKind;
-  byDay: number;
-  choice: string;
-  /** What it resolved to: a day, yes or no, 'none' (never ready) or 'void' (the crop failed first). */
-  answer: string;
-  points: number;
-}
-
-/** A plant you followed or guessed on that ended in the last week: a Harvest reveal, or a Learning reveal. */
+/** A plant you follow that ended in the last week: a Harvest reveal, or a Learning reveal. */
 export interface RevealItem {
   growId: string;
   growerNickname: string;
@@ -628,7 +595,7 @@ export interface RevealItem {
   endedOn: DayKey;
 }
 
-/** The reveal page (PRD 7.2, S18): the glow-up, final stats, your prediction score and the Wall of cheers. */
+/** The reveal page (PRD 7.2, S18): the glow-up, final stats and the Wall of cheers. */
 export interface HarvestReveal extends RevealItem {
   grower: Pick<GrowerProfile, 'id' | 'nickname' | 'city' | 'band'>;
   days: number;
@@ -641,18 +608,9 @@ export interface HarvestReveal extends RevealItem {
   photosHidden: boolean;
   /** Learning reveal: what probably happened and what to try next time; null on a harvest. */
   learning: { happened: string; nextTime: string } | null;
-  guesses: RevealGuessRow[];
   cheers: Record<CheerReaction, number>;
   watchers: number;
   following: boolean;
-}
-
-/** Today's guesses on plants you can see (`following` says which you may guess on), how many you used, your accuracy. */
-export interface PredictionDay {
-  items: Prediction[];
-  used: number;
-  cap: number;
-  accuracy: { made: number; right: number; pct: number | null };
 }
 
 /** Cheers today (PRD 6.3, 6.4): what you cheered, toward the watcher streak, and how many are left. */
@@ -979,17 +937,15 @@ export interface NelService {
   /** One counted cheer per plant per day; the first 3 distinct growers make the watcher-streak day. */
   cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number; countsForStreak: boolean; streakDay: boolean; state: CheerState }>>;
   getCheerState(): Promise<Result<CheerState>>;
-  getPredictions(): Promise<Result<PredictionDay>>;
   /** Feed extras (PRD 6.7, 6.9, 6.10). */
   getFactOfDay(): Promise<Result<FactOfDay | null>>;
   getStakes(): Promise<Result<WeatherStake[]>>;
   pickStake(stakeId: string, pick: StakePick, key: string): Promise<Result<WeatherStake>>;
   getImpact(): Promise<Result<Impact>>;
-  /** Harvest and Learning reveals for plants you followed or guessed on, newest first (PRD 7.2). */
+  /** Harvest and Learning reveals for plants you follow, newest first (PRD 7.2). */
   getReveals(): Promise<Result<RevealItem[]>>;
   /** One reveal; a plant deleted, blocked or no longer shared answers not_found with a neutral message (PRD 16.6). */
   getReveal(growId: string): Promise<Result<HarvestReveal>>;
-  predict(predictionId: string, choice: string, key: string): Promise<Result<Prediction>>;
   /** Report a profile or a post (PRD 16.6). One report per reporter and target; a repeat keeps the first. */
   report(targetId: string, reason: ReportReason, key: string): Promise<Result<{ id: string }>>;
   block(userId: string, on: boolean): Promise<Result<{ blocked: boolean }>>;

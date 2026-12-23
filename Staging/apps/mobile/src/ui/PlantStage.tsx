@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
-import { selectFeedback } from '../lib/haptics';
+import { selectFeedback, tapFeedback } from '../lib/haptics';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { useStill } from './Motion';
@@ -459,13 +459,32 @@ export function TodayCard({ title, date, week, children, footer, testID }: {
   );
 }
 
-/** One care step inside today's card: a quiet row with a round check. Ticking never touches the streak. */
+/**
+ * One care step inside today's card: a quiet row with a round check. Ticking never touches the streak. The tick
+ * answers the tap itself: a light haptic and a small pop on the check, in the same frame as the tap (the parent
+ * updates the data optimistically, so the check fills at once too). Lite mode: no haptic, no pop.
+ */
 export const CheckRow = memo(function CheckRow({ icon, label, sub, done, onPress, first }: {
   icon: IconName; label: string; sub?: string; done: boolean; onPress: () => void; first?: boolean;
 }) {
+  const lite = usePrefs((s) => s.lite);
+  const still = useStill();
+  const pop = useRef(new Animated.Value(1)).current;
+  const was = useRef(done);
+  useEffect(() => {
+    if (done && !was.current && !still) {
+      pop.setValue(0.6);
+      Animated.spring(pop, { toValue: 1, tension: 320, friction: 9, useNativeDriver: NATIVE }).start();
+    }
+    was.current = done;
+  }, [done, still, pop]);
+  const press = () => {
+    tapFeedback(done ? 'light' : 'medium', lite);
+    onPress();
+  };
   return (
     <Pressable
-      onPress={onPress}
+      onPress={press}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done }}
       aria-checked={done}
@@ -477,7 +496,9 @@ export const CheckRow = memo(function CheckRow({ icon, label, sub, done, onPress
         <Txt variant="bodyStrong" tone={done ? 'textMuted' : 'text'} style={done ? styles.struck : undefined}>{label}</Txt>
         {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
       </View>
-      <View style={[styles.box, done && styles.boxOn]}>{done ? <Icon name="checkmark" size={14} tone="textOnAccent" /> : null}</View>
+      <Animated.View style={[styles.box, done && styles.boxOn, { transform: [{ scale: pop }] }]}>
+        {done ? <Icon name="checkmark" size={14} tone="textOnAccent" /> : null}
+      </Animated.View>
     </Pressable>
   );
 });

@@ -21,6 +21,8 @@ const EASE_MOVE = Easing.bezier(0.77, 0, 0.175, 1); // on-screen movement (the c
  *   again, so content that changes inside (a new line, Large text) is never clipped.
  * - Closed content is hidden from touch and from screen readers. The header says expanded or collapsed.
  * - Still in Lite mode and with Reduce Motion: it opens and closes at once.
+ * - It can't get stuck: each open or close lands on its end state on a timer, and a body not measured in time
+ *   opens at its natural height.
  */
 export function Accordion({ id, icon, title, summary, trailing, children, testID }: {
   id: string;
@@ -42,46 +44,65 @@ export function Accordion({ id, icon, title, summary, trailing, children, testID
   // Settled open: natural height. Anything else (closed, opening, closing): a measured, animated height.
   const [settled, setSettled] = useState(true);
   const [box, setBox] = useState(0);
+  const measured = useRef(0); // the body's latest height, readable at once (state lags a render)
+  const want = useRef(open); // where the latest tap asked to go
   const grow = useRef(new Animated.Value(open ? 1 : 0)).current; // JS driver: height
   const fade = useRef(new Animated.Value(open ? 1 : 0)).current; // native: content opacity and slide
   const turn = useRef(new Animated.Value(open ? 1 : 0)).current; // native: chevron
   const waiting = useRef(false); // opened before the body was measured
-  const first = useRef(true);
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; clear(); };
+  }, []);
+
+  // Lands exactly on the end state. It runs on a timer, not on the animation's callback, so an open or a close
+  // always finishes, even if an animation was cut short or never reported back.
+  const land = useCallback((to: 0 | 1) => {
+    if (!alive.current || want.current !== (to === 1)) return;
+    grow.setValue(to);
+    fade.setValue(to);
+    turn.setValue(to);
+    setSettled(true);
+  }, [fade, grow, turn]);
 
   const run = useCallback((to: 0 | 1) => {
+    clear();
+    waiting.current = false;
     grow.stopAnimation();
     fade.stopAnimation();
     turn.stopAnimation();
-    if (still) {
-      grow.setValue(to);
-      fade.setValue(to);
-      turn.setValue(to);
-      setSettled(true);
-      return;
-    }
+    if (still) { land(to); return; }
     setSettled(false);
+    const ms = to ? 300 : 240;
     Animated.timing(turn, { toValue: to, duration: 240, easing: EASE_MOVE, useNativeDriver: NATIVE }).start();
     Animated.timing(fade, { toValue: to, duration: to ? 260 : 120, delay: to ? 70 : 0, easing: EASE, useNativeDriver: NATIVE }).start();
-    Animated.timing(grow, { toValue: to, duration: to ? 300 : 240, easing: EASE, useNativeDriver: false }).start(({ finished }) => {
-      if (finished && alive.current) setSettled(true);
-    });
-  }, [fade, grow, still, turn]);
+    Animated.timing(grow, { toValue: to, duration: ms, easing: EASE, useNativeDriver: false }).start();
+    timers.current.push(setTimeout(() => land(to), ms + 60));
+  }, [fade, grow, still, turn, land]);
 
+  const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (open && box === 0) { waiting.current = true; return; } // wait for the first measurement
+    want.current = open;
+    if (open && measured.current === 0) {
+      // Not measured yet (the body has just mounted): open as soon as it is, and never wait longer than a moment.
+      waiting.current = true;
+      clear();
+      timers.current.push(setTimeout(() => { if (waiting.current) { waiting.current = false; land(1); } }, 400));
+      return;
+    }
     run(open ? 1 : 0);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onLayout = (e: LayoutChangeEvent) => {
     const h = Math.ceil(e.nativeEvent.layout.height);
-    if (h > 0 && h !== box) setBox(h);
-    if (h > 0 && waiting.current) {
-      waiting.current = false;
-      run(1);
-    }
+    if (h <= 0) return;
+    measured.current = h;
+    if (h !== box) setBox(h);
+    if (waiting.current && want.current) run(1);
   };
 
   const press = () => {
@@ -107,7 +128,7 @@ export function Accordion({ id, icon, title, summary, trailing, children, testID
         <View style={styles.icon}><Icon name={icon} size={20} tone="accentText" /></View>
         <View style={styles.titles}>
           <Txt variant="h3" numberOfLines={2}>{title}</Txt>
-          {summary ? <Txt variant="small" tone="textMuted" numberOfLines={2}>{summary}</Txt> : null}
+          {summary ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{summary}</Txt> : null}
         </View>
         {trailing}
         <Animated.View style={[styles.chevron, { transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }]}>
@@ -116,7 +137,7 @@ export function Accordion({ id, icon, title, summary, trailing, children, testID
       </Pressable>
       {mounted ? (
         <Animated.View
-          style={natural ? null : [styles.clip, { height: grow.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(box, 1)] }) }]}
+          style={natural ? null : [styles.clip, { height: grow.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(box, measured.current, 1)] }) }]}
           pointerEvents={open ? 'auto' : 'none'}
           accessibilityElementsHidden={!open}
           importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}

@@ -54,7 +54,7 @@ export function StakeCard({ icon, head, question, options, chosen, winner, disab
 }
 
 /**
- * Two to five answers as pills in one row (stakes, guesses). `chosen` fills black; `winner` gets a green ring and a
+ * Two to five answers as pills in one row (weather stakes). `chosen` fills black; `winner` gets a green ring and a
  * tick once known. Wraps on Large text.
  */
 export function ChoicePills({ options, chosen, winner, disabled, onPick }: {

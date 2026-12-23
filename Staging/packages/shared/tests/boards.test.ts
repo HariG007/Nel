@@ -7,15 +7,12 @@ import {
 import { createMockService } from '../src/services/mock/mockService.ts';
 
 const w = (userId: string, o: Partial<WatcherMonth> = {}): WatcherMonth => ({
-  userId, streakDays: 0, distinctGrowers: 0, predictions: 0, correct: 0, rescues: 0, helpfulTips: 0, lastCheerAt: null, ...o,
+  userId, streakDays: 0, distinctGrowers: 0, rescues: 0, helpfulTips: 0, lastCheerAt: null, ...o,
 });
 
-test('watcher score: streak days, distinct growers, accuracy only from 10 predictions, rescues and tips, with caps', () => {
+test('watcher score: streak days, distinct growers, rescues and tips, with caps', () => {
   assert.equal(watcherScore(w('a', { streakDays: 10, distinctGrowers: 20 })), 3 * 10 + 20);
   assert.equal(watcherScore(w('b', { streakDays: 40, distinctGrowers: 99 })), 3 * WATCHER_POINTS.maxStreakDays + WATCHER_POINTS.maxGrowers);
-  assert.equal(watcherScore(w('c', { predictions: 9, correct: 9 })), 0, 'under 10 predictions, accuracy adds nothing');
-  assert.equal(watcherScore(w('d', { predictions: 10, correct: 7 })), 7);
-  assert.equal(watcherScore(w('e', { predictions: 10, correct: 50 })), 10, 'correct never exceeds made');
   assert.equal(watcherScore(w('f', { rescues: 1, helpfulTips: 2 })), 10 + 10);
   assert.equal(watcherScore(w('g', { streakDays: -3, distinctGrowers: Number.NaN })), 0);
 });

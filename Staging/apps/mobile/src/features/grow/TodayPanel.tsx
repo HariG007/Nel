@@ -22,7 +22,7 @@ export function TodayPanel({ g }: { g: GrowDetail }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
-  const markCare = useMarkCare();
+  const markCare = useMarkCare(g.id);
   const today = istDayKey(new Date());
   const due = g.status === 'snap_today' || g.status === 'at_risk';
   const snappedToday = g.status === 'done_today' || g.days.some((d) => d.date === today && counted(d.outcome));
@@ -40,7 +40,7 @@ export function TodayPanel({ g }: { g: GrowDetail }) {
   });
 
   const toggle = (task: CareTask, done: boolean) => {
-    markCare.mutate({ growId: g.id, task, done }, { onError: (e) => toast(failureOf(e).message) });
+    markCare.mutate({ task, done }, { onError: (e) => toast(failureOf(e).message) });
   };
   const snap = () => router.push({ pathname: '/camera', params: { growId: g.id } });
 

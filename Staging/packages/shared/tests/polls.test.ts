@@ -87,7 +87,7 @@ test('service: counts hidden until voting, grower question for growers, Notify m
   assert.ok(up.ok && up.data.votes === 242 && up.data.mine);
   const again = await s.upvoteIdea('id_voice', true);
   assert.ok(again.ok && again.data.votes === 242, 'one vote per account');
-  assert.ok(!(await s.upvoteIdea('id_compare', true)).ok, 'shipped takes no votes');
+  assert.ok(!(await s.upvoteIdea('id_sos', true)).ok, 'shipped takes no votes');
   const i1 = await s.recordInterest('buy_nearby', 'h_1');
   const i2 = await s.recordInterest('buy_nearby', 'h_1');
   assert.ok(i1.ok && i1.data.counted && i2.ok && !i2.data.counted);

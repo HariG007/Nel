@@ -5,7 +5,6 @@ import { daysBetween, istDayKey, type DayKey } from './time.ts';
 export const LIMITS = {
   cheersPerDay: 30,
   cheersCountingForStreak: 3, // first 3 cheers on distinct growers count for the watcher streak
-  predictionsPerDay: 3,
   follows: 300,
   freezeGiftWindowDays: 30, // one freeze received per grower per 30 days
   checkInsPerPlantPerDay: 1,
@@ -36,12 +35,6 @@ export function checkCheer(todaysCheers: readonly Cheer[], target: { growerId: s
 export function watcherStreakEarned(todaysCheers: readonly Cheer[], now: Date): boolean {
   const today = istDayKey(now);
   return new Set(todaysCheers.filter((c) => istDayKey(c.at) === today).map((c) => c.growerId)).size >= LIMITS.cheersCountingForStreak;
-}
-
-export function canPredict(predictionsToday: number, alreadyGuessedThisPlant: boolean): { ok: true } | { ok: false; reason: 'daily_cap' | 'one_per_plant' } {
-  if (alreadyGuessedThisPlant) return { ok: false, reason: 'one_per_plant' };
-  if (predictionsToday >= LIMITS.predictionsPerDay) return { ok: false, reason: 'daily_cap' };
-  return { ok: true };
 }
 
 export function canFollow(followingCount: number): boolean {

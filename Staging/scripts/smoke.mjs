@@ -610,12 +610,11 @@ try {
   await page.waitForTimeout(800);
   if (!(await page.getByLabel('Following: Karthik', { exact: true }).count())) errors.push('the follow button should turn into a Following tick');
   await shot('watch');
-  // S18 Harvest reveal (PRD 7.2): plants you followed or guessed on that ended this week.
+  // S18 Harvest reveal (PRD 7.2): plants you follow that ended this week. Guessing is gone (23 Dec 2026).
   await expectText('Reveals', 'reveal rows on Today');
   await tapRx('button', /^Karthik’s Radish microgreens is ready\./);
-  await page.getByText('1 of 1 right · +12 points').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvest reveal should show the prediction score'));
-  await expectText('You were right: +12 points.', 'the guess result on the reveal');
-  await expectText('Wall of cheers', 'the wall on the reveal');
+  await page.getByText('Wall of cheers').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the harvest reveal should open with the wall of cheers'));
+  if (await page.getByText('Your guesses').count()) errors.push('the reveal should have no guesses section');
   await expectBarTitle('Harvest reveal', true, 'the reveal title');
   await shot('reveal');
   // PRD 7.6: "Buy from neighbours" is not built yet; a tap counts interest once.
@@ -625,8 +624,7 @@ try {
   await page.goBack();
   await page.waitForTimeout(600);
   await tapRx('button', /^What Meena’s Sunflower microgreens taught\./);
-  await page.getByText('The crop ended first. You keep +2 for taking part.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should keep the 2 points of an open guess'));
-  await expectText('What probably happened', 'the learning reveal explains');
+  await page.getByText('What probably happened').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should explain what probably happened'));
   await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
   await shot('reveal-learning');
   await page.goBack();
@@ -637,22 +635,8 @@ try {
     if (sel !== 'true') errors.push(`cheer "Mist it" should be selected after tapping, aria-selected=${sel}`);
   }
   await shot('watch-cheered');
-  // S16 Guess (PRD 7.1): on Karthik's plant (followed above), then on Meena's (not followed: Follow first).
-  await page.getByRole('button', { name: 'Guess', exact: true }).nth(0).click({ timeout: 8000 }).catch(() => errors.push('a post should have Guess'));
-  await page.getByText('+2 for taking part', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Guess should open the guess sheet'));
-  await expectText('Will it show first leaves by Day', 'a stage question in words');
-  await tapTop('Yes');
-  await page.getByText('Guess saved: Yes').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a guess should be saved'));
-  if (!(await page.getByRole('radio', { name: /^Yes, \d+%$/ }).count())) errors.push('the guess sheet should show how others picked after you pick');
-  await expectText('1 of 3 guesses today', 'the daily guess count');
-  await shot('guess');
-  await tapTop('Close');
-  await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'Guess', exact: true }).nth(1).click({ timeout: 8000 }).catch(() => errors.push('a second post should have Guess'));
-  await page.getByText('to guess on their plants.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('guessing on a plant you do not follow should ask you to follow'));
-  await shot('guess-follow');
-  await tapTop('Close');
-  await page.waitForTimeout(400);
+  // Guessing is gone from the product (23 Dec 2026): no Guess on posts.
+  if (await page.getByRole('button', { name: 'Guess', exact: true }).count()) errors.push('posts should have no Guess button');
   await scrollTop();
   await page.waitForTimeout(300);
   await scrollShot('watch', 2);
@@ -747,37 +731,8 @@ try {
   await expectText('Day by day', 'the day list');
   await shot('plant-page');
   await scrollShot('plant-page', 2);
-  // S17 Day compare (PRD 6.5): Day 1 against the latest snap; dragging moves the divider; pick days; timelapse.
-  await page.locator('[aria-label="Compare days"]:visible').first().scrollIntoViewIfNeeded().catch(() => undefined);
-  await tapTop('Compare days');
-  {
-    const slider = page.locator('[role="slider"]:visible').first();
-    await slider.waitFor({ timeout: 8000 }).catch(() => errors.push('Compare days should open the slider'));
-    const first = await slider.getAttribute('aria-label').catch(() => null);
-    if (first !== 'Compare Day 1 with Day 6') errors.push(`compare should start with Day 1 against the latest snap: ${first}`);
-    await shot('compare');
-    const box = await slider.boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 6 });
-      await page.mouse.up();
-      await page.waitForTimeout(300);
-      const now = Number(await slider.getAttribute('aria-valuenow').catch(() => '50'));
-      if (!(now >= 15 && now <= 25)) errors.push(`dragging should move the divider to about 20%, got ${now}`);
-      await shot('compare-dragged');
-    }
-    await page.getByRole('button', { name: 'Day 3', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not pick the earlier day'));
-    await page.waitForTimeout(300);
-    if ((await slider.getAttribute('aria-label').catch(() => null)) !== 'Compare Day 3 with Day 6') errors.push('picking an earlier day should change the pair');
-    await page.getByRole('button', { name: 'Day 2', exact: true }).nth(1).click({ timeout: 5000 }).catch(() => errors.push('could not pick the later day'));
-    await page.waitForTimeout(300);
-    if ((await slider.getAttribute('aria-label').catch(() => null)) !== 'Compare Day 1 with Day 2') errors.push('a later day before the earlier one should move the earlier day back');
-    await tap('Timelapse', 'tab');
-    await shot('compare-timelapse');
-    await page.goBack();
-    await page.waitForTimeout(500);
-  }
+  // Day compare is gone from the product (23 Dec 2026).
+  if (await page.getByText('Compare days').count()) errors.push('the plant page should have no Compare days');
   await page.locator('[aria-label="Grow this too"]:visible').last().scrollIntoViewIfNeeded().catch(() => undefined);
   await page.waitForTimeout(300);
   await tapTop('Grow this too');
@@ -1497,8 +1452,16 @@ try {
     });
     if (at !== 0) errors.push(`the illustration thumbnail should scroll the hero back to the plant (page ${at})`);
   }
-  await tapRx('checkbox', /^Mist the tray/);
-  await page.waitForTimeout(600);
+  // A tick shows at once (before the service answers), and quick taps land on the last one, without flicker.
+  {
+    const box = page.getByRole('checkbox', { name: /^Mist the tray/ }).first();
+    await box.click({ timeout: 8000 }).catch(() => errors.push('could not tick Mist the tray'));
+    await page.waitForTimeout(60);
+    if ((await box.getAttribute('aria-checked').catch(() => null)) !== 'true') errors.push('a care tick should show at once, not after the service answers');
+    await box.click({ timeout: 5000 }).catch(() => undefined);
+    await box.click({ timeout: 5000 }).catch(() => undefined);
+    await page.waitForTimeout(1200);
+  }
   const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);
   if (misted !== 'true') errors.push(`ticking a care step should stay ticked, aria-checked=${misted}`);
   await scrollShot('hub-mustard', 1);
@@ -1567,7 +1530,15 @@ try {
   if (await page.getByRole('button', { name: /^Open: Karthik\. / }).count()) errors.push('a closed accordion should hide its rows from screen readers');
   await openAcc('acc-ask', 'Ask a grower again');
   await shot('hub-ask-open');
-  await page.getByText('Growing Mustard microgreens too, near your day.').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the hub should offer Ask a grower'));
+  await page.getByRole('button', { name: /^Open: Karthik\. / }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the hub should offer Ask a grower'));
+  if (await page.getByText('Growing Mustard microgreens too, near your day.').count()) errors.push('Ask a grower should have no lead line inside');
+  {
+    // Day by day comes first, then Ask a grower, as a pair.
+    const y = async (id) => (await page.locator(`[data-testid="${id}-head"]:visible`).first().boundingBox().catch(() => null))?.y ?? -1;
+    const days = await y('acc-days');
+    const ask = await y('acc-ask');
+    if (!(days >= 0 && ask > days)) errors.push(`Ask a grower should sit below Day by day (days ${days}, ask ${ask})`);
+  }
   if (!(await page.getByRole('button', { name: /^Open: Karthik\. Day \d+ · Bengaluru/ }).count())) errors.push('Karthik should be listed with Open (a chat exists)');
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.
   await tapRx('button', /^Plant Doctor\./);

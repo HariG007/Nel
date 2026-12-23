@@ -6,9 +6,8 @@ import type { Symptom } from '../../domain/doctor.ts';
 import type { LedgerEntry } from '../../domain/credits.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
-import { predictionFor } from '../../domain/predictions.ts';
 import type {
-  Consents, DayEntry, FeedItem, Grow, GrowerProfile, Idea, InboxItem, Me, Prediction, Settings, Stage, WeatherStake,
+  Consents, DayEntry, FeedItem, Grow, GrowerProfile, Idea, InboxItem, Me, Settings, Stage, WeatherStake,
 } from '../types.ts';
 import type { PollAudience, PollKind, PollThreshold } from '../../domain/polls.ts';
 import type { IntroStory } from '../../domain/profile.ts';
@@ -176,29 +175,6 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   muted: false,
 }));
 
-/**
- * Today's question on every shared plant (PRD 7.1), from its stage. Crowd counts are samples. Karthik's harvest
- * guess from earlier in the week already resolved, to show a result.
- */
-export const samplePredictions: Prediction[] = sampleFeed.flatMap((x): Prediction[] => {
-  const spec = predictionFor({ plantId: x.plantId, day: x.day, stage: x.stage });
-  if (!spec) return [];
-  const label = (k: string) => (k === 'yes' ? 'Yes' : k === 'no' ? 'No' : `Day ${k}`);
-  const question = spec.kind === 'sprout' ? `Will it sprout by Day ${spec.byDay}?` : spec.kind === 'leaves' ? `Will it show first leaves by Day ${spec.byDay}?` : 'Which day will it be ready?';
-  return [{
-    id: `pr_${x.id}`, growId: x.growId, growerId: x.growerId, growerNickname: x.growerNickname, plantId: x.plantId, kind: spec.kind, byDay: spec.byDay,
-    question, options: spec.options.map((k) => ({ key: k, label: label(k) })), myChoice: null,
-    counts: Object.fromEntries(spec.options.map((k, i) => [k, 3 + ((x.cheers + i * 5) % 11)])), following: false, closesAt: '2026-12-13T18:29:00.000Z', resolved: null,
-  }];
-});
-
-/** A guess from earlier this week that already resolved: you said Day 6 and it was ready on Day 6. */
-export const sampleResolvedPrediction: Prediction = {
-  id: 'pr_old_karthik', growId: 'pg_old_karthik', growerId: 'u_karthik', growerNickname: 'Karthik', plantId: 'radish', kind: 'harvest', byDay: 7,
-  question: 'Which day will it be ready?', options: ['5', '6', '7'].map((k) => ({ key: k, label: `Day ${k}` })), myChoice: '6',
-  counts: { 5: 4, 6: 9, 7: 6 }, following: true, closesAt: '2026-12-10T18:29:00.000Z', resolved: { answer: '6', correct: true, points: 12 },
-};
-
 // ── Leaderboards (PRD 10.3) ─────────────────────────────────────────────────────────────────────────────────
 
 /** The state each launch city belongs to, for the state board. */
@@ -217,7 +193,7 @@ export interface BoardPlayer {
   society: boolean;
   college: boolean;
   grower: { harvests: number; days: number; types: PlantId[]; trust: number; streak: number; lastAt: Date | null };
-  watcher: { streakDays: number; growers: number; predictions: number; correct: number; rescues: number; tips: number; lastAt: Date | null };
+  watcher: { streakDays: number; growers: number; rescues: number; tips: number; lastAt: Date | null };
   /** How yesterday's points differed, so yesterday's ranks (and the movement pills) are steady. */
   drift: number;
 }
@@ -282,12 +258,12 @@ export function sampleBoardPlayers(now: Date, seed = 2026): BoardPlayer[] {
         trust: 60 + Math.floor(rnd() * 40), streak: 2 + Math.floor(rnd() * 24), lastAt: at(1 + Math.floor(rnd() * 40)),
       },
       watcher: {
-        streakDays: Math.floor(rnd() * dayOfMonth), growers: Math.floor(rnd() * 40), predictions: Math.floor(rnd() * 24),
-        correct: 0, rescues: rnd() < 0.15 ? 1 : 0, tips: Math.floor(rnd() ** 2 * 4), lastAt: at(1 + Math.floor(rnd() * 30)),
+        streakDays: Math.floor(rnd() * dayOfMonth), growers: Math.floor(rnd() * 40),
+        rescues: rnd() < 0.15 ? 1 : 0, tips: Math.floor(rnd() ** 2 * 4), lastAt: at(1 + Math.floor(rnd() * 30)),
       },
       drift: Math.round((rnd() - 0.5) * 14),
     };
-  }).map((p) => ({ ...p, watcher: { ...p.watcher, correct: Math.floor(p.watcher.predictions * (0.3 + seeded(p.id.length * 31)() * 0.6)) } }));
+  });
 }
 
 /** Opt-in groups near the sample area. Only you see the one you joined. */
@@ -422,7 +398,7 @@ export const sampleIdeas: Idea[] = [
   { id: 'id_voice', title: 'Voice tips in Tamil and Kannada', body: 'Short spoken care tips for each plant day.', status: 'considering', votes: 241, mine: false },
   { id: 'id_family', title: 'Family garden', body: 'Grow one plant together with family on two phones.', status: 'considering', votes: 196, mine: false },
   { id: 'id_hydro', title: 'Hydroponic jars', body: 'Plant guides for growing in water.', status: 'considering', votes: 87, mine: false },
-  { id: 'id_compare', title: 'Day compare slider', body: 'Slide between two days of a plant.', status: 'shipped', votes: 530, mine: true },
+  { id: 'id_sos', title: 'Plant SOS', body: 'Ask followers and growers nearby when a plant is in trouble.', status: 'shipped', votes: 530, mine: true },
 ];
 
 /**
@@ -434,7 +410,7 @@ export function sampleInboxAt(now: Date): InboxItem[] {
   return [
     { id: 'i_1', kind: 'care', title: 'Mist your mustard today', body: 'Day 4: a light mist in the morning and again in the evening.', at: ago(1.5), read: false, link: '/garden' },
     { id: 'i_9', kind: 'snap', title: 'Meena sent you a snap', body: 'Methi · Day 6 · “First true leaves!”', at: ago(2), read: false, link: '/snap/rs_1' },
-    { id: 'i_2', kind: 'harvest_reveal', title: "Karthik's radish is ready", body: 'See the glow-up and how your guess did.', at: ago(3), read: false, link: '/watch' },
+    { id: 'i_2', kind: 'harvest_reveal', title: "Karthik's radish is ready", body: 'See the glow-up from Day 1 to harvest.', at: ago(3), read: false, link: '/watch' },
     { id: 'i_3', kind: 'streak', title: 'Meena asked for a Freeze', body: 'Her 9-day streak is at risk today. You can gift one from Sprout Credits.', at: ago(5), read: false, link: '/wallet' },
     { id: 'i_4', kind: 'social', title: "Divya's methi opened its first leaves", body: 'A highlight from a plant you follow.', at: ago(20), read: true, link: '/watch' },
     { id: 'i_5', kind: 'streak', title: 'Cheer 3 growers today', body: 'Your Garden Guardian streak is at 2.', at: ago(26), read: true, link: '/watch' },
@@ -465,13 +441,11 @@ export function sampleStakes(now: Date): WeatherStake[] {
   ];
 }
 
-/** Plants that ended this week for the reveal (PRD 7.2): Karthik's radish came in (you guessed Day 6, right);
- * Meena's sunflower failed to mold on Day 4 (your first-leaves guess was still open, so it is void); Ravi's moong
- * came in but you neither follow him nor guessed, so you get no reveal. */
+/** Plants that ended this week for the reveal (PRD 7.2): Karthik's radish came in; Meena's sunflower failed to
+ * mold on Day 4 (a Learning reveal); Ravi's moong came in but you don't follow him, so you get no reveal. */
 export interface RevealSeed {
   growId: string; growerId: string; plantId: PlantId; outcome: 'harvested' | 'failed'; endedOn: string;
   days: number; checkIns: number; streak: number; amount: 'little' | 'bowl' | 'lots' | null; reason: FailReason | null;
-  guesses: Array<{ id: string; kind: 'sprout' | 'leaves' | 'harvest'; byDay: number; choice: string; answer: string | null }>;
   cheers: Record<CheerReaction, number>; watchers: number;
 }
 
@@ -479,11 +453,11 @@ export function sampleReveals(now: Date): RevealSeed[] {
   const today = istDayKey(now);
   return [
     { growId: 'pg_old_karthik', growerId: 'u_karthik', plantId: 'radish', outcome: 'harvested', endedOn: addDays(today, -1), days: 6, checkIns: 6, streak: 9, amount: 'bowl', reason: null,
-      guesses: [{ id: 'pr_old_karthik', kind: 'harvest', byDay: 7, choice: '6', answer: '6' }], cheers: { mist: 17, crisp: 9, sunshine: 11, sprout: 5 }, watchers: 17 },
+      cheers: { mist: 17, crisp: 9, sunshine: 11, sprout: 5 }, watchers: 17 },
     { growId: 'pg_old_meena', growerId: 'u_meena', plantId: 'sunflower', outcome: 'failed', endedOn: addDays(today, -2), days: 4, checkIns: 3, streak: 5, amount: null, reason: 'mold',
-      guesses: [{ id: 'pr_old_meena', kind: 'leaves', byDay: 6, choice: 'yes', answer: null }], cheers: { mist: 8, crisp: 2, sunshine: 4, sprout: 3 }, watchers: 9 },
+      cheers: { mist: 8, crisp: 2, sunshine: 4, sprout: 3 }, watchers: 9 },
     { growId: 'pg_old_ravi', growerId: 'u_ravi', plantId: 'moong', outcome: 'harvested', endedOn: addDays(today, -1), days: 3, checkIns: 3, streak: 6, amount: 'lots', reason: null,
-      guesses: [], cheers: { mist: 6, crisp: 4, sunshine: 3, sprout: 2 }, watchers: 8 },
+      cheers: { mist: 6, crisp: 4, sunshine: 3, sprout: 2 }, watchers: 8 },
   ];
 }
 

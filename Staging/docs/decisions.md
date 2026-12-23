@@ -1442,3 +1442,26 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Lite mode and Reduce Motion get plain paging, a still cloud and no sway. Lite and hidden photos keep the
   illustration alone. Data saver loads a snap only once its page is reached.
 - A new width (rotation, split screen) keeps the same page.
+
+## Guess and Day compare removed; accordions made solid; instant care ticks (founder, 23 Dec 2026)
+
+- **Guess (S16) and Day compare (S17) are gone from the product**, everywhere:
+  - The Guess buttons on Watch posts, Today's Sprouts and other growers' plant pages are removed.
+  - The guess sheet, the Compare screen, its route and the "Compare days" row on the plant page are removed.
+  - The guesses section of the harvest reveal is removed, and the "Guess the harvest day" note chip on Send.
+  - In shared: the predictions and compare rules, the service's `getPredictions` and `predict`, the sample
+    predictions, their limits and XP, and their tests are deleted.
+  - The watcher score drops prediction accuracy. It is now streak days, growers cheered, rescues and tips.
+  - Reveals now go to followers only.
+  - Weather stakes stay. They are a separate feed card.
+- **Accordions can't get stuck any more.** The first open measured the body and then waited for that
+  measurement, but on a phone it could arrive first. The card then stayed at zero height, so a tap did nothing.
+  Now each open or close lands on its end state on a timer, and a body not measured within 400 ms opens at its
+  natural height.
+- Summaries are one line. Ask a grower reads "Karthik + 1 more grow this too" and has no lead line inside.
+- Day by day comes first, then Ask a grower, as a pair with a small gap.
+- Insight cards keep their subtitle to one line. Pests reads "Mold · 2 nearby", and hot weather reads
+  "needs shade".
+- **Care ticks are instant.** The tick shows the moment you tap, with a haptic and a small pop on the check
+  (an optimistic update). Ticks on one plant go to the server in order, and only the last answer is written
+  back, so double taps don't flicker. A failure puts that one step back and shows a message.

@@ -247,35 +247,12 @@ test('cheers: three growers make the watcher-streak day, once; Wall of cheers gr
   assert.ok(wall.ok && wall.data.wallOfCheers.sprout === 2 + 8 + 1);
 });
 
-test('polls: vote once, results after voting; predictions: one per plant, 3 a day', async () => {
+test('polls: vote once, results after voting', async () => {
   const s = svc();
   const v = await s.vote('p_festival', 'kolam');
   assert.ok(v.ok && v.data.myVote === 'kolam' && v.data.options[1]!.votes === 142);
   const twice = await s.vote('p_festival', 'harvest');
   assert.equal(!twice.ok && twice.error.code, 'already_voted');
-  const first = (await s.getPredictions());
-  // Sample: Karthik and Meena are followed; Karthik's earlier guess resolved right; Divya is not followed.
-  assert.ok(first.ok && first.data.accuracy.made === 1 && first.data.accuracy.right === 1);
-  assert.ok(first.ok && first.data.items.find((p) => p.growerId === 'u_divya')?.following === false);
-  const pick = async (id: string, key: string) => {
-    const day = await s.getPredictions();
-    const p = (day.ok ? day.data.items : []).find((x) => x.id === id);
-    return s.predict(id, p?.options[0]?.key ?? 'yes', key);
-  };
-  const notFollowed = await s.predict('pr_f_3', 'yes', 'n0');
-  assert.equal(!notFollowed.ok && notFollowed.error.code, 'follow_first');
-  for (const g of ['u_karthik', 'u_meena', 'u_divya', 'u_lakshmi']) await s.setFollow(g, true);
-  const open = await s.getPredictions();
-  assert.ok(open.ok && open.data.items.length >= 4 && open.data.used === 0 && open.data.cap === 3);
-  for (const [i, id] of ['pr_f_1', 'pr_f_2', 'pr_f_3'].entries()) assert.ok((await pick(id, `k${i}`)).ok, id);
-  const again = await pick('pr_f_1', 'k0');
-  assert.ok(again.ok); // same key: the same answer back, not a second guess
-  const fourth = await pick('pr_f_5', 'k4');
-  assert.equal(!fourth.ok && fourth.error.code, 'daily_cap');
-  const dup = await s.predict('pr_f_1', 'no', 'k5');
-  assert.equal(!dup.ok && dup.error.code, 'one_per_plant');
-  const after = await s.getPredictions();
-  assert.ok(after.ok && after.data.used === 3);
 });
 
 test('follow: followers-only growers get a request; blocking hides them from the feed', async () => {

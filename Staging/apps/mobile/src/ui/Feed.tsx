@@ -61,8 +61,6 @@ export interface FeedPostProps {
   reactions: Reaction[];
   picked?: string;
   onReact: (key: string) => void;
-  guessLabel: string;
-  onGuess: () => void;
   growLabel: string;
   onGrow: () => void;
   onOpenGrower: () => void;
@@ -110,15 +108,6 @@ export function FeedPost(p: FeedPostProps) {
               <ReactionButton key={r.key} reaction={r} on={p.picked === r.key} dim={!!p.picked && p.picked !== r.key} onPress={() => p.onReact(r.key)} />
             ))}
           </View>
-          <Pressable
-            onPress={p.onGuess}
-            accessibilityRole="button"
-            accessibilityLabel={p.guessLabel}
-            hitSlop={6}
-            style={({ pressed }) => [styles.guess, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Txt variant="smallStrong" numberOfLines={1}>{p.guessLabel}</Txt>
-          </Pressable>
         </View>
 
         <View style={styles.titleRow}>
@@ -267,7 +256,6 @@ const styles = StyleSheet.create({
   reactions: { flexDirection: 'row', gap: 6 },
   react: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   reactOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  guess: { height: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', flexShrink: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   progressRow: { gap: 6, marginTop: 4 },
   track: { height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },

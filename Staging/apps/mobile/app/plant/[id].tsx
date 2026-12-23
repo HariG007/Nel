@@ -169,11 +169,13 @@ function Hub({ g }: { g: GrowDetail }) {
 
       {!ended ? <TodayPanel g={g} /> : null}
 
-      {!ended ? <AskGrowerCard grow={g} /> : null}
-
       <InsightStrip g={g} name={name} />
 
-      <DaysAccordion days={g.days} start={startDay} title={t('hub.days.title')} />
+      {/* The two sections that fold away sit together: Day by day, then Ask a grower. */}
+      <View style={styles.folds}>
+        <DaysAccordion days={g.days} start={startDay} title={t('hub.days.title')} />
+        {!ended ? <AskGrowerCard grow={g} /> : null}
+      </View>
 
       <FlowSection title={t('hub.more')}>
         <NavRows
@@ -187,7 +189,6 @@ function Hub({ g }: { g: GrowDetail }) {
               onPress: () => setAsking(true),
             }] : []),
             { icon: 'school-outline', label: t('lh.forPlant'), sub: t('lh.forPlantSub'), onPress: () => router.push({ pathname: '/learn', params: { plant: g.plantId } }) },
-            { icon: 'photo-library-outline', label: t('compare.title'), sub: t('compare.menuSub'), onPress: () => router.push({ pathname: '/compare/[id]', params: { id: g.id, mine: '1' } }) },
             {
               icon: 'scissors-outline',
               label: g.status === 'harvested' ? t('harvest.see') : t('hub.harvest'),
@@ -258,4 +259,5 @@ function HarvestStrip({ growId }: { growId: string }) {
 
 const styles = StyleSheet.create({
   page: { gap: space.lg },
+  folds: { gap: space.sm },
 });

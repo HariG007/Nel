@@ -14,7 +14,6 @@ import { useDrawer } from '../../src/state/drawer';
 import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
-import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { FactBlock, InviteBlock, MedicTeaser, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -127,7 +126,6 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   const [picked, setPicked] = useState<DiscoverFilter>(DISCOVER_ALL);
   const follow = useSetFollow();
   const [follows, setFollows] = useState<Record<string, FollowState>>({});
-  const [guess, setGuess] = useState<string | null>(null);
   const data = feed.data ?? [];
 
   // Nearby (S11): your city only, nearest band first; a band chip narrows it. Discover (S12): plant, stage and
@@ -322,8 +320,6 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               reactions={reactions}
               picked={picked}
               onReact={(key) => onReact(f, key as CheerReaction)}
-              guessLabel={t('watch.guess')}
-              onGuess={() => setGuess(f.growId)}
               growLabel={t('watch.grow')}
               onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId, inspiredBy: f.growerId } })}
               onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}
@@ -335,7 +331,6 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
       })}
       {visible >= shown.length ? leftover.map((st) => <View key={st.id}><Divider /><StakeBlock stake={st} /></View>) : null}
       {tab === 'today' ? <FactBlock divided /> : null}
-      <GuessSheet growId={guess} onClose={() => setGuess(null)} />
     </View>
   );
 }

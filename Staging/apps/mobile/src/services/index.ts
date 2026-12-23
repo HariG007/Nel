@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type PredictionDay, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -291,7 +291,39 @@ function useGrowWrite<V>(write: (v: V) => Promise<Result<GrowDetail>>) {
   });
 }
 
-export const useMarkCare = () => useGrowWrite((v: { growId: string; task: CareTask; done: boolean }) => service.markCare(v.growId, v.task, v.done));
+/**
+ * Ticking a care step (PRD 7.4). The tick shows at once (an optimistic update of the plant in the cache); ticks on
+ * one plant go to the server one after another, in tap order; only the last answer is written back, so quick
+ * double taps never flicker; a failure puts the step back as it was.
+ */
+export function useMarkCare(growId: string) {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  const key = ['grow', growId, scenario] as const;
+  return useMutation({
+    mutationKey: ['markCare', growId],
+    scope: { id: `markCare:${growId}` },
+    mutationFn: (v: { task: CareTask; done: boolean }) => call(scenario, () => service.markCare(growId, v.task, v.done)),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<GrowDetail>(key);
+      if (before) qc.setQueryData<GrowDetail>(key, { ...before, careToday: before.careToday.map((c) => (c.task === v.task ? { ...c, done: v.done } : c)) });
+      return { before };
+    },
+    onError: (_e, v, ctx) => {
+      // Put back only this step, as it was before this tap; later taps on other steps keep their ticks.
+      const was = ctx?.before?.careToday.find((c) => c.task === v.task)?.done;
+      const now = qc.getQueryData<GrowDetail>(key);
+      if (now && was !== undefined) qc.setQueryData<GrowDetail>(key, { ...now, careToday: now.careToday.map((c) => (c.task === v.task ? { ...c, done: was } : c)) });
+    },
+    onSuccess: (g) => {
+      // Another tick is still on its way: its answer is the newer one, so this one is not written back.
+      if (qc.isMutating({ mutationKey: ['markCare', growId] }) > 1) return;
+      qc.setQueryData(key, g);
+      qc.invalidateQueries({ queryKey: ['garden'] });
+    },
+  });
+}
 export const useMarkFed = () => useGrowWrite((v: { growId: string }) => service.markFed(v.growId));
 export const useMarkPotted = () => useGrowWrite((v: { growId: string }) => service.markPotted(v.growId));
 export function useSetFertiliser() {
@@ -367,30 +399,7 @@ export function useCheer() {
   });
 }
 
-/** Today's guesses (PRD 7.1). */
-export function usePredictions() {
-  const scenario = useScenario();
-  return useQuery({ queryKey: ['predictions', scenario], queryFn: () => call(scenario, () => service.getPredictions()) });
-}
-
-export function usePredict() {
-  const scenario = useScenario();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { id: string; choice: string; key: string }) => call(scenario, () => service.predict(v.id, v.choice, v.key)),
-    onSuccess: (p) => {
-      // Show the pick and the shares at once; the refetch confirms the count.
-      qc.setQueriesData<PredictionDay>({ queryKey: ['predictions'] }, (old) => old && {
-        ...old,
-        used: old.items.some((x) => x.id === p.id && !x.myChoice) ? old.used + 1 : old.used,
-        items: old.items.map((x) => (x.id === p.id ? p : x)),
-      });
-      for (const k of ['predictions', 'me', 'plantPage']) qc.invalidateQueries({ queryKey: [k] });
-    },
-  });
-}
-
-/** Harvest and Learning reveals for plants you followed or guessed on (PRD 7.2). */
+/** Harvest and Learning reveals for plants you follow (PRD 7.2). */
 export function useReveals() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['reveals', scenario], queryFn: () => call(scenario, () => service.getReveals()) });
@@ -544,7 +553,6 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: ['grower'] });
       qc.invalidateQueries({ queryKey: ['plantPage'] });
-      qc.invalidateQueries({ queryKey: ['predictions'] });
     },
   });
 }
@@ -771,7 +779,7 @@ export function useSearchGrowers(query: string) {
 }
 
 /** Everything a block or a mute changes: feeds, stakes, sprouts, the profile. */
-const SOCIAL_KEYS = ['chats', 'chat', 'chatCandidates', 'searchGrowers', 'grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'predictions', 'cheerState', 'reveals', 'reveal'];
+const SOCIAL_KEYS = ['chats', 'chat', 'chatCandidates', 'searchGrowers', 'grower', 'feed', 'stakes', 'me', 'impact', 'plantPage', 'cheerState', 'reveals', 'reveal'];
 
 export function useBlock() {
   const scenario = useScenario();

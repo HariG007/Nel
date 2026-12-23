@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
@@ -9,7 +8,6 @@ import { useT } from '../../src/lib/i18n';
 import { placeLabel } from '../../src/lib/place';
 import { usePrefs } from '../../src/state/prefs';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
-import { GuessSheet } from '../../src/features/watch/GuessSheet';
 import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { PlantHero } from '../../src/features/grow/PlantHero';
 import {
@@ -56,7 +54,6 @@ function Page({ p }: { p: PlantPage }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const { picks } = useCheersToday();
-  const [guess, setGuess] = useState(false);
   const cheer = useCheerAction();
   const reactions = useReactions();
   const plant = getPlant(p.grow.plantId);
@@ -121,14 +118,6 @@ function Page({ p }: { p: PlantPage }) {
         <Txt variant="small" tone="textMuted">{t('watch.cheers', { count: total })}</Txt>
       </View>
 
-      <View style={styles.actions}>
-        <View style={styles.flex}>
-          <Button label={t('watch.guess')} variant="secondary" full onPress={() => setGuess(true)} />
-        </View>
-        <View style={styles.flex}>
-          <Button label={t('pp.compare')} variant="secondary" full onPress={() => router.push({ pathname: '/compare/[id]', params: { id: p.grow.id } })} />
-        </View>
-      </View>
       {!ended ? (
         <Button
           label={t('watch.grow')}
@@ -143,7 +132,6 @@ function Page({ p }: { p: PlantPage }) {
       ) : null}
 
       <DaysAccordion days={p.days} start={today?.day ?? 1} title={t('pp.days')} />
-      <GuessSheet growId={guess ? p.grow.id : null} onClose={() => setGuess(false)} />
     </>
   );
 }
@@ -153,5 +141,4 @@ const styles = StyleSheet.create({
   grower: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
   voice: { gap: space.xs, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.accentSoft },
   cheers: { gap: space.xs },
-  actions: { flexDirection: 'row', gap: space.xs },
 });

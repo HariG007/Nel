@@ -81,7 +81,7 @@ export function StakeBlock({ stake: s }: { stake: WeatherStake }) {
 }
 
 /**
- * Harvest and Learning reveals (PRD 7.2) for plants you followed or guessed on, from the last week: one row each,
+ * Harvest and Learning reveals (PRD 7.2) for plants you follow, from the last week: one row each,
  * opening the reveal. Until the Inbox lands this is where the "Harvest reveal" notification leads.
  */
 export function RevealBlock() {

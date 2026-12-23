@@ -2,8 +2,8 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  CHEER_REACTIONS, color as colors, getPlant, radius, revealScore, space,
-  type HarvestReveal, type MessageKey, type RevealGuessRow,
+  CHEER_REACTIONS, color as colors, getPlant, radius, space,
+  type HarvestReveal, type MessageKey,
 } from '@nel/shared';
 import { failureOf, useRecordInterest, useReveal } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -17,9 +17,8 @@ import {
 } from '../../src/ui';
 
 /**
- * Harvest reveal (PRD 7.2, S18), for followers and anyone who guessed: the glow-up, final stats, your prediction
- * score, the Wall of cheers and Grow this too. A failed crop becomes a gentle Learning reveal (what probably
- * happened, what to try), where guesses still open are void and keep their 2 points. A plant deleted, blocked or
+ * Harvest reveal (PRD 7.2, S18), for followers: the glow-up, final stats, the Wall of cheers and Grow this too. A
+ * failed crop becomes a gentle Learning reveal (what probably happened, what to try). A plant deleted, blocked or
  * no longer shared shows one neutral message (PRD 16.6). Never a location finer than city and distance band.
  */
 export default function RevealScreen() {
@@ -64,7 +63,6 @@ function Reveal({ r }: { r: HarvestReveal }) {
     caption: d.caption,
     real: !!d.photoUrl,
   }));
-  const score = revealScore(r.guesses);
   const totalCheers = CHEER_REACTIONS.reduce((n, k) => n + r.cheers[k], 0);
   const share = async () => {
     try {
@@ -137,17 +135,6 @@ function Reveal({ r }: { r: HarvestReveal }) {
         </FlowSection>
       ) : null}
 
-      <FlowSection title={t('reveal.score')}>
-        {r.guesses.length ? (
-          <>
-            <Txt variant="bodyStrong" tone="accentText">{t('reveal.scoreLine', { right: score.right, made: score.made, points: score.points })}</Txt>
-            <DetailRows items={r.guesses.map((x) => ({ icon: 'trending-up' as const, label: question(t, x), text: result(t, x) }))} />
-          </>
-        ) : (
-          <Txt tone="textMuted">{t('reveal.noGuess')}</Txt>
-        )}
-      </FlowSection>
-
       <FlowSection title={t('reveal.wall')}>
         <CheerWall
           label={t('grower.wallBody', { count: totalCheers, watchers: Math.min(r.watchers, totalCheers) })}
@@ -166,25 +153,6 @@ function Reveal({ r }: { r: HarvestReveal }) {
       {!failed ? <Button label={t('reveal.share')} icon="share-outline" variant="secondary" size="lg" full onPress={share} /> : null}
     </>
   );
-}
-
-type T = ReturnType<typeof useT>;
-
-/** The guess as it was asked, in the reader's language. */
-function question(t: T, x: RevealGuessRow): string {
-  return x.kind === 'sprout' ? t('guess.sprout', { n: x.byDay }) : x.kind === 'leaves' ? t('guess.leaves', { n: x.byDay }) : t('guess.harvest');
-}
-
-/** What you said and how it came out. */
-function result(t: T, x: RevealGuessRow): string {
-  const pick = (k: string) => (k === 'yes' ? t('guess.yes') : k === 'no' ? t('guess.no') : t('guess.day', { n: k }));
-  const said = t('reveal.youSaid', { pick: pick(x.choice) });
-  const how = x.answer === 'void'
-    ? t('reveal.void', { points: x.points })
-    : x.choice === x.answer
-      ? t('guess.right', { points: x.points })
-      : t('guess.wrong', { points: x.points });
-  return `${said}. ${how}`;
 }
 
 const styles = StyleSheet.create({
