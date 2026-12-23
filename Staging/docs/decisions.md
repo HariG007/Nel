@@ -1697,3 +1697,15 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   No images except the small sprout mark; the glow is a gradient; the switch and the intro animate on the native
   thread and stand still in Lite mode or with Reduce Motion.
 - No trial reminder is promised: the app does not send one yet. (Worth adding before launch, as Strava does.)
+- Second pass (founder, 24 Dec 2026): the four benefit tiles under the headline are gone (the card's checklist says
+  it); the checklist is lighter (regular weight, soft green ticks, more space). "How billing works" is folded; its
+  closed line already says "Free until {date}, then ₹{price} a month/year" (or "₹{price} today, renews on {date}"),
+  so price, trial and charge day are read before the swipe even closed.
+- The main step is pinned at the bottom: a swipe to start (`SwipeButton`). Let go past half way and it runs on and
+  starts; before half way it springs back. A light tick at the half-way mark, a success tick on start; a tap only
+  nudges the thumb. With a screen reader it is an ordinary button. Under it, one line: "Cancel any time in Google
+  Play · Restore purchases".
+- Restore purchases asks first (a sheet: what it does, that nothing is charged); found, it goes back to where the
+  grower came from; not found, a toast.
+- "Maybe later" is removed, a change to PRD 22.8 the founder chose: the header's back arrow is always there and is
+  the way out, and one main step keeps the pinned bar calm.

@@ -925,7 +925,6 @@ export const en = {
   'plus.row.fair': 'Points, XP, rank and prizes',
   'plus.row.fairBoth': 'Same for everyone',
   'plus.ctaTrial': 'Start {days}-day free trial',
-  'plus.later': 'Maybe later',
   'plus.restore': 'Restore purchases',
   'plus.restored': 'Sprout+ is back on this phone',
   'plus.restoreNone': 'No Sprout+ found on this Google account',
@@ -2491,6 +2490,15 @@ export const en = {
   'plus.row.boardsShort': 'History and percentile',
   'plus.row.extrasShort': 'HD, extra Freezes, themes',
   'plus.your': 'Your plan',
+  'plus.tl.sumTrialMonth': 'Free until {date}, then ₹{price} a month',
+  'plus.tl.sumTrialYear': 'Free until {date}, then ₹{price} a year',
+  'plus.tl.sumPaid': '₹{price} today, renews on {date}',
+  'plus.swipeHint': 'Swipe right to start. Double tap with a screen reader.',
+  'plus.cancelShort': 'Cancel any time in Google Play',
+  'plus.restore.title': 'Restore Sprout+?',
+  'plus.restore.body': 'We check Google Play for a Sprout+ subscription on this Google account. Nothing is charged.',
+  'plus.restore.go': 'Restore',
+  'plus.restore.later': 'Not now',
 } as const;
 
 export type MessageKey = keyof typeof en;

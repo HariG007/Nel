@@ -13,19 +13,13 @@ import { Txt } from './Text';
  * Sprout+ (S56; founder, 24 Dec 2026). After a pricing reference (one calm card per plan, a soft light rising from its
  * foot, a short checklist) and Strava's subscribe page (one headline price per month, what is billed under it, a
  * Today / later timeline of the trial, a plain Free and paid comparison). Built from small parts so each says one
- * thing: the intro with its four benefits, the billing switch, the plan card, the timeline and the trust line.
+ * thing: the intro, the billing switch, the plan card, the timeline, the comparison and the trust line.
  */
 
 const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
-const TILE: SmoothSpec = { radius: 17, fill: colors.surface };
 
-/** The page's opening: a small tag, the headline, one line, and four benefits as icons with a word or two each. */
-export const PlusIntro = memo(function PlusIntro({ tag, title, body, features }: {
-  tag?: string;
-  title: string;
-  body: string;
-  features: ReadonlyArray<{ icon: IconName; label: string }>;
-}) {
+/** The page's opening: a small tag, the headline and one line (the plan card's checklist says the rest). */
+export const PlusIntro = memo(function PlusIntro({ tag, title, body }: { tag?: string; title: string; body: string }) {
   const still = useStill();
   const rise = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
@@ -45,17 +39,6 @@ export const PlusIntro = memo(function PlusIntro({ tag, title, body, features }:
         ) : null}
         <Txt variant="h1" align="center">{title}</Txt>
         <Txt tone="textMuted" align="center">{body}</Txt>
-      </View>
-      <View style={styles.features}>
-        {features.map((f) => (
-          <View key={f.label} style={styles.feature} accessible accessibilityLabel={f.label}>
-            <View style={styles.tile}>
-              <SmoothFill {...TILE} />
-              <Icon name={f.icon} size={24} tone="accentText" />
-            </View>
-            <Txt variant="caption" tone="textMuted" align="center" numberOfLines={2}>{f.label}</Txt>
-          </View>
-        ))}
       </View>
     </Animated.View>
   );
@@ -159,9 +142,9 @@ export const PlusPlanCard = memo(function PlusPlanCard({ mark, name, body, price
         {items.map((it) => (
           <View key={it.text} style={styles.item}>
             <View style={[styles.check, it.quiet && styles.checkQuiet]}>
-              <Icon name={it.quiet ? 'shield-checkmark' : 'checkmark'} size={12} tone={it.quiet ? 'textMuted' : 'textOnPrimary'} />
+              <Icon name={it.quiet ? 'shield-checkmark' : 'checkmark'} size={12} tone={it.quiet ? 'textMuted' : 'accentText'} />
             </View>
-            <Txt variant={it.quiet ? 'small' : 'bodyStrong'} tone={it.quiet ? 'textMuted' : 'text'} style={styles.flex}>{it.text}</Txt>
+            <Txt variant={it.quiet ? 'small' : 'body'} tone={it.quiet ? 'textMuted' : 'text'} style={styles.flex}>{it.text}</Txt>
           </View>
         ))}
       </View>
@@ -233,15 +216,12 @@ export const PlusCompare = memo(function PlusCompare({ head, rows }: {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  intro: { gap: space.lg },
+  intro: { paddingTop: space.lg },
   introWords: { alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm },
   tag: {
     flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 11, borderRadius: radius.pill, marginBottom: 4,
     backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
   },
-  features: { flexDirection: 'row', justifyContent: 'space-between' },
-  feature: { flex: 1, alignItems: 'center', gap: space.xs, paddingHorizontal: 2 },
-  tile: { ...smoothBox(TILE), width: 52, height: 52, alignItems: 'center', justifyContent: 'center', ...shadow.card },
   switch: { flexDirection: 'row', height: 48, padding: SW_PAD, borderRadius: radius.pill, backgroundColor: colors.plusSwitch, marginHorizontal: space.lg },
   thumb: { position: 'absolute', top: SW_PAD, bottom: SW_PAD, left: SW_PAD, borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.card },
   option: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
@@ -256,9 +236,9 @@ const styles = StyleSheet.create({
   rule: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.md, marginBottom: space.sm },
   ruleLine: { flex: 1, height: 1 },
   diamond: { width: 7, height: 7, borderRadius: 1.5, backgroundColor: colors.accent, transform: [{ rotate: '45deg' }] },
-  items: { gap: 10 },
+  items: { gap: 14, paddingTop: 2 },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   checkQuiet: { backgroundColor: colors.surfaceMuted },
   timeline: { paddingHorizontal: space.xxs },
   step: { flexDirection: 'row', gap: space.sm },

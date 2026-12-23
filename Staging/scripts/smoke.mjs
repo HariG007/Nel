@@ -234,6 +234,24 @@ async function fill(label, value) {
   }
 }
 
+/** Drag a SwipeButton's thumb by a share of its travel with the mouse, then let go. */
+async function swipe(id, share) {
+  try {
+    const track = await page.locator(`[data-testid="${id}"]`).first().boundingBox();
+    const thumb = await page.locator(`[data-testid="${id}-thumb"]`).first().boundingBox();
+    if (!track || !thumb) throw new Error('no swipe button');
+    const x = thumb.x + thumb.width / 2, y = thumb.y + thumb.height / 2;
+    const travel = track.width - thumb.width - 8;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + travel * share, y, { steps: 14 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+  } catch (e) {
+    errors.push(`could not swipe ${id}: ${String(e.message).split('\n')[0]}`);
+  }
+}
+
 async function tapRx(role, rx) {
   try {
     await page.getByRole(role, { name: rx }).first().click({ timeout: 8000 });
@@ -1918,22 +1936,38 @@ try {
   await shot('locked-sheet');
   await tap('Unlock with Sprout+', 'button');
   await page.locator('[data-testid="plus-price"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));
-  // Redesigned with the founder (24 Dec 2026): the price per month large with what is billed under it, then a Today /
-  // charge-day timeline and how to cancel, all before any button; one source (plusOffer) for every number.
+  // Redesigned with the founder (24 Dec 2026): the price per month large with what is billed under it; "How billing
+  // works" folded, its closed line already saying the free days, the charge day and the price; one source (plusOffer).
   {
     const price = await page.locator('[data-testid="plus-price"]').first().getAttribute('aria-label').catch(() => '');
     if (!/^₹49 \/ month Billed ₹49 every month$/.test(price ?? '')) errors.push(`monthly price block: ${price}`);
-    await expectText('Every plant opens. Nothing is charged.', 'the trial on the timeline');
     const charge = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + 7 * 864e5));
+    await expectText(`Free until ${charge}, then ₹49 a month`, 'the folded billing line names the free days, the charge day and the price');
+    await tapRx('button', /^How billing works/);
+    await page.locator('[data-testid="plus-timeline"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('How billing works should open its steps'));
+    await expectText('Every plant opens. Nothing is charged.', 'the trial on the timeline');
     if (!(await page.locator(`[data-testid="plus-timeline"] :text-is("${charge}")`).count())) errors.push(`the timeline should name the charge day (${charge})`);
     await expectText('₹49 for the month, unless you cancel before.', 'what is charged then');
-    await expectText('Cancel any time in Google Play.', 'how to cancel before the button');
-    const order = await page.evaluate(() => {
-      const tl = document.querySelector('[data-testid="plus-timeline"]');
-      const b = [...document.querySelectorAll('[role="button"]')].find((x) => /^Start 7-day free trial$/.test(x.getAttribute('aria-label') ?? x.textContent ?? ''));
-      return tl && b ? tl.getBoundingClientRect().bottom <= b.getBoundingClientRect().top : null;
-    });
-    if (order !== true) errors.push(`the terms should come before the main button (${order})`);
+    await expectText('Cancel any time in Google Play.', 'how to cancel');
+    if (await page.getByRole('button', { name: 'Maybe later', exact: true }).count()) errors.push('Maybe later is gone: the back arrow is the way out');
+    // The swipe sits pinned at the bottom; let go before half way and it springs back without starting anything.
+    if (!(await page.locator('[data-testid="plus-swipe"]:visible').count())) errors.push('the Start trial swipe should be pinned at the bottom');
+    await swipe('plus-swipe', 0.3);
+    await page.waitForTimeout(900);
+    if (await page.getByText('Free trial started. Every plant is open.').count()) errors.push('a short swipe must not start the trial');
+    {
+      const back = await page.evaluate(() => {
+        const tr = document.querySelector('[data-testid="plus-swipe"]'), th = document.querySelector('[data-testid="plus-swipe-thumb"]');
+        return tr && th ? Math.round(th.getBoundingClientRect().left - tr.getBoundingClientRect().left) : -1;
+      });
+      if (back < 0 || back > 8) errors.push(`a short swipe should spring back to the start (thumb at ${back})`);
+    }
+    // Restore asks first in a sheet.
+    await tapTopSel('[data-testid="plus-restore"]', 'Restore purchases');
+    await page.getByText('Restore Sprout+?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Restore purchases should ask first'));
+    await shot('plus-restore-sheet');
+    await tap('Not now', 'button');
+    await page.waitForTimeout(500);
     await shot('plus');
     await page.locator('[data-testid="plus-timeline"]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
     await page.waitForTimeout(300);
@@ -1949,8 +1983,8 @@ try {
     await page.locator('[data-testid="plus-compare"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Free and Sprout+ should open its table'));
     await scrollShot('plus', 2);
   }
-  await tap('Maybe later', 'button');
-  await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Maybe later should go back to Grow next'));
+  await page.goBack();
+  await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Back should go to Grow next'));
   await tapRx('button', /^Tulsi \(holy basil\)\./);
   await page.getByRole('button', { name: 'Start Tulsi (holy basil)', exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('an open plant should open its guide'));
   await shot('start-plant');
@@ -2002,7 +2036,8 @@ try {
   await page.getByText('Tulsi (holy basil) and Wheatgrass are open for good').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open the whole tier'));
   await tapRx('button', /^Okra \(bhendi\)\./);
   await tap('Unlock with Sprout+', 'button');
-  await tap('Start 7-day free trial', 'button');
+  await page.locator('[data-testid="plus-swipe"]').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+  await swipe('plus-swipe', 0.95);
   await page.getByText('Free trial started. Every plant is open.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the trial should start'));
   await page.locator(':text("Open with Sprout+"):visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plants should say how they opened'));
   await shot('grow-next-plus');
