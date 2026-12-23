@@ -20,3 +20,13 @@ export function selectFeedback(lite = false): void {
     // haptics are optional
   }
 }
+
+/** A success pattern for a moment worth it (the daily streak splash). Same rules as tapFeedback. */
+export function successFeedback(lite = false): void {
+  if (Platform.OS === 'web' || lite) return;
+  try {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+  } catch {
+    // haptics are optional
+  }
+}

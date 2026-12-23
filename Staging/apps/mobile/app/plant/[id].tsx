@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   getPlant, harvestIn, istDayKey, plantRun, space,
   type GrowDetail, type InsightTopic, type MessageKey,
@@ -40,6 +41,19 @@ export default function PlantHub() {
   const [swap, setSwap] = useState(false);
   const g = grow.data;
   const ended = g ? g.status === 'harvested' || g.status === 'failed' : true;
+  const qc = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  // Pull to refresh: everything on this page is keyed by the grow (or its plant), so ask for all of it again and
+  // hold the leaf until the answers are in.
+  const refresh = async () => {
+    if (refreshing || !id) return;
+    setRefreshing(true);
+    try {
+      await qc.invalidateQueries({ predicate: (q) => q.queryKey.includes(id) || (!!g && q.queryKey.includes(g.plantId)) });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <>
@@ -67,7 +81,7 @@ export default function PlantHub() {
       ) : null}
       {g ? <VoiceSheet g={g} visible={voice} onClose={() => setVoiceOpen(false)} /> : null}
       {g?.changeableUntil ? <SwapPlantSheet g={g} visible={swap} onClose={() => setSwap(false)} /> : null}
-      <Screen withTabBar={false} underHeader>
+      <Screen withTabBar={false} underHeader onRefresh={() => { refresh().catch(() => setRefreshing(false)); }} refreshing={refreshing}>
         {grow.isPending ? (
           <LoadingState rows={4} />
         ) : grow.isError ? (

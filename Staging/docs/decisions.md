@@ -1351,3 +1351,20 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   the title and its line, so every card lines up.
 - Day by day: a rail of every day (Day N, date, how it went), the picked day dark, then that day large (the snap
   4:3, how it went, the stage and the plant's line).
+
+## The moment after a snap, and refresh on the plant page (founder, 23 Dec 2026)
+
+- The day's first counted snap opens the streak splash before the result (and before sending):
+  - The deep brand green, soft light rays turning slowly, and a gold glow that breathes.
+  - A plump gold star springs in, and the streak's number inside it counts up by one with a pop and a success tap.
+  - "N day streak!" sits under the star, with the last seven days as gold coins (today's coin pops in), one line,
+    and a white "Let's go!" button. Android Back closes it too.
+  - It shows once a day (the date is kept on the phone). Later plants that day get a smaller confetti burst over the
+    result instead. Late snaps from the offline queue get neither.
+- Confetti flies like paper: a seeded burst (the same snap draws the same burst), launched mostly upwards, slowed by
+  air drag, falling slowly, fluttering sideways, spinning and flipping. It uses golds, leaf greens, a warm peach and
+  white.
+- One Animated clock drives every piece through sampled positions on the native thread, so no JavaScript runs per
+  frame. Lite mode and Reduce Motion show the final state with no confetti and nothing looping.
+- The plant page refreshes on pull: everything on it is fetched again (keyed by the grow or its plant), and the leaf
+  stays until the answers are in.

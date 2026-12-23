@@ -1,18 +1,21 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import {
-  canTapStage, color as colors, expectedStage, formatClock, getPlant, istDayKey, MILESTONES, radius, space, STAGE_TAPS,
+  canTapStage, color as colors, expectedStage, formatClock, getPlant, hashSeed, istDayKey, MILESTONES, radius, space, splashDue,
+  STAGE_TAPS, streakWeek,
   type CheckInOutcome, type CountedSnap, type MessageKey, type MilestoneKey, type Stage,
 } from '@nel/shared';
 import { failureOf, useConsents, useSetStage, useSettings } from '../src/services';
 import { useCheckIn } from '../src/state/checkin';
 import { snapKey, useSnapSends } from '../src/state/snapSends';
 import { useQueue } from '../src/state/queue';
+import { useCelebrate } from '../src/state/celebrate';
+import { weekdayShort } from '../src/lib/dates';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { askNotificationPermission, scheduleDailyReminder } from '../src/lib/notifications';
-import { AskPanel, Button, Chip, DetailRows, FlowScreen, Icon, MilestoneCard, Note, Row, Txt, type IconName } from '../src/ui';
+import { AskPanel, Button, Chip, Confetti, DetailRows, FlowScreen, Icon, MilestoneCard, Note, Row, StreakSplash, Txt, type IconName } from '../src/ui';
 
 const TITLE: Record<CheckInOutcome['kind'], MessageKey> = {
   pass: 'res.pass', soft_pass: 'res.soft', review: 'res.review', rejected: 'res.rejected', queued: 'res.queued',
@@ -38,6 +41,7 @@ const counted = (o: CheckInOutcome): (CountedSnap & { kind: 'pass' | 'soft_pass'
  */
 export default function CheckInResultScreen() {
   const t = useT();
+  const { width } = useWindowDimensions();
   const locale = usePrefs((s) => s.locale);
   const lite = usePrefs((s) => s.lite);
   const notif = usePrefs((s) => s.notif);
@@ -52,6 +56,18 @@ export default function CheckInResultScreen() {
   const [asking, setAsking] = useState(false);
   const [denied, setDenied] = useState(false);
   const sends = useSnapSends((s) => s.sent);
+  // The moment after a counted snap: the day's first gets the streak splash, later plants a burst of confetti.
+  const [moment] = useState<'splash' | 'confetti' | null>(() => {
+    const o = useCheckIn.getState().last?.outcome;
+    if (!o || (o.kind !== 'pass' && o.kind !== 'soft_pass') || o.late) return null;
+    return splashDue(useCelebrate.getState().celebratedOn, istDayKey(new Date())) ? 'splash' : 'confetti';
+  });
+  const [splash, setSplash] = useState(moment === 'splash');
+  const [burst, setBurst] = useState(moment === 'confetti');
+  useEffect(() => {
+    // Marked as soon as it shows, so going back and forth never shows it twice in a day.
+    if (moment === 'splash') useCelebrate.getState().mark(istDayKey(new Date()));
+  }, [moment]);
 
   if (!last) return <Redirect href="/garden" />;
   const { outcome } = last;
@@ -123,7 +139,11 @@ export default function CheckInResultScreen() {
     if (c.credits > 0) xpRows.push({ icon: 'wallet-outline', label: t('res.row.credits'), text: t('res.row.creditsText', { n: c.credits }) });
   }
 
+  const seed = hashSeed(`${last.growId}:${today}`);
+  const splashWeek = c ? streakWeek(c.streak, today).map((d) => ({ key: d.day, label: weekdayShort(d.day, locale), done: d.done, today: d.today })) : [];
+
   return (
+    <View style={styles.root}>
     <FlowScreen
       top={
         <View>
@@ -214,6 +234,20 @@ export default function CheckInResultScreen() {
         </View>
       ) : null}
     </FlowScreen>
+    {burst ? <Confetti seed={seed} origin={{ x: width / 2, y: 140 }} count={48} onDone={() => setBurst(false)} /> : null}
+    {splash && c ? (
+      <StreakSplash
+        streak={c.streak}
+        title={c.streak <= 1 ? t('cel.first') : t('cel.title', { n: c.streak })}
+        body={t('cel.body')}
+        cta={t('cel.cta')}
+        week={splashWeek}
+        a11y={t('cel.a11y', { n: c.streak, plant })}
+        seed={seed}
+        onClose={() => setSplash(false)}
+      />
+    ) : null}
+    </View>
   );
 }
 
@@ -237,6 +271,7 @@ function SendPill({ count, onPress }: { count: number; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   send: {
     position: 'absolute', right: space.sm, top: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36,
     paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.scrim,

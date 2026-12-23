@@ -2460,6 +2460,11 @@ export const en = {
   'hub.sentSub': 'Today\'s snap · Day {n}',
   'hub.and': ' and ',
   'garden.lastSnap': 'Your latest snap',
+  'cel.first': 'Your streak starts today!',
+  'cel.title': '{n} day streak!',
+  'cel.body': 'Snap again tomorrow to keep it growing.',
+  'cel.cta': 'Let\'s go!',
+  'cel.a11y': '{n} day snap streak. {plant} counted today.',
 } as const;
 
 export type MessageKey = keyof typeof en;

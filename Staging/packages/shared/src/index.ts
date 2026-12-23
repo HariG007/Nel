@@ -39,6 +39,7 @@ export * from './domain/search.ts';
 export * from './domain/sos.ts';
 export * from './domain/chat.ts';
 export * from './domain/learn.ts';
+export * from './domain/celebrate.ts';
 export * from './domain/badges.ts';
 export * from './domain/boards.ts';
 export * from './domain/wallet.ts';

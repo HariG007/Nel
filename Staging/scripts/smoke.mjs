@@ -1312,6 +1312,13 @@ try {
   await page.getByText(/Live capture verified|Snap counted/).first().waitFor({ timeout: 15000 }).catch(async () => {
     errors.push(`check-in result did not show. Page: ${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`);
   });
+  // The day's first counted snap opens the streak splash (the number in a glowing star, the week, confetti).
+  await page.locator('[data-testid="streak-splash"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first counted snap of the day should open the streak splash'));
+  await page.waitForTimeout(1500);
+  await shot('streak-splash');
+  await tapTopSel('[data-testid="splash-close"]', "Let's go!");
+  await page.waitForTimeout(500);
+  if (await page.locator('[data-testid="streak-splash"]').count()) errors.push("Let's go! should close the streak splash");
   await expectText('Day 6 counted', 'result shows the day that counted');
   await expectText('What stage is it?', 'optional stage tap after a snap');
   await expectText('XP for this snap', 'result explains the XP');
