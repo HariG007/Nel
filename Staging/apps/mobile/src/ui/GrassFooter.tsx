@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, InteractionManager, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
@@ -74,11 +74,12 @@ export const GrassFooter = memo(function GrassFooter({ wordmark, tagline, made, 
 
 /**
  * Whether this phone draws smoothly enough for the lawn to sway: decided once per session, measured once the screen
- * has settled (after its first interactions), never while it is still mounting. Under about 20 fps the grass stays
+ * has settled (SETTLE_MS after the lawn appears), never while it is still mounting. Under about 20 fps the grass stays
  * put. The lawn itself always shows.
  */
 let smooth: boolean | null = null;
 const PROBE_MS = 600;
+const SETTLE_MS = 1500;
 const MIN_FRAMES = 12;
 /** If a layer has not reported loading by then, show the lawn anyway (images in the app bundle are already there). */
 const SHOW_BY_MS = 600;
@@ -92,7 +93,7 @@ function useSmooth(skip: boolean): boolean | null {
     if (smooth !== null || skip) return undefined;
     let raf = 0;
     let done: ReturnType<typeof setTimeout> | null = null;
-    const task = InteractionManager.runAfterInteractions(() => {
+    const wait = setTimeout(() => {
       let frames = 0;
       const start = Date.now();
       const tick = () => {
@@ -105,8 +106,8 @@ function useSmooth(skip: boolean): boolean | null {
         smooth = frames >= MIN_FRAMES;
         setFast(smooth);
       }, PROBE_MS + 50);
-    });
-    return () => { task.cancel(); cancelAnimationFrame(raf); if (done) clearTimeout(done); };
+    }, SETTLE_MS);
+    return () => { clearTimeout(wait); cancelAnimationFrame(raf); if (done) clearTimeout(done); };
   }, [skip]);
   return fast;
 }
