@@ -1861,6 +1861,9 @@ try {
     const off = await page.getByRole('button', { name: 'Unlock for 500 credits', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
     if (off !== 'true') errors.push(`the credits unlock should wait for enough credits (aria-disabled=${off})`);
   }
+  // The locked plant stands behind a wooden gate with a padlock on it.
+  if (!(await page.locator('[data-testid="locked-stage"] [data-testid="locked-gate"]').count()) || !(await page.locator('[data-testid="locked-padlock"]').count())) errors.push('a locked plant should stand behind its gate and padlock');
+  await page.waitForTimeout(900);
   await shot('locked-sheet');
   await tap('Unlock with Sprout+', 'button');
   await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));

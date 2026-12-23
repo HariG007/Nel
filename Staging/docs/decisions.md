@@ -1589,3 +1589,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The soil bed's cast shadow is gone: it ran past the image's foot and showed as a hard grey band.
 - The plant speaks only from its top leaves into the band above the art, so each line reads on one line in a pill;
   a line too long for the width (Large text, a long Tamil line) is set up to 22% smaller, and only past that wraps.
+
+## Locked plants stand behind a wooden gate (founder, 23 Dec 2026)
+
+- A locked plant's sheet (Grow next) and its start page open on `LockedStage`: the plant in its soil bed behind a
+  closed wooden garden gate (walnut posts, a brace and teak pickets that rise to the middle), with a brass padlock on
+  an iron hasp. The plant shows over and between the pickets. The padlock swings once as it appears and again on a
+  tap (light haptic); Lite mode and Reduce Motion keep it still. Pre-rendered (`scripts/build-gate.py`, about 40 KB at
+  3x), so it costs no more than a photo.

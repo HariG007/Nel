@@ -5,11 +5,11 @@ import { formatClock, PLANTS, space, typicalDays, type PlantId } from '@nel/shar
 import { failureOf, useCatalog, useGarden, useGrower, useMe, useSettings, useStartPlant } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { plantPhoto } from '../../src/lib/photos';
+import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { unlockPath } from '../../src/features/unlock/text';
 import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
-import { Banner, Button, EmptyState, ErrorState, LoadingState, Note, PlantPhoto, Screen, Txt, LargeTitle } from '../../src/ui';
+import { Banner, Button, EmptyState, ErrorState, LoadingState, LockedStage, Note, PlantPhoto, Screen, Txt, LargeTitle } from '../../src/ui';
 
 const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) => p.id === v);
 
@@ -46,13 +46,14 @@ export default function StartPlant() {
   const name = plant.name[locale];
 
   if (entry.state === 'locked') {
+    // Behind its locked gate, with the way to open it (founder, 23 Dec 2026).
     return wrap(
-      <EmptyState
-        icon="lock-closed"
-        title={t('start.locked', { plant: name })}
-        body={entry.unlock ? t('home.next.unlockAt', { path: unlockPath(t, entry.unlock.tier) }) : ''}
-        action={{ label: t('start.seeUnlock'), onPress: () => router.replace({ pathname: '/grow-next', params: { plant: plant.id } }) }}
-      />,
+      <View style={styles.locked}>
+        <LockedStage art={plantArt(plant.id)} artRatio={ART_ASPECT} label={t('start.locked', { plant: name })} testID="locked-stage" />
+        <Txt variant="h2" align="center">{t('start.locked', { plant: name })}</Txt>
+        {entry.unlock ? <Txt tone="textMuted" align="center">{t('home.next.unlockAt', { path: unlockPath(t, entry.unlock.tier) })}</Txt> : null}
+        <Button label={t('start.seeUnlock')} style={styles.lockedAction} onPress={() => router.replace({ pathname: '/grow-next', params: { plant: plant.id } })} />
+      </View>,
     );
   }
 
@@ -117,4 +118,6 @@ export default function StartPlant() {
 
 const styles = StyleSheet.create({
   title: { gap: space.xs },
+  locked: { gap: space.sm, paddingTop: space.md },
+  lockedAction: { alignSelf: 'center', marginTop: space.sm },
 });

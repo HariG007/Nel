@@ -4,12 +4,12 @@ import { space, typicalDays, type CatalogEntry, type MessageKey } from '@nel/sha
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
-import { plantPhoto } from '../../lib/photos';
-import { Button, FlowSection, PlantPhoto, ProgressBar, Sheet, Txt } from '../../ui';
+import { ART_ASPECT, plantArt } from '../../lib/photos';
+import { Button, FlowSection, LockedStage, ProgressBar, Sheet, Txt } from '../../ui';
 import { tierNames, unlockPath, unlockProgress } from './text';
 
 /**
- * A locked plant (PRD 4.3, 22.8.2). The free path and the grower's progress come first; then an early unlock with
+ * A locked plant (PRD 4.3, 22.8.2). It opens on the plant behind its locked wooden gate (LockedStage). The free path and the grower's progress come first; then an early unlock with
  * credits (it opens the whole tier for good, after a confirm step, PRD 10.2); then a secondary "Unlock with Sprout+".
  */
 export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
@@ -61,7 +61,7 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
           </View>
         ) : (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <PlantPhoto source={plantPhoto(entry.plant.id)} height={120} label={name} />
+            <LockedStage art={plantArt(entry.plant.id)} artRatio={ART_ASPECT} label={t('start.locked', { plant: name })} testID="locked-stage" />
             <Txt tone="textMuted">{`${t(`plant.line.${entry.plant.id}` as MessageKey)} · ${t('home.next.days', { count: typicalDays(entry.plant) })}`}</Txt>
 
             <FlowSection title={t('unlock.free')}>

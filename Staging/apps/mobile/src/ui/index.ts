@@ -64,3 +64,4 @@ export { DotGrid } from './DotGrid';
 export { GardenCard, GardenAddCard, GardenCardSkeleton, gardenCardRise, type GardenStat, type GardenAction } from './GardenCard';
 export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
+export { LockedStage } from './LockedStage';
