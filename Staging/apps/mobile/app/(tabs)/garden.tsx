@@ -7,7 +7,7 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { ART_ASPECT, plantArt, plantArtCallouts, plantPhoto } from '../../src/lib/photos';
+import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
@@ -55,7 +55,6 @@ export default function GardenScreen() {
       </Inset>
       <MyGardenPage me={me.data} garden={garden} prompt={prompt} plus={plus.data ?? null} onRetry={refresh} />
       <GrassFooter
-        lines={[t('garden.foot.line1'), t('garden.foot.line2')]}
         wordmark={t('app.name')}
         tagline={t('garden.foot.tagline')}
         made={t('garden.foot.made', { heart: HEART })}
@@ -157,7 +156,7 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
         </Inset>
       ) : null}
 
-      <View style={styles.block}>
+      <View style={[styles.block, styles.growing]}>
         <Inset><SectionHeader title={t('home.growing')} onOpen={growNext} /></Inset>
         {garden.isPending ? (
           <Carousel itemWidth={cardW} label={t('state.loading')}>
@@ -188,7 +187,6 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
                   width={cardW}
                   art={plantArt(g.plantId)}
                   artRatio={ART_ASPECT}
-                  callouts={plantArtCallouts(g.plantId)}
                   title={c.name}
                   sub={c.sub}
                   stats={c.stats}
@@ -285,4 +283,6 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row' },
   block: { gap: 14 },
+  // The plants rise out of their cards, so the title needs more room above the art to stay grouped but calm.
+  growing: { gap: space.lg },
 });

@@ -6,7 +6,7 @@ lit from the top left like the plant illustrations.
 Everything is procedural (no photos, no licences), drawn as a real height field seen from a little above:
 - the mound: a dome with a flat top where the pot's saucer rests, shaded by its own normals (lit side, shadow
   side, a darker rim), its surface a mottled moist loam with fine texture;
-- soft occlusion where the saucer stands and where the mound meets the ground, and a contact shadow on the page;
+- soft occlusion where the saucer stands and where the mound meets the ground (no cast shadow on the page);
 - thousands of grains on the surface (loam crumbs, sand, red laterite, a few pebbles and white perlite), each a
   small lit ellipsoid with its own highlight and its own little shadow, smaller towards the back;
 - a few grains spilled onto the ground around the rim.
@@ -102,11 +102,9 @@ def render(seed=11):
     rgb = np.zeros((H, W, 3), np.float32)
     alpha = np.zeros((H, W), np.float32)
 
-    # Contact shadow on the page.
-    sh = np.zeros((H, W), np.float32)
-    cv2.ellipse(sh, (int(CX * S), int((YGC + 3) * S)), (int(RX * 1.04 * S), int(RZ * K * 1.7 * S)), 0, 0, 360, 1.0, -1)
-    sh = cv2.GaussianBlur(sh, (0, 0), 7 * S)
-    shadow_a = 0.34 * sh / max(sh.max(), 1e-6)
+    # No cast shadow on the page: it ran past the image's foot and showed as a hard grey band under the bed
+    # (founder, 23 Dec 2026). The soil's own occlusion grounds it.
+    shadow_a = np.zeros((H, W), np.float32)
 
     # ── The mound's surface ──────────────────────────────────────────────────────────────────────────────
     xs = np.arange(CX - RX, CX + RX, 1 / S, dtype=np.float32)

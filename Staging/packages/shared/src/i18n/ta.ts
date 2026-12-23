@@ -2448,8 +2448,6 @@ export const ta: Messages = {
   'garden.pill.harvest': 'அறுவடை',
   'garden.pill.open': 'திற',
   'garden.stat.harvest': 'அறுவடை: {text}',
-  'garden.foot.line1': 'புல்லைத் தொடு,',
-  'garden.foot.line2': 'நிஜமாவே.',
   'garden.foot.tagline': 'குட்டிச் செடிகள். பெரிய ஸ்ட்ரீக்குகள்.',
   'garden.foot.made': '{heart} உடன் பெங்களூரில் வளர்ந்தது',
 };

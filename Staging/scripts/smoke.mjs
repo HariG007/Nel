@@ -533,20 +533,21 @@ try {
   await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
-  // The Garden signs off with a short line, the wordmark and a lawn that grows up from behind the tab bar.
+  // The Garden signs off with the wordmark, a short line and a lawn that grows up from behind the tab bar.
   await page.evaluate(() => {
     const els = [...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible' && d.getBoundingClientRect().width > 300);
     const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
     if (el) el.scrollTop = el.scrollHeight;
   });
   await page.waitForTimeout(900);
-  await expectText('Touch grass,', 'the Garden footer line');
+  await expectText('Tiny plants. Big streaks.', 'the Garden footer line');
   {
     const lawn = await page.evaluate(() => {
       const l = [...document.querySelectorAll('[data-testid="lawn"]')].find((x) => x.getBoundingClientRect().height > 0);
       return l ? { top: Math.round(l.getBoundingClientRect().top), bottom: Math.round(l.getBoundingClientRect().bottom), h: innerHeight } : null;
     });
     if (!lawn) errors.push('the Garden should end with the lawn');
+    if (!(await page.locator('[data-testid="lawn-grass"]').count())) errors.push('the lawn should show its grass once its layers load');
     else if (lawn.bottom > lawn.h + 1 || lawn.bottom < lawn.h - 110 || lawn.top > lawn.h - 140) errors.push(`the lawn should rise from behind the tab bar at the bottom: ${JSON.stringify(lawn)}`);
   }
   await shot('garden-foot');
@@ -1449,7 +1450,7 @@ try {
     const said = async () => page.evaluate((src) => {
       const rx = new RegExp(src);
       // The typed line is one letter per text node, grouped in words: read the sharp copy of each letter back.
-      for (const box of document.querySelectorAll('[data-testid="talk-words"]')) {
+      for (const box of document.querySelectorAll('[data-testid^="talk-words"]')) {
         const text = [...box.querySelectorAll(':scope > div > div')].map((u) => u.children[1]?.textContent ?? '').join('');
         if (rx.test(text)) return text;
       }
@@ -1460,6 +1461,14 @@ try {
     for (let i = 0; i < 80 && (await said()); i++) await page.waitForTimeout(100);
     for (let i = 0; i < 100 && !heard; i++) { await page.waitForTimeout(100); heard = await said(); }
     if (!heard) errors.push('the plant should say a short line on its page');
+    // Each line reads on one line, in a pill above the plant.
+    {
+      const one = await page.evaluate(() => {
+        const b = [...document.querySelectorAll('[data-testid^="talk-words"]')].find((x) => x.getBoundingClientRect().width > 0);
+        return b ? { id: b.getAttribute('data-testid'), h: Math.round(b.getBoundingClientRect().height) } : null;
+      });
+      if (!one || one.id !== 'talk-words-one-line' || one.h > 26) errors.push(`the plant's line should sit on one line: ${JSON.stringify(one)}`);
+    }
     await page.waitForTimeout(560);
     await clipShot('hub-talk-typing', 0, 520);
     await page.waitForTimeout(1200);

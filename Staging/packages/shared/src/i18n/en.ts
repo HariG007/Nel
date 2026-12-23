@@ -2449,8 +2449,6 @@ export const en = {
   'garden.pill.harvest': 'Harvest',
   'garden.pill.open': 'Open',
   'garden.stat.harvest': 'Harvest: {text}',
-  'garden.foot.line1': 'Touch grass,',
-  'garden.foot.line2': 'literally.',
   'garden.foot.tagline': 'Tiny plants. Big streaks.',
   'garden.foot.made': 'Grown with {heart} in Bengaluru, India',
 } as const;

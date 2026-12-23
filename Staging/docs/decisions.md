@@ -1575,3 +1575,17 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   for the shadow and clip; the smooth shape lies inside it. Until measured it paints the plain shape, so nothing flashes.
 - Use one spec per kind of card: `smoothBox(SPEC)` in its style and `<SmoothFill {...SPEC} />` first inside it, or
   `<SmoothView spec={SPEC}>`. Photo cards (snaps, media) keep their photo's clip.
+
+## Garden cards, lawn and plant talk refined (founder, 23 Dec 2026)
+
+- Garden cards lose the curved callout lines. The plant now stands on a soft contact shadow, and the day and the days
+  to harvest sit centred under it as two quiet chips. The dot grid behind the top has no colour wash any more (the
+  green glow fought the dots). "Growing now" has more room above the cards.
+- The footer drops "Touch grass, literally.": the wordmark, "Tiny plants. Big streaks." and the made-in line stay.
+- The lawn is rebuilt in the app's clay style: rounded, cylinder-shaded blades with a satin shine, deep occluded roots
+  and sunny tips, each blade its own green. It shows only when it can look right: not in Lite mode, not on Android
+  before 9, not on a phone that draws under about 20 fps (measured once per session), and only once all three layers
+  have loaded within 1.5 s (they fade in together); otherwise the space stays empty.
+- The soil bed's cast shadow is gone: it ran past the image's foot and showed as a hard grey band.
+- The plant speaks only from its top leaves into the band above the art, so each line reads on one line in a pill;
+  a line too long for the width (Large text, a long Tamil line) is set up to 22% smaller, and only past that wraps.

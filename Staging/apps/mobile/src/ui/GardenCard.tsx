@@ -1,6 +1,6 @@
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
@@ -11,21 +11,21 @@ const ADD: SmoothSpec = { radius: radius.lg, stroke: colors.borderStrong, stroke
 
 /**
  * A plant in My Garden (after the founder's reference): the plant's illustration rises out of the top of a light
- * card, two fine curved callouts run from its pot to two numbers (the crop's day and the days to harvest), and the
- * name, today's state and one pill action sit at the bottom. The latest snap shows as a small round photo in the
- * corner. Minimal: no badges or lines beyond these.
+ * card and stands on a soft contact shadow; under it two quiet chips give the crop's day and the days to harvest,
+ * and the name, today's state and one pill action sit at the bottom. The latest snap shows as a small round photo in
+ * the corner. Minimal: no lines, no badges.
  *
- * Everything is static (one small SVG for the callouts), so a garden of many plants scrolls as lightly as text.
+ * Everything is static (one small SVG for the shadow), so a garden of many plants scrolls as lightly as text.
  */
 
 export interface GardenStat { icon: IconName; text: string; a11y: string }
 export interface GardenAction { label: string; icon: IconName; tone: 'accent' | 'done' | 'quiet'; onPress?: () => void; a11yLabel?: string }
-/** Where the callouts leave the pot, as fractions of the art's box (photos.ts plantArtCallouts). */
-export interface ArtCallouts { left: { x: number; y: number }; right: { x: number; y: number } }
 
 /** How much of the art stands above the card, as a share of its height. */
 const RISE = 0.46;
-const STAT_H = 22;
+const STAT_H = 30;
+/** Where the pot's foot sits in the art, as a share of its height (the shadow goes there). */
+const FOOT = 0.93;
 
 export function gardenCardArtHeight(width: number): number {
   return Math.round(width * 0.66);
@@ -36,12 +36,11 @@ export function gardenCardRise(width: number): number {
   return Math.round(gardenCardArtHeight(width) * RISE);
 }
 
-export const GardenCard = memo(function GardenCard({ width, art, artRatio, callouts, title, sub, stats, action, snap, snapLabel, onPress, a11yLabel, testID }: {
+export const GardenCard = memo(function GardenCard({ width, art, artRatio, title, sub, stats, action, snap, snapLabel, onPress, a11yLabel, testID }: {
   width: number;
   art: ImageSourcePropType;
   /** Width over height of the art. */
   artRatio: number;
-  callouts: ArtCallouts;
   title: string;
   sub: string;
   stats: [GardenStat, GardenStat];
@@ -58,16 +57,11 @@ export const GardenCard = memo(function GardenCard({ width, art, artRatio, callo
   const rise = gardenCardRise(width);
   const inCard = artH - rise; // the art's lower part, inside the card
   const artLeft = (width - artW) / 2;
-  const statsTop = inCard + 14;
-  // Callouts: from the pot's sides, out and down to the two numbers below.
-  const from = (p: { x: number; y: number }) => ({ x: artLeft + p.x * artW, y: p.y * artH - rise });
-  const L = from(callouts.left);
-  const R = from(callouts.right);
-  const lEnd = { x: space.md + 8, y: statsTop - 3 };
-  const rEnd = { x: width - space.md - 8, y: statsTop - 3 };
-  const curve = (s: { x: number; y: number }, e: { x: number; y: number }, dir: -1 | 1) =>
-    `M${s.x.toFixed(1)} ${s.y.toFixed(1)}C${(s.x + dir * 26).toFixed(1)} ${(s.y + 2).toFixed(1)} ${e.x.toFixed(1)} ${(e.y - 30).toFixed(1)} ${e.x.toFixed(1)} ${e.y.toFixed(1)}`;
-  const arrow = (e: { x: number; y: number }) => `M${e.x - 3} ${e.y - 4}L${e.x} ${e.y}L${e.x + 3} ${e.y - 4}`;
+  const statsTop = inCard + 12;
+  // A soft contact shadow where the pot stands, so it sits on the card rather than floating over it.
+  const footY = artH * FOOT - rise;
+  const shadowRx = artW * 0.34;
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
 
   return (
     <View style={[styles.item, { width, paddingTop: rise }]} testID={testID}>
@@ -78,19 +72,21 @@ export const GardenCard = memo(function GardenCard({ width, art, artRatio, callo
         style={({ pressed }) => [styles.card, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
       >
         <SmoothFill {...CARD} />
-        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={width} height={statsTop + 4}>
-          <Path d={curve(L, lEnd, -1)} stroke={colors.textFaint} strokeWidth={1.2} fill="none" strokeLinecap="round" />
-          <Path d={curve(R, rEnd, 1)} stroke={colors.textFaint} strokeWidth={1.2} fill="none" strokeLinecap="round" />
-          <Path d={arrow(lEnd)} stroke={colors.textFaint} strokeWidth={1.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <Path d={arrow(rEnd)} stroke={colors.textFaint} strokeWidth={1.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <Circle cx={L.x} cy={L.y} r={2.2} fill={colors.textFaint} />
-          <Circle cx={R.x} cy={R.y} r={2.2} fill={colors.textFaint} />
+        <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={width} height={footY + 14}>
+          <Defs>
+            <RadialGradient id={`foot${id}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={colors.text} stopOpacity={0.16} />
+              <Stop offset="0.55" stopColor={colors.text} stopOpacity={0.06} />
+              <Stop offset="1" stopColor={colors.text} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={width / 2} cy={footY} rx={shadowRx} ry={8} fill={`url(#foot${id})`} />
         </Svg>
         <View style={[styles.statRow, { marginTop: statsTop }]}>
           {stats.map((s, i) => (
-            <View key={i} style={[styles.stat, i === 1 && styles.statRight]} accessible accessibilityLabel={s.a11y}>
-              <Icon name={s.icon} size={16} tone="accentText" />
-              <Txt variant="bodyStrong" fixed numberOfLines={1}>{s.text}</Txt>
+            <View key={i} style={styles.stat} accessible accessibilityLabel={s.a11y}>
+              <Icon name={s.icon} size={15} tone="accentText" />
+              <Txt variant="smallStrong" fixed numberOfLines={1}>{s.text}</Txt>
             </View>
           ))}
         </View>
@@ -161,7 +157,7 @@ export function GardenCardSkeleton({ width }: { width: number }) {
 
 /** A plant card's own height below its top edge (art inside, numbers, name and action). */
 function cardBodyHeight(width: number): number {
-  return gardenCardArtHeight(width) - gardenCardRise(width) + 14 + STAT_H + space.md + 46 + space.md;
+  return gardenCardArtHeight(width) - gardenCardRise(width) + 12 + STAT_H + space.md + 46 + space.md;
 }
 
 const PILL = StyleSheet.create({
@@ -178,9 +174,11 @@ const styles = StyleSheet.create({
   },
   art: { position: 'absolute', top: 0 },
   fill: { width: '100%', height: '100%' },
-  statRow: { flexDirection: 'row', justifyContent: 'space-between', height: STAT_H, alignItems: 'center' },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  statRight: { justifyContent: 'flex-end' },
+  statRow: { flexDirection: 'row', justifyContent: 'center', gap: space.xs, height: STAT_H, alignItems: 'center' },
+  stat: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, height: STAT_H, paddingHorizontal: 11, borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+  },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, marginTop: space.md, minHeight: 46 },
   titles: { flex: 1, minWidth: 0, gap: 2 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 14, borderRadius: radius.pill },

@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { color as colors, radius, shadow, talkMaxWidth, talkPlace, talkSegments, talkSide, talkWords, type TalkAnchor, type TalkSide } from '@nel/shared';
+import { color as colors, radius, shadow, talkMaxWidth, talkPlace, talkSegments, talkWords, text as type, type TalkAnchor, type TalkSide } from '@nel/shared';
+import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 
 /**
@@ -10,9 +11,10 @@ import { Txt } from './Text';
  * the next line waits.
  *
  * - The points it speaks from belong to the illustration (photos.ts), as fractions of the art's box, so any art
- *   can bring its own: leaves at the top speak upwards, leaves and the pot at the sides speak sideways, at their
- *   own height. The callout is short and bent (out from the leaf at an angle, then level into the bubble); a side
- *   bubble wraps between words to fit beside the plant. All placed by domain/stage.ts, always on the stage.
+ *   can bring its own. It speaks upwards from its top leaves into the band above the art, with a short callout, so
+ *   the line always reads on ONE line: the bubble may use the stage's full width, and a line still too long (Large
+ *   text, a long Tamil line) is set a little smaller to fit; only past that does it wrap. Placed by domain/stage.ts,
+ *   always on the stage.
  * - Everything moves on the native thread; timers are cleared when the line ends, the page changes, the screen is
  *   covered or the app goes to the background, so nothing runs unseen and nothing can be left half way.
  * - Lite mode and Reduce Motion: the line shows still (no typing, no pulse) and changes now and then.
@@ -27,7 +29,11 @@ const HOLD = 2600; // a line stays this long once typed
 const STILL_HOLD = 6000;
 const UNIT_MS = 38; // typing speed, per letter (per word in Tamil and Kannada: see talkUnits)
 const DOT = 12;
-/** A side bubble narrower than this speaks from above instead (a small phone, a point too close to the edge). */
+/** The bubble's chrome around its words: padding (10 + 13), the voice bars (4 × 2.5 + 3 × 2) and their gap (8). */
+const CHROME = 10 + 13 + 16 + 8 + 6; // + room for letters drawn one by one (no kerning across them)
+/** A line may be set this much smaller to stay on one line; a longer one wraps instead. */
+const MIN_FIT = 0.78;
+/** The narrowest a bubble may be. */
 const MIN_SIDE = 72;
 
 export interface TalkGeometry { stageW: number; stageH: number; artLeft: number; artTop: number; artW: number; artH: number }
@@ -93,8 +99,8 @@ export const PlantTalk = memo(function PlantTalk({ lines, anchors, geometry, act
   if (!msg) return null;
   const a = msg.anchor;
   const point = { x: geometry.artLeft + a.x * geometry.artW, y: geometry.artTop + a.y * geometry.artH };
-  let side = talkSide(a);
-  if (side !== 'top' && talkMaxWidth(side, point.x, geometry.stageW) < MIN_SIDE) side = 'top';
+  // Always upwards (founder, 23 Dec 2026): the band above the art is wide enough for one line.
+  const side: TalkSide = 'top';
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Utterance key={msg.n} text={msg.text} point={point} side={side} stageW={geometry.stageW} stageH={geometry.stageH} still={still} onDone={done} />
@@ -119,6 +125,11 @@ function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
   finish.current = onDone;
   const later = (fn: () => void, ms: number) => { timers.current.push(setTimeout(fn, ms)); };
   const measured = useRef(false);
+  // How much smaller the words are set to stay on one line (1 = their usual size); null until measured.
+  const [fit, setFit] = useState<number | null>(null);
+  const large = usePrefs((s) => s.largeText);
+  const baseSize = Math.round(type.smallStrong.size * (large ? 1.2 : 1));
+  const baseLine = Math.round(type.smallStrong.lineHeight * (large ? 1.2 : 1));
 
   // Never wait for a measurement for long: a bubble not laid out in time ends this line quietly.
   useEffect(() => {
@@ -164,6 +175,14 @@ function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
   }, [box]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const maxW = talkMaxWidth(side, point.x, stageW);
+  const single = fit !== null && fit >= MIN_FIT;
+  const fontStyle = single && fit! < 1 ? { fontSize: baseSize * fit!, lineHeight: baseLine * fit! } : null;
+  const onMeasure = (e: LayoutChangeEvent) => {
+    if (fit !== null) return;
+    const natural = e.nativeEvent.layout.width;
+    if (natural <= 0) return;
+    setFit(Math.min(1, (maxW - CHROME) / natural));
+  };
   const place = box ? talkPlace({ side, stageW, stageH, anchorX: point.x, anchorY: point.y, bubbleW: box.w, bubbleH: box.h }) : null;
   const segs = place ? talkSegments(place.points) : [];
   const end = place ? place.points[place.points.length - 1]! : null;
@@ -174,6 +193,15 @@ function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
   const enter = side === 'top'
     ? { translateY: bubble.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }
     : { translateX: bubble.interpolate({ inputRange: [0, 1], outputRange: [side === 'left' ? 8 : -8, 0] }) };
+
+  if (fit === null) {
+    // First, the line's natural width on one line, unseen, so the bubble can be sized to keep it there.
+    return (
+      <View style={styles.measure} pointerEvents="none">
+        <Txt variant="smallStrong" numberOfLines={1} onLayout={onMeasure}>{text}</Txt>
+      </View>
+    );
+  }
 
   return (
     <>
@@ -203,7 +231,7 @@ function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
         onLayout={onLayout}
         style={[
           styles.bubble,
-          side === 'top' ? styles.bubbleTop : styles.bubbleSide,
+          side === 'top' && single ? styles.bubbleTop : styles.bubbleSide,
           { maxWidth: Math.max(MIN_SIDE, maxW), left: place?.left ?? 0, top: place?.top ?? 0, transformOrigin: origin },
           {
             opacity: place ? bubble : 0,
@@ -212,10 +240,10 @@ function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
         ]}
       >
         <VoiceBars speaking={speaking} still={still} />
-        <View style={styles.words} testID="talk-words">
+        <View style={[styles.words, single && styles.oneLine]} testID={single ? 'talk-words-one-line' : 'talk-words'}>
           {words.map((w) => (
             <View key={w.start} style={styles.word}>
-              {w.units.map((u, j) => <TypedUnit key={j} text={u} v={typed[w.start + j]!} />)}
+              {w.units.map((u, j) => <TypedUnit key={j} text={u} v={typed[w.start + j]!} font={fontStyle} />)}
             </View>
           ))}
         </View>
@@ -228,16 +256,16 @@ function Utterance({ text, point, side, stageW, stageH, still, onDone }: {
  * One letter (or word) of the line. Two copies stacked: a soft blurred one that blooms first and fades, and the
  * sharp one that rises into place, so each letter sharpens out of a blur as it is typed.
  */
-const TypedUnit = memo(function TypedUnit({ text, v }: { text: string; v: Animated.Value }) {
+const TypedUnit = memo(function TypedUnit({ text, v, font }: { text: string; v: Animated.Value; font: { fontSize: number; lineHeight: number } | null }) {
   return (
     <View>
       <Animated.View
         style={[styles.blur, { opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.75, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1.18, 1] }) }] }]}
       >
-        <Txt variant="smallStrong" style={styles.blurText}>{text}</Txt>
+        <Txt variant="smallStrong" style={[styles.blurText, font]}>{text}</Txt>
       </Animated.View>
       <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, 0.2, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [3, 0] }) }] }}>
-        <Txt variant="smallStrong">{text}</Txt>
+        <Txt variant="smallStrong" style={font}>{text}</Txt>
       </Animated.View>
     </View>
   );
@@ -316,6 +344,9 @@ const styles = StyleSheet.create({
   // Beside the plant a bubble may wrap to two lines: a softer rounded box, not a pill.
   bubbleSide: { borderRadius: 16, borderCurve: 'continuous' },
   words: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1 },
+  oneLine: { flexWrap: 'nowrap', flexShrink: 0 },
+  // Wide and unseen, so the line measures at its natural width.
+  measure: { position: 'absolute', top: 0, left: 0, width: 2000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },
   word: { flexDirection: 'row', flexWrap: 'nowrap' },
   blur: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, filter: [{ blur: 2 }] },
   blurText: { textShadowColor: colors.text, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },

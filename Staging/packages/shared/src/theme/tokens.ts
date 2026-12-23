@@ -224,7 +224,6 @@ export function displayFontFor(locale: Locale): string {
 export const text = {
   hero: { size: 56, lineHeight: 60, family: 'display', tracking: -1.6 }, // big stat numerals
   h1: { size: 30, lineHeight: 36, family: 'display', tracking: -0.6 },
-  quote: { size: 30, lineHeight: 36, family: 'body', tracking: -0.8 }, // a large, light line (the Garden's sign-off)
   h2: { size: 22, lineHeight: 28, family: 'display', tracking: -0.3 },
   h3: { size: 17, lineHeight: 22, family: 'bodySemibold', tracking: -0.2 },
   body: { size: 15, lineHeight: 22, family: 'body', tracking: 0 },

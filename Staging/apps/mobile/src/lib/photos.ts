@@ -73,34 +73,19 @@ export function plantArt(id: PlantId, size: 'full' | 'thumb' = 'full'): ImageSou
 }
 
 /**
- * Where on an illustration the plant speaks from (PlantTalk): points just inside its outline, as fractions of the
- * art's box (0,0 top left). Points along the top speak upwards; points near the left or right edge speak sideways
- * at their own height (leaves, seeds, the pot's rim), so the plant talks from all round, never through itself.
- * The order mixes sides and heights. New art brings its own list in ANCHORS_BY_PLANT; without one, the sprout's.
+ * Where on an illustration the plant speaks from (PlantTalk): points on the top edge of its highest leaves, as
+ * fractions of the art's box (0,0 top left). The plant speaks upwards into the band above the art, so each line
+ * fits on one line in a pill with a short callout (founder, 23 Dec 2026), and the order moves between the leaves.
+ * New art brings its own list in ANCHORS_BY_PLANT; without one, the sprout's.
  */
 const ANCHORS_SPROUT: readonly TalkAnchor[] = [
-  { x: 0.42, y: 0.045 }, // the top left leaf, upwards
-  { x: 0.94, y: 0.3 }, // the right leaf, to the right
-  { x: 0.07, y: 0.43 }, // the left seed, to the left
-  { x: 0.86, y: 0.655 }, // the pot's rim, to the right
-  { x: 0.05, y: 0.27 }, // the left leaf, to the left
-  { x: 0.7, y: 0.04 }, // the top right leaf, upwards
-  { x: 0.09, y: 0.655 }, // the pot's rim, to the left
-  { x: 0.93, y: 0.47 }, // the right seed leaf, to the right
+  { x: 0.42, y: 0.045 }, // the top left leaf, its middle
+  { x: 0.7, y: 0.04 }, // the top right leaf, its middle
+  { x: 0.34, y: 0.05 }, // the top left leaf, towards its tip
+  { x: 0.62, y: 0.075 }, // the top right leaf, near its base
 ];
 const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {};
 
 export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
   return ANCHORS_BY_PLANT[id] ?? ANCHORS_SPROUT;
-}
-
-/**
- * Where a garden card's two callouts leave the illustration (GardenCard): the pot's left and right sides, as
- * fractions of the art's box. New art brings its own in CALLOUTS_BY_PLANT.
- */
-const CALLOUTS_SPROUT = { left: { x: 0.15, y: 0.76 }, right: { x: 0.79, y: 0.76 } };
-const CALLOUTS_BY_PLANT: Partial<Record<PlantId, typeof CALLOUTS_SPROUT>> = {};
-
-export function plantArtCallouts(id: PlantId): typeof CALLOUTS_SPROUT {
-  return CALLOUTS_BY_PLANT[id] ?? CALLOUTS_SPROUT;
 }

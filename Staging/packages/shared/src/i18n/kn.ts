@@ -2448,8 +2448,6 @@ export const kn: Messages = {
   'garden.pill.harvest': 'ಕೊಯ್ಲು',
   'garden.pill.open': 'ತೆರೆ',
   'garden.stat.harvest': 'ಕೊಯ್ಲು: {text}',
-  'garden.foot.line1': 'ಹುಲ್ಲು ಮುಟ್ಟು,',
-  'garden.foot.line2': 'ನಿಜವಾಗ್ಲೂ.',
   'garden.foot.tagline': 'ಪುಟ್ಟ ಗಿಡಗಳು. ದೊಡ್ಡ ಸ್ಟ್ರೀಕ್‌ಗಳು.',
   'garden.foot.made': '{heart} ಜೊತೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬೆಳೆದಿದ್ದು',
 };

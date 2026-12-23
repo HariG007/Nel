@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useRef } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -8,6 +8,7 @@ import { Logo } from './Logo';
 import { TAB_BAR_ROOM } from './Screen';
 import { TAB_BAR_HEIGHT } from './TabBar';
 import { useStill } from './Motion';
+import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 
 const NATIVE = Platform.OS !== 'web';
@@ -28,20 +29,19 @@ const GRASS = {
 } as const;
 
 /**
- * The page's sign-off (after the founder's Instamart reference): two light lines, the wordmark large and soft, one
- * line of what Nel is, where it is made, and a small lawn growing at the very bottom.
+ * The page's sign-off (after the founder's Instamart reference): the wordmark large and soft, one line of what Nel
+ * is, where it is made, and a small lawn growing at the very bottom.
  *
  * The lawn is three pre-rendered layers. Each one leans in the breeze from its roots (a skew anchored at the
  * bottom) on its own uneven rhythm, the near grass more than the far, so the wind seems to move through it. The
- * loops run on the native thread only while the screen is in front; Lite mode and Reduce Motion keep it still.
+ * loops run on the native thread only while the screen is in front; Reduce Motion keeps it still. Lite mode, a phone
+ * that draws slowly, or layers that are slow to load leave the space empty instead (see Lawn).
  * Decorative: screen readers read the words, not the lawn.
  *
  * Place it last on a tab screen with `grow`: it takes the bottom of a short page, and its lawn ends just behind the top
  * of the floating tab bar's top edge, so the grass seems to grow up from behind it.
  */
-export const GrassFooter = memo(function GrassFooter({ lines, wordmark, tagline, made, testID }: {
-  /** Two short lines, light and large ("Touch grass," / "literally."). */
-  lines: [string, string];
+export const GrassFooter = memo(function GrassFooter({ wordmark, tagline, made, testID }: {
   /** The wordmark's label for screen readers. */
   wordmark: string;
   tagline: string;
@@ -56,8 +56,6 @@ export const GrassFooter = memo(function GrassFooter({ lines, wordmark, tagline,
   return (
     <View style={[styles.foot, { marginBottom: lift - TAB_BAR_ROOM }]} testID={testID}>
       <View style={styles.words}>
-        <Txt variant="quote" tone="textFaint">{lines[0]}</Txt>
-        <Txt variant="quote" tone="textFaint">{lines[1]}</Txt>
         <View style={styles.mark}><Logo height={58} variant="wordmark" mono={colors.textMuted} accessibilityLabel={wordmark} /></View>
         <Txt tone="textMuted">{tagline}</Txt>
         <View style={styles.made} accessible accessibilityLabel={made}>
@@ -74,14 +72,81 @@ export const GrassFooter = memo(function GrassFooter({ lines, wordmark, tagline,
   );
 });
 
+/**
+ * Whether this phone draws smoothly enough for the lawn: decided once per session from the first frames after the
+ * first lawn mounts (fewer than 12 frames in 600 ms, under about 20 fps, means no lawn), so slow phones never pay
+ * for it again.
+ */
+let smooth: boolean | null = null;
+const PROBE_MS = 600;
+const MIN_FRAMES = 12;
+/** If the three layers have not all loaded by then, the lawn stays away for this visit. */
+const LOAD_BUDGET_MS = 1500;
+/** Android before 9 draws large transparent layers slowly: no lawn there. */
+const OLD_ANDROID = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version < 28;
+
+/**
+ * The lawn, only when it can look right: not in Lite mode, not on a phone that draws slowly, and only once all three
+ * layers have loaded (they fade in together). If they are slow to load or fail, the space stays empty and calm.
+ */
 function Lawn() {
+  const lite = usePrefs((s) => s.lite);
+  const [fast, setFast] = useState<boolean | null>(smooth);
+  const allowed = !lite && !OLD_ANDROID && fast !== false;
+
+  useEffect(() => {
+    if (smooth !== null || lite || OLD_ANDROID) return undefined;
+    let frames = 0;
+    let raf = 0;
+    const start = Date.now();
+    const tick = () => {
+      frames += 1;
+      if (Date.now() - start < PROBE_MS) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const done = setTimeout(() => {
+      cancelAnimationFrame(raf);
+      smooth = frames >= MIN_FRAMES;
+      setFast(smooth);
+    }, PROBE_MS + 50);
+    return () => { cancelAnimationFrame(raf); clearTimeout(done); };
+  }, [lite]);
+
+  return (
+    <View style={styles.lawn} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="lawn">
+      {allowed && fast ? <Grass /> : null}
+    </View>
+  );
+}
+
+function Grass() {
   const still = useStill();
   const { width } = useWindowDimensions();
   const sway = useRef(GRASS.layers.map(() => new Animated.Value(0))).current;
+  const shown = useRef(new Animated.Value(0)).current;
+  const loaded = useRef(0);
+  const [state, setState] = useState<'loading' | 'shown' | 'off'>('loading');
 
+  // Too slow (or failed) to load: give up for this visit rather than pop in late.
+  useEffect(() => {
+    if (state !== 'loading') return undefined;
+    const id = setTimeout(() => setState((s) => (s === 'loading' ? 'off' : s)), LOAD_BUDGET_MS);
+    return () => clearTimeout(id);
+  }, [state]);
+
+  const onLoad = useCallback(() => {
+    loaded.current += 1;
+    if (loaded.current === GRASS.layers.length) {
+      setState((s) => (s === 'loading' ? 'shown' : s));
+      Animated.timing(shown, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
+    }
+  }, [shown]);
+  const onError = useCallback(() => setState('off'), []);
+
+  const live = state === 'shown' && !still;
   useFocusEffect(
     useCallback(() => {
-      if (still) { sway.forEach((v) => v.setValue(0)); return undefined; }
+      if (!live) { sway.forEach((v) => v.setValue(0)); return undefined; }
       // An uneven breeze: four leans of different reach and length per cycle, each layer on its own timing.
       const loops = sway.map((v, i) => {
         const ms = GRASS.layers[i]!.ms;
@@ -94,12 +159,13 @@ function Lawn() {
         starts.forEach(clearTimeout);
         loops.forEach((l) => l.stop());
       };
-    }, [still, sway]),
+    }, [live, sway]),
   );
 
+  if (state === 'off') return null;
   const w = Math.max(GRASS.width, width + 40);
   return (
-    <View style={styles.lawn} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="lawn">
+    <Animated.View style={[styles.fill, { opacity: shown }]} testID={state === 'shown' ? 'lawn-grass' : undefined}>
       {GRASS.layers.map((l, i) => (
         <Animated.View
           key={i}
@@ -109,10 +175,10 @@ function Lawn() {
             { transform: [{ skewX: sway[i]!.interpolate({ inputRange: [-1, 1], outputRange: [`${-l.sway}deg`, `${l.sway}deg`] }) }] },
           ]}
         >
-          <Image source={l.src} style={styles.grass} resizeMode="repeat" fadeDuration={0} accessibilityIgnoresInvertColors />
+          <Image source={l.src} style={styles.grass} resizeMode="repeat" fadeDuration={0} onLoad={onLoad} onError={onError} accessibilityIgnoresInvertColors />
         </Animated.View>
       ))}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -124,4 +190,5 @@ const styles = StyleSheet.create({
   lawn: { height: GRASS.height, overflow: 'hidden' },
   layer: { position: 'absolute', bottom: 0, height: GRASS.height, transformOrigin: '50% 100%' },
   grass: { width: '100%', height: '100%' },
+  fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 });
