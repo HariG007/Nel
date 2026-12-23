@@ -79,3 +79,18 @@ export function weekdayShort(day: string, locale: Locale): string {
 export function dateNum(day: string): string {
   return String(Number(day.slice(8, 10)) || '');
 }
+
+const MO_FIRST = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+/** The week's day names, Monday first, short enough for a seven-column grid ("Mo", "Tu"… in English). */
+export function weekdayHeader(locale: Locale): string[] {
+  if (locale === 'en') return MO_FIRST;
+  // 21 Dec 2026 is a Monday.
+  return MO_FIRST.map((fallback, i) => {
+    try {
+      const s = new Date(Date.UTC(2026, 11, 21 + i, 12)).toLocaleDateString(TAG[locale], { weekday: 'short', timeZone: 'UTC' });
+      return s && s.length <= 5 ? s : fallback;
+    } catch {
+      return fallback;
+    }
+  });
+}

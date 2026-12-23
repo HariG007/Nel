@@ -2465,6 +2465,8 @@ export const en = {
   'cel.body': 'Snap again tomorrow to keep it growing.',
   'cel.cta': 'Let\'s go!',
   'cel.a11y': '{n} day snap streak. {plant} counted today.',
+  'hub.run.one': '1 day in a row',
+  'hub.run.many': '{n} days in a row',
 } as const;
 
 export type MessageKey = keyof typeof en;

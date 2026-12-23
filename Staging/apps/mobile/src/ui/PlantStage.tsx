@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { memo, useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Ellipse } from 'react-native-svg';
 import { color as colors, radius, space } from '@nel/shared';
@@ -300,83 +300,83 @@ export function SentRow({ names, title, sub, action, onPress, testID }: {
 
 // ── Day by day ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-export interface RailDay { day: number; label: string; sub: string; state: WeekState; a11y: string; disabled: boolean }
+export interface CalDay { day: number; state: WeekState; a11y: string; disabled: boolean }
 
-/** Every day of the crop as a column (Day N, its date, how it went); the picked one is dark. Opens at the picked day. */
-export function DayRail({ days, selected, onSelect, label }: { days: RailDay[]; selected: number; onSelect: (day: number) => void; label: string }) {
-  const lite = usePrefs((s) => s.lite);
-  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const i = days.findIndex((d) => d.day === selected);
-    if (w > 0 && i > 2) ref.current?.scrollTo({ x: Math.max(0, i * 58 - w / 2 + 26), animated: false });
-    // Only when first laid out: the grower's own scrolling wins after that.
-  }, [w]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <ScrollView
-      ref={ref}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      onLayout={(e) => { if (!w) setW(e.nativeEvent.layout.width); }}
-      accessibilityLabel={label}
-      style={styles.railScroll}
-      contentContainerStyle={styles.rail}
-    >
-      {days.map((d) => {
-        const on = d.day === selected;
-        const icon = WEEK_ICON[d.state === 'today' && !on ? 'today' : d.state];
-        const done = d.state === 'done' || d.state === 'soft' || d.state === 'todayDone';
-        return (
-          <Pressable
-            key={d.day}
-            onPress={() => { if (!on) { selectFeedback(lite); onSelect(d.day); } }}
-            disabled={d.disabled}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on, disabled: d.disabled }}
-            aria-selected={on}
-            accessibilityLabel={d.a11y}
-            style={[styles.railDay, on && styles.weekToday, d.disabled && styles.railOff]}
-          >
-            <Txt variant="caption" tone={on ? 'textOnPrimary' : 'textMuted'} fixed numberOfLines={1}>{d.sub}</Txt>
-            <Txt variant="bodyStrong" tone={on ? 'textOnPrimary' : d.disabled ? 'textFaint' : 'text'} fixed>{d.label}</Txt>
-            <View style={[styles.weekDot, on ? styles.weekDotToday : done ? styles.weekDotDone : null]}>
-              {icon ? <Icon name={icon} size={12} tone={on ? 'text' : done ? 'textOnAccent' : 'textMuted'} /> : null}
-            </View>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
-  );
-}
+const CAL_ICON: Partial<Record<WeekState, IconName>> = {
+  done: 'leaf', soft: 'leaf', todayDone: 'leaf', missed: 'close', frozen: 'snow', paused: 'airplane', review: 'time-outline',
+};
 
-/** The picked day: its snap large (or a quiet placeholder), then how it went, the stage and the plant's line. */
-export function DayCard({ photo, onLoad, loadLabel, title, status, stage, caption }: {
-  photo: { source: ImageSourcePropType; label: string } | 'tap' | null; onLoad?: () => void; loadLabel: string;
-  title: string; status: string; stage?: string; caption?: string;
+/**
+ * The crop as a calendar (after the founder's reference): weekday letters, one row per week, a circle per day.
+ * Snapped days carry a leaf in a green ring on a soft band that joins days in a row; today is a black ring; a frozen
+ * or paused day keeps its quiet icon; days to come are faint rings; slots outside the crop stay empty. No photos.
+ * A tap picks a past day and the line under the grid says how it went. The footer: days in a row, and Day N of M.
+ */
+export function CropCalendar({ weekdays, weeks, runs, selected, onSelect, detail, run, progress, label }: {
+  weekdays: string[]; weeks: Array<Array<CalDay | null>>; runs: Array<Array<[number, number]>>; selected: number | null;
+  onSelect: (day: number) => void; detail?: ReactNode; run: string; progress: string; label: string;
 }) {
+  const lite = usePrefs((s) => s.lite);
   return (
-    <View style={styles.dayCard}>
-      {photo === 'tap' ? (
-        <Pressable onPress={onLoad} accessibilityRole="button" accessibilityLabel={loadLabel} style={[styles.dayPhoto, styles.dayLoad]}>
-          <Icon name="image-outline" size={22} tone="textMuted" />
-          <Txt variant="small" tone="textMuted">{loadLabel}</Txt>
-        </Pressable>
-      ) : photo ? (
-        <View style={styles.dayPhoto} accessible accessibilityRole="image" accessibilityLabel={photo.label}>
-          <Image source={photo.source} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+    <View style={styles.cal} accessibilityLabel={label}>
+      <View style={styles.calRow}>
+        {weekdays.map((w, i) => (
+          <View key={i} style={styles.calCell}><Txt variant="smallStrong" tone="textMuted" fixed numberOfLines={1}>{w}</Txt></View>
+        ))}
+      </View>
+      {weeks.map((row, r) => (
+        <View key={r} style={styles.calWeek}>
+          {(runs[r] ?? []).map(([a, b]) => (
+            <View key={`${a}-${b}`} pointerEvents="none" style={[styles.band, { left: `${(a * 100) / 7}%` as `${number}%`, width: `${((b - a + 1) * 100) / 7}%` as `${number}%` }]} />
+          ))}
+          {row.map((d, i) => (
+            <View key={i} style={styles.calCell}>
+              {d ? (
+                <Pressable
+                  onPress={() => { if (d.day !== selected) { selectFeedback(lite); onSelect(d.day); } }}
+                  disabled={d.disabled}
+                  hitSlop={4}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: d.day === selected, disabled: d.disabled }}
+                  aria-selected={d.day === selected}
+                  accessibilityLabel={d.a11y}
+                  style={[styles.dot, DOT_STYLE[d.state], d.day === selected && styles.dotPicked]}
+                >
+                  {CAL_ICON[d.state] ? (
+                    <Icon
+                      name={CAL_ICON[d.state] as IconName}
+                      size={d.state === 'done' || d.state === 'soft' || d.state === 'todayDone' ? 18 : 14}
+                      tone={d.state === 'done' || d.state === 'soft' || d.state === 'todayDone' ? 'accentText' : d.state === 'review' ? 'warningText' : 'textFaint'}
+                    />
+                  ) : null}
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
         </View>
-      ) : null}
-      <View style={styles.dayText} accessible accessibilityLabel={[title, status, stage, caption].filter(Boolean).join('. ')}>
-        <View style={styles.dayHead}>
-          <Txt variant="h3" style={styles.flex} numberOfLines={1}>{title}</Txt>
-          {stage ? <View style={styles.stagePill}><Txt variant="caption" tone="accentText" numberOfLines={1}>{stage}</Txt></View> : null}
-        </View>
-        <Txt variant="small" tone="textMuted">{status}</Txt>
-        {caption ? <Txt style={styles.quote}>{caption}</Txt> : null}
+      ))}
+      {detail ? <View style={styles.calDetail}>{detail}</View> : null}
+      <View style={styles.calFoot}>
+        <Icon name="leaf" size={18} tone="accentText" />
+        <Txt variant="bodyStrong" style={styles.flex} numberOfLines={1}>{run}</Txt>
+        <Txt variant="small" tone="textMuted" numberOfLines={1}>{progress}</Txt>
       </View>
     </View>
   );
 }
+
+const DOT = 36;
+const DOT_STYLE: Record<WeekState, ViewStyle> = StyleSheet.create({
+  done: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface },
+  soft: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface },
+  todayDone: { borderWidth: 2.5, borderColor: colors.accentText, backgroundColor: colors.surface },
+  today: { borderWidth: 2.5, borderColor: colors.text, backgroundColor: colors.surface },
+  missed: { borderWidth: 1.5, borderColor: colors.border },
+  frozen: { borderWidth: 1.5, borderColor: colors.borderStrong },
+  paused: { borderWidth: 1.5, borderColor: colors.borderStrong },
+  review: { borderWidth: 1.5, borderColor: colors.warning },
+  upcoming: { borderWidth: 1.5, borderColor: colors.border },
+});
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
@@ -431,15 +431,16 @@ const styles = StyleSheet.create({
   more: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
   sendIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   sentAction: { paddingHorizontal: 4 },
-  railScroll: { flexGrow: 0, marginHorizontal: -space.gutter },
-  rail: { gap: 6, paddingHorizontal: space.gutter },
-  railDay: { width: 52, alignItems: 'center', gap: 2, paddingTop: 8, paddingBottom: 6, borderRadius: 22, borderCurve: 'continuous', backgroundColor: colors.surface },
-  railOff: { opacity: 0.55 },
-  dayCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
-  dayPhoto: { aspectRatio: 4 / 3, backgroundColor: colors.accentSoft },
-  dayLoad: { alignItems: 'center', justifyContent: 'center', gap: 6 },
-  dayText: { padding: space.md, gap: 4 },
-  dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  stagePill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.accentSoft, maxWidth: 160 },
-  quote: { marginTop: 4 },
+  cal: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md, gap: 10 },
+  calRow: { flexDirection: 'row' },
+  calWeek: { flexDirection: 'row', height: DOT + 8, alignItems: 'center' },
+  calCell: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
+  band: { position: 'absolute', top: 2, bottom: 2, borderRadius: (DOT + 4) / 2, backgroundColor: colors.accentSoft },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center' },
+  dotPicked: { transform: [{ scale: 1.08 }], shadowColor: colors.text, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  calDetail: { paddingTop: 2, gap: 2 },
+  calFoot: {
+    flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.sm, marginTop: 2,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+  },
 });

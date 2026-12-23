@@ -1414,6 +1414,10 @@ try {
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
   await expectText('Day by day', 'plant hub timeline');
   await expectText('Snap counted', 'today\'s counted snap in the timeline');
+  // Day by day is a calendar now (no photos): a tap on a past day says how it went under the grid.
+  await page.getByRole('button', { name: /^Day 5, / }).first().click({ timeout: 5000 }).catch(() => errors.push('a past day in the calendar should be tappable'));
+  await page.waitForTimeout(300);
+  if (!(await page.getByText(/^Day 5 · /).count())) errors.push('picking a day should say how that day went');
   await shot('hub-mustard');
   // The plant page redesign: the hero (illustration, four numbers, snaps), today's card with who got today's snap.
   if (!(await page.locator('[data-testid="plant-hero"]:visible').count())) errors.push('the plant page should open with its hero');

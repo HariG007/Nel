@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { space, type DayEntry, type MessageKey } from '@nel/shared';
+import { StyleSheet, View } from 'react-native';
+import { cropWeeks, doneRuns, istDayKey, plantRun, type DayEntry, type MessageKey } from '@nel/shared';
 import { useT } from '../../lib/i18n';
-import { shortDay } from '../../lib/dates';
+import { shortDay, weekdayHeader } from '../../lib/dates';
 import { usePrefs } from '../../state/prefs';
-import { DayCard, DayRail, type RailDay, type WeekState } from '../../ui';
+import { CropCalendar, Txt, type CalDay, type WeekState } from '../../ui';
 
-/** A day's outcome as the rails and strips draw it. */
+/** A day's outcome as the week strips and the calendar draw it. */
 export const DAY_STATE: Record<DayEntry['outcome'], WeekState> = {
   pass: 'done', soft_pass: 'soft', review: 'review', queued: 'review', rejected: 'missed', missed: 'missed', frozen: 'frozen',
   paused: 'paused', upcoming: 'upcoming', today: 'today', not_tracked: 'upcoming',
@@ -19,53 +19,60 @@ export const DOT_KEY: Record<DayEntry['outcome'], string> = {
 };
 
 /**
- * A plant's days (S21 your plant hub, S14 someone's plant page): a rail of every day of the crop and the picked day
- * large below it, with its snap, how it went, the stage and the plant's line. `photosHidden` shows no pictures; data
- * saver loads a picture only when tapped; Lite mode shows none.
+ * A plant's days (S21 your plant page, S14 someone's): the crop as a calendar, one circle per day, snapped days
+ * joined by a soft band, today ringed in black. No photos here (the snaps sit under the plant at the top). A tap on a
+ * past day says how it went, its stage and the plant's line; the footer gives the days in a row and Day N of M.
  */
-export function DayTimeline({ days, name, start, photosHidden }: { days: DayEntry[]; name: string; start: number; photosHidden?: boolean }) {
+export function DayTimeline({ days, start }: { days: DayEntry[]; name?: string; start: number; photosHidden?: boolean }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
-  const [picked, setPicked] = useState(start);
-  const rail = useMemo((): RailDay[] => days.map((d) => ({
-    day: d.day,
-    label: String(d.day),
-    sub: shortDay(d.date, locale),
-    state: DAY_STATE[d.outcome],
-    disabled: d.outcome === 'upcoming',
-    a11y: `${t('common.day', { n: d.day })}, ${shortDay(d.date, locale)}: ${t(`hub.dot.${DOT_KEY[d.outcome]}` as MessageKey)}`,
-  })), [days, locale, t]);
-  const day = days.find((d) => d.day === picked) ?? null;
-  return (
-    <View style={styles.wrap}>
-      <DayRail days={rail} selected={picked} onSelect={setPicked} label={t('pp.days')} />
-      {day ? <DayDetail key={day.day} d={day} name={name} photosHidden={photosHidden} /> : null}
-    </View>
-  );
-}
+  const today = istDayKey(new Date());
+  const [picked, setPicked] = useState<number>(start);
 
-/** The picked day: its snap, the plant's voice that day, and the stage the grower tapped. */
-export function DayDetail({ d, name, photosHidden }: { d: DayEntry; name: string; photosHidden?: boolean }) {
-  const t = useT();
-  const locale = usePrefs((s) => s.locale);
-  const lite = usePrefs((s) => s.lite);
-  const dataSaver = usePrefs((s) => s.dataSaver);
-  const [load, setLoad] = useState(false);
-  const url = d.photoUrl && !lite && !photosHidden ? d.photoUrl : null;
-  const title = `${t('common.day', { n: d.day })} · ${shortDay(d.date, locale)}`;
+  const { weeks, runs } = useMemo(() => {
+    const raw = cropWeeks(days);
+    return {
+      runs: raw.map((row) => doneRuns(row)),
+      weeks: raw.map((row) => row.map((d): CalDay | null => {
+        if (!d) return null;
+        const base = DAY_STATE[d.outcome];
+        const isToday = d.date === today;
+        const state: WeekState = isToday ? (base === 'done' || base === 'soft' ? 'todayDone' : base === 'today' || base === 'upcoming' ? 'today' : base) : base;
+        return {
+          day: d.day,
+          state,
+          disabled: d.outcome === 'upcoming' && !isToday,
+          a11y: `${isToday ? `${t('in.today')}, ` : ''}${t('common.day', { n: d.day })}, ${shortDay(d.date, locale)}: ${t(`hub.dot.${DOT_KEY[d.outcome]}` as MessageKey)}`,
+        };
+      })),
+    };
+  }, [days, today, locale, t]);
+
+  const d = days.find((x) => x.day === picked) ?? null;
+  const run = plantRun(days, today);
+  const total = days.length;
+  const current = days.find((x) => x.date === today)?.day ?? start;
+
   return (
-    <DayCard
-      photo={url ? (dataSaver && !load ? 'tap' : { source: { uri: url }, label: `${name}, ${title}` }) : null}
-      onLoad={() => setLoad(true)}
-      loadLabel={t('pp.tapToLoad')}
-      title={title}
-      status={t(`hub.dot.${DOT_KEY[d.outcome]}` as MessageKey)}
-      stage={d.stage ? t(`stage.${d.stage}` as MessageKey) : undefined}
-      caption={d.caption ? `“${d.caption}”` : undefined}
+    <CropCalendar
+      weekdays={weekdayHeader(locale)}
+      weeks={weeks}
+      runs={runs}
+      selected={d ? d.day : null}
+      onSelect={setPicked}
+      label={t('pp.days')}
+      run={run === 1 ? t('hub.run.one') : t('hub.run.many', { n: run })}
+      progress={t('home.dayOf', { n: Math.min(current, total), total })}
+      detail={d ? (
+        <View style={styles.detail} accessible accessibilityLiveRegion="polite">
+          <Txt variant="smallStrong">{`${t('common.day', { n: d.day })} · ${shortDay(d.date, locale)} · ${t(`hub.dot.${DOT_KEY[d.outcome]}` as MessageKey)}${d.stage ? ` · ${t(`stage.${d.stage}` as MessageKey)}` : ''}`}</Txt>
+          {d.caption ? <Txt variant="small" tone="textMuted" numberOfLines={2}>{`“${d.caption}”`}</Txt> : null}
+        </View>
+      ) : undefined}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
+  detail: { gap: 2 },
 });

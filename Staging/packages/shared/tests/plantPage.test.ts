@@ -38,3 +38,20 @@ test('recent snaps: counted only, newest first, capped', () => {
   assert.deepEqual(recentSnaps(days).map((x) => x.day), [3, 1]);
   assert.equal(recentSnaps(days, 1).length, 1);
 });
+
+test('crop weeks: Monday first, one row per calendar week, blanks outside the crop', async () => {
+  const { cropWeeks, doneRuns } = await import('../src/domain/hub.ts');
+  // 18 Dec 2026 is a Friday; a 9-day crop runs to Saturday 26 Dec.
+  const days = Array.from({ length: 9 }, (_, i) => d(i + 1, `2026-12-${String(18 + i)}`, i < 3 ? 'pass' : i === 3 ? 'missed' : i < 6 ? 'pass' : 'upcoming'));
+  const w = cropWeeks(days);
+  assert.equal(w.length, 2);
+  assert.deepEqual(w[0]!.map((x) => x?.day ?? null), [null, null, null, null, 1, 2, 3], 'Fri, Sat, Sun of the first week');
+  assert.deepEqual(w[1]!.map((x) => x?.day ?? null), [4, 5, 6, 7, 8, 9, null]);
+  assert.deepEqual(doneRuns(w[0]!), [[4, 6]]);
+  assert.deepEqual(doneRuns(w[1]!), [[1, 2]], 'a missed Monday breaks the band');
+  assert.deepEqual(cropWeeks([]), []);
+  // A crop across the new year.
+  const ny = cropWeeks([d(1, '2026-12-31', 'pass'), d(2, '2027-01-01', 'upcoming')]);
+  assert.equal(ny.length, 1);
+  assert.deepEqual(ny[0]!.map((x) => x?.day ?? null), [null, null, null, 1, 2, null, null]);
+});

@@ -1368,3 +1368,15 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   frame. Lite mode and Reduce Motion show the final state with no confetti and nothing looping.
 - The plant page refreshes on pull: everything on it is fetched again (keyed by the grow or its plant), and the leaf
   stays until the answers are in.
+
+## Day by day as a calendar (founder's reference, 23 Dec 2026)
+
+- Day by day is now one light card: weekday letters (Monday first), one row per calendar week of the crop and one
+  circle per day. Days outside the crop stay empty.
+- A snapped day has a leaf in a green ring, and days in a row sit on a soft green band. Today is a black ring
+  (green when snapped). Missed, frozen, paused and waiting-for-review days keep a quiet icon, and days to come are
+  faint rings.
+- No photos here: the snaps sit under the plant at the top of the page.
+- A tap on a day says, under the grid, how it went, the stage and the plant's line.
+- The footer gives this plant's days in a row and Day N of M.
+- The same card is on someone's plant page.

@@ -150,3 +150,46 @@ export function weekAround<D extends { date: string }>(days: readonly D[], today
 export function recentSnaps<D extends DayLike>(days: readonly D[], n = 6): D[] {
   return [...days].filter((d) => counted(d.outcome)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, n);
 }
+
+/**
+ * The crop as calendar weeks (Monday first) for the day-by-day card: one row per week from the week the plant
+ * started to the week it ends, seven slots each, null where the crop has no day (before the start, after the end).
+ */
+export function cropWeeks<D extends { date: string }>(days: readonly D[]): Array<Array<D | null>> {
+  if (!days.length) return [];
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  const byDate = new Map(sorted.map((d) => [d.date, d]));
+  const dow = (key: string) => {
+    const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+    return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // Monday 0 … Sunday 6
+  };
+  const first = sorted[0]!.date;
+  const last = sorted[sorted.length - 1]!.date;
+  let cursor = addDaysKey(first, -dow(first));
+  const weeks: Array<Array<D | null>> = [];
+  while (cursor <= last) {
+    const row: Array<D | null> = [];
+    for (let i = 0; i < 7; i += 1) row.push(byDate.get(addDaysKey(cursor, i)) ?? null);
+    weeks.push(row);
+    cursor = addDaysKey(cursor, 7);
+  }
+  return weeks;
+}
+
+/** Runs of counted days inside one week row, as [first, last] slot indexes, for the soft band behind them. */
+export function doneRuns(row: ReadonlyArray<{ outcome: string } | null>): Array<[number, number]> {
+  const runs: Array<[number, number]> = [];
+  let start = -1;
+  row.forEach((d, i) => {
+    const on = !!d && counted(d.outcome);
+    if (on && start < 0) start = i;
+    if (!on && start >= 0) { runs.push([start, i - 1]); start = -1; }
+  });
+  if (start >= 0) runs.push([start, row.length - 1]);
+  return runs;
+}
+
+function addDaysKey(key: string, n: number): string {
+  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
