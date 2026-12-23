@@ -121,7 +121,7 @@ export const SwipeButton = memo(function SwipeButton({ label, onComplete, loadin
         {/* The green trail behind the thumb: a full-width bar slid in from the left, clipped by the track. */}
         <Animated.View
           pointerEvents="none"
-          style={[styles.trail, { width: w, transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
+          style={[styles.trail, { width: w, opacity: x.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
         />
         <Animated.View pointerEvents="none" style={[styles.labelWrap, { opacity: x.interpolate({ inputRange: [0, range * 0.55], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
           <Txt variant="bodyStrong" tone="textOnPrimary" numberOfLines={1}>{label}</Txt>

@@ -128,7 +128,7 @@ export default function PlusScreen() {
   return (
     <>
       {header}
-      <Screen withTabBar={false} underHeader footer={footer}>
+      <Screen withTabBar={false} underHeader footer={footer} footerSolid>
         <PlusIntro
           tag={offer.trial ? t('plus.badge.trial', { days: offer.trialDays }) : undefined}
           title={on ? t('plus.hero.on') : t('plus.head')}
