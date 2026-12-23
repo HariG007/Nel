@@ -1,11 +1,12 @@
-import { memo, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { memo, useCallback, useRef, type ComponentRef } from 'react';
 import {
-  AccessibilityInfo, Animated, AppState, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
+  Animated, AppState, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
   type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { color as colors, radius, space, type SemanticColor } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
+import { useSystemFlag } from '../lib/a11y';
 import { useStill } from './Motion';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 import { Txt } from './Text';
@@ -58,15 +59,9 @@ export const PromoCarousel = memo(function PromoCarousel({ slides, label, testID
   const x = useRef(new Animated.Value(0)).current;
   const index = useRef(0);
   const held = useRef(0);   // the time of the last touch
-  const [reader, setReader] = useState(false);
+  // The shared flag: on the web, react-native-web always answers "on", so it reads that as off.
+  const reader = useSystemFlag('screenReader');
   const count = slides.length;
-
-  useEffect(() => {
-    let on = true;
-    AccessibilityInfo.isScreenReaderEnabled().then((v) => { if (on) setReader(v); }).catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setReader);
-    return () => { on = false; sub.remove(); };
-  }, []);
 
   // Moves on by itself only while this page is in front and the app is open.
   useFocusEffect(

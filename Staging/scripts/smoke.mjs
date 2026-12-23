@@ -506,8 +506,7 @@ try {
     const slides = await page.locator('[data-testid^="promo-"]').count();
     if (slides < 3) errors.push(`the Garden should show its banners (${slides})`);
     const pos = () => page.evaluate(() => {
-      const row = document.querySelector('[data-testid="garden-promos"] div[style*="overflow-x"], [data-testid="garden-promos"] [class*="ScrollView"]');
-      const sc = [...document.querySelectorAll('[data-testid="garden-promos"] div')].find((d) => d.scrollWidth > d.clientWidth + 40);
+      const sc = [...document.querySelectorAll('[data-testid="garden-promos"] div')].find((d) => d.scrollWidth > d.clientWidth + 40 && /auto|scroll/.test(getComputedStyle(d).overflowX));
       return sc ? sc.scrollLeft : -1;
     });
     const before = await pos();
