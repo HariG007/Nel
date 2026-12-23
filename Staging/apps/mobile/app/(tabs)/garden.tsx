@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { MAX_PAUSE_DAYS, activeWeatherPause, deviceOnIst, getPlant, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useFeed, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
+import { activeWeatherPause, deviceOnIst, getPlant, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
+import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
@@ -10,64 +9,58 @@ import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantArt, plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
-import { placeLabel, cityLabel } from '../../src/lib/place';
+import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  ActionCard, AddCard, Banner, Card, Carousel, ComingSoonCard, EmptyState, ErrorState, InfoPill, Inset, ListRow,
-  MediaCard, MediaSkeleton, PlusNudge, Screen, SearchBar, SectionHeader, Segmented, Txt, useCardWidth,
+  AddCard, BarPill, Banner, Card, Carousel, DotGrid, EmptyState, ErrorState, InfoPill, Inset, ListRow,
+  MediaCard, MediaSkeleton, PlusNudge, Screen, SearchBar, SectionHeader, Txt, useCardWidth,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
 const snap = (growId?: string) => router.push(growId ? { pathname: '/camera', params: { growId } } : '/camera');
 const growNext = () => router.push('/grow-next');
 
-type View_ = 'garden' | 'care';
-
 /**
- * Home (My Garden). One scrolling page: search, then a My garden / Care toggle above the content.
- * My garden: plants growing now (the section opens the Grow next deep-dive page), today's streak nudge and
- * growers nearby. Care: feeding, freezes, pause, privacy and Sprout+.
+ * Home (My Garden). One scrolling page on a soft dot-grid header: search, the plants growing now (the section
+ * opens the Grow next page), today's streak nudge, past crops and the fact of the day. Care (feeding, freezes,
+ * pause, privacy, Sprout+) opens from the header's Care button.
  */
 export default function GardenScreen() {
   const t = useT();
   const me = useMe();
   const garden = useGarden();
-  const feed = useFeed('nearby');
-  const [view, setView] = useState<View_>('garden');
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
   const prompt = usePollPrompt();
   const plus = usePlusCard();
-  const refresh = () => { me.refetch(); garden.refetch(); feed.refetch(); prompt.refetch(); plus.refetch(); };
+  const refresh = () => { me.refetch(); garden.refetch(); prompt.refetch(); plus.refetch(); };
 
   return (
-    <Screen flush nav="menu" title={t('tab.garden')} onRefresh={refresh} refreshing={garden.isRefetching || feed.isRefetching}>
+    <Screen
+      flush
+      nav="menu"
+      title={t('tab.garden')}
+      actions={<BarPill icon="water-outline" label={t('home.cat.care')} onPress={() => router.push('/care')} testID="garden-care" />}
+      onRefresh={refresh}
+      refreshing={garden.isRefetching}
+    >
+      <DotGrid />
       <Inset gap={space.md}>
         <View style={styles.searchRow}>
           <SearchBar placeholder={t('home.search')} onPress={() => router.push('/search')} />
         </View>
-        <Segmented<View_>
-          value={view}
-          onChange={setView}
-          options={[{ key: 'garden', label: t('home.cat.garden') }, { key: 'care', label: t('home.cat.care') }]}
-        />
         {queued > 0 ? (
           <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
         ) : null}
       </Inset>
-      {view === 'garden' ? (
-        <MyGardenPage me={me.data} garden={garden} feed={feed} prompt={prompt} plus={plus.data ?? null} onRetry={refresh} />
-      ) : (
-        <CarePage me={me.data} />
-      )}
+      <MyGardenPage me={me.data} garden={garden} prompt={prompt} plus={plus.data ?? null} onRetry={refresh} />
     </Screen>
   );
 }
 
 type GardenQuery = ReturnType<typeof useGarden>;
-type FeedQuery = ReturnType<typeof useFeed>;
 
-function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
-  me: Me | undefined; garden: GardenQuery; feed: FeedQuery; prompt: ReturnType<typeof usePollPrompt>; plus: { shownOn: string } | null; onRetry: () => void;
+function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
+  me: Me | undefined; garden: GardenQuery; prompt: ReturnType<typeof usePollPrompt>; plus: { shownOn: string } | null; onRetry: () => void;
 }) {
   const dismiss = useDismissPollPrompt();
   const dismissPlus = useDismissPlusCard();
@@ -81,7 +74,6 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
   const total = me ? plantSlots(me.xp, me.harvests) : 2;
   const slotsLeft = Math.max(0, total - grows.length);
   const next = me ? nextSlot(me.xp, me.harvests) : null;
-  const nearby = feed.data ?? [];
   const left = minutesLeftToday(new Date());
   const leftText = left >= 60 ? t('garden.left.hm', { h: Math.floor(left / 60), m: left % 60 }) : t('garden.left.m', { m: left });
   const offset = new Date().getTimezoneOffset();
@@ -263,56 +255,7 @@ function MyGardenPage({ me, garden, feed, prompt, plus, onRetry }: {
         <Inset><InfoPill icon="time-outline" text={t('garden.ist', { time: clockText(midnight.hour, midnight.minute) })} /></Inset>
       ) : null}
 
-      <View style={styles.block}>
-        <Inset><SectionHeader title={t('home.nearby')} onOpen={() => router.navigate('/watch')} /></Inset>
-        {feed.isPending ? (
-          <Carousel itemWidth={cardW} label={t('state.loading')}>
-            <MediaSkeleton width={cardW} />
-            <MediaSkeleton width={cardW} />
-          </Carousel>
-        ) : feed.isError ? (
-          <Inset><Card><ErrorState failure={failureOf(feed.error)} onRetry={onRetry} /></Card></Inset>
-        ) : nearby.length === 0 ? (
-          <Inset><InfoPill icon="people" text={t('home.nearbyEmpty')} /></Inset>
-        ) : (
-          <Carousel itemWidth={cardW} label={t('home.nearby')}>
-            {nearby.map((f) => (
-              <MediaCard
-                key={f.id}
-                width={cardW}
-                source={plantPhoto(f.plantId)}
-                title={getPlant(f.plantId).name[locale]}
-                lines={[`${f.growerNickname} · ${t('home.dayOf', { n: f.day, total: f.totalDays })}`, placeLabel(t, f.city, f.distanceBand)]}
-                meta={{ icon: 'heart', value: String(f.cheers), label: t('watch.cheers', { count: f.cheers }) }}
-                onPress={() => router.navigate('/watch')}
-              />
-            ))}
-          </Carousel>
-        )}
-      </View>
-
       <FactBlock />
-    </>
-  );
-}
-
-function CarePage({ me }: { me: Me | undefined }) {
-  const t = useT();
-  const garden = useGarden();
-  // Feeding plans live on each plant's page; open the first plant that is growing, or Grow next with none.
-  const firstGrow = garden.data?.[0];
-  const openFeeding = () => (firstGrow ? router.push({ pathname: '/plant/[id]', params: { id: firstGrow.id } }) : growNext());
-  return (
-    <>
-      <Inset><Txt tone="textMuted">{t('home.care.subtitle')}</Txt></Inset>
-      <Inset gap={space.sm}>
-        <ActionCard icon="water" title={t('home.care.feed.title')} body={t('home.care.feed.body')} accent={t('home.care.feed.accent')} action={t('home.care.open')} onPress={openFeeding} />
-        <ActionCard icon="snow" title={t('home.care.freeze.title')} body={t('home.care.freeze.body')} accent={me ? t('home.care.freeze.accent', { count: me.streak.freezes }) : undefined} action={t('home.care.learn')} onPress={() => router.push('/streak')} />
-        <ActionCard icon="airplane" title={t('home.care.pause.title')} body={t('home.care.pause.body')} accent={t('home.care.pause.accent', { count: MAX_PAUSE_DAYS })} action={t('home.care.learn')} onPress={() => router.push('/streak')} />
-        <ActionCard icon="shield-checkmark" title={t('home.care.privacy.title')} body={t('home.care.privacy.body')} accent={t('home.care.privacy.accent')} action={t('home.care.learn')} onPress={() => router.push('/privacy')} />
-        <ActionCard icon="sparkles" title={t('plus.name')} body={t('home.care.plus.body')} accent={t('home.care.plus.accent')} action={t('home.care.learn')} onPress={() => router.push('/plus')} />
-      </Inset>
-      <Inset><ComingSoonCard icon="book-outline" title={t('home.care.soonTitle')} body={t('home.care.soonBody')} /></Inset>
     </>
   );
 }

@@ -52,6 +52,23 @@ export function RoundButton({ icon, label, onPress, disabled, dot, badge, testID
   );
 }
 
+/** A text button in a top bar, the height of a round button: an icon and a word ("Care"). Same press feedback. */
+export function BarPill({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={({ pressed }) => [styles.pill, pressed && styles.roundPressed]}
+    >
+      <Icon name={icon} size={20} tone="accentText" />
+      <Txt variant="bodyStrong" fixed numberOfLines={1}>{label}</Txt>
+    </Pressable>
+  );
+}
+
 /** The small title in the bar fades in when it appears; Lite mode and Reduce Motion show it at once. */
 function SmallTitle({ text, heading }: { text: string; heading: boolean }) {
   const lite = usePrefs((s) => s.lite);
@@ -248,6 +265,10 @@ const styles = StyleSheet.create({
   titleNoLead: { paddingLeft: space.xxs },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   round: { width: ROUND_BUTTON, height: ROUND_BUTTON, borderRadius: ROUND_BUTTON / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  pill: {
+    height: ROUND_BUTTON, paddingLeft: 14, paddingRight: 18, borderRadius: ROUND_BUTTON / 2, backgroundColor: colors.surface,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+  },
   roundPressed: { backgroundColor: colors.surfaceMuted, transform: [{ scale: 0.96 }] },
   roundDisabled: { opacity: 0.6 },
   badge: {

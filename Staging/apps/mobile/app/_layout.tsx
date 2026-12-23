@@ -99,6 +99,7 @@ export default function RootLayout() {
             <Stack.Screen name="learned/[id]" options={{ title: '' }} />
             <Stack.Screen name="move/[id]" options={{ title: t('move.title') }} />
             <Stack.Screen name="streak" options={{ title: t('streak.title') }} />
+            <Stack.Screen name="care" options={{ title: t('home.cat.care') }} />
             <Stack.Screen name="start/[plant]" options={{ title: t('start.title') }} />
             <Stack.Screen name="plus" options={{ title: t('drawer.plus') }} />
             <Stack.Screen name="my-insights" options={{ title: t('mi.title') }} />

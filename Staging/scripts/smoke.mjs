@@ -578,12 +578,16 @@ try {
   await page.goBack();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-solid.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
-  await tap('Care', 'tab');
-  await expectSelected('Care');
+  // Care opens from the Garden header (no Garden / Care toggle any more); Growing near you is gone from the Garden.
+  if (await page.getByRole('tab', { name: 'My garden', exact: true }).count()) errors.push('the Garden / Care toggle should be gone');
+  if (await page.getByText('Growing near you').count()) errors.push('Growing near you should be gone from the Garden');
+  await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
+  await page.getByText('Feeding plan', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Care should open from the Garden header'));
+  await expectBarTitle('Care', true, 'the Care page');
   await shot('home-care');
   await scrollShot('home-care', 1);
-  await tap('My garden', 'tab');
-  await expectSelected('My garden');
+  await page.goBack();
+  await page.waitForTimeout(500);
   await tap('Growing now', 'button');
   await shot('grow-next');
   await expectChrome('header', 'solid', 'Grow next at the top');
@@ -921,7 +925,6 @@ try {
     await page.goBack();
     await page.waitForTimeout(300);
     await tap('Garden', 'tab');
-    await tap('My garden', 'tab');
     const gp = page.locator('[data-testid="garden-poll"]').first();
     await gp.waitFor({ timeout: 8000 }).catch(() => errors.push('the marketplace poll should show in My Garden when due'));
     await gp.scrollIntoViewIfNeeded().catch(() => undefined);
@@ -1788,7 +1791,7 @@ try {
   await page.getByText(/learning log/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the failed crop should be a learning log under Past crops'));
 
   // S26 Streak and freezes (PRD 2.4, 5.2): buy a Freeze with credits, pause the garden, end the pause early.
-  await tap('Care', 'tab');
+  await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
   await tapRx('button', /^Pause for travel/);
   await page.getByText('How the streak works').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care'));
   await expectText('0 of 2 held', 'no Freeze yet for a new grower');
@@ -1804,10 +1807,11 @@ try {
   await page.getByText('Each crop can be paused once', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('ending the pause should leave it used for these crops'));
   await page.goBack();
   await page.waitForTimeout(400);
+  await page.goBack(); // and out of Care
+  await page.waitForTimeout(400);
 
   // S20 Grow next, the locked sheet and S56 Sprout+ (PRD 2.4, 4.3, 10.2, 22.8). The first harvest opened slot 3 and Tier 1.
   await tap('Garden', 'tab');
-  await tap('My garden', 'tab');
   await tapRx('button', /^Start a plant\./);
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should open from the Start a plant card'));
   if (!(await page.locator(':text-matches("Plant slots: [0-9] of 3 used"):visible').count())) errors.push('the first harvest should open a third plant slot');
@@ -1843,7 +1847,6 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await tap('My garden', 'tab');
   await openDev();
   await tap('Reset');
   const resetDay = istDay();
@@ -1902,11 +1905,13 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await tap('Care', 'tab');
+  await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
   await tapRx('button', /^Sprout\+\./);
   await page.getByText('Free trial on').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ should show the trial state'));
   await shot('plus-trial');
   await page.goBack();
+  await page.waitForTimeout(400);
+  await page.goBack(); // and out of Care
   await page.waitForTimeout(400);
   // Part 26 (S48): the Sprout Credits wallet, from the drawer: the card, gift asks, this month, history, buying a
   // Freeze and gifting one (each spends once and the balance follows the ledger).
@@ -2046,7 +2051,6 @@ try {
     await page.goBack();
     await page.waitForTimeout(300);
     await tap('Garden', 'tab');
-    await tap('My garden', 'tab');
     // The poll card wins the day when it is due (it was forced on earlier): put it away first.
     if (await page.locator('[data-testid="garden-poll"]:visible').count()) {
       await page.locator('[data-testid="garden-poll"]:visible').first().getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => undefined);

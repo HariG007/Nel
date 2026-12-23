@@ -24,7 +24,7 @@ export { Switch, SwitchRow } from './Switch';
 export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';
 export { MilestoneCard, AskPanel, QueueRow } from './Result';
 export { GlassHeader, type GlassHeaderProps } from './GlassHeader';
-export { HEADER_BAR, ROUND_BUTTON, RoundButton, BarRow, TopBar, PanelCorners, LargeTitle, ListGroup, GroupRow, GroupLabel, OnSurfaceProvider } from './Shell';
+export { HEADER_BAR, ROUND_BUTTON, RoundButton, BarPill, BarRow, TopBar, PanelCorners, LargeTitle, ListGroup, GroupRow, GroupLabel, OnSurfaceProvider } from './Shell';
 export { SidePanel } from './SidePanel';
 export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } from './Insights';
@@ -60,3 +60,4 @@ export { LearnRow, ExpertLine, LearnMedia, SessionCard, QuestionRow } from './Le
 export { HeroStats, PlantHeading, PlantStage, StageThumbs, TodayCard, CheckRow, SentRow, CropCalendar, type CalDay, type HeroStat, type StagePage, type StageThumb, type WeekCell, type WeekState } from './PlantStage';
 export { Confetti, StreakSplash, CONFETTI_TONES, type SplashDay, type SplashTheme } from './Celebrate';
 export { Accordion } from './Accordion';
+export { DotGrid } from './DotGrid';
