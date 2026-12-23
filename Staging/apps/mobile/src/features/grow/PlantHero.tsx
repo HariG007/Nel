@@ -82,7 +82,6 @@ export function PlantHero({ plantId, growId, mood = null, title, subtitle, statu
         artLabel={t('hub.art', { plant: name })}
         label={t('hub.thumbs')}
         talk={talk}
-        seed={seed}
       />
       <StageThumbs items={thumbs} selected={pages[at]?.key ?? 'art'} onSelect={(key) => go(Math.max(0, pages.findIndex((p) => p.key === key)))} label={t('hub.thumbs')} />
       <HeroStats stats={stats} />

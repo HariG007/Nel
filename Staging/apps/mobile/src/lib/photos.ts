@@ -50,6 +50,19 @@ const ART = {
   sproutThumb: require('../../assets/plants/sprout-thumb.webp') as ImageSourcePropType,
 };
 const ART_BY_PLANT: Partial<Record<PlantId, { full: ImageSourcePropType; thumb: ImageSourcePropType }>> = {};
+/**
+ * The soil bed the pot stands in, and the grains in front of the pot's foot (drawn over it), pre-rendered by
+ * scripts/build-soil.py at 1x, 2x and 3x: one small image each, nothing drawn on the phone.
+ */
+export const SOIL = {
+  bed: require('../../assets/plants/soil-bed.webp') as ImageSourcePropType,
+  front: require('../../assets/plants/soil-front.webp') as ImageSourcePropType,
+  /** Size in dp, and where the pot's saucer ends inside it (keep in step with build-soil.py: BW, BH, SY). */
+  width: 330,
+  height: 104,
+  footY: 66,
+};
+
 /** Width over height of the art, so it is laid out without waiting for the file. */
 export const ART_ASPECT = 523 / 900;
 

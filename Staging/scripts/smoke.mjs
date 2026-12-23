@@ -1392,6 +1392,18 @@ try {
   }
   await openAcc('acc-days', 'Day by day');
   await shot('hub-days-open');
+  // A burst of taps can't break it: five quick taps leave it closed (the content gone from reach), one more opens it.
+  {
+    const head = page.locator('[data-testid="acc-days-head"]:visible').first();
+    for (let i = 0; i < 5; i++) await head.click({ timeout: 3000, delay: 0 }).catch(() => undefined);
+    await page.waitForTimeout(400);
+    if ((await head.getAttribute('aria-expanded').catch(() => null)) !== 'false') errors.push('five quick taps should leave Day by day closed');
+    if (await page.getByRole('button', { name: /^Day 5, / }).count()) errors.push('a closed Day by day should hide its calendar');
+    await head.click({ timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(450);
+    if ((await head.getAttribute('aria-expanded').catch(() => null)) !== 'true') errors.push('one more tap should open Day by day');
+    if (!(await page.getByRole('button', { name: /^Day 5, / }).count())) errors.push('an open Day by day should show its calendar');
+  }
   await expectText('Snap counted', 'today\'s counted snap in the timeline');
   // Day by day is a calendar now (no photos): a tap on a past day says how it went under the grid.
   await page.getByRole('button', { name: /^Day 5, / }).first().click({ timeout: 5000 }).catch(() => errors.push('a past day in the calendar should be tappable'));

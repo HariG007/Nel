@@ -1,23 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { soilBed, talkLayout, talkOrder, talkUnits } from '../src/domain/stage.ts';
-
-test('soil bed: the same seed draws the same soil, in a few merged paths, back and front', () => {
-  const a = soilBed(240, 58, 7);
-  assert.deepEqual(a, soilBed(240, 58, 7));
-  assert.notEqual(soilBed(240, 58, 8).back.shadow, a.back.shadow);
-  const paths = (l: typeof a.back) => [l.shadow, l.shine, l.glint, ...Object.values(l.fills)].filter(Boolean);
-  // Hundreds of grains, a dozen or so shapes in all.
-  assert.ok(paths(a.back).length + paths(a.front).length <= 24);
-  for (const d of [...paths(a.back), ...paths(a.front), a.outline]) assert.match(d, /^(M[^MZ]+Z)+$/);
-  for (const t of ['dark', 'mid', 'sand', 'laterite', 'deep']) assert.ok(a.back.fills[t as never], t);
-  assert.ok(a.front.fills.mid || a.front.fills.dark, 'some grains sit in front of the pot');
-  // Every coordinate stays inside the drawing.
-  const nums = [...paths(a.back), ...paths(a.front)].join(' ').match(/-?\d+(\.\d+)?/g)!.map(Number);
-  assert.ok(nums.every((n) => n >= 0 && n <= 240), 'inside the box');
-  // Nonsense sizes still draw something sane.
-  assert.equal(soilBed(-5, Number.NaN, 1).width, 40);
-});
+import { talkLayout, talkOrder, talkUnits } from '../src/domain/stage.ts';
 
 test('talk layout: the bubble stays on the stage, pulls to the anchor side, and the line meets its lower edge', () => {
   const left = talkLayout({ stageW: 390, anchorX: 130, anchorY: 114, bubbleW: 120, bubbleH: 32, top: 6 });

@@ -3,3 +3,5 @@
 - `sprout.webp`, `sprout-thumb.webp`: a 3D sprout in a terracotta pot, supplied by the founder (Dec 2026) for use as
   the stand-in illustration for every plant. Cropped to the drawing and saved as WebP (900 px and 240 px tall).
   Per-plant illustrations will replace it; add them to `ART_BY_PLANT` in `src/lib/photos.ts`.
+
+- `soil-bed*.webp`, `soil-front*.webp`: rendered by `scripts/build-soil.py` (procedural, no photos, no licences). Re-run it to change the soil.

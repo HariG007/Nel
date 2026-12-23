@@ -1506,3 +1506,25 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
   The talking node takes its place. The sample backend still makes a `caption` per day. Nothing shows it, and the
   real backend can drop it.
+
+## Accordions rebuilt for rapid taps; soil as a rendered 3D bed (founder, 23 Dec 2026)
+
+- **Accordion.** Quick taps could break it, because the measured, animated height could be interrupted half way.
+  The height is no longer animated: the body shows or hides at once at its natural size, so the card is always
+  exactly as tall as its content. On top of that, the content slides and fades in and the chevron turns, on the
+  native thread. Every tap stops what is running and starts from a known value, so a burst of taps lands on the
+  last state. The test taps it five times in a row and checks it is closed with its content hidden, then opens it
+  again.
+- **Soil.** The vector soil read as flat, so it is now pre-rendered art (`scripts/build-soil.py`, like the podium):
+  - a height field seen from a little above: a soft, rounded cushion of coco-peat potting mix, with a flat top
+    where the saucer rests
+  - lit from the top left like the plant art, with a darker rim and soft occlusion around the saucer's foot
+  - a mottled moist surface covered in about 12,000 lit grains: crumbs, clumps, sand, red laterite, coir fibres,
+    and a few pebbles and perlite bits. Each grain is irregular, with its own highlight and shadow, and the front
+    slope gets its share.
+  - grains spilled on the ground and a contact shadow on the page
+  - a second image of the grains in front of the saucer's foot, drawn over the pot, so it sits in the soil
+
+  It ships as one small image per density: about 8 KB at 1x and 50 KB at 3x for the bed. Nothing is drawn or
+  computed on the phone, so it costs the same for one user or a million. The vector generator (`soilBed`) and
+  its tokens are gone.
