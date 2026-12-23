@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
@@ -35,6 +35,25 @@ export function PlantHeading({ title, subtitle, status }: { title: string; subti
   );
 }
 
+/** The four numbers in one row under the plant and its snaps, equal widths. */
+export function HeroStats({ stats }: { stats: HeroStat[] }) {
+  return (
+    <View style={styles.statRow}>
+      {stats.map((s) => <StatTile key={s.label} s={s} />)}
+    </View>
+  );
+}
+
+const StatTile = memo(function StatTile({ s }: { s: HeroStat }) {
+  return (
+    <View style={styles.stat} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
+      <Icon name={s.icon} size={18} tone={s.tone === 'warning' ? 'warningText' : 'accentText'} />
+      <Txt variant="bodyStrong" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.value}</Txt>
+      <Txt variant="caption" tone="textMuted" align="center" numberOfLines={2}>{s.label}</Txt>
+    </View>
+  );
+});
+
 export type StagePage =
   | { key: string; kind: 'art' }
   | { key: string; kind: 'photo'; source: ImageSourcePropType | null; label: string; tag: string };
@@ -59,7 +78,7 @@ export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, l
   const lite = usePrefs((s) => s.lite);
   const [w, setW] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
-  const strip = useRef<ScrollView | null>(null);
+  const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const at = useRef(index); // the page the strip is on
   const target = useRef<number | null>(null); // a scroll we started: ignore the pages it passes
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -351,7 +370,7 @@ const THUMB_GAP = 6;
 /** The thumbnails under the plant: the illustration first, then the latest snaps. The picked one stays in view. */
 export function StageThumbs({ items, selected, onSelect, label }: { items: StageThumb[]; selected: string; onSelect: (key: string) => void; label: string }) {
   const lite = usePrefs((s) => s.lite);
-  const ref = useRef<ScrollView | null>(null);
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const [vw, setVw] = useState(0);
   const at = items.findIndex((it) => it.key === selected);
   useEffect(() => {
