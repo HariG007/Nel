@@ -2441,7 +2441,7 @@ export const en = {
   'promo.snap.cta': 'Open camera',
   'promo.ask.label': 'Ask a farmer',
   'promo.ask.title': 'Questions? A real farmer answers.',
-  'promo.ask.body': 'Ask in a few words. Top questions get live answers monthly.',
+  'promo.ask.body': 'Ask in a few words. Live answers every month.',
   'promo.ask.cta': 'Ask a question',
   'promo.ranks.label': 'Leaderboards',
   'promo.ranks.title': 'Climb your city\'s board',

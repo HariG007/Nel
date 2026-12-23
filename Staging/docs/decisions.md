@@ -1658,10 +1658,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   last, and landing on a copy jumps unseen to the real one. Copies are hidden from screen readers. Dots are tiny pills
   (round caps and a bar, so the ends stay round as they stretch) in a quiet grey; the lit one pushes the rest along so
   the gaps stay even. All of it on the native thread.
-- Daily snap, Ask a farmer and Leaderboards each have an illustration (camera, speech bubble in a straw hat, gold cup
-  on a green block), drawn as vectors (`src/ui/BannerArt.tsx`, colours in `bannerInk`) with clay-style gradients lit
-  from the upper left like the podium: no image to load, so they show with the banner at once, about 12 KB of code
-  in all. A first pass as ray-traced WebP was dropped for this.
+- Daily snap, Ask a farmer and Leaderboards use the founder's 3D clay renders (a camera, two speech bubbles, a 1-2-3
+  podium), picked from the eight SVGs supplied for matching the sprout's style (the flat line art, the sketch and the
+  laurel emblems were left out). The three are pictures wrapped in SVG, so `scripts/build-banner-art.py` takes the
+  picture out, crops it, tunes it to its banner (camera blacks lifted on ink, bubbles warmed on clay, podium colour
+  calmed on green) and writes a 480 px WebP (28 to 47 KB each), drawn with no fade. Earlier passes (ray-traced
+  WebP, then hand-drawn vectors) are removed.
 - The streak nudge is S2 (`StreakNudge`): a white card with a ring of how much of today is left, the flame in the
   middle, a short title and the deadline. Done for today: a full ring with a check, not a button.
 - Garden row actions are calm: Snap now is a soft green circle with a green line camera (no solid green fill); done

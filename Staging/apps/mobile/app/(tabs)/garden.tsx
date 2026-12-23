@@ -8,13 +8,13 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
+import { ART_ASPECT, BANNER_ART, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
   BarPill, Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
-  BannerArt, PromoCarousel, Screen, SearchBar, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
+  PromoCarousel, Screen, SearchBar, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -44,9 +44,9 @@ export default function GardenScreen() {
           art: { source: plantArt('mustard'), ratio: ART_ASPECT }, onPress: () => router.push('/plus'),
         }]
       : []),
-    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), drawing: { node: <BannerArt kind="camera" height={104} />, right: -18, bottom: -12 }, onPress: () => router.navigate('/snap') },
-    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), drawing: { node: <BannerArt kind="farmer" height={126} />, right: -10, bottom: -16 }, onPress: () => router.push('/ask-farmer') },
-    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), drawing: { node: <BannerArt kind="trophy" height={138} />, right: 6, bottom: -16 }, onPress: () => router.navigate('/leaderboards') },
+    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
+    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), art: BANNER_ART.bubbles, onPress: () => router.push('/ask-farmer') },
+    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.podium, onPress: () => router.navigate('/leaderboards') },
   ];
 
   return (

@@ -93,3 +93,13 @@ export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
 
 /** The sprout in its pot (Sprout+'s own mark on its plan card): the small cut. */
 export const SPROUT_MARK = ART.sproutThumb;
+
+/**
+ * The Garden banners' illustrations (supplied by the founder, tuned by scripts/build-banner-art.py): each one's
+ * width / height, the height it is drawn at, and how far it peeks past the card's corner.
+ */
+export const BANNER_ART = {
+  camera: { source: require('../../assets/garden/banner-camera.webp') as ImageSourcePropType, ratio: 563 / 480, height: 118, right: -14, bottom: -14 },
+  bubbles: { source: require('../../assets/garden/banner-bubbles.webp') as ImageSourcePropType, ratio: 599 / 480, height: 112, right: -14, bottom: -10 },
+  podium: { source: require('../../assets/garden/banner-podium.webp') as ImageSourcePropType, ratio: 781 / 480, height: 96, right: -12, bottom: -8 },
+} as const;
