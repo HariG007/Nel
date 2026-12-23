@@ -39,7 +39,7 @@ export const SandSpill = memo(function SandSpill({ seed, left, onDone }: { seed:
             styles.puff,
             { left: BED.cx + s * BED.footRx * 0.8 - 13, top: BED.footY - 14 },
             {
-              opacity: t.interpolate({ inputRange: [0, 0.06, 0.6], outputRange: [0, 0.5, 0], extrapolate: 'clamp' }),
+              opacity: t.interpolate({ inputRange: [0, 0.06, 0.6], outputRange: [0, 0.42, 0], extrapolate: 'clamp' }),
               transform: [
                 { translateX: t.interpolate({ inputRange: [0, 0.55], outputRange: [0, s * 7], extrapolate: 'clamp' }) },
                 { scaleX: t.interpolate({ inputRange: [0, 0.55], outputRange: [0.5, 1.9], extrapolate: 'clamp' }) },
@@ -74,5 +74,6 @@ const styles = StyleSheet.create({
   box: { position: 'absolute', bottom: 0, width: SOIL.width, height: SOIL.height },
   // A thin darker edge, so a grain stays crisp against the soil and the page alike.
   grain: { position: 'absolute', left: 0, top: 0, borderWidth: 0.5, borderColor: soil.dark },
-  puff: { position: 'absolute', width: 26, height: 12, borderRadius: 13, backgroundColor: soil.sand },
+  // Dust, not a shape: soft-edged (blurred where the phone can, Android 12+ and the web; faint elsewhere).
+  puff: { position: 'absolute', width: 26, height: 12, borderRadius: 13, backgroundColor: soil.sand, filter: [{ blur: 4 }] },
 });
