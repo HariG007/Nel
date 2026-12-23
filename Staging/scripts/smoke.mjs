@@ -1416,12 +1416,14 @@ try {
       }
       return null;
     }, lines.source);
+    // Catch a fresh line from its start: wait for a quiet moment (no bubble), then for the next bubble.
     let heard = null;
-    for (let i = 0; i < 40 && !heard; i++) { await page.waitForTimeout(150); heard = await said(); }
+    for (let i = 0; i < 80 && (await said()); i++) await page.waitForTimeout(100);
+    for (let i = 0; i < 100 && !heard; i++) { await page.waitForTimeout(100); heard = await said(); }
     if (!heard) errors.push('the plant should say a short line on its page');
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(560);
     await clipShot('hub-talk-typing', 0, 520);
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(1200);
     await clipShot('hub-talk', 0, 520);
   }
   if (!(await page.locator('[data-testid="today-card"]:visible').count())) errors.push("the plant page should show today's card");
