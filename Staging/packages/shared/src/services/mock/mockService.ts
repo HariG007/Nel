@@ -14,7 +14,8 @@ import {
 } from '../../domain/onboarding.ts';
 import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
-import { canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, pauseAfterResume, planPause } from '../../domain/streak.ts';
+import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakState } from '../../domain/streak.ts';
+import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
 import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
@@ -28,7 +29,7 @@ import { canAskSos, canSendTip, medicOrder, PLANT_MEDIC_TIPS, SOS_OPEN_HOURS, so
 import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
-import { addDays, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay } from '../../domain/time.ts';
+import { addDays, dayRange, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canChangePlant, canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
@@ -130,7 +131,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devPlusCard(): void; devWeatherPause(on: boolean): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devPlusCard(): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause'): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers and anyone who guessed, for a week after the plant ends (PRD 7.2). */
@@ -150,6 +151,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
+  /** The streak engine (domain/streak.ts) behind me.streak, and the account's counted days, for the splash's week. */
+  let streakEng: StreakState, streakDone: Set<string>;
   let dataExport: ExportRequest | null, historyCount: number;
   /** Snaps you sent (S61) and snaps sent to you (S62). */
   let sentSnaps: Array<{ id: string; to: string; growId: string; takenOn: string; note: string; sentAt: string }>;
@@ -244,6 +247,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     keys = new Map();
     otps = new Map();
     lastCheckInDay = null;
+    // The sample grower snapped every day of the current streak, up to yesterday.
+    streakDone = new Set(Array.from({ length: me.streak.current }, (_, i) => addDays(today(), -(i + 1))));
+    streakEng = {
+      ...newStreak(me.streak.freezes), current: me.streak.current, longest: me.streak.longest,
+      lastCheckInDay: me.streak.current > 0 ? addDays(today(), -1) : null, evaluatedThrough: me.streak.current > 0 ? addDays(today(), -1) : null,
+    };
     deletion = null;
     dataExport = null;
     {
@@ -514,6 +523,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     return { minVersion: versions.min, latestVersion: versions.latest, maintenance: { on, until: on ? end.toISOString() : null }, weatherPauses: weatherPause ? [{ ...weatherPause }] : [] };
   };
   const pausedByWeather = () => (me.browseOnly ? null : activeWeatherPause(status(), me.city, today()));
+  /** Days of the preview's weather pause (protected for the streak). */
+  const weatherDays = (): string[] => (weatherPause ? dayRange(weatherPause.from, weatherPause.to) : []);
   /** Re-derives Day N and the snap state from server time (PRD 5.2, 16.4); harvested and failed plants are left as they are. */
   const refresh = (g: GrowDetail): GrowDetail => {
     if (g.status === 'harvested' || g.status === 'failed') return g;
@@ -710,6 +721,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         boardGroups = { society: null, college: null };
         me.joinedOn = today();
         me.streak = { current: 0, longest: 0, freezes: 0 };
+        streakEng = newStreak(0);
+        streakDone = new Set();
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
         me.following = 0;
@@ -1281,11 +1294,31 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       }
 
       const first = lastCheckInDay !== day; // the first counted snap of that IST day moves the streak
+      let story: StreakStory = { kind: 'again' };
       if (first) {
+        // The streak engine: missed days use a freeze if one is left, else the streak ends; protected days (a
+        // pause, a weather pause) neither count nor break it (PRD 5.2, 5.5, 16.4).
         const prev = me.streak.current;
-        me.streak.current += 1;
-        me.streak.longest = Math.max(me.streak.longest, me.streak.current);
-        if (freezeEarned(prev, me.streak.current, me.streak.freezes)) me.streak.freezes += 1;
+        const longestBefore = streakEng.longest;
+        const previousCheckIn = streakEng.lastCheckInDay;
+        const protectedDays = new Set([...pausedDays, ...weatherDays()]);
+        if (!previousCheckIn || day > previousCheckIn) {
+          const r = recordCheckIn({ ...streakEng, freezes: me.streak.freezes }, takenAt, { allowedGap: 1, protectedDays });
+          streakEng = r.state;
+          const between = previousCheckIn ? dayRange(addDays(previousCheckIn, 1), addDays(day, -1)) : [];
+          story = streakStory({
+            first: true, events: r.events, previousCheckIn, today: day, current: r.state.current, longestBefore,
+            protectedSince: between.length > 0 && between.every((d) => protectedDays.has(d)) ? between.length : 0, comeback: r.comeback,
+          });
+          me.streak.current = streakEng.current;
+          me.streak.longest = streakEng.longest;
+          me.streak.freezes = streakEng.freezes;
+          if (freezeEarned(prev, me.streak.current, me.streak.freezes)) {
+            me.streak.freezes += 1;
+            streakEng = addFreezes(streakEng, 1);
+          }
+        }
+        streakDone.add(day);
         if (!lastCheckInDay || day > lastCheckInDay) lastCheckInDay = day;
       }
       refresh(g);
@@ -1302,6 +1335,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const counted = {
         plantDay: g.day, streak: me.streak.current, xp, morning, bonusXp, milestone, milestoneXp, credits: rule?.credits ?? 0,
         caption: voiceFor(g, capture.stage ?? expectedStage(g.plantId, g.day)), late: capture.offline,
+        story,
+        week: streakCells({
+          today: day, done: streakDone, frozen: new Set(streakEng.frozenDays), paused: new Set([...pausedDays, ...weatherDays()]),
+          since: [...streakDone].sort()[0] ?? null,
+        }),
+        freezesLeft: me.streak.freezes,
+        longest: me.streak.longest,
       };
       const soft = trust.verdict === 'soft_pass' ? say(SOFT_HINT[trust.reasons[0] ?? 'checks']) : null;
       rec[day] = { outcome: soft ? 'soft_pass' : 'pass', photoUrl: capture.photoUri ?? null, caption: counted.caption, stage: capture.stage ?? null };
@@ -2071,6 +2111,30 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       plusCard.shownOn = t;
       return { shownOn: t };
     }, null),
+    /**
+     * Preview only: set up what the next snap will tell (the streak splash's stories). Today's snaps are taken back so
+     * the next snap is today's first, and the streak is set as if the grower last snapped:
+     * continue: yesterday; freeze: two days ago with a freeze left (it saves yesterday); broken: three days ago with no
+     * freeze (the streak ends); pause: three days ago, with the two days between paused.
+     */
+    devStreakStory: (kind: 'continue' | 'freeze' | 'broken' | 'pause') => {
+      const t = today();
+      for (const g of grows.values()) {
+        const rec = history.get(g.id);
+        if (rec) delete rec[t];
+        if (g.lastSnapOn === t) g.lastSnapOn = Object.keys(rec ?? {}).filter((d) => d < t).sort().at(-1) ?? null;
+        refresh(g);
+      }
+      const back = kind === 'continue' ? 1 : kind === 'freeze' ? 2 : 3;
+      const last = addDays(t, -back);
+      const run = Math.max(5, me.streak.current);
+      pausedDays = kind === 'pause' ? [...new Set([...pausedDays, addDays(t, -2), addDays(t, -1)])].sort() : pausedDays.filter((d) => d >= t);
+      streakDone = new Set(Array.from({ length: run }, (_, i) => addDays(last, -i)));
+      const freezes = kind === 'freeze' ? Math.max(1, me.streak.freezes) : kind === 'broken' ? 0 : me.streak.freezes;
+      streakEng = { ...newStreak(freezes), current: run, longest: Math.max(run, me.streak.longest), lastCheckInDay: last, evaluatedThrough: last };
+      me.streak = { current: run, longest: streakEng.longest, freezes };
+      lastCheckInDay = last;
+    },
     /** Preview only: the weekly Sprout+ card is due now (past the first week, not shown this week). */
     devPlusCard: () => { forcePlus = true; plusCard = { shownOn: null, dismissedOn: null }; },
     dismissPlusCard: () => run<{ ok: true }>(() => {

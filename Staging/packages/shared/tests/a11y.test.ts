@@ -44,3 +44,12 @@ test('tinted pairs: pills, banners and buttons (4.5:1)', () => {
   const low = pairs.filter(([, a, b]) => contrast(a, b) < 4.5).map(([n, a, b]) => `${n}: ${contrast(a, b).toFixed(2)}`);
   assert.deepEqual(low, []);
 });
+
+test('streak splash backgrounds: white words read on every daily colour', async () => {
+  const { celebrate } = await import('../src/theme/tokens.ts');
+  for (const th of celebrate.themes) {
+    assert.ok(contrast('#FFFFFF', th.deep) >= 7, `${th.key}: white on the deep edge ${contrast('#FFFFFF', th.deep).toFixed(2)}`);
+    assert.ok(contrast('#FFFFFF', th.mid) >= 3, `${th.key}: the big title on the lit centre ${contrast('#FFFFFF', th.mid).toFixed(2)}`);
+  }
+  assert.ok(contrast(celebrate.frostInk, celebrate.frost) >= 4.5);
+});

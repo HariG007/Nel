@@ -272,5 +272,25 @@ export const zIndex = {
   toast: 30,
 } as const;
 
+/**
+ * The streak splash's backgrounds (the moment after a snap): one a day, picked from the IST date, never the same as
+ * yesterday's. Each is a lit centre (`mid`) fading to a deep edge (`deep`); white words and the gold star read on
+ * all of them (contrast checked in tests/a11y.test.ts). `frost` is the coin of a day a freeze saved.
+ */
+export const celebrate = {
+  themes: [
+    { key: 'leaf', mid: '#13713D', deep: '#0E3D26' },
+    { key: 'lagoon', mid: '#127C7A', deep: '#0A3D42' },
+    { key: 'plum', mid: '#6B3FA0', deep: '#2B1849' },
+    { key: 'sunset', mid: '#D9573A', deep: '#7E2A1A' },
+    { key: 'ocean', mid: '#2F6BC9', deep: '#132C62' },
+    { key: 'clay', mid: '#B65E32', deep: '#5E2810' },
+    { key: 'berry', mid: '#B83C72', deep: '#561433' },
+  ],
+  frost: '#CFE8FF',
+  frostInk: '#1B4E80',
+} as const;
+export type CelebrateTheme = (typeof celebrate.themes)[number];
+
 export const theme = { palette, color, space, radius, touchTarget, font, text, shadow, motion, zIndex } as const;
 export type Theme = typeof theme;

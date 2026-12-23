@@ -1203,6 +1203,12 @@ export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClien
   for (const key of ['appStatus', 'garden', 'grow']) qc.invalidateQueries({ queryKey: [key] });
 }
 
+/** Preview only: set up what the next snap's streak splash tells (today's snaps are taken back). */
+export function devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause', qc: ReturnType<typeof useQueryClient>) {
+  service.devStreakStory(kind);
+  qc.invalidateQueries();
+}
+
 export function devPollPrompt(on: boolean, qc: ReturnType<typeof useQueryClient>) {
   service.devPollPrompt(on);
   qc.invalidateQueries({ queryKey: ['pollPrompt'] });

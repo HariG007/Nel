@@ -1,21 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import {
-  canTapStage, color as colors, expectedStage, formatClock, getPlant, hashSeed, istDayKey, MILESTONES, radius, space, splashDue,
-  STAGE_TAPS, streakWeek,
+  canTapStage, celebrate, color as colors, expectedStage, formatClock, getPlant, hashSeed, istDayKey, MILESTONES, radius, space,
+  STAGE_TAPS, streakMilestone, themeIndexFor,
   type CheckInOutcome, type CountedSnap, type MessageKey, type MilestoneKey, type Stage,
 } from '@nel/shared';
 import { failureOf, useConsents, useSetStage, useSettings } from '../src/services';
 import { useCheckIn } from '../src/state/checkin';
 import { snapKey, useSnapSends } from '../src/state/snapSends';
 import { useQueue } from '../src/state/queue';
-import { useCelebrate } from '../src/state/celebrate';
-import { weekdayShort } from '../src/lib/dates';
+import { shortDay, weekdayShort } from '../src/lib/dates';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { askNotificationPermission, scheduleDailyReminder } from '../src/lib/notifications';
-import { AskPanel, Button, Chip, Confetti, DetailRows, FlowScreen, Icon, MilestoneCard, Note, Row, StreakSplash, Txt, type IconName } from '../src/ui';
+import { AskPanel, Button, Chip, DetailRows, FlowScreen, Icon, MilestoneCard, Note, Row, StreakSplash, Txt, type IconName } from '../src/ui';
 
 const TITLE: Record<CheckInOutcome['kind'], MessageKey> = {
   pass: 'res.pass', soft_pass: 'res.soft', review: 'res.review', rejected: 'res.rejected', queued: 'res.queued',
@@ -41,7 +40,6 @@ const counted = (o: CheckInOutcome): (CountedSnap & { kind: 'pass' | 'soft_pass'
  */
 export default function CheckInResultScreen() {
   const t = useT();
-  const { width } = useWindowDimensions();
   const locale = usePrefs((s) => s.locale);
   const lite = usePrefs((s) => s.lite);
   const notif = usePrefs((s) => s.notif);
@@ -56,18 +54,12 @@ export default function CheckInResultScreen() {
   const [asking, setAsking] = useState(false);
   const [denied, setDenied] = useState(false);
   const sends = useSnapSends((s) => s.sent);
-  // The moment after a counted snap: the day's first gets the streak splash, later plants a burst of confetti.
-  const [moment] = useState<'splash' | 'confetti' | null>(() => {
+  // Every counted snap opens the streak splash (late snaps from the offline queue were celebrated nowhere live,
+  // so they go straight to the result). Decided once, so a re-render never shows it again.
+  const [splash, setSplash] = useState(() => {
     const o = useCheckIn.getState().last?.outcome;
-    if (!o || (o.kind !== 'pass' && o.kind !== 'soft_pass') || o.late) return null;
-    return splashDue(useCelebrate.getState().celebratedOn, istDayKey(new Date())) ? 'splash' : 'confetti';
+    return !!o && (o.kind === 'pass' || o.kind === 'soft_pass') && !o.late;
   });
-  const [splash, setSplash] = useState(moment === 'splash');
-  const [burst, setBurst] = useState(moment === 'confetti');
-  useEffect(() => {
-    // Marked as soon as it shows, so going back and forth never shows it twice in a day.
-    if (moment === 'splash') useCelebrate.getState().mark(istDayKey(new Date()));
-  }, [moment]);
 
   if (!last) return <Redirect href="/garden" />;
   const { outcome } = last;
@@ -140,7 +132,11 @@ export default function CheckInResultScreen() {
   }
 
   const seed = hashSeed(`${last.growId}:${today}`);
-  const splashWeek = c ? streakWeek(c.streak, today).map((d) => ({ key: d.day, label: weekdayShort(d.day, locale), done: d.done, today: d.today })) : [];
+  const story = c ? splashStory(c, plant, t, locale) : null;
+  const splashWeek = c ? c.week.map((d) => ({
+    key: d.day, label: weekdayShort(d.day, locale), state: d.state, today: d.today,
+    a11y: `${shortDay(d.day, locale)}: ${t(`cel.cell.${d.state}` as MessageKey)}`,
+  })) : [];
 
   return (
     <View style={styles.root}>
@@ -234,21 +230,66 @@ export default function CheckInResultScreen() {
         </View>
       ) : null}
     </FlowScreen>
-    {burst ? <Confetti seed={seed} origin={{ x: width / 2, y: 140 }} count={48} onDone={() => setBurst(false)} /> : null}
-    {splash && c ? (
+    {splash && c && story ? (
       <StreakSplash
         streak={c.streak}
-        title={c.streak <= 1 ? t('cel.first') : t('cel.title', { n: c.streak })}
-        body={t('cel.body')}
+        from={story.from}
+        title={story.title}
+        body={story.body}
+        note={story.note}
         cta={t('cel.cta')}
         week={splashWeek}
-        a11y={t('cel.a11y', { n: c.streak, plant })}
+        a11y={`${story.title} ${story.body}`}
         seed={seed}
+        theme={celebrate.themes[themeIndexFor(today, celebrate.themes.length)] ?? celebrate.themes[0]}
+        confetti={story.confetti}
         onClose={() => setSplash(false)}
       />
     ) : null}
     </View>
   );
+}
+
+type T = ReturnType<typeof useT>;
+
+/**
+ * What the splash says for each way a snap can move the streak (domain/celebrate.ts streakStory): the number it
+ * counts up from, the title, one line, an optional chip and how much confetti. Kind words when a streak ended.
+ */
+function splashStory(c: CountedSnap, plant: string, t: T, locale: Parameters<typeof shortDay>[1]): {
+  from: number; title: string; body: string; note: { icon: 'snow' | 'sparkles' | 'airplane'; text: string } | null; confetti: number;
+} {
+  const n = c.streak;
+  const bonus = c.bonusXp > 0 ? { icon: 'sparkles' as const, text: t('cel.bonus', { n: c.bonusXp }) } : null;
+  const s = c.story;
+  switch (s.kind) {
+    case 'start':
+      return { from: 0, title: t('cel.first'), body: t('cel.body'), note: null, confetti: 64 };
+    case 'grow': {
+      const m = streakMilestone(n);
+      return { from: n - 1, title: t('cel.title', { n }), body: m ? t(`cel.ms.${m}` as MessageKey) : t('cel.body'), note: bonus, confetti: m ? 90 : 64 };
+    }
+    case 'saved':
+      return {
+        from: n - 1,
+        title: t('cel.title', { n }),
+        body: c.freezesLeft > 1 ? t('cel.savedBody', { n: c.freezesLeft }) : c.freezesLeft === 1 ? t('cel.savedBodyOne') : t('cel.savedBodyNone'),
+        note: { icon: 'snow', text: s.frozen.length === 1 ? t('cel.saved', { day: shortDay(s.frozen[0]!, locale) }) : t('cel.savedMany', { n: s.frozen.length }) },
+        confetti: 64,
+      };
+    case 'restart':
+      return {
+        from: 0,
+        title: t('cel.restart'),
+        body: s.lost > 0 && s.endedOn ? t('cel.restartBody', { lost: s.lost, day: shortDay(s.endedOn, locale) }) : t('cel.restartPlain'),
+        note: s.comeback ? { icon: 'sparkles', text: t('cel.comeback') } : c.longest > 1 ? { icon: 'sparkles', text: t('cel.best', { n: c.longest }) } : null,
+        confetti: 40,
+      };
+    case 'back':
+      return { from: n - 1, title: t('cel.back'), body: t('cel.backBody', { n }), note: { icon: 'airplane', text: t('cel.backNote', { n: s.days }) }, confetti: 64 };
+    case 'again':
+      return { from: n, title: t('cel.again', { plant }), body: t('cel.againBody', { n }), note: null, confetti: 36 };
+  }
 }
 
 /** Send this snap to people (PRD 7.14): a glass pill on the photo; after sending it says to how many. */

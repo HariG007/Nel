@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { color as colors, confettiBurst, radius, space, type ConfettiPiece } from '@nel/shared';
+import { celebrate, color as colors, confettiBurst, radius, space, type ConfettiPiece, type StreakCellState } from '@nel/shared';
 import { successFeedback, tapFeedback } from '../lib/haptics';
 import { usePrefs } from '../state/prefs';
 import { Icon } from './Icon';
@@ -92,19 +92,26 @@ function Piece({ p, clock, origin }: { p: ConfettiPiece; clock: Animated.Value; 
 
 // ── The streak splash ────────────────────────────────────────────────────────────────────────────────────────────
 
-export interface SplashDay { key: string; label: string; done: boolean; today: boolean }
+export interface SplashDay { key: string; label: string; state: StreakCellState; today: boolean; a11y: string }
+export interface SplashTheme { mid: string; deep: string }
 
 /**
  * Full-screen, once a day after the first counted snap: the number counts up inside a glowing star, the week's coins
  * fill, confetti bursts from the star, and one white button closes it (Android Back does too).
  */
-export function StreakSplash({ streak, title, body, cta, week, a11y, seed, onClose }: {
-  streak: number; title: string; body: string; cta: string; week: SplashDay[]; a11y: string; seed: number; onClose: () => void;
+export function StreakSplash({ streak, from, title, body, note, cta, week, a11y, seed, theme, confetti = 64, onClose }: {
+  streak: number;
+  /** The number shown first; it counts up to `streak` (the same number when the streak did not move today). */
+  from: number;
+  title: string; body: string;
+  /** One quiet chip under the title: a freeze that saved a day, a streak bonus. */
+  note?: { icon: 'snow' | 'sparkles' | 'airplane'; text: string } | null;
+  cta: string; week: SplashDay[]; a11y: string; seed: number; theme: SplashTheme; confetti?: number; onClose: () => void;
 }) {
   const still = useStill();
   const lite = usePrefs((s) => s.lite);
   const { width } = useWindowDimensions();
-  const [shown, setShown] = useState(still ? streak : Math.max(0, streak - 1));
+  const [shown, setShown] = useState(still ? streak : Math.max(0, from));
   const [burst, setBurst] = useState(false);
   const [center, setCenter] = useState<{ x: number; y: number } | null>(null);
   const fade = useRef(new Animated.Value(still ? 1 : 0)).current;
@@ -149,12 +156,12 @@ export function StreakSplash({ streak, title, body, cta, week, a11y, seed, onClo
   const rays = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   return (
-    <Animated.View style={[styles.splash, { opacity: fade }]} accessibilityViewIsModal testID="streak-splash">
+    <Animated.View style={[styles.splash, { backgroundColor: theme.deep, opacity: fade }]} accessibilityViewIsModal testID="streak-splash">
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <RadialGradient id="splashBg" cx="50%" cy="36%" r="75%">
-            <Stop offset="0" stopColor={colors.plusMid} />
-            <Stop offset="1" stopColor={colors.plusDeep} />
+            <Stop offset="0" stopColor={theme.mid} />
+            <Stop offset="1" stopColor={theme.deep} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#splashBg)" />
@@ -200,17 +207,21 @@ export function StreakSplash({ streak, title, body, cta, week, a11y, seed, onClo
 
       <Animated.View style={[styles.bottom, { opacity: rest, transform: [{ translateY: rest.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>
         <Txt variant="h1" align="center" style={styles.white} accessibilityRole="header">{title}</Txt>
-        <View style={styles.week} accessible accessibilityLabel={week.map((d) => `${d.label} ${d.done ? '✓' : '–'}`).join(', ')}>
+        {note ? (
+          <View style={styles.noteRow}>
+            <View style={[styles.note, note.icon === 'snow' && styles.noteFrost]}>
+              <Icon name={note.icon} size={14} tone={note.icon === 'snow' ? 'text' : 'goldInk'} />
+              <Txt variant="smallStrong" fixed style={note.icon === 'snow' ? styles.frostInk : styles.goldInk} numberOfLines={2}>{note.text}</Txt>
+            </View>
+          </View>
+        ) : null}
+        <View style={[styles.week, { backgroundColor: theme.mid }]} accessible accessibilityLabel={week.map((d) => d.a11y).join(', ')}>
           {week.map((d) => (
             <View key={d.key} style={styles.day}>
-              <Txt variant="caption" fixed style={styles.dim}>{d.label}</Txt>
-              {d.done ? (
-                <Animated.View style={d.today ? { transform: [{ scale: coin.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }], opacity: coin } : undefined}>
-                  <Coin />
-                </Animated.View>
-              ) : (
-                <View style={styles.empty} />
-              )}
+              <Txt variant="caption" fixed style={d.today ? styles.white : styles.dim}>{d.label}</Txt>
+              <Animated.View style={d.today ? { transform: [{ scale: coin.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }], opacity: coin } : undefined}>
+                <DayCoin state={d.state} empty={theme.deep} />
+              </Animated.View>
             </View>
           ))}
         </View>
@@ -226,7 +237,7 @@ export function StreakSplash({ streak, title, body, cta, week, a11y, seed, onClo
         </Pressable>
       </Animated.View>
 
-      {burst && center ? <Confetti seed={seed} origin={center} /> : null}
+      {burst && center && confetti > 0 ? <Confetti seed={seed} origin={center} count={confetti} /> : null}
     </Animated.View>
   );
 }
@@ -340,11 +351,14 @@ function Sparkle({ x, y, s, d, size, still }: { x: number; y: number; s: number;
   );
 }
 
-/** A gold coin with a tick, for a snapped day. */
-function Coin() {
+/** A day in the splash's week: gold with a tick (snapped), frost with a snowflake (a freeze saved it), a quiet plane
+ * (paused), a small cross (missed) or empty. */
+function DayCoin({ state, empty }: { state: StreakCellState; empty: string }) {
+  if (state === 'done') return <View style={styles.coin}><Icon name="checkmark" size={16} tone="goldInk" /></View>;
+  if (state === 'frozen') return <View style={[styles.coin, styles.frost]}><Icon name="snow" size={15} tone="text" /></View>;
   return (
-    <View style={styles.coin}>
-      <Icon name="checkmark" size={16} tone="goldInk" />
+    <View style={[styles.empty, { backgroundColor: empty }]}>
+      {state === 'paused' ? <Icon name="airplane" size={13} tone="textOnPrimary" /> : state === 'missed' ? <Icon name="close" size={13} tone="textOnPrimary" /> : null}
     </View>
   );
 }
@@ -365,10 +379,16 @@ const styles = StyleSheet.create({
   dim: { color: colors.plusInkMuted },
   week: {
     flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm, paddingVertical: space.sm,
-    borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.plusMid,
+    borderRadius: radius.lg, borderCurve: 'continuous',
   },
   day: { alignItems: 'center', gap: 6, flex: 1 },
-  empty: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.plusDeep, opacity: 0.55 },
+  empty: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', opacity: 0.85 },
+  frost: { backgroundColor: celebrate.frost, borderColor: celebrate.frostInk },
+  noteRow: { alignItems: 'center', marginTop: -4 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.goldSoft, maxWidth: '100%' },
+  noteFrost: { backgroundColor: celebrate.frost },
+  frostInk: { color: celebrate.frostInk },
+  goldInk: { color: colors.goldInk },
   coin: {
     width: 30, height: 30, borderRadius: 15, backgroundColor: colors.goldSoft, borderWidth: 2, borderColor: colors.gold,
     alignItems: 'center', justifyContent: 'center',

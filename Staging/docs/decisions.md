@@ -1380,3 +1380,27 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - A tap on a day says, under the grid, how it went, the stage and the plant's line.
 - The footer gives this plant's days in a row and Day N of M.
 - The same card is on someone's plant page.
+
+## The streak splash on every snap, a colour a day, and what it says when a day was missed (23 Dec 2026)
+
+- Every counted snap opens the splash now, not only the day's first. Late snaps from the offline queue still go
+  straight to the result.
+- The background changes every day: seven themes (leaf, lagoon, plum, sunset, ocean, clay, berry) in a fixed
+  shuffled order, one step a day. Two days running never share a colour, and every phone shows the same one on
+  the same day. Each theme passes contrast for white text (tested).
+- What the splash says comes from the real streak engine (`recordCheckIn`), through `streakStory`:
+  - Start: first snap ever. "Your streak starts today!"
+  - Keeps going: "{n} day streak!". Days 7, 14, 30, 50 and 100 get their own line and more confetti. A streak
+    bonus shows as a small chip.
+  - A freeze saved a missed day: the number still goes up. A frost chip says which day was saved, and the line
+    says how many freezes are left (or that it was the last one). That day shows as a frost coin in the week.
+  - The streak ended (missed days, no freeze): a kind "A fresh start". The number goes from 0 to 1, the line says
+    how long the old streak was and when it ended, and a chip offers the comeback (3 days in a row wins a freeze)
+    or the best streak so far. Missed days show as a small cross in the week. No red, no blame.
+  - Back from a pause (or a weather pause): "Welcome back!", the streak kept, with a "Paused for N days" chip.
+    Paused days show as a plane in the week.
+  - Another plant the same day: "{plant} counted too". The number stays and there is less confetti.
+- The week under the star shows the last seven days: snapped (gold), saved by a freeze (frost), paused (plane),
+  missed (cross) or nothing yet. Screen readers hear each day's state.
+- Preview controls can set up each story for the next snap: keeps going, a freeze saves a day, the streak ends,
+  back from a pause.

@@ -30,6 +30,7 @@ import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
 import type { LearnKind, LearnRegion, Season, SessionStatus } from '../domain/learn.ts';
+import type { StreakCell, StreakStory } from '../domain/celebrate.ts';
 import type { Locale } from '../theme/tokens.ts';
 import type { Problem, Source, Symptom } from '../domain/doctor.ts';
 import type { SosAsk, SosTip, SosTrigger } from '../domain/sos.ts';
@@ -271,6 +272,12 @@ export interface CountedSnap {
   credits: number;
   caption: string | null; // the plant's daily voice, in the person's language (PRD 6.8); null when the grower turned it off
   late: boolean; // sent later from the offline queue, counted for the day it was taken
+  /** How this snap moved the streak, for the splash: start, grow, saved by a freeze, restart, back, again. */
+  story: StreakStory;
+  /** The last seven days of the grower's streak, today last. */
+  week: StreakCell[];
+  freezesLeft: number;
+  longest: number;
 }
 
 /** Result states (S31): pass, soft pass, held for review, retake, queued offline (kept on the phone). */

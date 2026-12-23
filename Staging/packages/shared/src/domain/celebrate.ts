@@ -117,3 +117,88 @@ export function confettiBurst(o: BurstOptions): ConfettiPiece[] {
   }
   return out;
 }
+
+// ── The streak story (what the splash says after a snap) ────────────────────────────────────────────────────────
+
+/**
+ * How a counted snap moved the grower's streak:
+ * - start: the very first streak day.
+ * - grow: yesterday counted (or was protected), so the streak went up by one.
+ * - saved: one or more missed days were covered by freezes, so the streak went up anyway.
+ * - restart: a missed day with no freeze ended the streak; today is Day 1 again (`lost` days ended).
+ * - back: the days since the last snap were all protected (a pause, a weather pause, the rest after a harvest).
+ * - again: another plant today; the streak already moved today.
+ */
+export type StreakStory =
+  | { kind: 'start' }
+  | { kind: 'grow' }
+  | { kind: 'saved'; frozen: string[] }
+  | { kind: 'restart'; lost: number; endedOn: string | null; comeback: boolean }
+  | { kind: 'back'; days: number }
+  | { kind: 'again' };
+
+export function streakStory(x: {
+  first: boolean;
+  events: ReadonlyArray<{ type: 'freeze_used'; day: string } | { type: 'reset'; day: string; lost: number }>;
+  previousCheckIn: string | null;
+  today: string;
+  current: number;
+  longestBefore: number;
+  protectedSince: number;
+  comeback: boolean;
+}): StreakStory {
+  if (!x.first) return { kind: 'again' };
+  const reset = [...x.events].reverse().find((e): e is { type: 'reset'; day: string; lost: number } => e.type === 'reset');
+  if (reset) return { kind: 'restart', lost: reset.lost, endedOn: reset.day, comeback: x.comeback };
+  const frozen = x.events.filter((e) => e.type === 'freeze_used').map((e) => e.day);
+  if (frozen.length) return { kind: 'saved', frozen };
+  if (!x.previousCheckIn && x.longestBefore === 0) return { kind: 'start' };
+  // The streak was already back to 0 before today (ended earlier, or never got going again).
+  if (x.current === 1 && x.longestBefore > 0) return { kind: 'restart', lost: 0, endedOn: null, comeback: x.comeback };
+  if (x.current === 1) return { kind: 'start' };
+  if (x.protectedSince > 0) return { kind: 'back', days: x.protectedSince };
+  return { kind: 'grow' };
+}
+
+export type StreakCellState = 'done' | 'frozen' | 'paused' | 'missed' | 'none';
+export interface StreakCell { day: string; state: StreakCellState; today: boolean }
+
+/**
+ * The splash's week: the last seven days, today last. A day with a counted snap is done, one a freeze covered is
+ * frozen, a protected day is paused, an empty day after the first ever snap is missed, and days before that are
+ * none (nothing to show yet).
+ */
+export function streakCells(x: { today: string; done: ReadonlySet<string>; frozen: ReadonlySet<string>; paused: ReadonlySet<string>; since: string | null }): StreakCell[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(x.today, i - 6);
+    const today = i === 6;
+    const state: StreakCellState = x.done.has(day) ? 'done'
+      : x.frozen.has(day) ? 'frozen'
+      : x.paused.has(day) ? 'paused'
+      : x.since && day >= x.since && !today ? 'missed'
+      : 'none';
+    return { day, state, today };
+  });
+}
+
+/** Streak lengths worth a word of their own on the splash. */
+export function streakMilestone(n: number): 'week' | 'two_weeks' | 'month' | 'fifty' | 'hundred' | null {
+  return n === 7 ? 'week' : n === 14 ? 'two_weeks' : n === 30 ? 'month' : n === 50 ? 'fifty' : n === 100 ? 'hundred' : null;
+}
+
+/**
+ * Today's splash background: a fixed shuffled order of the themes, one step a day, so the colour changes every day,
+ * never repeats on two days running, and every phone shows the same colour on the same day.
+ */
+export function themeIndexFor(day: string, count: number): number {
+  if (count <= 1) return 0;
+  const order = Array.from({ length: count }, (_, i) => i);
+  const rnd = seeded(20261223);
+  for (let i = count - 1; i > 0; i -= 1) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const n = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+  return order[((n % count) + count) % count]!;
+}

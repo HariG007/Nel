@@ -2349,6 +2349,42 @@ try {
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await cdp.detach();
   }
+  // The streak splash tells what each snap did to the streak: a freeze that saved a missed day, a streak that ended
+  // (kind words, a fresh start) and a return from a pause. Preview controls set up the day before each snap.
+  for (const [chip, title, line, name] of [
+    ['Freeze saves a day', /day streak!/, /A freeze saved/, 'splash-freeze'],
+    ['Streak ends', /^A fresh start$/, /day streak ended on/, 'splash-restart'],
+    ['Back from a pause', /^Welcome back!$/, /Paused for 2 days/, 'splash-back'],
+  ]) {
+    await openDev();
+    await tapTop(chip);
+    await page.waitForTimeout(400);
+    await page.goBack();
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(600);
+    await tapRx('button', /^Snap(,|$)/);
+    await page.waitForFunction(() => {
+      const b = [...document.querySelectorAll('[aria-label="Hold to take your snap"]')][0];
+      return b && b.getAttribute('aria-disabled') !== 'true';
+    }, null, { timeout: 15000 }).catch(() => errors.push(`${chip}: the shutter never became ready`));
+    const btn = page.getByRole('button', { name: 'Hold to take your snap', exact: true }).first();
+    const box = await btn.boundingBox().catch(() => null);
+    if (!box) { errors.push(`${chip}: shutter not found`); continue; }
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(3700);
+    await page.mouse.up();
+    const opened = await page.locator('[data-testid="streak-splash"]').first().waitFor({ timeout: 15000 }).then(() => true, () => false);
+    if (!opened) { errors.push(`${chip}: every counted snap should open the streak splash`); continue; }
+    await page.waitForTimeout(1600);
+    if (!(await page.getByText(title).count())) errors.push(`${chip}: the splash should say ${title}`);
+    if (!(await page.getByText(line).count())) errors.push(`${chip}: the splash should say ${line}`);
+    await shot(name);
+    await tapTopSel('[data-testid="splash-close"]', "Let's go!");
+    await page.waitForTimeout(400);
+    if (await page.getByRole('button', { name: 'Done', exact: true }).count()) await tap('Done', 'button');
+    await page.waitForTimeout(400);
+  }
   await openDev();
   // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
   await tapTop('தமிழ்');
