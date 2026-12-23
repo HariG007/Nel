@@ -361,7 +361,7 @@ function PlusCard({ board }: { board: Board }) {
   if (!board.me?.shown) return null;
   const ins = board.insights;
   if (!ins) {
-    return <ActionCard icon="sparkles" title={t('lb.plus.title')} body={t('lb.plus.body')} action={t('lb.plus.button')} onPress={() => router.push('/plus')} />;
+    return <ActionCard icon="sparkles-outline" title={t('lb.plus.title')} body={t('lb.plus.body')} action={t('lb.plus.button')} onPress={() => router.push('/plus')} />;
   }
   const stats: Array<{ icon: IconName; label: string; value: string }> = [
     { icon: 'trending-up', label: t('lb.plus.history'), value: ins.history.map((n) => `#${n}`).join(' → ') },

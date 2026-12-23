@@ -1673,3 +1673,5 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   the Sprout+ banner covers it.
 - The lawn is redrawn as real grass: thin folded blades with a midrib, per-blade greens, deep shade at the roots and
   sunlit tips. Each layer now bends from its own roots, in gusts from the left that spring back a little past upright.
+- Icon circles on cards (Care's action cards, info pills, Sprout+ on Leaderboards) follow the same calm style: a
+  soft green circle with a green line icon instead of a solid green circle with a black icon.

@@ -606,7 +606,7 @@ export function InfoPill({ icon, text, onPress }: { icon: IconName; text: string
       style={({ pressed }) => [styles.info, { opacity: pressed ? 0.8 : 1 }]}
     >
       <SmoothFill {...CARD} />
-      <View style={styles.infoDot}><Icon name={icon} size={16} tone="textOnAccent" /></View>
+      <View style={styles.infoDot}><Icon name={icon} size={16} tone="accentText" /></View>
       <Txt variant="bodyStrong" numberOfLines={2} style={styles.flex}>{text}</Txt>
       {onPress ? <Icon name="chevron-forward" size={18} tone="textMuted" /> : null}
     </Pressable>
@@ -626,7 +626,7 @@ export function ActionCard({ icon, title, body, accent, action, onPress }: {
     >
       <SmoothFill {...CARD} />
       <View style={styles.actionTop}>
-        <View style={styles.actionDot}><Icon name={icon} size={20} tone="textOnAccent" /></View>
+        <View style={styles.actionDot}><Icon name={icon} size={20} tone="accentText" /></View>
         <View style={styles.flex}>
           <Txt variant="h3" numberOfLines={1}>{title}</Txt>
           <Txt variant="small" tone="textMuted" numberOfLines={2}>{body}</Txt>
@@ -718,10 +718,10 @@ const styles = StyleSheet.create({
   skel: { ...shadow.none },
   skelBlock: { backgroundColor: colors.surfaceMuted, borderRadius: 6 },
   info: { ...smoothBox(CARD), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 14, minHeight: 58, ...shadow.card },
-  infoDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  infoDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   action: { ...smoothBox(CARD), padding: space.md, gap: 14, ...shadow.card },
   actionTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  actionDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  actionDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   actionFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actionPill: { height: 32, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   soon: { ...card, alignItems: 'center', gap: 6, paddingVertical: space.lg, paddingHorizontal: space.lg, ...shadow.card },

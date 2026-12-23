@@ -44,7 +44,7 @@ export default function GardenScreen() {
           art: { source: plantArt('mustard'), ratio: ART_ASPECT }, onPress: () => router.push('/plus'),
         }]
       : []),
-    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), drawing: { node: <BannerArt kind="camera" height={112} />, right: -16, bottom: -12 }, onPress: () => router.navigate('/snap') },
+    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), drawing: { node: <BannerArt kind="camera" height={104} />, right: -18, bottom: -12 }, onPress: () => router.navigate('/snap') },
     { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), drawing: { node: <BannerArt kind="farmer" height={126} />, right: -10, bottom: -16 }, onPress: () => router.push('/ask-farmer') },
     { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), drawing: { node: <BannerArt kind="trophy" height={138} />, right: 6, bottom: -16 }, onPress: () => router.navigate('/leaderboards') },
   ];
