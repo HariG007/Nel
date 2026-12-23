@@ -289,6 +289,21 @@ async function openDev() {
   await tapTop('Preview controls');
 }
 
+/** Opens an Accordion by its testID ("acc-days"), unless it is open already. */
+async function openAcc(testID, why) {
+  const head = page.locator(`[data-testid="${testID}-head"]:visible`).first();
+  try {
+    await head.scrollIntoViewIfNeeded({ timeout: 6000 });
+    if ((await head.getAttribute('aria-expanded')) !== 'true') {
+      await head.click({ timeout: 5000 });
+      await page.waitForTimeout(550);
+    }
+    if ((await head.getAttribute('aria-expanded')) !== 'true') errors.push(`${why} should open when tapped`);
+  } catch (e) {
+    errors.push(`could not open ${why}: ${String(e.message).split('\n')[0]}`);
+  }
+}
+
 async function scenario(label) {
   await openDev();
   await tap(label);
@@ -1413,6 +1428,18 @@ try {
   await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard plant hub from the garden'));
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
   await expectText('Day by day', 'plant hub timeline');
+  // Day by day and Ask a grower fold away. Closed, Day by day still says the run and Day N of M.
+  {
+    const head = page.locator('[data-testid="acc-days-head"]:visible').first();
+    await head.scrollIntoViewIfNeeded({ timeout: 6000 }).catch(() => errors.push('Day by day should be on the plant page'));
+    const label = (await head.getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/Day by day\. .*in a row · Day \d+ of \d+/.test(label)) errors.push(`closed Day by day should say the run and Day N of M (got "${label}")`);
+    if ((await head.getAttribute('aria-expanded').catch(() => null)) === 'true') errors.push('Day by day should start closed');
+    await page.waitForTimeout(300);
+    await shot('hub-accordions-closed');
+  }
+  await openAcc('acc-days', 'Day by day');
+  await shot('hub-days-open');
   await expectText('Snap counted', 'today\'s counted snap in the timeline');
   // Day by day is a calendar now (no photos): a tap on a past day says how it went under the grid.
   await page.getByRole('button', { name: /^Day 5, / }).first().click({ timeout: 5000 }).catch(() => errors.push('a past day in the calendar should be tappable'));
@@ -1493,6 +1520,14 @@ try {
   await page.getByText('SOS closed.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('closing the SOS should confirm'));
   await page.waitForTimeout(400);
   // Part 36: the mustard hub lists growers of the same plant; a chat that exists opens (Karthik, Priya's request).
+  await openAcc('acc-ask', 'Ask a grower');
+  // Closing folds it away again (and hides it from touch and screen readers); open again for the rest.
+  await page.locator('[data-testid="acc-ask-head"]:visible').first().click({ timeout: 5000 }).catch(() => undefined);
+  await page.waitForTimeout(550);
+  if ((await page.locator('[data-testid="acc-ask-head"]:visible').first().getAttribute('aria-expanded').catch(() => null)) !== 'false') errors.push('a second tap should close Ask a grower');
+  if (await page.getByRole('button', { name: /^Open: Karthik\. / }).count()) errors.push('a closed accordion should hide its rows from screen readers');
+  await openAcc('acc-ask', 'Ask a grower again');
+  await shot('hub-ask-open');
   await page.getByText('Growing Mustard microgreens too, near your day.').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the hub should offer Ask a grower'));
   if (!(await page.getByRole('button', { name: /^Open: Karthik\. Day \d+ · Bengaluru/ }).count())) errors.push('Karthik should be listed with Open (a chat exists)');
   // S22 Plant Doctor from the hub: fuzz on the roots only is root hairs; yellow on soggy soil is too much water.

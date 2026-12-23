@@ -2492,4 +2492,6 @@ export const kn: Messages = {
   'cel.cell.missed': 'ತಪ್ಪಿದೆ',
   'cel.cell.none': 'ಫೋಟೋ ಇಲ್ಲ',
   'cel.savedBodyOne': 'ನಿಮ್ಮ ಸರಣಿ ಮುಂದುವರಿಯಿತು. 1 ಫ್ರೀಜ್ ಉಳಿದಿದೆ.',
+  'chat.acc.one': '{name} ಕೂಡ {plant} ಬೆಳೆಸುತ್ತಿದ್ದಾರೆ',
+  'chat.acc.many': '{name} ಮತ್ತು ಇನ್ನೂ {n} ಜನ {plant} ಬೆಳೆಸುತ್ತಿದ್ದಾರೆ',
 };

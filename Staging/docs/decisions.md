@@ -1404,3 +1404,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   missed (cross) or nothing yet. Screen readers hear each day's state.
 - Preview controls can set up each story for the next snap: keeps going, a freeze saves a day, the streak ends,
   back from a pause.
+
+## Ask a grower and Day by day fold away (founder, 23 Dec 2026)
+
+- Both sections are now accordions (`src/ui/Accordion.tsx`): one light card, a header with an icon, the title, a
+  one-line summary and a chevron that turns. Tapping the header opens or closes the body.
+- Closed, each one still says something useful. Day by day shows "5 days in a row · Day 6 of 12". Ask a grower
+  shows "Farhan and 2 more grow coriander too".
+- Both start closed, to keep the plant page quiet. Whatever the person leaves open or closed is remembered on the
+  phone and holds for every plant page, theirs and other growers'.
+- The body mounts on first open and stays mounted, so a picked calendar day is kept. Opening grows the card to the
+  measured body and fades the content in. Once open, the height is natural again, so a new line or Large text is
+  never clipped.
+- Closed content can't be tapped and screen readers don't read it. The header says expanded or collapsed.
+- In Lite mode and with Reduce Motion it opens and closes at once, with no animation.
+- Inside the accordion the calendar drops its own card and footer, because the header already says the run.

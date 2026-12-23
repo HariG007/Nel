@@ -10,10 +10,10 @@ import { placeLabel } from '../../src/lib/place';
 import { usePrefs } from '../../src/state/prefs';
 import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { GuessSheet } from '../../src/features/watch/GuessSheet';
-import { DayTimeline } from '../../src/features/days/DayTimeline';
+import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { PlantHero } from '../../src/features/grow/PlantHero';
 import {
-  Avatar, Button, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, Pill, ProfileGate, ReactionBar, Screen, Txt, VitalityChip,
+  Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Note, Pill, ProfileGate, ReactionBar, Screen, Txt, VitalityChip,
 } from '../../src/ui';
 
 /**
@@ -143,9 +143,7 @@ function Page({ p }: { p: PlantPage }) {
         <Txt variant="small" tone="textMuted" align="center">{p.inspired === 1 ? t('pp.inspiredOne') : t('pp.inspired', { count: p.inspired })}</Txt>
       ) : null}
 
-      <FlowSection title={t('pp.days')}>
-        <DayTimeline days={p.days} name={name} start={today?.day ?? 1} photosHidden={p.photosHidden} />
-      </FlowSection>
+      <DaysAccordion days={p.days} start={today?.day ?? 1} title={t('pp.days')} />
       <GuessSheet growId={guess ? p.grow.id : null} onClose={() => setGuess(false)} />
     </>
   );

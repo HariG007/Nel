@@ -2492,4 +2492,6 @@ export const ta: Messages = {
   'cel.cell.missed': 'தவறியது',
   'cel.cell.none': 'படம் இல்லை',
   'cel.savedBodyOne': 'உங்கள் தொடர் தொடர்ந்தது. 1 ஃப்ரீஸ் மீதம்.',
+  'chat.acc.one': '{name} உம் {plant} வளர்க்கிறார்',
+  'chat.acc.many': '{name} மற்றும் இன்னும் {n} பேர் {plant} வளர்க்கிறார்கள்',
 };

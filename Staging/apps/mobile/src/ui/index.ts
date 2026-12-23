@@ -60,3 +60,4 @@ export { ChatRow, ChatPin, ChatDay, ChatBubble, ChatComposer, type BubbleProps }
 export { LearnRow, ExpertLine, LearnMedia, SessionCard, QuestionRow } from './Learn';
 export { HeroStats, PlantHeading, PlantStage, StageThumbs, TodayCard, CheckRow, SentRow, CropCalendar, type CalDay, type HeroStat, type StageView, type StageThumb, type WeekCell, type WeekState } from './PlantStage';
 export { Confetti, StreakSplash, CONFETTI_TONES, type SplashDay, type SplashTheme } from './Celebrate';
+export { Accordion } from './Accordion';

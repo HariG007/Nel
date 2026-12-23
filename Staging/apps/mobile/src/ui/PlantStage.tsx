@@ -312,13 +312,15 @@ const CAL_ICON: Partial<Record<WeekState, IconName>> = {
  * or paused day keeps its quiet icon; days to come are faint rings; slots outside the crop stay empty. No photos.
  * A tap picks a past day and the line under the grid says how it went. The footer: days in a row, and Day N of M.
  */
-export function CropCalendar({ weekdays, weeks, runs, selected, onSelect, detail, run, progress, label }: {
+export function CropCalendar({ weekdays, weeks, runs, selected, onSelect, detail, run, progress, label, bare = false }: {
   weekdays: string[]; weeks: Array<Array<CalDay | null>>; runs: Array<Array<[number, number]>>; selected: number | null;
   onSelect: (day: number) => void; detail?: ReactNode; run: string; progress: string; label: string;
+  /** Inside a card that already has its own frame and says the run (an Accordion): no card and no footer. */
+  bare?: boolean;
 }) {
   const lite = usePrefs((s) => s.lite);
   return (
-    <View style={styles.cal} accessibilityLabel={label}>
+    <View style={bare ? styles.calBare : styles.cal} accessibilityLabel={label}>
       <View style={styles.calRow}>
         {weekdays.map((w, i) => (
           <View key={i} style={styles.calCell}><Txt variant="smallStrong" tone="textMuted" fixed numberOfLines={1}>{w}</Txt></View>
@@ -356,11 +358,13 @@ export function CropCalendar({ weekdays, weeks, runs, selected, onSelect, detail
         </View>
       ))}
       {detail ? <View style={styles.calDetail}>{detail}</View> : null}
-      <View style={styles.calFoot}>
-        <Icon name="leaf" size={18} tone="accentText" />
-        <Txt variant="bodyStrong" style={styles.flex} numberOfLines={1}>{run}</Txt>
-        <Txt variant="small" tone="textMuted" numberOfLines={1}>{progress}</Txt>
-      </View>
+      {bare ? null : (
+        <View style={styles.calFoot}>
+          <Icon name="leaf" size={18} tone="accentText" />
+          <Txt variant="bodyStrong" style={styles.flex} numberOfLines={1}>{run}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{progress}</Txt>
+        </View>
+      )}
     </View>
   );
 }
@@ -432,6 +436,7 @@ const styles = StyleSheet.create({
   sendIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   sentAction: { paddingHorizontal: 4 },
   cal: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md, gap: 10 },
+  calBare: { gap: 10 },
   calRow: { flexDirection: 'row' },
   calWeek: { flexDirection: 'row', height: DOT + 8, alignItems: 'center' },
   calCell: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },

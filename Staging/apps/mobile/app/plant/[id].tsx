@@ -7,7 +7,7 @@ import {
   type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
 import { failureOf, useGrow, useHarvestResult, usePlantInsights, useSos } from '../../src/services';
-import { DayTimeline } from '../../src/features/days/DayTimeline';
+import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
 import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
@@ -174,9 +174,7 @@ function Hub({ g }: { g: GrowDetail }) {
 
       <InsightStrip g={g} name={name} />
 
-      <FlowSection title={t('hub.days.title')}>
-        <DayTimeline days={g.days} name={name} start={startDay} />
-      </FlowSection>
+      <DaysAccordion days={g.days} start={startDay} title={t('hub.days.title')} />
 
       <FlowSection title={t('hub.more')}>
         <NavRows

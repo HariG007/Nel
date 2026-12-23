@@ -2493,6 +2493,8 @@ export const en = {
   'cel.cell.missed': 'missed',
   'cel.cell.none': 'no snap',
   'cel.savedBodyOne': 'Your streak kept going. 1 freeze left.',
+  'chat.acc.one': '{name} grows {plant} too',
+  'chat.acc.many': '{name} and {n} more grow {plant} too',
 } as const;
 
 export type MessageKey = keyof typeof en;
