@@ -52,11 +52,11 @@ test('sand spill: grains hop out, fall, land below where they start, settle and 
     const lastY = g.y.at(-1)!;
     assert.ok(lastY > g.y[0]! + 5, 'it ends lower than it starts');
     assert.ok(Math.min(...g.y) < g.y[0]!, 'it hops up first');
-    assert.ok(lastY <= 83 + 14 + 0.5, 'never below the ground');
+    assert.ok(lastY <= 83 + 14 + 3.5, 'never below the ground');
     assert.equal(g.o[0], 0);
     assert.equal(g.o.at(-1), 0, 'gone at the end');
     assert.ok(Math.max(...g.o) === 1);
-    assert.ok(g.size >= 1 && g.size <= 2.7 && g.tone >= 0 && g.tone < 5);
+    assert.ok(g.size >= 2 && g.size <= 3.7 && g.tone >= 0 && g.tone < 5);
     // Settled: the last two samples agree once at rest.
     const n = g.x.length;
     assert.ok(Math.abs(g.x[n - 1]! - g.x[n - 2]!) < 1.5);

@@ -5,7 +5,8 @@ import { SOIL } from '../lib/photos';
 
 const NATIVE = Platform.OS !== 'web';
 const MS = 1200;
-const TONES = [soil.dark, soil.mid, soil.light, soil.sand, soil.laterite];
+// Loose grains catch the light as they fall: the lighter soil colours, so they read against the bed.
+const TONES = [soil.sand, soil.light, soil.laterite, soil.sand, soil.mid];
 /** The rendered bed's geometry (scripts/build-soil.py: CX, SY, FOOT_RX, FOOT_RY, YGC, RX, RZ·K). */
 const BED = { cx: SOIL.width / 2, footY: SOIL.footY, footRx: 52, footRy: 9, groundCy: 83, groundRx: 132, groundRy: 14 };
 
@@ -36,9 +37,9 @@ export const SandSpill = memo(function SandSpill({ seed, left, onDone }: { seed:
           key={s}
           style={[
             styles.puff,
-            { left: BED.cx + s * BED.footRx * 0.82 - 9, top: BED.footY - 12 },
+            { left: BED.cx + s * BED.footRx * 0.8 - 13, top: BED.footY - 14 },
             {
-              opacity: t.interpolate({ inputRange: [0, 0.08, 0.55], outputRange: [0, 0.32, 0], extrapolate: 'clamp' }),
+              opacity: t.interpolate({ inputRange: [0, 0.06, 0.6], outputRange: [0, 0.5, 0], extrapolate: 'clamp' }),
               transform: [
                 { translateX: t.interpolate({ inputRange: [0, 0.55], outputRange: [0, s * 7], extrapolate: 'clamp' }) },
                 { scaleX: t.interpolate({ inputRange: [0, 0.55], outputRange: [0.5, 1.9], extrapolate: 'clamp' }) },
@@ -53,7 +54,7 @@ export const SandSpill = memo(function SandSpill({ seed, left, onDone }: { seed:
           key={i}
           style={[
             styles.grain,
-            { width: g.size, height: g.size * 0.82, borderRadius: g.size * 0.38, backgroundColor: TONES[g.tone] ?? soil.mid },
+            { width: g.size, height: g.size * 0.82, borderRadius: g.size * 0.38, backgroundColor: TONES[g.tone] ?? soil.sand },
             {
               opacity: t.interpolate({ inputRange: input, outputRange: g.o }),
               transform: [
@@ -71,6 +72,7 @@ export const SandSpill = memo(function SandSpill({ seed, left, onDone }: { seed:
 
 const styles = StyleSheet.create({
   box: { position: 'absolute', bottom: 0, width: SOIL.width, height: SOIL.height },
-  grain: { position: 'absolute', left: 0, top: 0 },
-  puff: { position: 'absolute', width: 18, height: 10, borderRadius: 9, backgroundColor: soil.light },
+  // A thin darker edge, so a grain stays crisp against the soil and the page alike.
+  grain: { position: 'absolute', left: 0, top: 0, borderWidth: 0.5, borderColor: soil.dark },
+  puff: { position: 'absolute', width: 26, height: 12, borderRadius: 13, backgroundColor: soil.sand },
 });

@@ -171,12 +171,12 @@ export function sandSpill(bed: SpillBed, seed: number, o: { count?: number; fram
     const x0 = bed.cx + side * bed.footRx * (0.35 + rnd() * 0.75);
     let x = x0;
     let y = footEdge(x0) + 0.5 + rnd() * 3.5;
-    let vx = side * (18 + rnd() * 60);
-    let vy = -(35 + rnd() * 85);
+    let vx = side * (40 + rnd() * 85);
+    let vy = -(60 + rnd() * 80);
     const delay = rnd() * 0.16;
-    // Where this grain comes to rest: on the slope for some, on the ground in front for most.
-    const land = (xx: number) => groundFront(xx) - (rnd() < 0.3 ? 4 + rnd() * 6 : rnd() * 2.5);
-    const floor = land(x0);
+    // Where it lands follows where it is: the slope for some, the ground just past the rim for most.
+    const off = rnd() < 0.3 ? -(4 + rnd() * 6) : rnd() * 3;
+    const floorAt = (xx: number) => groundFront(xx) + off;
     let resting = false;
     let restAt = Infinity;
     const xs: number[] = [];
@@ -193,15 +193,17 @@ export function sandSpill(bed: SpillBed, seed: number, o: { count?: number; fram
           vy += G * dt;
           x += vx * dt;
           y += vy * dt;
+          const floor = floorAt(x);
           if (y >= floor) {
             y = floor;
-            if (Math.abs(vy) < 40) { vy = 0; resting = true; restAt = t; }
-            else { vy = -vy * 0.32; vx *= 0.62; }
+            if (Math.abs(vy) < 45) { vy = 0; resting = true; restAt = t; }
+            else { vy = -vy * 0.36; vx *= 0.6; }
           }
         } else if (vx !== 0) {
           const dec = 420 * dt;
           vx = Math.abs(vx) <= dec ? 0 : vx - Math.sign(vx) * dec;
           x += vx * dt;
+          y = floorAt(x);
         }
       }
       const shown = t >= delay ? Math.min(1, (t - delay) / 0.05) : 0;
@@ -213,7 +215,7 @@ export function sandSpill(bed: SpillBed, seed: number, o: { count?: number; fram
       os.push(Math.round(shown * fade * 100) / 100);
       k++;
     }
-    grains.push({ size: Math.round((1.1 + rnd() * 1.5) * 10) / 10, tone: Math.floor(rnd() * 5), x: xs, y: ys, o: os, spin: Math.round(side * (120 + rnd() * 300)) });
+    grains.push({ size: Math.round((2 + rnd() * 1.6) * 10) / 10, tone: Math.floor(rnd() * 5), x: xs, y: ys, o: os, spin: Math.round(side * (120 + rnd() * 300)) });
   }
   return { times, grains };
 }
