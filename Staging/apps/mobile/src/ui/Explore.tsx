@@ -406,17 +406,28 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
 }
 
 /** Section title with a chevron that opens the full list. */
-export function SectionHeader({ title, onOpen }: { title: string; onOpen?: () => void }) {
+/**
+ * A section title, optionally opening its page. `badge` is a small quiet count beside the title (such as plant
+ * slots, "2/2"); its `label` is what a screen reader hears in its place.
+ */
+export function SectionHeader({ title, onOpen, badge }: { title: string; onOpen?: () => void; badge?: { text: string; label: string; icon?: IconName } }) {
   return (
     <Pressable
       onPress={onOpen}
       disabled={!onOpen}
       accessibilityRole={onOpen ? 'button' : 'header'}
-      accessibilityLabel={title}
+      accessibilityLabel={badge ? `${title}. ${badge.label}` : title}
       hitSlop={6}
       style={({ pressed }) => [styles.sectionHead, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Txt variant="h2" numberOfLines={2} style={styles.flex}>{title}</Txt>
+      <Txt variant="h2" numberOfLines={2} style={styles.headTitle}>{title}</Txt>
+      {badge ? (
+        <View style={styles.headBadge} testID="section-badge">
+          {badge.icon ? <Icon name={badge.icon} size={13} tone="textMuted" /> : null}
+          <Txt variant="smallStrong" tone="textMuted" numberOfLines={1}>{badge.text}</Txt>
+        </View>
+      ) : null}
+      <View style={styles.flex} />
       {onOpen ? <Icon name="chevron-forward" size={20} tone="text" /> : null}
     </Pressable>
   );
@@ -681,6 +692,11 @@ const styles = StyleSheet.create({
   pageContent: { paddingTop: PAGE_TOP, paddingBottom: 128, gap: space.lg + 4 },
   pageTitle: { gap: 4 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 },
+  headTitle: { flexShrink: 1 },
+  headBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 9, borderRadius: radius.pill,
+    backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+  },
   carousel: { paddingHorizontal: space.gutter, gap: CAROUSEL_GAP, paddingBottom: 4 },
   media: { ...card, overflow: 'hidden', ...shadow.card },
   mediaPhoto: { backgroundColor: colors.accentSoft, overflow: 'hidden' },

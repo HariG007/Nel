@@ -18,9 +18,10 @@ const GRASS = {
   width: 440,
   height: 210,
   layers: [
-    { src: require('../../assets/garden/grass-back.webp'), sway: 0.55, ms: 3600, shift: 0 },
-    { src: require('../../assets/garden/grass-mid.webp'), sway: 0.95, ms: 3000, shift: -17 },
-    { src: require('../../assets/garden/grass-front.webp'), sway: 1.45, ms: 2500, shift: -33 },
+    // root: the middle of the band the layer's blades grow from (dp above the foot); each layer bends from there.
+    { src: require('../../assets/garden/grass-back.webp'), sway: 0.9, ms: 3600, shift: 0, root: 91 },
+    { src: require('../../assets/garden/grass-mid.webp'), sway: 1.5, ms: 3000, shift: -17, root: 51 },
+    { src: require('../../assets/garden/grass-front.webp'), sway: 2.2, ms: 2500, shift: -33, root: 18 },
   ],
 } as const;
 
@@ -36,7 +37,7 @@ const GRASS = {
  *
  * Place it last on a tab screen with `grow`: it takes the bottom of a short page, and its lawn is a whole field that
  * runs from the very bottom of the screen (behind and under the floating tab bar) up to the tips, with no gap below.
- * The sway is a skew from the field's foot: small angles, as the field is tall.
+ * The sway is a skew from each layer's own roots (so its feet stay put and its tips travel), the breeze from the left.
  */
 export const GrassFooter = memo(function GrassFooter({ wordmark, tagline, made, testID }: {
   /** The wordmark's label for screen readers. */
@@ -150,11 +151,17 @@ function Grass() {
   useFocusEffect(
     useCallback(() => {
       if (!live) { sway.forEach((v) => v.setValue(0)); return undefined; }
-      // An uneven breeze: four leans of different reach and length per cycle, each layer on its own timing.
+      // A breeze from the left: gusts push the grass over (a slow lean), it springs back a little past upright and
+      // settles; each gust a different strength and length, each layer on its own timing.
       const loops = sway.map((v, i) => {
         const ms = GRASS.layers[i]!.ms;
-        const lean = (to: number, k: number) => Animated.timing(v, { toValue: to, duration: ms * k, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE });
-        return Animated.loop(Animated.sequence([lean(1, 1), lean(-0.55, 0.85), lean(0.75, 1.1), lean(-1, 1.05)]));
+        const push = (to: number, k: number) => Animated.timing(v, { toValue: to, duration: ms * k, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE });
+        const back = (to: number, k: number) => Animated.timing(v, { toValue: to, duration: ms * k, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE });
+        return Animated.loop(Animated.sequence([
+          push(1, 1), back(-0.22, 0.7), push(0.12, 0.45),
+          push(0.62, 0.9), back(-0.12, 0.6),
+          push(0.85, 1.1), back(-0.3, 0.75), push(0, 0.6),
+        ]));
       });
       // Staggered starts, so the three layers never lean in step; a timer that has not fired yet is cleared on blur.
       const starts = loops.map((l, i) => setTimeout(() => l.start(), i * 260));
@@ -174,8 +181,8 @@ function Grass() {
           key={i}
           style={[
             styles.layer,
-            { left: l.shift, width: w },
-            { transform: [{ skewX: sway[i]!.interpolate({ inputRange: [-1, 1], outputRange: [`${-l.sway}deg`, `${l.sway}deg`] }) }] },
+            { left: l.shift, width: w, transformOrigin: `50% ${((1 - l.root / GRASS.height) * 100).toFixed(1)}%` },
+            { transform: [{ skewX: sway[i]!.interpolate({ inputRange: [-1, 1], outputRange: [`${l.sway}deg`, `${-l.sway}deg`] }) }] },
           ]}
         >
           <Image source={l.src} style={styles.grass} resizeMode="repeat" fadeDuration={0} onLoad={onLoad} onError={onError} accessibilityIgnoresInvertColors />
@@ -191,7 +198,7 @@ const styles = StyleSheet.create({
   mark: { marginTop: space.sm, marginBottom: space.xs, alignSelf: 'flex-start' },
   made: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.sm, flexWrap: 'wrap' },
   lawn: { height: GRASS.height, overflow: 'hidden' },
-  layer: { position: 'absolute', bottom: 0, height: GRASS.height, transformOrigin: '50% 100%' },
+  layer: { position: 'absolute', bottom: 0, height: GRASS.height },
   grass: { width: '100%', height: '100%' },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
 });

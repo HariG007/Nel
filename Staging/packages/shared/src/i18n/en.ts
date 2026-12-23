@@ -2109,10 +2109,6 @@ export const en = {
   'mi.reactions': 'How they cheer',
   'mi.reactionsA11y': 'Cheers by kind: {list}.',
   'mi.xpNow': '{n} XP',
-  'pc.title': 'Sprout+',
-  'pc.body': 'Your best time, harvest pace and what feeds best.',
-  'pc.cta': 'See plans',
-  'pc.notNow': 'Not now',
   'lb.members': '{n} people',
   'lb.membersFew': '{n} so far · opens at {min}',
   'lb.small.title': 'Almost there: {name}',
@@ -2470,6 +2466,9 @@ export const en = {
   'promo.ranks.title': 'Climb your city\'s board',
   'promo.ranks.body': 'Snaps, harvests and good tips earn XP. Same rules for everyone.',
   'promo.ranks.cta': 'See the board',
+  'garden.slots.badge': '{used}/{total}',
+  'home.slotsNext': 'Slot {n} opens at {xp} XP',
+  'home.slotsNextOr': 'Slot {n} at {xp} XP or first harvest',
 } as const;
 
 export type MessageKey = keyof typeof en;

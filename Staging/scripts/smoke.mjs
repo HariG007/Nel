@@ -1746,7 +1746,13 @@ try {
 
   // S19 live states: the sample garden (4-day streak, both plants last snapped yesterday) at 9:30 pm IST.
   await tap('Garden', 'tab');
-  await expectText('Plant slots: 2 of 2 used.', 'slots line under the garden');
+  // Slots sit as a quiet "2/2" badge beside Growing now (founder, 24 Dec 2026); the old line under the garden is gone.
+  {
+    const head = page.locator('[role="button"][aria-label^="Growing now. Plant slots: 2 of 2 used."]').first();
+    if (!(await head.count())) errors.push('Growing now should carry the slots badge (2 of 2 used) in its label');
+    else if (!/^2\/2$/.test((await page.locator('[data-testid="section-badge"]').first().innerText().catch(() => '')).trim())) errors.push('the slots badge should read 2/2');
+    if (await page.getByText('Plant slots: 2 of 2 used.', { exact: false }).locator('visible=true').count()) errors.push('the slots line under the garden should be gone');
+  }
 
   // S23 Harvest, S40 Share (PRD 5.4, 7.10, 7.11): mustard jumps to its harvest day (today's snap stays the final photo).
   await openDev();

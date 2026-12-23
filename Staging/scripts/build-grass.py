@@ -3,10 +3,11 @@
 Renders the lawn at the bottom of the Garden page (GrassFooter) as three layers that sway separately in the wind:
 back (short, dense, deeper green), middle, and front (taller, fewer, brightest).
 
-Clay style, to sit beside the app's 3D plant art: every blade is a soft, rounded ribbon shaded as a little cylinder
-(light from the upper left and front), so it has a lit side, a shaded side and a broad satin shine down its length.
-Colour runs from a deep, occluded green at the root through a saturated leaf green to a sunny yellow-green tip.
-The far layers are deeper and darker, so the three read as depth without any cast shadow on the page.
+Real lawn grass (founder, 24 Dec 2026): thin flat blades folded along a paler midrib, so one half catches the sun
+from the upper left and the other sits in its own shade; each bends more towards its fine tip, most leaning with the
+breeze. Every blade has its own green (some bluer, some yellower, a few dry and straw-coloured). The roots sink into
+deep shade between the blades and the tips glow where the sun shines through them. The far layers are a little bluer
+and paler, and the near layers lay a soft dark veil over the feet of the grass behind them, so the three read as depth.
 
 Procedural (no photos, no licences). Drawn at 6x without antialiasing, then filtered down, so the strips that make
 up a blade never show seams. The layers tile sideways without a seam. The lawn is a whole field: it runs from the
@@ -26,64 +27,74 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'apps', 'mobile', 'assets', 'garden')
 SS = 6                # internal scale (pixels per dp)
 W, H = 440, 210       # dp; wide enough for large phones, anchored at the screen's bottom left
-SEGS, STRIPS = 18, 12  # along and across each blade
+SEGS, STRIPS = 28, 8   # along and across each blade
 
 # Per layer: blade count, height and width ranges (dp), lean, colours (root, body, tip; sRGB) and overall light.
 LAYERS = {
-    # Each layer's blades root across a band (bottom offsets in dp): far grass roots higher up the field.
-    'back': dict(n=560, h=(22, 44), w=(3.0, 4.6), lean=0.2, root=(30, 84, 50), body=(72, 142, 82), tip=(156, 200, 116), light=0.96, seed=11, band=(60, 122), turf=96),
-    'mid': dict(n=440, h=(30, 60), w=(3.4, 5.0), lean=0.26, root=(18, 80, 42), body=(50, 152, 70), tip=(146, 206, 92), light=0.92, seed=23, band=(20, 82)),
-    'front': dict(n=300, h=(38, 78), w=(3.8, 5.6), lean=0.3, root=(20, 92, 46), body=(58, 168, 76), tip=(170, 222, 104), light=1.0, seed=37, band=(-4, 42)),
+    # Each layer's blades root across a band (bottom offsets in dp): far grass roots higher up the field. Far layers
+    # are a little bluer and paler (air between), the near ones warmer and brighter.
+    'back': dict(n=1500, h=(20, 42), w=(1.8, 3.0), bend=0.55, hue=(92, 112), sat=(0.38, 0.55), val=(0.42, 0.62), light=0.86, seed=11, band=(58, 124), turf=114, shade=None),
+    'mid': dict(n=820, h=(28, 58), w=(2.1, 3.4), bend=0.7, hue=(84, 108), sat=(0.45, 0.66), val=(0.50, 0.73), light=0.95, seed=23, band=(18, 84), shade=(0, 70)),
+    'front': dict(n=520, h=(36, 76), w=(2.4, 3.9), bend=0.85, hue=(78, 104), sat=(0.50, 0.72), val=(0.55, 0.80), light=1.0, seed=37, band=(-6, 42), shade=(0, 34)),
 }
-LIGHT = np.array([-0.5, -0.25, 0.83])
+LIGHT = np.array([-0.45, -0.55, 0.70])        # sun from the upper left, a little in front
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
-HALF = LIGHT + np.array([0.0, 0.0, 1.0])
-HALF = HALF / np.linalg.norm(HALF)
-SHINE = np.array([250, 255, 228], np.float32)
+DEEP = np.array([18, 44, 24], np.float32)    # the dark between the blades, near the ground
+GLOW = np.array([214, 226, 120], np.float32) # sun shining through a thin tip
+DRY = np.array([176, 160, 92], np.float32)   # a straw-coloured blade here and there
 
 
-def colour_at(spec, t):
-    root, body, tip = (np.array(spec[k], np.float32) for k in ('root', 'body', 'tip'))
-    if t < 0.45:
-        c = root + (body - root) * (t / 0.45) ** 0.8
-    else:
-        c = body + (tip - body) * ((t - 0.45) / 0.55) ** 1.2
-    return c
+def hsv(h, s, v):
+    """sRGB 0-255 from hue in degrees, saturation and value 0-1."""
+    c = v * s; x = c * (1 - abs((h / 60) % 2 - 1)); m = v - c
+    r, g, b = [(c, x, 0), (x, c, 0), (0, c, x), (0, x, c), (x, 0, c), (c, 0, x)][int(h // 60) % 6]
+    return np.array([r + m, g + m, b + m], np.float32) * 255
 
 
 def blade(img, rng, x0, h, w, spec, base):
-    """One rounded, shaded blade from (x0, base) upwards, into img (BGRA at SS)."""
-    lean = rng.normal(0, spec['lean'])
-    sway = rng.uniform(-0.08, 0.08)
-    # Each blade its own green: a touch warmer or cooler, a touch lighter or deeper.
-    tint = np.array([rng.uniform(-14, 14), rng.uniform(-8, 8), rng.uniform(-10, 6)], np.float32) + rng.uniform(-8, 8)
-    pts = []
+    """
+    One grass blade from (x0, base) upwards, into img (BGRA at SS): a thin flat ribbon folded along its midrib (one
+    half catches the sun, the other is in its own shade), bending more towards its tip as it leans, narrowing to a
+    fine point. Dark where it meets the ground, lit through near the tip.
+    """
+    # Most blades lean the way the breeze goes (to the right), some the other way; long ones bend more.
+    lean = rng.normal(0.18, 0.32)
+    bend = rng.normal(0.35, 0.45) * spec['bend'] * (h / spec['h'][1])
+    colour = hsv(rng.uniform(*spec['hue']), rng.uniform(*spec['sat']), rng.uniform(*spec['val']))
+    if rng.random() < 0.04:
+        colour = colour * 0.4 + DRY * 0.6 * rng.uniform(0.75, 1.0)
+    # Walk the blade's spine: its angle from upright grows along it (a bend under its own weight and the wind).
+    pts, x, y = [], x0, base
+    step = h / SEGS
     for i in range(SEGS + 1):
         t = i / SEGS
-        x = x0 + lean * h * t ** 1.8 + sway * h * np.sin(t * np.pi)
-        y = base - h * t
-        # A ribbon that narrows to a soft, rounded point.
-        half = w / 2 * (1 - t ** 2.2) ** 0.6
-        pts.append((x, y, max(half, 0.06)))
+        half = w / 2 * (1 - t) ** 0.75 * (1 - 0.15 * (1 - t) ** 8)  # broadest just above the root, then a long fine point
+        pts.append((x, y, max(half, 0.02)))
+        ang = float(np.clip(lean + bend * t ** 1.6, -1.1, 1.1))   # never curls over into a flag
+        x += np.sin(ang) * step
+        y -= np.cos(ang) * step * (1 - 0.15 * t)                     # the tip droops a little
     for i in range(SEGS):
         (xa, ya, ha), (xb, yb, hb) = pts[i], pts[i + 1]
         t = (i + 0.5) / SEGS
         dx, dy = xb - xa, yb - ya
         n = np.hypot(dx, dy) or 1
-        nx, ny = -dy / n, dx / n            # the blade's screen normal (points to its right)
-        base = np.clip(colour_at(spec, t) + tint, 0, 255)
-        occl = 0.55 + 0.45 * min(1, t / 0.3)  # roots sit in each other's shade
+        nx, ny = -dy / n, dx / n
+        occl = 0.28 + 0.72 * min(1.0, (t / 0.42)) ** 1.3             # roots sit deep in each other's shade
+        body = colour + (GLOW - colour) * 0.32 * max(0.0, t - 0.55) / 0.45 * spec['light']
         for k in range(STRIPS):
             u0 = -1 + 2 * k / STRIPS
             u1 = -1 + 2 * (k + 1) / STRIPS
             um = (u0 + u1) / 2
-            # Cylinder normal across the blade, in screen space plus depth.
-            cz = np.sqrt(max(0.0, 1 - um * um))
-            N = np.array([nx * um, ny * um, cz])
+            side = 1 if um > 0 else -1
+            # The fold: each half faces a little to its own side.
+            N = np.array([nx * side * 0.5, ny * side * 0.5, 1.0]); N /= np.linalg.norm(N)
             diff = max(0.0, float(N @ LIGHT))
-            spec_k = max(0.0, float(N @ HALF)) ** 14 * (0.25 + 0.55 * t)   # satin shine, stronger up the blade
-            c = base * (0.42 + 0.7 * diff) * occl * spec['light']
-            c = c + (SHINE - c) * min(0.75, spec_k * 0.9)
+            c = body * (0.5 + 0.62 * diff) * spec['light']
+            if abs(um) < 1 / STRIPS + 1e-6:
+                c = c * 1.08                                            # the paler midrib
+            if abs(um) > 1 - 2 / STRIPS:
+                c = c * 0.9                                             # the edges turn away
+            c = DEEP + (c - DEEP) * occl
             c = np.clip(c, 0, 255)
             quad = [
                 (xa + nx * ha * u0, ya + ny * ha * u0),
@@ -113,11 +124,18 @@ def render(name, spec):
         ys = np.arange(H * SS) / SS
         a = np.clip((ys - top) / 22, 0, 1)
         a = a * a * (3 - 2 * a)
-        root = np.array(spec['root'], np.float32)
-        shade = (root * (0.75 + 0.25 * np.clip((ys - top) / 60, 0, 1))[:, None])
+        shade = (DEEP * (0.8 + 0.35 * np.clip((ys - top) / 70, 0, 1))[:, None])
         img[..., 0] = np.repeat(np.clip(shade[:, 2:3], 0, 255), W * SS, axis=1).astype(np.uint8)
         img[..., 1] = np.repeat(np.clip(shade[:, 1:2], 0, 255), W * SS, axis=1).astype(np.uint8)
         img[..., 2] = np.repeat(np.clip(shade[:, 0:1], 0, 255), W * SS, axis=1).astype(np.uint8)
+        img[..., 3] = np.repeat((a * 255)[:, None], W * SS, axis=1).astype(np.uint8)
+    if spec.get('shade'):
+        # The near grass shades what is behind its roots: a soft dark veil from the ground up to its root band, so the
+        # far layer's feet sink into shadow instead of standing on the page.
+        lo, hi = spec['shade']
+        ys = np.arange(H * SS) / SS
+        a = np.clip(((ys - (H - hi)) / max(1, hi - lo)), 0, 1) ** 1.4 * 0.55
+        img[..., 0] = int(DEEP[2]); img[..., 1] = int(DEEP[1]); img[..., 2] = int(DEEP[0])
         img[..., 3] = np.repeat((a * 255)[:, None], W * SS, axis=1).astype(np.uint8)
     for base, h, x0, w, own in blades:
         # The app repeats each layer across wide screens: a blade near one edge is drawn again, identically, past the

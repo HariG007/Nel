@@ -1648,3 +1648,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   growers only and not while a streak is at risk: Sprout+ with the trial length. Then Snap, Ask a farmer and
   Leaderboards. It moves on every 5.2 s, stops for 7 s after a touch, stays still in Lite mode, with Reduce Motion or
   a screen reader on, and only runs while Garden is on screen. Dots follow the scroll on the native thread.
+
+## Garden top, endless banners, clay art, slots badge, real grass (founder, 24 Dec 2026)
+
+- Order under the search bar: today's word on the streak first (weather pause, streak at risk, or the snap nudge),
+  then the banners, then Growing now. The nudge's look is being chosen from six calmer variants (S1 to S6); once
+  chosen it replaces the nudge everywhere it appears.
+- The banners loop without rewinding: a copy of the last banner sits before the first and of the first after the
+  last, and landing on a copy jumps unseen to the real one. Copies are hidden from screen readers. Dots are tiny pills
+  (round caps and a bar, so the ends stay round as they stretch) in a quiet grey; the lit one pushes the rest along so
+  the gaps stay even. All of it on the native thread.
+- Daily snap, Ask a farmer and Leaderboards each have a clay illustration (camera, speech bubble in a straw hat, gold
+  cup on a green block), rendered by our own ray marcher (`scripts/build-banner-art.py`, `scripts/clay/clay.c`).
+- Plant slots: the line under the garden is gone. A quiet "2/2" badge sits beside Growing now (its spoken label says
+  the full slots line and when the next opens); when every slot is in use, the Start a plant row says when the next
+  slot opens.
+- The weekly Sprout+ card ("Your best time, harvest pace and what feeds best") is removed with its strings and hooks:
+  the Sprout+ banner covers it.
+- The lawn is redrawn as real grass: thin folded blades with a midrib, per-blade greens, deep shade at the roots and
+  sunlit tips. Each layer now bends from its own roots, in gusts from the left that spring back a little past upright.

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { activeWeatherPause, deviceOnIst, hasSproutPlus, PLUS_TRIAL_DAYS, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
@@ -7,13 +8,13 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
+import { ART_ASPECT, BANNER_ART, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
   BarPill, Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
-  PromoCarousel, Screen, SearchBar, SectionHeader, Txt, type GardenAction, type PromoSlide,
+  PromoCarousel, Screen, SearchBar, SectionHeader, type GardenAction, type PromoSlide,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -43,9 +44,9 @@ export default function GardenScreen() {
           art: { source: plantArt('mustard'), ratio: ART_ASPECT }, onPress: () => router.push('/plus'),
         }]
       : []),
-    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), icon: 'camera', onPress: () => router.navigate('/snap') },
-    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), icon: 'chat-outline', onPress: () => router.push('/ask-farmer') },
-    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), icon: 'trophy-outline', onPress: () => router.navigate('/leaderboards') },
+    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
+    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), art: BANNER_ART.farmer, onPress: () => router.push('/ask-farmer') },
+    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.trophy, onPress: () => router.navigate('/leaderboards') },
   ];
 
   return (
@@ -67,8 +68,7 @@ export default function GardenScreen() {
           <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
         ) : null}
       </Inset>
-      <PromoCarousel slides={slides} label={t('promo.label')} testID="garden-promos" />
-      <MyGardenPage me={me.data} garden={garden} prompt={prompt} onRetry={refresh} />
+      <MyGardenPage me={me.data} garden={garden} prompt={prompt} onRetry={refresh} banners={<PromoCarousel slides={slides} label={t('promo.label')} testID="garden-promos" />} />
       <GrassFooter
         wordmark={t('app.name')}
         tagline={t('garden.foot.tagline')}
@@ -81,8 +81,12 @@ export default function GardenScreen() {
 
 type GardenQuery = ReturnType<typeof useGarden>;
 
-function MyGardenPage({ me, garden, prompt, onRetry }: {
-  me: Me | undefined; garden: GardenQuery; prompt: ReturnType<typeof usePollPrompt>; onRetry: () => void;
+/**
+ * The page under the search bar: today's word on the streak first (weather pause, streak at risk, or the snap nudge;
+ * founder, 24 Dec 2026), then the banners, the plants growing now, past crops and the fact of the day.
+ */
+function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
+  me: Me | undefined; garden: GardenQuery; prompt: ReturnType<typeof usePollPrompt>; onRetry: () => void; banners: ReactNode;
 }) {
   const dismiss = useDismissPollPrompt();
   const appStatus = useAppStatus();
@@ -94,6 +98,16 @@ function MyGardenPage({ me, garden, prompt, onRetry }: {
   const total = me ? plantSlots(me.xp, me.harvests) : 2;
   const slotsLeft = Math.max(0, total - grows.length);
   const next = me ? nextSlot(me.xp, me.harvests) : null;
+  // Slots (founder, 24 Dec 2026): a quiet "2/2" beside the title; the add row says when the next one opens.
+  const nextXp = next ? next.xp.toLocaleString('en-IN') : '';
+  const nextText = next ? t(next.orFirstHarvest ? 'home.slotsNextOr' : 'home.slotsNext', { n: next.slot, xp: nextXp }) : null;
+  const slotBadge = me && grows.length > 0
+    ? {
+        text: t('garden.slots.badge', { used: grows.length, total }),
+        icon: 'seedling-outline' as const,
+        label: `${t('garden.slots', { used: grows.length, total })}${next ? ` ${t(next.orFirstHarvest ? 'garden.slots.nextOr' : 'garden.slots.next', { n: next.slot, xp: nextXp })}` : ''}`,
+      }
+    : undefined;
   const left = minutesLeftToday(new Date());
   const leftText = left >= 60 ? t('garden.left.hm', { h: Math.floor(left / 60), m: left % 60 }) : t('garden.left.m', { m: left });
   const offset = new Date().getTimezoneOffset();
@@ -172,9 +186,24 @@ function MyGardenPage({ me, garden, prompt, onRetry }: {
           />
         </Inset>
       ) : null}
+      {me && grows.length > 0 && !firstAtRisk ? (
+        <Inset>
+          <InfoPill
+            icon={sum.due > 0 ? 'flame' : 'shield-checkmark'}
+            text={
+              sum.due > 0
+                ? (me.streak.current > 0 && sum.done === 0 ? t('home.streakNudge', { count: me.streak.current }) : sum.done > 0 ? t('garden.summary', { due: sum.due, done: sum.done }) : t('home.streakStart'))
+                : sum.done > 0 ? t('home.streakSafe', { count: me.streak.current }) : t('garden.summary.optional')
+            }
+            onPress={sum.due > 0 ? () => snap() : undefined}
+          />
+        </Inset>
+      ) : null}
+
+      {banners}
 
       <View style={[styles.block, styles.growing]}>
-        <Inset><SectionHeader title={t('home.growing')} onOpen={growNext} /></Inset>
+        <Inset><SectionHeader title={t('home.growing')} onOpen={growNext} badge={slotBadge} /></Inset>
         {garden.isPending ? (
           <Inset gap={space.xs}>
             <GardenRowSkeleton />
@@ -217,34 +246,13 @@ function MyGardenPage({ me, garden, prompt, onRetry }: {
             })}
             <GardenAddRow
               label={t('home.startPlant')}
-              sub={slotsLeft > 0 ? t('home.slotsFree', { count: slotsLeft }) : t('home.slotsFull')}
+              sub={slotsLeft > 0 ? t('home.slotsFree', { count: slotsLeft }) : nextText ?? t('home.slotsFull')}
               onPress={growNext}
             />
           </Inset>
         )}
-        {me && grows.length > 0 ? (
-          <Inset>
-            <Txt variant="small" tone="textMuted">
-              {t('garden.slots', { used: grows.length, total })}
-              {next ? ` ${next.orFirstHarvest ? t('garden.slots.nextOr', { n: next.slot, xp: next.xp.toLocaleString('en-IN') }) : t('garden.slots.next', { n: next.slot, xp: next.xp.toLocaleString('en-IN') })}` : ''}
-            </Txt>
-          </Inset>
-        ) : null}
       </View>
 
-      {me && grows.length > 0 && !firstAtRisk ? (
-        <Inset>
-          <InfoPill
-            icon={sum.due > 0 ? 'flame' : 'shield-checkmark'}
-            text={
-              sum.due > 0
-                ? (me.streak.current > 0 && sum.done === 0 ? t('home.streakNudge', { count: me.streak.current }) : sum.done > 0 ? t('garden.summary', { due: sum.due, done: sum.done }) : t('home.streakStart'))
-                : sum.done > 0 ? t('home.streakSafe', { count: me.streak.current }) : t('garden.summary.optional')
-            }
-            onPress={sum.due > 0 ? () => snap() : undefined}
-          />
-        </Inset>
-      ) : null}
 
       {/* The marketplace poll, after Day 5 or a harvest, at most every 2 weeks (PRD 7.6). */}
       {prompt.data ? (

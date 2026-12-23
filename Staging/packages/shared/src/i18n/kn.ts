@@ -2108,10 +2108,6 @@ export const kn: Messages = {
   'mi.reactions': 'ಹೇಗೆ ಹುರಿದುಂಬಿಸುತ್ತಾರೆ',
   'mi.reactionsA11y': 'ವಿಧದ ಪ್ರಕಾರ ಹುರಿದುಂಬಿಸುವಿಕೆ: {list}.',
   'mi.xpNow': '{n} XP',
-  'pc.title': 'Sprout+',
-  'pc.body': 'ನಿಮ್ಮ ಉತ್ತಮ ಸಮಯ, ಕೊಯ್ಲಿನ ವೇಗ, ಯಾವ ಗೊಬ್ಬರ ಉತ್ತಮ.',
-  'pc.cta': 'ಯೋಜನೆಗಳು',
-  'pc.notNow': 'ಈಗ ಬೇಡ',
   'lb.members': '{n} ಜನ',
   'lb.membersFew': 'ಇಲ್ಲಿಯವರೆಗೆ {n} · {min} ಜನರಾದಾಗ ತೆರೆಯುತ್ತದೆ',
   'lb.small.title': 'ಬಹುತೇಕ ಸಿದ್ಧ: {name}',
@@ -2469,4 +2465,7 @@ export const kn: Messages = {
   'promo.ranks.title': 'ನಿಮ್ಮ ನಗರದ ಪಟ್ಟಿಯಲ್ಲಿ ಮೇಲೇರಿ',
   'promo.ranks.body': 'ಫೋಟೋ, ಕೊಯ್ಲು, ಒಳ್ಳೆಯ ಸಲಹೆಗಳಿಗೆ XP. ಎಲ್ಲರಿಗೂ ಒಂದೇ ನಿಯಮ.',
   'promo.ranks.cta': 'ಪಟ್ಟಿ ನೋಡಿ',
+  'garden.slots.badge': '{used}/{total}',
+  'home.slotsNext': 'ಸ್ಥಳ {n}, {xp} XP ಗೆ ತೆರೆಯುತ್ತದೆ',
+  'home.slotsNextOr': 'ಸ್ಥಳ {n}: {xp} XP ಅಥವಾ ಮೊದಲ ಕಟಾವು',
 };

@@ -1110,22 +1110,6 @@ export function useMyInsights(range: InsightRange) {
   return useQuery({ queryKey: ['myInsights', scenario, range], queryFn: () => call(scenario, () => service.getMyInsights(range)), placeholderData: keepPreviousData });
 }
 
-/** The weekly Sprout+ card on the Garden home (PRD 22.8.2), or null. */
-export function usePlusCard() {
-  const scenario = useScenario();
-  return useQuery({ queryKey: ['plusCard', scenario], queryFn: () => call(scenario, () => service.getPlusCard()) });
-}
-
-export function useDismissPlusCard() {
-  const scenario = useScenario();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => call(scenario, () => service.dismissPlusCard()),
-    onMutate: () => { qc.setQueryData(['plusCard', scenario], null); },
-    onSettled: () => { qc.invalidateQueries({ queryKey: ['plusCard'] }); },
-  });
-}
-
 /** The Play hub's games (S41). */
 export function useGames() {
   const scenario = useScenario();

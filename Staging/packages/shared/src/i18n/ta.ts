@@ -2108,10 +2108,6 @@ export const ta: Messages = {
   'mi.reactions': 'எப்படி உற்சாகப்படுத்துகிறார்கள்',
   'mi.reactionsA11y': 'வகை வாரியாக உற்சாகங்கள்: {list}.',
   'mi.xpNow': '{n} XP',
-  'pc.title': 'Sprout+',
-  'pc.body': 'உங்கள் சிறந்த நேரம், அறுவடை வேகம், எந்த உரம் சிறந்தது.',
-  'pc.cta': 'திட்டங்கள்',
-  'pc.notNow': 'இப்போது வேண்டாம்',
   'lb.members': '{n} பேர்',
   'lb.membersFew': 'இதுவரை {n} · {min} பேரில் திறக்கும்',
   'lb.small.title': 'கிட்டத்தட்ட தயார்: {name}',
@@ -2469,4 +2465,7 @@ export const ta: Messages = {
   'promo.ranks.title': 'உன் நகரப் பட்டியலில் மேலே ஏறு',
   'promo.ranks.body': 'படங்கள், அறுவடைகள், நல்ல குறிப்புகள் XP தரும். அனைவருக்கும் ஒரே விதி.',
   'promo.ranks.cta': 'பட்டியலைப் பார்',
+  'garden.slots.badge': '{used}/{total}',
+  'home.slotsNext': 'இடம் {n}, {xp} XP இல் திறக்கும்',
+  'home.slotsNextOr': 'இடம் {n}: {xp} XP அல்லது முதல் அறுவடை',
 };
