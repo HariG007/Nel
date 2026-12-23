@@ -5,7 +5,7 @@ import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useGarden, useM
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
-import { FactBlock } from '../../src/features/watch/Extras';
+import { FactTrial } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
@@ -276,7 +276,7 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
         <Inset><InfoPill icon="time-outline" text={t('garden.ist', { time: clockText(midnight.hour, midnight.minute) })} /></Inset>
       ) : null}
 
-      <FactBlock />
+      <Inset><FactTrial /></Inset>
     </>
   );
 }

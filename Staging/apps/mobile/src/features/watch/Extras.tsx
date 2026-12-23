@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { createURL } from 'expo-linking';
 import { router } from 'expo-router';
@@ -9,20 +9,44 @@ import { failureOf, useFactOfDay, usePickStake, useReveals, useMedicBoard } from
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs, useToast } from '../../state/prefs';
-import { Divider, FactCard, GroupRow, InviteRow, ListGroup, StakeCard, Txt, type IconName } from '../../ui';
+import { Chip, Divider, FactCard, FactStyle, GroupRow, InviteRow, ListGroup, StakeCard, Txt, type FactLook, type IconName } from '../../ui';
+import { ART_ASPECT, plantArt } from '../../lib/photos';
 
 
 const WEATHER_ICON: Record<StakeWeather, IconName> = { heat: 'thermometer-outline', heavy_rain: 'rainy-outline', humid: 'water-outline' };
 const PICK: Record<StakePick, MessageKey> = { survive: 'stake.survive', struggle: 'stake.struggle' };
 
-/** The plant fact of the day (PRD 6.7): under the Watch feed and on My garden. Nothing at all while it loads or fails. */
-export function FactBlock({ divided }: { divided?: boolean }) {
+/**
+ * The plant fact of the day (PRD 6.7): under the Watch feed and on My garden. Nothing at all while it loads or fails.
+ * `look` draws it in one of the five looks on trial (FactStyles); without it, the plain feed block.
+ */
+export function FactBlock({ divided, look }: { divided?: boolean; look?: FactLook }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const fact = useFactOfDay();
   const f = fact.data?.fact;
   if (!f) return null;
   const text = f.text[locale];
+  const onShare = () => { Share.share({ message: `${text}\n\n${t('fact.shareSuffix')}` }).catch(() => undefined); };
+  if (look) {
+    const about = f.plants[0];
+    const date = shortDay(fact.data!.day, locale);
+    return (
+      <FactStyle
+        look={look}
+        text={text}
+        plant={about ? { name: getPlant(about).name[locale], art: plantArt(about), ratio: ART_ASPECT } : null}
+        general={t('fact.general')}
+        byline={t('fact.byline', { date })}
+        note={t('fact.note', { date })}
+        didYouKnow={t('fact.didYouKnow')}
+        today={t('fact.today')}
+        draft={f.reviewed ? undefined : t('fact.draft')}
+        shareLabel={t('fact.share')}
+        onShare={onShare}
+      />
+    );
+  }
   return (
     <>
     {divided ? <Divider /> : null}
@@ -31,9 +55,29 @@ export function FactBlock({ divided }: { divided?: boolean }) {
       text={text}
       draft={f.reviewed ? undefined : t('fact.draft')}
       shareLabel={t('fact.share')}
-      onShare={() => { Share.share({ message: `${text}\n\n${t('fact.shareSuffix')}` }).catch(() => undefined); }}
+      onShare={onShare}
     />
     </>
+  );
+}
+
+const LOOKS: readonly FactLook[] = ['f1', 'f2', 'f3', 'f4', 'f5'];
+
+/** On trial (founder, 23 Dec 2026): the five fact looks on the Garden, with a switcher to compare them on the phone. */
+export function FactTrial() {
+  const t = useT();
+  const [look, setLook] = useState<FactLook>('f1');
+  const fact = useFactOfDay();
+  if (!fact.data?.fact) return null;
+  return (
+    <View style={styles.trial} testID="fact-trial">
+      <View style={styles.trialChips}>
+        {LOOKS.map((l, i) => (
+          <Chip key={l} label={`F${i + 1}`} selected={look === l} onPress={() => setLook(l)} accessibilityLabel={t('fact.pick', { n: i + 1 })} />
+        ))}
+      </View>
+      <FactBlock look={look} />
+    </View>
   );
 }
 
@@ -150,6 +194,8 @@ export function InviteBlock() {
 }
 
 const styles = StyleSheet.create({
+  trial: { gap: space.sm },
+  trialChips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   // Room before whatever follows (Growers to follow, Today's Sprouts): the group ends a section.
   reveals: { paddingHorizontal: space.gutter, gap: space.sm, paddingBottom: space.lg },
 });

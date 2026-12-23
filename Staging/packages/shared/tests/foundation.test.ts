@@ -24,6 +24,13 @@ test('text colour pairs meet WCAG AA', () => {
     ['black on lime', palette.black, color.today],
     ['amber text on amber tint', color.warningText, color.warningSoft],
     ['danger on card', color.danger, color.surface],
+    ['fact: lime ink on the lime tag', color.factLimeInk, color.today],
+    ['fact: text on the lime card', color.text, color.factLime],
+    ['fact: muted text on the lime card', color.textMuted, color.factLime],
+    ['fact: soft label on deep green', color.factDeepSoft, color.factDeep],
+    ['fact: white on deep green', color.textOnPrimary, color.factDeep],
+    ['fact: text on the note', color.text, color.factNote],
+    ['fact: amber ink on the note', color.warningText, color.factNote],
   ];
   for (const [name, fg, bg] of pairs) {
     const r = contrastRatio(fg, bg);

@@ -2451,6 +2451,12 @@ export const en = {
   'garden.foot.made': 'Grown with {heart} in Bengaluru, India',
   'unlock.short.credits': '{count} credits',
   'garden.line.harvestIn': '{n} d to harvest',
+  'fact.didYouKnow': 'Did you know?',
+  'fact.today': 'Today\'s plant fact',
+  'fact.note': 'Nel\'s note, {date}',
+  'fact.byline': 'Fact of the day · {date}',
+  'fact.general': 'Grow tip',
+  'fact.pick': 'Fact card style {n}',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -533,6 +533,20 @@ try {
   await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
+  // The fact of the day on trial: five looks, switched by chips (founder, 23 Dec 2026).
+  {
+    const trial = page.locator('[data-testid="fact-trial"]:visible').first();
+    if (!(await trial.count())) errors.push('the Garden should show the fact looks on trial');
+    else {
+      await trial.scrollIntoViewIfNeeded().catch(() => undefined);
+      for (let k = 1; k <= 5; k++) {
+        await page.locator(`[aria-label="Fact card style ${k}"]`).first().click({ timeout: 4000 }).catch(() => errors.push(`fact style ${k} should be pickable`));
+        await page.waitForTimeout(250);
+        if (!(await page.locator(`[data-testid="fact-f${k}"]:visible`).count())) errors.push(`fact style ${k} should show`);
+        await trial.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-fact-f${k}.png` }).catch(() => undefined);
+      }
+    }
+  }
   // The Garden signs off with the wordmark, a short line and a lawn that grows up from behind the tab bar.
   await page.evaluate(() => {
     const els = [...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible' && d.getBoundingClientRect().width > 300);

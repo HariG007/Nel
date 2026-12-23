@@ -1623,3 +1623,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   floating tab bar, up to the tips, far rows rooted higher than near ones over a deep green ground, so no page shows
   below the bar. The far grass is lighter and hazier, the near grass brighter. The sway angles are smaller, as the
   field is taller, so the tips move about as far as before.
+
+## Fact of the day: five looks on trial (founder, 23 Dec 2026)
+
+- The Garden shows the plant fact of the day in five looks with an F1 to F5 switcher above it, so the founder can
+  compare them on the phone (`FactStyles`): F1 quote card with the plant as its byline, F2 "Did you know?" on lime,
+  F3 deep green story card with the plant peeking in, F4 sticky note signed by Nel, F5 editorial line with no card.
+  The Watch feed keeps the plain block until one is chosen. Colours are tokens (fact*), checked for contrast.

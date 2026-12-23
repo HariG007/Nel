@@ -66,3 +66,4 @@ export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
 export { LockedStage } from './LockedStage';
 export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, plantPhotoCardHeight } from './PlantPhotoCard';
+export { FactStyle, type FactLook, type FactStyleProps } from './FactStyles';

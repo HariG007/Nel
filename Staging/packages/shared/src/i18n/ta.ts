@@ -2450,4 +2450,10 @@ export const ta: Messages = {
   'garden.foot.made': '{heart} உடன் பெங்களூரில் வளர்ந்தது',
   'unlock.short.credits': '{count} கிரெடிட்கள்',
   'garden.line.harvestIn': 'அறுவடைக்கு {n} நா',
+  'fact.didYouKnow': 'உங்களுக்குத் தெரியுமா?',
+  'fact.today': 'இன்றைய செடித் தகவல்',
+  'fact.note': 'நெல் குறிப்பு, {date}',
+  'fact.byline': 'இன்றைய தகவல் · {date}',
+  'fact.general': 'வளர்ப்புக் குறிப்பு',
+  'fact.pick': 'தகவல் அட்டை பாணி {n}',
 };

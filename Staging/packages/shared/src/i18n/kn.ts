@@ -2450,4 +2450,10 @@ export const kn: Messages = {
   'garden.foot.made': '{heart} ಜೊತೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬೆಳೆದಿದ್ದು',
   'unlock.short.credits': '{count} ಕ್ರೆಡಿಟ್‌ಗಳು',
   'garden.line.harvestIn': 'ಕೊಯ್ಲಿಗೆ {n} ದಿ',
+  'fact.didYouKnow': 'ನಿಮಗೆ ಗೊತ್ತೇ?',
+  'fact.today': 'ಇಂದಿನ ಸಸ್ಯ ಸಂಗತಿ',
+  'fact.note': 'ನೆಲ್ ಟಿಪ್ಪಣಿ, {date}',
+  'fact.byline': 'ಇಂದಿನ ಸಂಗತಿ · {date}',
+  'fact.general': 'ಬೆಳೆಸುವ ಸಲಹೆ',
+  'fact.pick': 'ಸಂಗತಿ ಕಾರ್ಡ್ ಶೈಲಿ {n}',
 };
