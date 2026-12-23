@@ -1328,7 +1328,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The plant page (S21) and someone's plant page (S14) open with a hero, not a photo:
   - The name in large type, the stage and the start date, and the status pill under it. The bar keeps only Back
     and the menu.
-  - Four numbers in a column: Day N of M, days in a row (this plant's counted snaps; today never breaks the run
+  - Four numbers in one row under the plant and its snaps (the founder's call, 23 Dec): Day N of M, days in a row (this plant's counted snaps; today never breaks the run
     while it is open), Harvest (in N days, Ready, Done) and Watching. Someone's plant shows cheers and "grew it
     too" instead of the harvest and watchers.
   - The plant's illustration stands on a soft podium (a ring, its shadow and a Day N tag). It sways slowly and

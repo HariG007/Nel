@@ -5,11 +5,11 @@ import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { plantArt, plantPhoto } from '../../lib/photos';
 import { usePrefs } from '../../state/prefs';
-import { PlantHeading, PlantStage, StageThumbs, type HeroStat, type StageThumb, type StageView } from '../../ui';
+import { HeroStats, PlantHeading, PlantStage, StageThumbs, type HeroStat, type StageThumb, type StageView } from '../../ui';
 
 /**
- * The top of a plant page (yours, S21, or someone's, S14): the name and one line, four numbers, the plant's
- * illustration on its podium, and the latest real snaps as thumbnails; a thumbnail shows that snap in the
+ * The top of a plant page (yours, S21, or someone's, S14): the name and one line, the plant's illustration on its
+ * podium, the latest real snaps as thumbnails, and four numbers in one row under them; a thumbnail shows that snap in the
  * illustration's place. Lite mode and hidden photos keep only the illustration (it is local, so it costs no data);
  * data saver shows a snap only once its thumbnail is tapped.
  */
@@ -48,11 +48,11 @@ export function PlantHero({ plantId, title, subtitle, status, stats, days, day, 
       <PlantStage
         art={plantArt(plantId)}
         artLabel={t('hub.art', { plant: name })}
-        stats={stats}
         view={view}
         tag={t('common.day', { n: pickedDay ? pickedDay.day : day })}
       />
       <StageThumbs items={thumbs} selected={pickedDay ? picked : 'art'} onSelect={setPicked} label={t('hub.thumbs')} />
+      <HeroStats stats={stats} />
     </View>
   );
 }

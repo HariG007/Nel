@@ -19,7 +19,7 @@ import { Txt } from './Text';
  */
 
 const NATIVE = Platform.OS !== 'web';
-const ART_H = 270;
+const ART_H = 290;
 
 export interface HeroStat { icon: IconName; value: string; label: string; tone?: 'accent' | 'warning' }
 
@@ -39,21 +39,27 @@ export type StageView =
   | { kind: 'photo'; source: ImageSourcePropType; label: string };
 
 /**
- * The hero: stats on the left, the plant on its podium on the right. `view` swaps the illustration for a day's
- * snap (with a cross-fade); the podium's tag names what is shown.
+ * The hero: the plant on its podium, centred across the page. `view` swaps the illustration for a day's snap (with
+ * a cross-fade); the podium's tag names what is shown.
  */
-export function PlantStage({ art, artLabel, stats, view, tag, onArtPress, testID }: {
-  art: ImageSourcePropType; artLabel: string; stats: HeroStat[]; view: StageView; tag?: string; onArtPress?: () => void; testID?: string;
+export function PlantStage({ art, artLabel, view, tag, onArtPress, testID }: {
+  art: ImageSourcePropType; artLabel: string; view: StageView; tag?: string; onArtPress?: () => void; testID?: string;
 }) {
   return (
     <View style={styles.stage} testID={testID}>
-      <View style={styles.stats}>
-        {stats.map((s) => <StatTile key={s.label} s={s} />)}
-      </View>
       <View style={styles.podiumArea}>
         <Podium tag={tag} />
         <StageMedia art={art} artLabel={artLabel} view={view} onArtPress={onArtPress} />
       </View>
+    </View>
+  );
+}
+
+/** The four numbers in one row under the plant and its snaps, equal widths. */
+export function HeroStats({ stats }: { stats: HeroStat[] }) {
+  return (
+    <View style={styles.statRow}>
+      {stats.map((s) => <StatTile key={s.label} s={s} />)}
     </View>
   );
 }
@@ -380,13 +386,13 @@ const styles = StyleSheet.create({
   struck: { textDecorationLine: 'line-through' },
   heading: { gap: 2 },
   status: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: 8 },
-  stage: { flexDirection: 'row', gap: space.sm, minHeight: ART_H + 40 },
-  stats: { width: 92, gap: space.xs, justifyContent: 'center' },
+  stage: { height: ART_H + 30, alignItems: 'center' },
+  statRow: { flexDirection: 'row', gap: space.xs },
   stat: {
-    alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 20, borderCurve: 'continuous',
+    flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, borderCurve: 'continuous',
     backgroundColor: colors.surface,
   },
-  podiumArea: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  podiumArea: { width: '100%', maxWidth: 320, flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   podium: { position: 'absolute', left: 0, right: 0, bottom: 4, height: 56, alignItems: 'center' },
   tag: {
     position: 'absolute', bottom: 0, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.accent,
