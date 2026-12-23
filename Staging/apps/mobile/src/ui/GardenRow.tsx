@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.985 }] },
   add: { ...smoothBox(ADD), ...shadow.none },
   tile: { width: TILE_W, height: TILE_H, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', borderRadius: 18 },
-  addTile: { backgroundColor: colors.surfaceMuted },
+  addTile: { backgroundColor: colors.surfaceMuted, justifyContent: 'center' },
   art: { marginBottom: -6 },
   text: { flex: 1, minWidth: 0, gap: 1 },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden', marginTop: 8 },

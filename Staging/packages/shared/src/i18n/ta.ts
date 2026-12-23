@@ -2449,4 +2449,5 @@ export const ta: Messages = {
   'garden.foot.tagline': 'குட்டிச் செடிகள். பெரிய ஸ்ட்ரீக்குகள்.',
   'garden.foot.made': '{heart} உடன் பெங்களூரில் வளர்ந்தது',
   'unlock.short.credits': '{count} கிரெடிட்கள்',
+  'garden.line.harvestIn': 'அறுவடைக்கு {n} நா',
 };

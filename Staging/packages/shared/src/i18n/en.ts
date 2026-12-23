@@ -2450,6 +2450,7 @@ export const en = {
   'garden.foot.tagline': 'Tiny plants. Big streaks.',
   'garden.foot.made': 'Grown with {heart} in Bengaluru, India',
   'unlock.short.credits': '{count} credits',
+  'garden.line.harvestIn': '{n} d to harvest',
 } as const;
 
 export type MessageKey = keyof typeof en;

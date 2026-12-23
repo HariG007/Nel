@@ -122,7 +122,8 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
     const harvestText = g.harvestReady || left === 0 ? t('hub.stat.ready') : t('hub.stat.inDays', { n: left });
     const dayText = t('home.dayOf', { n: g.day, total: g.totalDays });
     const special = g.status === 'at_risk' || (g.needsHelp && v.due) || g.status === 'paused' || g.optionalToday;
-    const line = special ? v.badge.label : `${dayText} · ${harvestText}`;
+    const harvestLine = g.harvestReady || left === 0 ? t('hub.stat.ready') : t('garden.line.harvestIn', { n: left });
+    const line = special ? v.badge.label : `${dayText} · ${harvestLine}`;
     const lineTone = g.status === 'at_risk' || (g.needsHelp && v.due) ? 'warningText' as const : 'textMuted' as const;
     const open = () => router.push({ pathname: '/plant/[id]', params: { id: g.id } });
     const action: GardenAction =

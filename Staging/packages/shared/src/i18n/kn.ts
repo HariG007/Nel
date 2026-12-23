@@ -2449,4 +2449,5 @@ export const kn: Messages = {
   'garden.foot.tagline': 'ಪುಟ್ಟ ಗಿಡಗಳು. ದೊಡ್ಡ ಸ್ಟ್ರೀಕ್‌ಗಳು.',
   'garden.foot.made': '{heart} ಜೊತೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬೆಳೆದಿದ್ದು',
   'unlock.short.credits': '{count} ಕ್ರೆಡಿಟ್‌ಗಳು',
+  'garden.line.harvestIn': 'ಕೊಯ್ಲಿಗೆ {n} ದಿ',
 };
