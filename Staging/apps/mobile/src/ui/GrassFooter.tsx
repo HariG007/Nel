@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, InteractionManager, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
@@ -34,8 +34,8 @@ const GRASS = {
  *
  * The lawn is three pre-rendered layers. Each one leans in the breeze from its roots (a skew anchored at the
  * bottom) on its own uneven rhythm, the near grass more than the far, so the wind seems to move through it. The
- * loops run on the native thread only while the screen is in front; Reduce Motion keeps it still. Lite mode, a phone
- * that draws slowly, or layers that are slow to load leave the space empty instead (see Lawn).
+ * loops run on the native thread only while the screen is in front. It always shows (except in Lite mode); a slow
+ * phone, Reduce Motion or Android before 9 keep it still (see Lawn).
  * Decorative: screen readers read the words, not the lawn.
  *
  * Place it last on a tab screen with `grow`: it takes the bottom of a short page, and its lawn ends just behind the top
@@ -73,77 +73,85 @@ export const GrassFooter = memo(function GrassFooter({ wordmark, tagline, made, 
 });
 
 /**
- * Whether this phone draws smoothly enough for the lawn: decided once per session from the first frames after the
- * first lawn mounts (fewer than 12 frames in 600 ms, under about 20 fps, means no lawn), so slow phones never pay
- * for it again.
+ * Whether this phone draws smoothly enough for the lawn to sway: decided once per session, measured once the screen
+ * has settled (after its first interactions), never while it is still mounting. Under about 20 fps the grass stays
+ * put. The lawn itself always shows.
  */
 let smooth: boolean | null = null;
 const PROBE_MS = 600;
 const MIN_FRAMES = 12;
-/** If the three layers have not all loaded by then, the lawn stays away for this visit. */
-const LOAD_BUDGET_MS = 1500;
-/** Android before 9 draws large transparent layers slowly: no lawn there. */
+/** If a layer has not reported loading by then, show the lawn anyway (images in the app bundle are already there). */
+const SHOW_BY_MS = 600;
+/** Android before 9 draws large transparent layers slowly: the grass stays put there. */
 const OLD_ANDROID = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version < 28;
 
+/** The phone's verdict on swaying (null while unknown). */
+function useSmooth(skip: boolean): boolean | null {
+  const [fast, setFast] = useState<boolean | null>(smooth);
+  useEffect(() => {
+    if (smooth !== null || skip) return undefined;
+    let raf = 0;
+    let done: ReturnType<typeof setTimeout> | null = null;
+    const task = InteractionManager.runAfterInteractions(() => {
+      let frames = 0;
+      const start = Date.now();
+      const tick = () => {
+        frames += 1;
+        if (Date.now() - start < PROBE_MS) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      done = setTimeout(() => {
+        cancelAnimationFrame(raf);
+        smooth = frames >= MIN_FRAMES;
+        setFast(smooth);
+      }, PROBE_MS + 50);
+    });
+    return () => { task.cancel(); cancelAnimationFrame(raf); if (done) clearTimeout(done); };
+  }, [skip]);
+  return fast;
+}
+
 /**
- * The lawn, only when it can look right: not in Lite mode, not on a phone that draws slowly, and only once all three
- * layers have loaded (they fade in together). If they are slow to load or fail, the space stays empty and calm.
+ * The lawn: always there on the Garden, except in Lite mode (no decoration there). It fades in as its layers arrive;
+ * it sways only on a phone that draws smoothly, and stands still with Reduce Motion, on Android before 9, or on a
+ * slow phone. A layer that fails to load leaves the space empty and calm.
  */
 function Lawn() {
   const lite = usePrefs((s) => s.lite);
-  const [fast, setFast] = useState<boolean | null>(smooth);
-  const allowed = !lite && !OLD_ANDROID && fast !== false;
-
-  useEffect(() => {
-    if (smooth !== null || lite || OLD_ANDROID) return undefined;
-    let frames = 0;
-    let raf = 0;
-    const start = Date.now();
-    const tick = () => {
-      frames += 1;
-      if (Date.now() - start < PROBE_MS) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    const done = setTimeout(() => {
-      cancelAnimationFrame(raf);
-      smooth = frames >= MIN_FRAMES;
-      setFast(smooth);
-    }, PROBE_MS + 50);
-    return () => { cancelAnimationFrame(raf); clearTimeout(done); };
-  }, [lite]);
-
   return (
     <View style={styles.lawn} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="lawn">
-      {allowed && fast ? <Grass /> : null}
+      {lite ? null : <Grass />}
     </View>
   );
 }
 
 function Grass() {
   const still = useStill();
+  const fast = useSmooth(still || OLD_ANDROID);
   const { width } = useWindowDimensions();
   const sway = useRef(GRASS.layers.map(() => new Animated.Value(0))).current;
   const shown = useRef(new Animated.Value(0)).current;
   const loaded = useRef(0);
   const [state, setState] = useState<'loading' | 'shown' | 'off'>('loading');
 
-  // Too slow (or failed) to load: give up for this visit rather than pop in late.
+  const reveal = useCallback(() => {
+    setState((s) => (s === 'loading' ? 'shown' : s));
+    Animated.timing(shown, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
+  }, [shown]);
+
+  // Shown once every layer has loaded, or shortly anyway: a load event that never comes must not hide the lawn.
   useEffect(() => {
-    if (state !== 'loading') return undefined;
-    const id = setTimeout(() => setState((s) => (s === 'loading' ? 'off' : s)), LOAD_BUDGET_MS);
+    const id = setTimeout(reveal, SHOW_BY_MS);
     return () => clearTimeout(id);
-  }, [state]);
+  }, [reveal]);
 
   const onLoad = useCallback(() => {
     loaded.current += 1;
-    if (loaded.current === GRASS.layers.length) {
-      setState((s) => (s === 'loading' ? 'shown' : s));
-      Animated.timing(shown, { toValue: 1, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
-    }
-  }, [shown]);
+    if (loaded.current === GRASS.layers.length) reveal();
+  }, [reveal]);
   const onError = useCallback(() => setState('off'), []);
 
-  const live = state === 'shown' && !still;
+  const live = state === 'shown' && !still && !OLD_ANDROID && fast === true;
   useFocusEffect(
     useCallback(() => {
       if (!live) { sway.forEach((v) => v.setValue(0)); return undefined; }

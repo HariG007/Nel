@@ -1597,3 +1597,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   an iron hasp. The plant shows over and between the pickets. The padlock swings once as it appears and again on a
   tap (light haptic); Lite mode and Reduce Motion keep it still. Pre-rendered (`scripts/build-gate.py`, about 40 KB at
   3x), so it costs no more than a photo.
+
+## The lawn always shows (founder, 23 Dec 2026)
+
+- The Garden's lawn is visible by default. Only Lite mode leaves it out. A slow phone (measured once the screen has
+  settled, never while it mounts), Reduce Motion or Android before 9 keep it still instead of hiding it. It fades in
+  as its layers load, and shows after 0.6 s at the latest; only a failed load leaves the space empty.
+  (Before, a busy first moment in Expo Go could read as a slow phone and hide it for the session.)
