@@ -1385,7 +1385,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
 - Every counted snap opens the splash now, not only the day's first. Late snaps from the offline queue still go
   straight to the result.
-- The background changes every day: seven themes (leaf, lagoon, plum, sunset, ocean, clay, berry) in a fixed
+- The background changes every day: seven themes, none of them green (lagoon, plum, sunset, ocean, clay, berry, indigo) in a fixed
   shuffled order, one step a day. Two days running never share a colour, and every phone shows the same one on
   the same day. Each theme passes contrast for white text (tested).
 - What the splash says comes from the real streak engine (`recordCheckIn`), through `streakStory`:

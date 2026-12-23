@@ -8,6 +8,7 @@ import {
 } from '@nel/shared';
 import { failureOf, useConsents, useSetStage, useSettings } from '../src/services';
 import { useCheckIn } from '../src/state/checkin';
+import { useSplashPreview } from '../src/state/splashPreview';
 import { snapKey, useSnapSends } from '../src/state/snapSends';
 import { useQueue } from '../src/state/queue';
 import { shortDay, weekdayShort } from '../src/lib/dates';
@@ -54,6 +55,7 @@ export default function CheckInResultScreen() {
   const [asking, setAsking] = useState(false);
   const [denied, setDenied] = useState(false);
   const sends = useSnapSends((s) => s.sent);
+  const themeOffset = useSplashPreview((s) => s.offset);
   // Every counted snap opens the streak splash (late snaps from the offline queue were celebrated nowhere live,
   // so they go straight to the result). Decided once, so a re-render never shows it again.
   const [splash, setSplash] = useState(() => {
@@ -241,7 +243,7 @@ export default function CheckInResultScreen() {
         week={splashWeek}
         a11y={`${story.title} ${story.body}`}
         seed={seed}
-        theme={celebrate.themes[themeIndexFor(today, celebrate.themes.length)] ?? celebrate.themes[0]}
+        theme={celebrate.themes[(themeIndexFor(today, celebrate.themes.length) + themeOffset) % celebrate.themes.length] ?? celebrate.themes[0]}
         confetti={story.confetti}
         onClose={() => setSplash(false)}
       />

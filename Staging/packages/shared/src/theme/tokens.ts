@@ -279,13 +279,13 @@ export const zIndex = {
  */
 export const celebrate = {
   themes: [
-    { key: 'leaf', mid: '#13713D', deep: '#0E3D26' },
     { key: 'lagoon', mid: '#127C7A', deep: '#0A3D42' },
     { key: 'plum', mid: '#6B3FA0', deep: '#2B1849' },
     { key: 'sunset', mid: '#D9573A', deep: '#7E2A1A' },
     { key: 'ocean', mid: '#2F6BC9', deep: '#132C62' },
     { key: 'clay', mid: '#B65E32', deep: '#5E2810' },
     { key: 'berry', mid: '#B83C72', deep: '#561433' },
+    { key: 'indigo', mid: '#4A4FB8', deep: '#1E1F5C' },
   ],
   frost: '#CFE8FF',
   frostInk: '#1B4E80',

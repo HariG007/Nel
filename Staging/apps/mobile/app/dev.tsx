@@ -3,6 +3,7 @@ import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@
 import { router } from 'expo-router';
 import { devAdjustCredits, devExport, devPlusCard, devPollPrompt, devSetVersions, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
+import { useSplashPreview } from '../src/state/splashPreview';
 import { useQueue } from '../src/state/queue';
 import { useSavedInsights } from '../src/state/insights';
 import { usePartners } from '../src/state/partners';
@@ -107,6 +108,7 @@ export default function DevPanel() {
           <Chip label="Keeps going" icon="flame-outline" selected={false} onPress={() => { devStreakStory('continue', qc); useToast.getState().show('Last snap yesterday. Take a snap to see it'); }} />
           <Chip label="Freeze saves a day" icon="snow-outline" selected={false} onPress={() => { devStreakStory('freeze', qc); useToast.getState().show('Missed yesterday, one freeze left. Take a snap'); }} />
           <Chip label="Streak ends" icon="refresh" selected={false} onPress={() => { devStreakStory('broken', qc); useToast.getState().show('Missed 2 days, no freeze. Take a snap'); }} />
+          <Chip label="Next splash colour" icon="sparkles-outline" selected={false} onPress={() => { useSplashPreview.getState().next(); useToast.getState().show('The next splash uses the next colour'); }} />
           <Chip label="Back from a pause" icon="trending-up" selected={false} onPress={() => { devStreakStory('pause', qc); useToast.getState().show('The last 2 days were paused. Take a snap'); }} />
         </Row>
       </Section>

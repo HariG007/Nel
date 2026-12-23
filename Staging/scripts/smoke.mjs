@@ -2359,6 +2359,7 @@ try {
     await openDev();
     await tapTop(chip);
     await page.waitForTimeout(400);
+    await tapTop('Next splash colour'); // each shot in a different colour
     await page.goBack();
     await tap('Garden', 'tab');
     await page.waitForTimeout(600);
