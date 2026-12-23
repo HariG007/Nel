@@ -118,7 +118,9 @@ export function StreakSplash({ streak, title, body, cta, week, a11y, seed, onClo
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(a11y);
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
+    const back = Platform.OS === 'android'
+      ? BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; })
+      : { remove: () => undefined };
     if (still) return () => back.remove();
     const loops = [
       Animated.loop(Animated.timing(spin, { toValue: 1, duration: 48_000, easing: Easing.linear, useNativeDriver: NATIVE })),
@@ -243,7 +245,7 @@ function Rays({ size }: { size: number }) {
     <Svg width={size} height={size}>
       <Defs>
         <RadialGradient id="rayFade" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor={colors.surface} stopOpacity={0.2} />
+          <Stop offset="0" stopColor={colors.surface} stopOpacity={0.15} />
           <Stop offset="1" stopColor={colors.surface} stopOpacity={0} />
         </RadialGradient>
       </Defs>
@@ -352,12 +354,12 @@ const styles = StyleSheet.create({
   piece: { position: 'absolute' },
   whiteEdge: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.goldSoft },
   splash: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 100, backgroundColor: colors.plusDeep },
-  top: { flex: 1.15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  top: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   starWrap: { alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   num: { position: 'absolute', top: '22%', bottom: '14%', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   numText: { color: colors.goldInk, textAlign: 'center' },
-  bottom: { flex: 1, paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md, justifyContent: 'flex-end' },
+  bottom: { paddingHorizontal: space.lg, paddingBottom: space.xl, paddingTop: space.sm, gap: space.md },
   white: { color: colors.plusInk },
   soft: { color: colors.plusInkMuted },
   dim: { color: colors.plusInkMuted },
