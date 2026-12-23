@@ -2391,7 +2391,6 @@ export const ta: Messages = {
   'hub.sentMany': '{names} மற்றும் {n} பேர்',
   'hub.sentSub': 'இன்றைய படம் · நாள் {n}',
   'hub.and': ' மற்றும் ',
-  'garden.lastSnap': 'உங்கள் சமீபத்திய படம்',
   'cel.first': 'உங்கள் தொடர் இன்று தொடங்குகிறது!',
   'cel.title': '{n} நாள் தொடர்!',
   'cel.body': 'இது வளர்ந்துகொண்டே இருக்க நாளையும் படம் எடுங்கள்.',
@@ -2442,7 +2441,6 @@ export const ta: Messages = {
   'talk.snap': 'இன்று என்னைப் படமெடு!',
   'talk.thanks': 'இன்றைக்கு நன்றி!',
   'talk.ready': 'உனக்காகத் தயார்!',
-  'garden.pill.snap': 'படம்',
   'garden.pill.done': 'முடிந்தது',
   'garden.pill.paused': 'இடைநிறுத்தம்',
   'garden.pill.harvest': 'அறுவடை',
@@ -2450,4 +2448,5 @@ export const ta: Messages = {
   'garden.stat.harvest': 'அறுவடை: {text}',
   'garden.foot.tagline': 'குட்டிச் செடிகள். பெரிய ஸ்ட்ரீக்குகள்.',
   'garden.foot.made': '{heart} உடன் பெங்களூரில் வளர்ந்தது',
+  'unlock.short.credits': '{count} கிரெடிட்கள்',
 };

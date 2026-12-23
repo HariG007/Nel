@@ -11,9 +11,9 @@ import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  BarPill, Banner, Card, Carousel, DotGrid,
-  GrassFooter, HEART, EmptyState, ErrorState, GardenAddCard, GardenCard, GardenCardSkeleton, InfoPill, Inset, ListRow,
-  PlusNudge, Screen, SearchBar, SectionHeader, Txt, useCardWidth, type GardenAction, type GardenStat,
+  BarPill, Banner, Card, DotGrid,
+  GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
+  PlusNudge, Screen, SearchBar, SectionHeader, Txt, type GardenAction,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -75,7 +75,6 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const past = usePastCrops();
-  const cardW = useCardWidth();
   const grows = garden.data ?? [];
   const sum = gardenSummary(grows);
   const total = me ? plantSlots(me.xp, me.harvests) : 2;
@@ -111,25 +110,28 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
     return { due, badge, line };
   };
 
-  /** A garden card from the plant's live state: today's state, its two numbers and the one action that fits. */
-  const card = (g: Grow) => {
+  /**
+   * A garden row from the plant's live state: one line on where it stands (its state when that matters, else its
+   * day and harvest), how far through its cycle, and the one action that fits.
+   */
+  const row = (g: Grow) => {
     const v = view(g);
     const plant = getPlant(g.plantId);
     const name = plant.name[locale];
     const left = harvestIn(g.day, plant.cycle.min, g.harvestReady);
     const harvestText = g.harvestReady || left === 0 ? t('hub.stat.ready') : t('hub.stat.inDays', { n: left });
-    const stats: [GardenStat, GardenStat] = [
-      { icon: 'calendar-outline', text: `${g.day}/${g.totalDays}`, a11y: t('home.dayOf', { n: g.day, total: g.totalDays }) },
-      { icon: 'scissors-outline', text: harvestText, a11y: t('garden.stat.harvest', { text: harvestText }) },
-    ];
+    const dayText = t('home.dayOf', { n: g.day, total: g.totalDays });
+    const special = g.status === 'at_risk' || (g.needsHelp && v.due) || g.status === 'paused' || g.optionalToday;
+    const line = special ? v.badge.label : `${dayText} · ${harvestText}`;
+    const lineTone = g.status === 'at_risk' || (g.needsHelp && v.due) ? 'warningText' as const : 'textMuted' as const;
     const open = () => router.push({ pathname: '/plant/[id]', params: { id: g.id } });
     const action: GardenAction =
-      v.due ? { label: t('garden.pill.snap'), icon: 'camera', tone: 'accent', onPress: () => snap(g.id), a11yLabel: `${t('garden.snapNow')}: ${name}` }
+      v.due ? { label: t('garden.snapNow'), icon: 'camera', tone: g.status === 'at_risk' ? 'warn' : 'accent', onPress: () => snap(g.id) }
       : g.status === 'paused' ? { label: t('garden.pill.paused'), icon: 'airplane', tone: 'quiet' }
-      : g.harvestReady ? { label: t('garden.pill.harvest'), icon: 'scissors-outline', tone: 'accent', onPress: open, a11yLabel: `${t('garden.pill.harvest')}: ${name}` }
+      : g.harvestReady ? { label: t('garden.pill.harvest'), icon: 'scissors-outline', tone: 'accent', onPress: open }
       : g.status === 'done_today' ? { label: t('garden.pill.done'), icon: 'checkmark', tone: 'done' }
-      : { label: t('garden.pill.open'), icon: 'chevron-forward', tone: 'quiet', onPress: open, a11yLabel: `${t('garden.pill.open')}: ${name}` };
-    return { name, sub: v.badge.label, stats, action, a11y: `${name}. ${v.badge.label}. ${stats.map((x) => x.a11y).join('. ')}` };
+      : { label: t('garden.pill.open'), icon: 'chevron-forward', tone: 'quiet', onPress: open };
+    return { name, line, lineTone, action, dayText, open, a11y: `${name}. ${v.badge.label}. ${dayText}. ${t('garden.stat.harvest', { text: harvestText })}` };
   };
 
   return (
@@ -159,10 +161,10 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
       <View style={[styles.block, styles.growing]}>
         <Inset><SectionHeader title={t('home.growing')} onOpen={growNext} /></Inset>
         {garden.isPending ? (
-          <Carousel itemWidth={cardW} label={t('state.loading')}>
-            <GardenCardSkeleton width={cardW} />
-            <GardenCardSkeleton width={cardW} />
-          </Carousel>
+          <Inset gap={space.xs}>
+            <GardenRowSkeleton />
+            <GardenRowSkeleton />
+          </Inset>
         ) : garden.isError ? (
           <Inset><Card><ErrorState failure={failureOf(garden.error)} onRetry={onRetry} /></Card></Inset>
         ) : grows.length === 0 ? (
@@ -178,34 +180,32 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
             </Card>
           </Inset>
         ) : (
-          <Carousel itemWidth={cardW} label={t('home.growing')}>
+          <Inset gap={space.xs}>
             {grows.map((g) => {
-              const c = card(g);
+              const r = row(g);
               return (
-                <GardenCard
+                <GardenRow
                   key={g.id}
-                  width={cardW}
                   art={plantArt(g.plantId)}
                   artRatio={ART_ASPECT}
-                  title={c.name}
-                  sub={c.sub}
-                  stats={c.stats}
-                  action={c.action}
-                  snap={g.photoUrl ? { uri: g.photoUrl } : g.lastSnapOn ? plantPhoto(g.plantId) : null}
-                  snapLabel={t('garden.lastSnap')}
-                  onPress={() => router.push({ pathname: '/plant/[id]', params: { id: g.id } })}
-                  a11yLabel={c.a11y}
+                  title={r.name}
+                  line={r.line}
+                  lineTone={r.lineTone}
+                  progress={g.totalDays > 0 ? g.day / g.totalDays : 0}
+                  progressLabel={r.dayText}
+                  action={r.action}
+                  onPress={r.open}
+                  a11yLabel={r.a11y}
                   testID={`garden-card-${g.id}`}
                 />
               );
             })}
-            <GardenAddCard
-              width={cardW}
+            <GardenAddRow
               label={t('home.startPlant')}
               sub={slotsLeft > 0 ? t('home.slotsFree', { count: slotsLeft }) : t('home.slotsFull')}
               onPress={growNext}
             />
-          </Carousel>
+          </Inset>
         )}
         {me && grows.length > 0 ? (
           <Inset>
@@ -283,6 +283,6 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row' },
   block: { gap: 14 },
-  // The plants rise out of their cards, so the title needs more room above the art to stay grouped but calm.
-  growing: { gap: space.lg },
+  // A little more room under the title than elsewhere, so the plants read as one calm group.
+  growing: { gap: space.md },
 });

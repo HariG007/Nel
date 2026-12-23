@@ -5,12 +5,12 @@ import { typicalDays, type Catalog, type CatalogEntry, type Plant } from '@nel/s
 import { failureOf, useCatalog } from '../src/services';
 import { usePrefs } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
-import { plantPhoto } from '../src/lib/photos';
+import { ART_ASPECT, plantArt, plantPhoto } from '../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../src/lib/plantCategory';
 import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
-import { unlockProgress } from '../src/features/unlock/text';
+import { unlockPath, unlockProgress } from '../src/features/unlock/text';
 import {
-  Banner, Carousel, ErrorState, InfoPill, Inset, MediaCard, MediaSkeleton, Screen, SectionHeader, Txt, useCardWidth,
+  Banner, Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, Screen, SectionHeader, Txt, useCardWidth,
 } from '../src/ui';
 
 /** Open plants first by how they opened (launch, earned, Sprout+), then by speed. */
@@ -33,8 +33,8 @@ export default function GrowNextScreen() {
       {catalog.isPending || (!catalog.isFetchedAfterMount && catalog.isFetching) ? (
         <View style={styles.block}>
           <Carousel itemWidth={cardW} label={t('state.loading')}>
-            <MediaSkeleton width={cardW} />
-            <MediaSkeleton width={cardW} />
+            <PlantPhotoCardSkeleton width={cardW} />
+            <PlantPhotoCardSkeleton width={cardW} />
           </Carousel>
         </View>
       ) : catalog.isError ? (
@@ -105,19 +105,25 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
             {open.map((e) => {
               const p = e.plant;
               const plus = e.via === 'sprout_plus';
+              const name = p.name[locale];
+              const chip = plus
+                ? { label: t('unlock.plusBadge'), icon: 'sparkles' as const, dark: true }
+                : p.feeding === 'none' && typicalDays(p) <= 10 ? { label: t('home.next.easy') } : undefined;
+              const care = plus ? t('unlock.plusLine') : p.feeding === 'none' ? t('fert.none') : t('home.care.feed.title');
               return (
-                <MediaCard
+                <PlantPhotoCard
                   key={p.id}
                   width={cardW}
-                  source={plantPhoto(p.id)}
-                  title={p.name[locale]}
-                  lines={[detail(p), plus ? t('unlock.plusLine') : p.feeding === 'none' ? t('fert.none') : t('home.care.feed.title')]}
-                  badge={
-                    plus
-                      ? { label: t('unlock.plusBadge'), tone: 'dark', icon: 'sparkles' }
-                      : p.feeding === 'none' && typicalDays(p) <= 10 ? { label: t('home.next.easy'), tone: 'accent' } : undefined
-                  }
+                  photo={plantPhoto(p.id)}
+                  art={plantArt(p.id)}
+                  artRatio={ART_ASPECT}
+                  title={name}
+                  sub={plus ? t('unlock.plusLine') : detail(p)}
+                  chip={chip}
+                  action={{ icon: 'add', label: t('home.startPlant'), onPress: () => startOf(e) }}
                   onPress={() => startOf(e)}
+                  a11yLabel={[name, detail(p), care, chip && !plus ? chip.label : ''].filter(Boolean).join('. ')}
+                  testID={`next-open-${p.id}`}
                 />
               );
             })}
@@ -129,18 +135,30 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
         <View style={styles.block}>
           <Inset><SectionHeader title={t('home.next.locked')} /></Inset>
           <Carousel itemWidth={cardW} label={t('home.next.locked')}>
-            {locked.map((e) => (
-              <MediaCard
-                key={e.plant.id}
-                width={cardW}
-                source={plantPhoto(e.plant.id)}
-                title={e.plant.name[locale]}
-                lines={[detail(e.plant), e.unlock ? unlockProgress(t, e.unlock) : '']}
-                badge={{ label: t('home.next.lockedBadge'), tone: 'dark', icon: 'lock-closed' }}
-                locked
-                onPress={() => setSheet(e)}
-              />
-            ))}
+            {locked.map((e) => {
+              const name = e.plant.name[locale];
+              const u = e.unlock;
+              const sub = u ? t('home.next.unlockAt', { path: unlockPath(t, u.tier) }) : detail(e.plant);
+              const progress = u ? unlockProgress(t, u) : '';
+              return (
+                <LockedPhotoCard
+                  key={e.plant.id}
+                  width={cardW}
+                  photo={plantPhoto(e.plant.id)}
+                  art={plantArt(e.plant.id)}
+                  artRatio={ART_ASPECT}
+                  title={name}
+                  sub={sub}
+                  progress={u?.ratio ?? 0}
+                  progressLabel={progress}
+                  primary={{ label: u ? t('unlock.short.credits', { count: u.credits }) : t('home.next.lockedBadge'), onPress: () => setSheet(e) }}
+                  secondary={{ label: t('unlock.plusBadge'), onPress: () => router.push('/plus') }}
+                  onPress={() => setSheet(e)}
+                  a11yLabel={[name, t('home.next.lockedBadge'), sub, progress].filter(Boolean).join('. ')}
+                  testID={`next-locked-${e.plant.id}`}
+                />
+              );
+            })}
           </Carousel>
         </View>
       ) : null}

@@ -1604,3 +1604,15 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   settled, never while it mounts), Reduce Motion or Android before 9 keep it still instead of hiding it. It fades in
   as its layers load, and shows after 0.6 s at the latest; only a failed load leaves the space empty.
   (Before, a busy first moment in Expo Go could read as a slow phone and hide it for the session.)
+
+## Garden rows, photo cards to start, locked cards behind the gate (founder, 23 Dec 2026)
+
+- My Garden lists growing plants as compact rows (pick "C"): the illustration in a soft tile, name, one line (its
+  state when that matters, else day and harvest), a thin cycle line, and one round action (Snap, Harvest, Done,
+  Paused, Open). A dashed row starts another plant. The pop-out GardenCard is gone.
+- Grow next shows plants you can start as photo cards (pick "G"): the photo fills the card, the name sits on a
+  frosted panel with a round start button. The frost is the same photo blurred by the image itself, lined up under
+  the panel (no live blur view). Lite mode shows the illustration on a tint.
+- Locked plants on Grow next (picks "P3" with "P5"): the photo, dimmed, behind the wooden gate and padlock; the
+  panel says what opens it, shows the progress, and offers both ways in: the credits unlock (opens the sheet, which
+  still asks first) and Sprout+.

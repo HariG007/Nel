@@ -2392,7 +2392,6 @@ export const en = {
   'hub.sentMany': '{names} and {n} more',
   'hub.sentSub': 'Today\'s snap · Day {n}',
   'hub.and': ' and ',
-  'garden.lastSnap': 'Your latest snap',
   'cel.first': 'Your streak starts today!',
   'cel.title': '{n} day streak!',
   'cel.body': 'Snap again tomorrow to keep it growing.',
@@ -2443,7 +2442,6 @@ export const en = {
   'talk.snap': 'Snap me today!',
   'talk.thanks': 'Thanks for today!',
   'talk.ready': 'Ready for you!',
-  'garden.pill.snap': 'Snap',
   'garden.pill.done': 'Done',
   'garden.pill.paused': 'Paused',
   'garden.pill.harvest': 'Harvest',
@@ -2451,6 +2449,7 @@ export const en = {
   'garden.stat.harvest': 'Harvest: {text}',
   'garden.foot.tagline': 'Tiny plants. Big streaks.',
   'garden.foot.made': 'Grown with {heart} in Bengaluru, India',
+  'unlock.short.credits': '{count} credits',
 } as const;
 
 export type MessageKey = keyof typeof en;

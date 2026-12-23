@@ -2391,7 +2391,6 @@ export const kn: Messages = {
   'hub.sentMany': '{names} ಮತ್ತು ಇನ್ನೂ {n}',
   'hub.sentSub': 'ಇಂದಿನ ಫೋಟೋ · ದಿನ {n}',
   'hub.and': ' ಮತ್ತು ',
-  'garden.lastSnap': 'ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಫೋಟೋ',
   'cel.first': 'ನಿಮ್ಮ ಸರಣಿ ಇಂದು ಆರಂಭ!',
   'cel.title': '{n} ದಿನಗಳ ಸರಣಿ!',
   'cel.body': 'ಇದು ಬೆಳೆಯುತ್ತಿರಲು ನಾಳೆಯೂ ಫೋಟೋ ತೆಗೆಯಿರಿ.',
@@ -2442,7 +2441,6 @@ export const kn: Messages = {
   'talk.snap': 'ಇಂದು ನನ್ನ ಫೋಟೋ ತೆಗಿ!',
   'talk.thanks': 'ಇಂದಿಗೆ ಧನ್ಯವಾದ!',
   'talk.ready': 'ನಿನಗಾಗಿ ಸಿದ್ಧ!',
-  'garden.pill.snap': 'ಫೋಟೋ',
   'garden.pill.done': 'ಆಯಿತು',
   'garden.pill.paused': 'ವಿರಾಮ',
   'garden.pill.harvest': 'ಕೊಯ್ಲು',
@@ -2450,4 +2448,5 @@ export const kn: Messages = {
   'garden.stat.harvest': 'ಕೊಯ್ಲು: {text}',
   'garden.foot.tagline': 'ಪುಟ್ಟ ಗಿಡಗಳು. ದೊಡ್ಡ ಸ್ಟ್ರೀಕ್‌ಗಳು.',
   'garden.foot.made': '{heart} ಜೊತೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬೆಳೆದಿದ್ದು',
+  'unlock.short.credits': '{count} ಕ್ರೆಡಿಟ್‌ಗಳು',
 };

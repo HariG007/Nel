@@ -501,9 +501,9 @@ try {
   if (!(await page.locator('[aria-label*="Day 1 of"]').count())) errors.push('expected a card on "Day 1 of" (the other plant starts today)');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
-  // Cards draw smooth (continuous) corners off iOS: one squircle path behind each card, with its 28-point arcs.
+  // Cards draw smooth (continuous) corners off iOS: one squircle path behind each garden row, with its 24-point arcs.
   {
-    const smooth = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="garden-card-"] path')].filter((p) => /a28 28 0 0 1/.test(p.getAttribute('d') ?? '')).length);
+    const smooth = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="garden-card-"] path')].filter((p) => /a24 24 0 0 1/.test(p.getAttribute('d') ?? '')).length);
     if (!smooth) errors.push('garden cards should draw smooth corners');
   }
   // A quiet dot on Snap while a plant still needs today's snap.
@@ -1852,6 +1852,16 @@ try {
   {
     const label = await page.locator('[role="button"][aria-label^="Tulsi (holy basil)."]:visible').first().getAttribute('aria-label').catch(() => '');
     if (!label || /Locked$/.test(label)) errors.push(`tulsi should be open after the first harvest (${label})`);
+  }
+  // Open plants are photo cards with a frosted panel; locked ones stand behind the gate and offer both ways in.
+  {
+    if (!(await page.locator('[data-testid^="next-open-"]:visible').count())) errors.push('open plants should show as photo cards');
+    if (!(await page.locator('[data-testid^="next-locked-"] [data-testid="locked-card-gate"]').count())) errors.push('locked plants should stand behind the gate');
+    if (!(await page.getByRole('button', { name: 'Sprout+: Okra (bhendi)', exact: true }).count())) errors.push('a locked card should offer Sprout+');
+    if (!(await page.getByRole('button', { name: /^\d[\d,]* credits: Okra \(bhendi\)$/ }).count())) errors.push('a locked card should offer the credits unlock');
+    await page.locator('[data-testid^="next-locked-"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
+    await page.waitForTimeout(600);
+    await shot('grow-next-cards');
   }
   await tapRx('button', /^Okra \(bhendi\)\./);
   await page.getByText('Free way to unlock').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a locked plant should open its sheet'));

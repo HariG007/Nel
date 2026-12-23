@@ -61,7 +61,8 @@ export { HeroStats, PlantHeading, PlantStage, StageThumbs, TodayCard, CheckRow, 
 export { Confetti, StreakSplash, CONFETTI_TONES, type SplashDay, type SplashTheme } from './Celebrate';
 export { Accordion } from './Accordion';
 export { DotGrid } from './DotGrid';
-export { GardenCard, GardenAddCard, GardenCardSkeleton, gardenCardRise, type GardenStat, type GardenAction } from './GardenCard';
+export { GardenRow, GardenAddRow, GardenRowSkeleton, type GardenAction, type GardenTone } from './GardenRow';
 export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
 export { LockedStage } from './LockedStage';
+export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, plantPhotoCardHeight } from './PlantPhotoCard';
