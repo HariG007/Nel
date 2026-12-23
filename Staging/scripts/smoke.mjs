@@ -610,6 +610,11 @@ try {
   await page.waitForTimeout(800);
   if (!(await page.getByLabel('Following: Karthik', { exact: true }).count())) errors.push('the follow button should turn into a Following tick');
   await shot('watch');
+  // Reveals go to followers only: following Meena too brings her Learning reveal.
+  if (await page.getByLabel('Follow: Meena', { exact: true }).count()) {
+    await tap('Follow: Meena', 'button');
+    await page.waitForTimeout(800);
+  }
   // S18 Harvest reveal (PRD 7.2): plants you follow that ended this week. Guessing is gone (23 Dec 2026).
   await expectText('Reveals', 'reveal rows on Today');
   await tapRx('button', /^Karthik’s Radish microgreens is ready\./);

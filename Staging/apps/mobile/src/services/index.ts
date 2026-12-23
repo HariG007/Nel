@@ -553,6 +553,8 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: ['grower'] });
       qc.invalidateQueries({ queryKey: ['plantPage'] });
+      // Reveals go to followers: following someone can bring theirs into Watch, unfollowing takes it away.
+      qc.invalidateQueries({ queryKey: ['reveals'] });
     },
   });
 }
