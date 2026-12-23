@@ -610,11 +610,7 @@ try {
   await page.waitForTimeout(800);
   if (!(await page.getByLabel('Following: Karthik', { exact: true }).count())) errors.push('the follow button should turn into a Following tick');
   await shot('watch');
-  // Reveals go to followers only: following Meena too brings her Learning reveal.
-  if (await page.getByLabel('Follow: Meena', { exact: true }).count()) {
-    await tap('Follow: Meena', 'button');
-    await page.waitForTimeout(800);
-  }
+
   // S18 Harvest reveal (PRD 7.2): plants you follow that ended this week. Guessing is gone (23 Dec 2026).
   await expectText('Reveals', 'reveal rows on Today');
   await tapRx('button', /^Karthik’s Radish microgreens is ready\./);
@@ -628,7 +624,10 @@ try {
   await scrollShot('reveal', 2);
   await page.goBack();
   await page.waitForTimeout(600);
-  await tapRx('button', /^What Meena’s Sunflower microgreens taught\./);
+  // Meena isn't followed by a new grower, so her Learning reveal isn't listed (reveals are for followers). Its link
+  // still opens it in the app, without a reload.
+  if (await page.getByRole('button', { name: /^What Meena’s Sunflower microgreens taught\./ }).count()) errors.push('a reveal should be listed only for growers you follow');
+  await page.evaluate(() => { history.pushState({}, '', '/reveal/pg_old_meena'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await page.getByText('What probably happened').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should explain what probably happened'));
   await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
   await shot('reveal-learning');
