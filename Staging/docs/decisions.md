@@ -1658,8 +1658,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   last, and landing on a copy jumps unseen to the real one. Copies are hidden from screen readers. Dots are tiny pills
   (round caps and a bar, so the ends stay round as they stretch) in a quiet grey; the lit one pushes the rest along so
   the gaps stay even. All of it on the native thread.
-- Daily snap, Ask a farmer and Leaderboards each have a clay illustration (camera, speech bubble in a straw hat, gold
-  cup on a green block), rendered by our own ray marcher (`scripts/build-banner-art.py`, `scripts/clay/clay.c`).
+- Daily snap, Ask a farmer and Leaderboards each have an illustration (camera, speech bubble in a straw hat, gold cup
+  on a green block), drawn as vectors (`src/ui/BannerArt.tsx`, colours in `bannerInk`) with clay-style gradients lit
+  from the upper left like the podium: no image to load, so they show with the banner at once, about 12 KB of code
+  in all. A first pass as ray-traced WebP was dropped for this.
+- The streak nudge is S2 (`StreakNudge`): a white card with a ring of how much of today is left, the flame in the
+  middle, a short title and the deadline. Done for today: a full ring with a check, not a button.
+- Garden row actions are calm: Snap now is a soft green circle with a green line camera (no solid green fill); done
+  is a pale beige circle with a green check.
 - Plant slots: the line under the garden is gone. A quiet "2/2" badge sits beside Growing now (its spoken label says
   the full slots line and when the next opens); when every slot is in use, the Start a plant row says when the next
   slot opens.

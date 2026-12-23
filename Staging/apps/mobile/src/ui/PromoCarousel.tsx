@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef, type ComponentRef } from 'react';
+import { memo, useCallback, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated, AppState, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
   type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
@@ -35,6 +35,8 @@ export interface PromoSlide {
    * nudged by `right` and `bottom` past the card's edge; or a large soft icon.
    */
   art?: { source: ImageSourcePropType; ratio: number; height?: number; right?: number; bottom?: number };
+  /** A vector drawing in the same corner (BannerArt), nudged by `right` and `bottom` past the card's edge. */
+  drawing?: { node: ReactNode; right: number; bottom: number };
   icon?: IconName;
   onPress: () => void;
 }
@@ -199,6 +201,8 @@ const Slide = memo(function Slide({ slide: s, width, copy }: { slide: PromoSlide
           resizeMode="contain"
           accessibilityIgnoresInvertColors
         />
+      ) : s.drawing ? (
+        <View style={[styles.art, { right: s.drawing.right, bottom: s.drawing.bottom }]} pointerEvents="none">{s.drawing.node}</View>
       ) : s.icon ? (
         <View style={styles.mark} pointerEvents="none"><Icon name={s.icon} size={128} tone={tone.mark} /></View>
       ) : null}

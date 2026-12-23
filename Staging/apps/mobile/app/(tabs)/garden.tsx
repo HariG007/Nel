@@ -8,13 +8,13 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { ART_ASPECT, BANNER_ART, plantArt, plantPhoto } from '../../src/lib/photos';
+import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
   BarPill, Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
-  PromoCarousel, Screen, SearchBar, SectionHeader, type GardenAction, type PromoSlide,
+  BannerArt, PromoCarousel, Screen, SearchBar, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -44,9 +44,9 @@ export default function GardenScreen() {
           art: { source: plantArt('mustard'), ratio: ART_ASPECT }, onPress: () => router.push('/plus'),
         }]
       : []),
-    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
-    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), art: BANNER_ART.farmer, onPress: () => router.push('/ask-farmer') },
-    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.trophy, onPress: () => router.navigate('/leaderboards') },
+    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), drawing: { node: <BannerArt kind="camera" height={112} />, right: -16, bottom: -12 }, onPress: () => router.navigate('/snap') },
+    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), drawing: { node: <BannerArt kind="farmer" height={126} />, right: -10, bottom: -16 }, onPress: () => router.push('/ask-farmer') },
+    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), drawing: { node: <BannerArt kind="trophy" height={138} />, right: 6, bottom: -16 }, onPress: () => router.navigate('/leaderboards') },
   ];
 
   return (
@@ -155,7 +155,7 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
     const lineTone = g.status === 'at_risk' || (g.needsHelp && v.due) ? 'warningText' as const : 'textMuted' as const;
     const open = () => router.push({ pathname: '/plant/[id]', params: { id: g.id } });
     const action: GardenAction =
-      v.due ? { label: t('garden.snapNow'), icon: 'camera', tone: g.status === 'at_risk' ? 'warn' : 'accent', onPress: () => snap(g.id) }
+      v.due ? { label: t('garden.snapNow'), icon: 'camera-outline', tone: g.status === 'at_risk' ? 'warn' : 'accent', onPress: () => snap(g.id) }
       : g.status === 'paused' ? { label: t('garden.pill.paused'), icon: 'airplane', tone: 'quiet' }
       : g.harvestReady ? { label: t('garden.pill.harvest'), icon: 'scissors-outline', tone: 'accent', onPress: open }
       : g.status === 'done_today' ? { label: t('garden.pill.done'), icon: 'checkmark', tone: 'done' }
@@ -188,13 +188,15 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
       ) : null}
       {me && grows.length > 0 && !firstAtRisk ? (
         <Inset>
-          <InfoPill
-            icon={sum.due > 0 ? 'flame' : 'shield-checkmark'}
-            text={
+          <StreakNudge
+            title={
               sum.due > 0
-                ? (me.streak.current > 0 && sum.done === 0 ? t('home.streakNudge', { count: me.streak.current }) : sum.done > 0 ? t('garden.summary', { due: sum.due, done: sum.done }) : t('home.streakStart'))
-                : sum.done > 0 ? t('home.streakSafe', { count: me.streak.current }) : t('garden.summary.optional')
+                ? (sum.done > 0 ? t('nudge.some', { due: sum.due, done: sum.done }) : me.streak.current > 0 ? t('nudge.keep', { count: me.streak.current }) : t('nudge.start'))
+                : sum.done > 0 ? t('nudge.safe', { count: me.streak.current }) : t('nudge.none')
             }
+            body={sum.due > 0 ? t('nudge.by', { left: leftText }) : sum.done > 0 ? t('nudge.safeBody') : t('nudge.noneBody')}
+            left={left / (24 * 60)}
+            safe={sum.due === 0}
             onPress={sum.due > 0 ? () => snap() : undefined}
           />
         </Inset>

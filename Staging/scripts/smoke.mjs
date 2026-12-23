@@ -501,6 +501,16 @@ try {
   if (!(await page.locator('[aria-label*="Day 1 of"]').count())) errors.push('expected a card on "Day 1 of" (the other plant starts today)');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
+  // Today's word on the streak sits first, above the banners (founder's pick S2, 24 Dec 2026).
+  {
+    const order = await page.evaluate(() => {
+      const n = document.querySelector('[data-testid="streak-nudge"]'), b = document.querySelector('[data-testid="garden-promos"]');
+      return n && b ? n.getBoundingClientRect().top < b.getBoundingClientRect().top : null;
+    });
+    if (order === null) errors.push('the Garden should show the streak nudge and the banners');
+    else if (!order) errors.push('the streak nudge should sit above the banners');
+    await page.locator('[data-testid="streak-nudge"]').first().screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-streak-nudge.png` }).catch(() => undefined);
+  }
   // Banners under the search bar: they swipe, move on by themselves, and dots follow (founder, 24 Dec 2026).
   {
     const slides = await page.locator('[data-testid^="promo-"]').count();
@@ -639,7 +649,7 @@ try {
   await scrollShot('home-care', 1);
   await page.goBack();
   await page.waitForTimeout(500);
-  await tap('Growing now', 'button');
+  await tapRx('button', /^Growing now\./);
   await shot('grow-next');
   await expectChrome('header', 'solid', 'Grow next at the top');
   await expectBarTitle('Grow next', true, 'Grow next shows its title in the bar from the start');
@@ -1750,7 +1760,7 @@ try {
   {
     const head = page.locator('[role="button"][aria-label^="Growing now. Plant slots: 2 of 2 used."]').first();
     if (!(await head.count())) errors.push('Growing now should carry the slots badge (2 of 2 used) in its label');
-    else if (!/^2\/2$/.test((await page.locator('[data-testid="section-badge"]').first().innerText().catch(() => '')).trim())) errors.push('the slots badge should read 2/2');
+    else if (!/(^|\D)2\/2$/.test((await page.locator('[data-testid="section-badge"]').first().textContent().catch(() => '') ?? '').trim())) errors.push('the slots badge should read 2/2');
     if (await page.getByText('Plant slots: 2 of 2 used.', { exact: false }).locator('visible=true').count()) errors.push('the slots line under the garden should be gone');
   }
 

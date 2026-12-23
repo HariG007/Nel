@@ -2468,4 +2468,12 @@ export const ta: Messages = {
   'garden.slots.badge': '{used}/{total}',
   'home.slotsNext': 'இடம் {n}, {xp} XP இல் திறக்கும்',
   'home.slotsNextOr': 'இடம் {n}: {xp} XP அல்லது முதல் அறுவடை',
+  'nudge.keep': 'உங்கள் {count} நாள் தொடரைக் காக்கவும்',
+  'nudge.start': 'இன்றே உங்கள் தொடரைத் தொடங்குங்கள்',
+  'nudge.some': 'இன்னும் {due} படம் · {done} முடிந்தது',
+  'nudge.by': 'இரவு 11:59க்குள் படம் எடுங்கள் · {left} உள்ளது',
+  'nudge.safe': 'உங்கள் {count} நாள் தொடர் பாதுகாப்பாக உள்ளது',
+  'nudge.safeBody': 'இன்றைய எல்லா படங்களும் முடிந்தன',
+  'nudge.none': 'இன்று எதுவும் இல்லை',
+  'nudge.noneBody': 'உங்கள் தொடர் பாதுகாப்பாக உள்ளது',
 };

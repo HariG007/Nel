@@ -2469,6 +2469,14 @@ export const en = {
   'garden.slots.badge': '{used}/{total}',
   'home.slotsNext': 'Slot {n} opens at {xp} XP',
   'home.slotsNextOr': 'Slot {n} at {xp} XP or first harvest',
+  'nudge.keep': 'Keep your {count}-day streak',
+  'nudge.start': 'Start your streak today',
+  'nudge.some': '{due} left to snap · {done} done',
+  'nudge.by': 'Snap before 11:59 pm · {left} left',
+  'nudge.safe': 'Your {count}-day streak is safe',
+  'nudge.safeBody': 'All snaps done for today',
+  'nudge.none': 'Nothing due today',
+  'nudge.noneBody': 'Your streak is safe',
 } as const;
 
 export type MessageKey = keyof typeof en;

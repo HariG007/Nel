@@ -68,3 +68,5 @@ export { LockedStage } from './LockedStage';
 export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, plantPhotoCardHeight } from './PlantPhotoCard';
 export { FactCard } from './FactCard';
 export { PromoCarousel, type PromoSlide, type PromoTone } from './PromoCarousel';
+export { StreakNudge, type StreakNudgeProps } from './StreakNudge';
+export { BannerArt, BANNER_ART_RATIO, type BannerArtKind } from './BannerArt';

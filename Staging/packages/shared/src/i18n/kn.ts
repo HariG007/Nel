@@ -2468,4 +2468,12 @@ export const kn: Messages = {
   'garden.slots.badge': '{used}/{total}',
   'home.slotsNext': 'ಸ್ಥಳ {n}, {xp} XP ಗೆ ತೆರೆಯುತ್ತದೆ',
   'home.slotsNextOr': 'ಸ್ಥಳ {n}: {xp} XP ಅಥವಾ ಮೊದಲ ಕಟಾವು',
+  'nudge.keep': 'ನಿಮ್ಮ {count} ದಿನದ ಸರಣಿ ಉಳಿಸಿ',
+  'nudge.start': 'ಇಂದೇ ನಿಮ್ಮ ಸರಣಿ ಆರಂಭಿಸಿ',
+  'nudge.some': 'ಇನ್ನೂ {due} ಫೋಟೋ · {done} ಮುಗಿದಿದೆ',
+  'nudge.by': 'ರಾತ್ರಿ 11:59ರೊಳಗೆ ಫೋಟೋ ತೆಗೆಯಿರಿ · {left} ಬಾಕಿ',
+  'nudge.safe': 'ನಿಮ್ಮ {count} ದಿನದ ಸರಣಿ ಸುರಕ್ಷಿತ',
+  'nudge.safeBody': 'ಇಂದಿನ ಎಲ್ಲಾ ಫೋಟೋಗಳು ಮುಗಿದಿವೆ',
+  'nudge.none': 'ಇಂದು ಏನೂ ಬಾಕಿ ಇಲ್ಲ',
+  'nudge.noneBody': 'ನಿಮ್ಮ ಸರಣಿ ಸುರಕ್ಷಿತ',
 };

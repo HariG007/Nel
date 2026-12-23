@@ -46,7 +46,8 @@ export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, l
 }) {
   const artH = TILE_H + 6;
   const pct = `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` as `${number}%`;
-  const ink = action.tone === 'accent' ? 'textOnAccent' : action.tone === 'done' ? 'accentText' : action.tone === 'warn' ? 'warningText' : 'textMuted';
+  // Calm actions (founder, 24 Dec 2026): a soft green tint with a green line icon, never a solid fill.
+  const ink = action.tone === 'accent' || action.tone === 'done' ? 'accentText' : action.tone === 'warn' ? 'warningText' : 'textMuted';
   const disc = (
     <View style={[styles.action, TONE[action.tone]]}>
       <Icon name={action.icon} size={20} tone={ink} />
@@ -127,8 +128,8 @@ export function GardenRowSkeleton() {
 }
 
 const TONE = StyleSheet.create({
-  accent: { backgroundColor: colors.accent },
-  done: { backgroundColor: colors.accentSoft },
+  accent: { backgroundColor: colors.accentSoft },
+  done: { backgroundColor: colors.surfaceMuted },
   quiet: { backgroundColor: colors.surfaceMuted },
   warn: { backgroundColor: colors.warningSoft },
 });

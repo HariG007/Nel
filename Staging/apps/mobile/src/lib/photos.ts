@@ -90,9 +90,3 @@ export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
   return ANCHORS_BY_PLANT[id] ?? ANCHORS_SPROUT;
 }
 
-/** The Garden banners' clay illustrations (scripts/build-banner-art.py): size and how far each peeks past the card's corner. */
-export const BANNER_ART = {
-  camera: { source: require('../../assets/garden/banner-camera.webp') as ImageSourcePropType, ratio: 595 / 480, height: 112, right: -18, bottom: -12 },
-  farmer: { source: require('../../assets/garden/banner-farmer.webp') as ImageSourcePropType, ratio: 525 / 480, height: 128, right: -12, bottom: -16 },
-  trophy: { source: require('../../assets/garden/banner-trophy.webp') as ImageSourcePropType, ratio: 382 / 480, height: 140, right: 4, bottom: -18 },
-} as const;
