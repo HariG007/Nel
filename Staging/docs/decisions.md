@@ -1630,3 +1630,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   compare them on the phone (`FactStyles`): F1 quote card with the plant as its byline, F2 "Did you know?" on lime,
   F3 deep green story card with the plant peeking in, F4 sticky note signed by Nel, F5 editorial line with no card.
   The Watch feed keeps the plain block until one is chosen. Colours are tokens (fact*), checked for contrast.
+
+## Fact card F1, a year of lines, and the Garden promo carousel (founder, 24 Dec 2026)
+
+- F1 (quote card) is the one look, on Garden and in the Watch feed. F2 to F5, the trial switcher and the Draft badge
+  are gone. The card's byline names the plant, or for a general line its kind: Did you know, Grow tip, A thought,
+  Why it matters.
+- The library is our own: 365 lines, one per day of the year, in English, Tamil and Kannada (`domain/facts`, part1 to
+  part8), mixed across four kinds so no kind runs more than three days in a row, plus nine marked days in 2027 (World
+  Water Day, Earth Day, World Soil Day, National Farmers' Day and others) that win their day. Thoughts are original
+  lines, never quotes attributed to real people.
+- Why not a feed: there is no free, trustworthy source of short farming facts in Tamil and Kannada with a licence that
+  lets us show it in an app. Our own library keeps tone, length (140 characters a language) and accuracy in our hands.
+  Every line is `reviewed: false` until the horticulturist signs it off before go-live; the admin can then schedule and
+  edit lines without an app release.
+- Garden: a paging carousel under the search bar replaces the weekly Sprout+ nudge card. First slide, for free
+  growers only and not while a streak is at risk: Sprout+ with the trial length. Then Snap, Ask a farmer and
+  Leaderboards. It moves on every 5.2 s, stops for 7 s after a touch, stays still in Lite mode, with Reduce Motion or
+  a screen reader on, and only runs while Garden is on screen. Dots follow the scroll on the native thread.

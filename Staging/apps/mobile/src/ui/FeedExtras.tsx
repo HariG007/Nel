@@ -21,20 +21,6 @@ function Kicker({ icon, label, right }: { icon: IconName; label: string; right?:
   );
 }
 
-/** The plant fact of the day: one short line, shareable. `draft` labels a fact the expert has not reviewed yet. */
-export function FactCard({ title, text, draft, shareLabel, onShare }: { title: string; text: string; draft?: string; shareLabel: string; onShare: () => void }) {
-  return (
-    <View style={styles.block}>
-      <Kicker icon="bulb-outline" label={title} right={draft} />
-      <Txt variant="bodyStrong">{text}</Txt>
-      <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={`${shareLabel}: ${title}`} hitSlop={8} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-        <Icon name="share-outline" size={18} tone="accentText" />
-        <Txt variant="smallStrong" tone="accentText">{shareLabel}</Txt>
-      </Pressable>
-    </View>
-  );
-}
-
 export interface StakeOption { key: string; label: string; pct?: string }
 
 /**

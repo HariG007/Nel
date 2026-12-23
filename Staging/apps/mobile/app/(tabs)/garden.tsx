@@ -1,11 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
+import { activeWeatherPause, deviceOnIst, hasSproutPlus, PLUS_TRIAL_DAYS, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
+import { useAppStatus, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
-import { FactTrial } from '../../src/features/watch/Extras';
+import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
@@ -13,7 +13,7 @@ import { clockText, shortDay } from '../../src/lib/dates';
 import {
   BarPill, Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
-  PlusNudge, Screen, SearchBar, SectionHeader, Txt, type GardenAction,
+  PromoCarousel, Screen, SearchBar, SectionHeader, Txt, type GardenAction, type PromoSlide,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -31,8 +31,22 @@ export default function GardenScreen() {
   const garden = useGarden();
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
   const prompt = usePollPrompt();
-  const plus = usePlusCard();
-  const refresh = () => { me.refetch(); garden.refetch(); prompt.refetch(); plus.refetch(); };
+  const refresh = () => { me.refetch(); garden.refetch(); prompt.refetch(); };
+  const atRisk = (garden.data ?? []).some((g) => g.status === 'at_risk');
+  // The banners (founder, 24 Dec 2026): Sprout+ first for a free grower, never while a streak is at risk (the snap
+  // comes first, PRD 22.8.2); then what the app can do.
+  const slides: PromoSlide[] = [
+    ...(me.data && !hasSproutPlus(me.data.sub) && !atRisk
+      ? [{
+          key: 'plus', tone: 'green' as const, label: t('plus.name'), title: t('promo.plus.title'),
+          body: t('promo.plus.body', { days: PLUS_TRIAL_DAYS }), cta: t('promo.plus.cta'),
+          art: { source: plantArt('mustard'), ratio: ART_ASPECT }, onPress: () => router.push('/plus'),
+        }]
+      : []),
+    { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), icon: 'camera', onPress: () => router.navigate('/snap') },
+    { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), icon: 'chat-outline', onPress: () => router.push('/ask-farmer') },
+    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), icon: 'trophy-outline', onPress: () => router.navigate('/leaderboards') },
+  ];
 
   return (
     <Screen
@@ -53,7 +67,8 @@ export default function GardenScreen() {
           <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
         ) : null}
       </Inset>
-      <MyGardenPage me={me.data} garden={garden} prompt={prompt} plus={plus.data ?? null} onRetry={refresh} />
+      <PromoCarousel slides={slides} label={t('promo.label')} testID="garden-promos" />
+      <MyGardenPage me={me.data} garden={garden} prompt={prompt} onRetry={refresh} />
       <GrassFooter
         wordmark={t('app.name')}
         tagline={t('garden.foot.tagline')}
@@ -66,11 +81,10 @@ export default function GardenScreen() {
 
 type GardenQuery = ReturnType<typeof useGarden>;
 
-function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
-  me: Me | undefined; garden: GardenQuery; prompt: ReturnType<typeof usePollPrompt>; plus: { shownOn: string } | null; onRetry: () => void;
+function MyGardenPage({ me, garden, prompt, onRetry }: {
+  me: Me | undefined; garden: GardenQuery; prompt: ReturnType<typeof usePollPrompt>; onRetry: () => void;
 }) {
   const dismiss = useDismissPollPrompt();
-  const dismissPlus = useDismissPlusCard();
   const appStatus = useAppStatus();
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -237,18 +251,6 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
         <Inset>
           <PollBlock poll={prompt.data} onDismiss={prompt.data.myVote ? undefined : () => dismiss.mutate(prompt.data!.id)} testID="garden-poll" />
         </Inset>
-      ) : plus ? (
-        // One quiet Sprout+ card at most once a week, never with a streak at risk or beside the poll (PRD 22.8.2).
-        <Inset>
-          <PlusNudge
-            title={t('pc.title')}
-            body={t('pc.body')}
-            action={t('pc.cta')}
-            closeLabel={t('pc.notNow')}
-            onPress={() => router.push('/plus')}
-            onClose={() => dismissPlus.mutate()}
-          />
-        </Inset>
       ) : null}
 
       {past.data && past.data.length > 0 ? (
@@ -276,7 +278,7 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
         <Inset><InfoPill icon="time-outline" text={t('garden.ist', { time: clockText(midnight.hour, midnight.minute) })} /></Inset>
       ) : null}
 
-      <Inset><FactTrial /></Inset>
+      <Inset><FactBlock /></Inset>
     </>
   );
 }

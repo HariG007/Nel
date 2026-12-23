@@ -6,64 +6,43 @@ import type { Locale } from '../theme/tokens.ts';
 import type { PlantId } from './plants.ts';
 import type { DayKey } from './time.ts';
 import { addDays, daysBetween, istDayKey } from './time.ts';
+import { YEAR_OF_FACTS, type FactKind } from './facts/index.ts';
+
+export type { FactKind } from './facts/index.ts';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Plant fact of the day (6.7)
 
 export interface PlantFact {
   id: string;
+  /** A fact, a grow tip, a thought (an original line) or why it matters: the card's byline says which. */
+  kind: FactKind;
   text: Record<Locale, string>;
   /** Plants the fact is about; empty for a general tip. */
   plants: PlantId[];
   /** Scheduled for one IST day (a festival, a season); otherwise it takes its turn in the rotation. */
   on: DayKey | null;
-  /** Only expert-reviewed facts go to growers; the preview shows drafts, labelled. */
+  /** Only expert-reviewed facts go to growers; the preview shows drafts. */
   reviewed: boolean;
 }
 
-/** The draft library. The admin owns the real one (scheduling, language, plant tags, review flag). */
-export const FACT_LIBRARY: readonly PlantFact[] = [
-  { id: 'fact_mustard_heat', plants: ['mustard'], on: null, reviewed: false, text: {
-    en: 'Mustard microgreens taste more peppery when they grow a little cooler.',
-    ta: 'கடுகு நுண்கீரை சற்று குளிர்ந்த இடத்தில் வளர்ந்தால் அதிக காரமாக இருக்கும்.',
-    kn: 'ಸಾಸಿವೆ ಮೈಕ್ರೋಗ್ರೀನ್ಸ್ ಸ್ವಲ್ಪ ತಂಪಿನಲ್ಲಿ ಬೆಳೆದರೆ ಹೆಚ್ಚು ಖಾರವಾಗಿರುತ್ತವೆ.' } },
-  { id: 'fact_methi_soak', plants: ['methi'], on: null, reviewed: false, text: {
-    en: 'Soaking methi seeds for 6 hours helps them sprout evenly.',
-    ta: 'வெந்தய விதைகளை 6 மணி நேரம் ஊறவைத்தால் சீராக முளைக்கும்.',
-    kn: 'ಮೆಂತ್ಯ ಬೀಜಗಳನ್ನು 6 ಗಂಟೆ ನೆನೆಸಿದರೆ ಸಮವಾಗಿ ಮೊಳಕೆ ಬರುತ್ತದೆ.' } },
-  { id: 'fact_light_lean', plants: [], on: null, reviewed: false, text: {
-    en: 'Seedlings lean towards light. Turn the tray a little each day so they grow straight.',
-    ta: 'நாற்றுகள் வெளிச்சத்தை நோக்கிச் சாயும். நேராக வளர தினமும் தட்டைச் சற்று திருப்புங்கள்.',
-    kn: 'ಸಸಿಗಳು ಬೆಳಕಿನ ಕಡೆ ಬಾಗುತ್ತವೆ. ನೇರವಾಗಿ ಬೆಳೆಯಲು ಪ್ರತಿದಿನ ತಟ್ಟೆಯನ್ನು ಸ್ವಲ್ಪ ತಿರುಗಿಸಿ.' } },
-  { id: 'fact_coriander_split', plants: ['coriander'], on: null, reviewed: false, text: {
-    en: 'Each coriander seed is really two seeds. Crush them lightly before sowing.',
-    ta: 'ஒவ்வொரு கொத்தமல்லி விதையிலும் இரண்டு விதைகள் உள்ளன. விதைப்பதற்கு முன் லேசாக நசுக்குங்கள்.',
-    kn: 'ಪ್ರತಿ ಕೊತ್ತಂಬರಿ ಬೀಜದಲ್ಲಿ ಎರಡು ಬೀಜಗಳಿವೆ. ಬಿತ್ತುವ ಮೊದಲು ಸ್ವಲ್ಪ ಜಜ್ಜಿ.' } },
-  { id: 'fact_water_morning', plants: [], on: null, reviewed: false, text: {
-    en: 'Water in the morning. Leaves that stay wet overnight invite mould.',
-    ta: 'காலையில் தண்ணீர் ஊற்றுங்கள். இரவு முழுவதும் ஈரமாக இருக்கும் இலைகளில் பூஞ்சை வரும்.',
-    kn: 'ಬೆಳಿಗ್ಗೆ ನೀರು ಹಾಕಿ. ರಾತ್ರಿಯಿಡೀ ಒದ್ದೆಯಾಗಿರುವ ಎಲೆಗಳಿಗೆ ಬೂಸ್ಟ್ ಬರುತ್ತದೆ.' } },
-  { id: 'fact_sunflower_hulls', plants: ['sunflower'], on: null, reviewed: false, text: {
-    en: 'Sunflower shoots shed their hulls by Day 6. A gentle mist helps them let go.',
-    ta: 'சூரியகாந்தி முளைகள் 6ஆம் நாளுக்குள் தோலை உதிர்க்கும். லேசான நீர்த்தெளிப்பு உதவும்.',
-    kn: 'ಸೂರ್ಯಕಾಂತಿ ಮೊಳಕೆಗಳು 6ನೇ ದಿನದೊಳಗೆ ಸಿಪ್ಪೆ ಬಿಡುತ್ತವೆ. ಹಗುರವಾಗಿ ನೀರು ಸಿಂಪಡಿಸಿದರೆ ಸಹಾಯ.' } },
-  { id: 'fact_moong_dark', plants: ['moong'], on: null, reviewed: false, text: {
-    en: 'Moong sprouts grow longer tails in the dark. Keep the jar covered.',
-    ta: 'பாசிப்பயறு முளைகள் இருட்டில் நீளமாக வளரும். பாத்திரத்தை மூடி வையுங்கள்.',
-    kn: 'ಹೆಸರು ಕಾಳಿನ ಮೊಳಕೆ ಕತ್ತಲಲ್ಲಿ ಉದ್ದವಾಗಿ ಬೆಳೆಯುತ್ತದೆ. ಪಾತ್ರೆಯನ್ನು ಮುಚ್ಚಿಡಿ.' } },
-  { id: 'fact_radish_pink', plants: ['radish'], on: null, reviewed: false, text: {
-    en: 'Radish stems turn pinker with more light in the last two days.',
-    ta: 'கடைசி இரண்டு நாட்களில் அதிக வெளிச்சம் கிடைத்தால் முள்ளங்கித் தண்டுகள் இன்னும் இளஞ்சிவப்பாகும்.',
-    kn: 'ಕೊನೆಯ ಎರಡು ದಿನ ಹೆಚ್ಚು ಬೆಳಕು ಸಿಕ್ಕರೆ ಮೂಲಂಗಿ ಕಾಂಡಗಳು ಇನ್ನಷ್ಟು ಗುಲಾಬಿ ಬಣ್ಣಕ್ಕೆ ತಿರುಗುತ್ತವೆ.' } },
-  { id: 'fact_pudina_cut', plants: ['pudina'], on: null, reviewed: false, text: {
-    en: 'Pinch pudina just above a pair of leaves and it grows back bushier.',
-    ta: 'புதினாவை ஒரு ஜோடி இலைகளுக்கு மேலே கிள்ளினால் இன்னும் அடர்த்தியாக வளரும்.',
-    kn: 'ಪುದೀನವನ್ನು ಎರಡು ಎಲೆಗಳ ಮೇಲೆ ಚಿವುಟಿದರೆ ಇನ್ನಷ್ಟು ದಟ್ಟವಾಗಿ ಬೆಳೆಯುತ್ತದೆ.' } },
-  { id: 'fact_drain', plants: [], on: null, reviewed: false, text: {
-    en: 'Roots need air as much as water. A tray that drains well grows faster.',
-    ta: 'வேர்களுக்கு தண்ணீர் போலவே காற்றும் தேவை. நன்றாக வடியும் தட்டில் வேகமாக வளரும்.',
-    kn: 'ಬೇರುಗಳಿಗೆ ನೀರಿನಷ್ಟೇ ಗಾಳಿಯೂ ಬೇಕು. ಚೆನ್ನಾಗಿ ನೀರು ಬಸಿಯುವ ತಟ್ಟೆಯಲ್ಲಿ ಬೇಗ ಬೆಳೆಯುತ್ತದೆ.' } },
+const day = (id: string, on: DayKey, en: string, ta: string, kn: string): PlantFact => ({ id, kind: 'impact', plants: [], on, reviewed: false, text: { en, ta, kn } });
+
+/** Days the world marks for land, water and food: these win their day over the rotation. */
+const MARKED_DAYS: readonly PlantFact[] = [
+  day('w_wetlands_2027', '2027-02-02', 'World Wetlands Day. Wetlands store water, clean it and shelter countless birds.', 'உலக ஈரநில நாள். ஈரநிலங்கள் நீரைச் சேமித்து, சுத்தப்படுத்தி, எண்ணற்ற பறவைகளுக்கு வீடாகின்றன.', 'ವಿಶ್ವ ಜೌಗುಭೂಮಿ ದಿನ. ಜೌಗುಭೂಮಿಗಳು ನೀರು ಸಂಗ್ರಹಿಸಿ, ಶುದ್ಧಗೊಳಿಸಿ, ಲೆಕ್ಕವಿಲ್ಲದ ಹಕ್ಕಿಗಳಿಗೆ ಆಶ್ರಯ ಕೊಡುತ್ತವೆ.'),
+  day('w_forests_2027', '2027-03-21', 'International Day of Forests. Every tree you protect is shade, rain and a home for others.', 'சர்வதேச வன நாள். நீ காக்கும் ஒவ்வொரு மரமும் நிழல், மழை, பிறருக்கு வீடு.', 'ಅಂತಾರಾಷ್ಟ್ರೀಯ ಅರಣ್ಯ ದಿನ. ನೀವು ಕಾಪಾಡುವ ಪ್ರತಿ ಮರವೂ ನೆರಳು, ಮಳೆ, ಇತರರಿಗೆ ಮನೆ.'),
+  day('w_water_2027', '2027-03-22', 'World Water Day. Water your plants in the morning and save a little for tomorrow.', 'உலக நீர் நாள். காலையில் செடிகளுக்கு நீர் ஊற்று, நாளைக்காகக் கொஞ்சம் சேமி.', 'ವಿಶ್ವ ಜಲ ದಿನ. ಬೆಳಿಗ್ಗೆ ಗಿಡಗಳಿಗೆ ನೀರು ಹಾಕಿ, ನಾಳೆಗಾಗಿ ಸ್ವಲ್ಪ ಉಳಿಸಿ.'),
+  day('w_earth_2027', '2027-04-22', 'Earth Day. One pot, one plant, one person at a time, the planet gets a little greener.', 'பூமி நாள். ஒரு தொட்டி, ஒரு செடி, ஒரு மனிதர் என, பூமி கொஞ்சம் கொஞ்சமாகப் பசுமையாகிறது.', 'ಭೂ ದಿನ. ಒಂದು ಕುಂಡ, ಒಂದು ಗಿಡ, ಒಬ್ಬ ಮನುಷ್ಯ ಎಂದು ಭೂಮಿ ಸ್ವಲ್ಪ ಸ್ವಲ್ಪವಾಗಿ ಹಸಿರಾಗುತ್ತದೆ.'),
+  day('w_bees_2027', '2027-05-20', 'World Bee Day. Let a herb flower on your balcony today. The bees will find it.', 'உலகத் தேனீ நாள். இன்று உன் பால்கனியில் ஒரு மூலிகையைப் பூக்கவிடு. தேனீக்கள் கண்டுபிடிக்கும்.', 'ವಿಶ್ವ ಜೇನುನೊಣ ದಿನ. ಇಂದು ನಿಮ್ಮ ಬಾಲ್ಕನಿಯಲ್ಲಿ ಒಂದು ಗಿಡಮೂಲಿಕೆಗೆ ಹೂ ಬಿಡಲು ಬಿಡಿ. ಜೇನುನೊಣಗಳು ಹುಡುಕುತ್ತವೆ.'),
+  day('w_environment_2027', '2027-06-05', 'World Environment Day. Your garden is part of the environment too. Look after it today.', 'உலகச் சுற்றுச்சூழல் நாள். உன் தோட்டமும் சுற்றுச்சூழலின் பகுதிதான். இன்று அதைப் பேணு.', 'ವಿಶ್ವ ಪರಿಸರ ದಿನ. ನಿಮ್ಮ ತೋಟವೂ ಪರಿಸರದ ಭಾಗವೇ. ಇಂದು ಅದನ್ನು ನೋಡಿಕೊಳ್ಳಿ.'),
+  day('w_food_2027', '2027-10-16', 'World Food Day. Eat what you grew, waste a little less, and thank a farmer.', 'உலக உணவு நாள். நீ வளர்த்ததைச் சாப்பிடு, கொஞ்சம் குறைவாக வீணாக்கு, ஒரு விவசாயிக்கு நன்றி சொல்.', 'ವಿಶ್ವ ಆಹಾರ ದಿನ. ನೀವು ಬೆಳೆಸಿದ್ದನ್ನು ತಿನ್ನಿ, ಸ್ವಲ್ಪ ಕಡಿಮೆ ವ್ಯರ್ಥ ಮಾಡಿ, ಒಬ್ಬ ರೈತರಿಗೆ ಧನ್ಯವಾದ ಹೇಳಿ.'),
+  day('w_soil_2027', '2027-12-05', 'World Soil Day. Feed your soil with compost today; it feeds everything else.', 'உலக மண் நாள். இன்று உன் மண்ணுக்கு உரம் கொடு; அது மற்ற எல்லாவற்றுக்கும் உணவளிக்கிறது.', 'ವಿಶ್ವ ಮಣ್ಣಿನ ದಿನ. ಇಂದು ನಿಮ್ಮ ಮಣ್ಣಿಗೆ ಗೊಬ್ಬರ ಕೊಡಿ; ಅದು ಉಳಿದೆಲ್ಲಕ್ಕೂ ಉಣಿಸುತ್ತದೆ.'),
+  day('w_farmers_2027', '2027-12-23', 'National Farmers\' Day in India. Every meal today was grown by someone. Thank them.', 'இந்தியாவின் தேசிய விவசாயிகள் நாள். இன்றைய ஒவ்வொரு உணவையும் யாரோ வளர்த்தார்கள். அவர்களுக்கு நன்றி சொல்.', 'ಭಾರತದ ರಾಷ್ಟ್ರೀಯ ರೈತರ ದಿನ. ಇಂದಿನ ಪ್ರತಿ ಊಟವನ್ನೂ ಯಾರೋ ಬೆಳೆಸಿದ್ದಾರೆ. ಅವರಿಗೆ ಧನ್ಯವಾದ ಹೇಳಿ.'),
 ];
+
+/** The draft library: a line for each day of the year, plus the marked days. The admin owns the real one. */
+export const FACT_LIBRARY: readonly PlantFact[] = [...YEAR_OF_FACTS, ...MARKED_DAYS];
 
 /**
  * Today's fact: one scheduled for this IST day wins; otherwise the library takes turns by day, starting from a

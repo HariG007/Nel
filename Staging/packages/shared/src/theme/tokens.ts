@@ -166,15 +166,18 @@ export const color = {
   waterSplash: 'rgba(255,255,255,0.16)',
   waterLitAccent: '#4FD58A', // the green button's lit side
   waterShadeAccent: 'rgba(14,61,38,0.22)', // a ring's trough on the green button
-  // Fact of the day (founder's options F1 to F5, 23 Dec 2026).
+  // Fact of the day (the quote card, founder's pick F1).
   factQuote: palette.green100, // the big soft quote mark
-  factLime: '#F1FAD3', // "Did you know?" card
-  factLimeMark: '#E5F5B4', // its faded bulb
-  factLimeInk: '#3F5A06', // its label text: 7:1 on the lime tag
-  factDeep: palette.green900, // the story card
-  factDeepSoft: '#7BE0A4', // its small label: 7:1 on the deep green
-  factNote: palette.amber100, // the sticky note
-  factTape: 'rgba(255,255,255,0.65)', // its strip of tape
+  // Banners at the top of the Garden (PromoCarousel): deep fills, white titles, a soft label colour and a faint mark.
+  promoGreen: palette.green900,
+  promoGreenSoft: '#9BE7BA', // labels and body text on deep green: 7:1 or more
+  promoGreenMark: 'rgba(255,255,255,0.08)',
+  promoInk: palette.black,
+  promoInkSoft: '#C9C6BE', // 7:1 or more on ink
+  promoInkMark: 'rgba(255,255,255,0.07)',
+  promoClay: '#5A2E14',
+  promoClaySoft: '#F4CFAE', // 7:1 or more on clay
+  promoClayMark: 'rgba(255,255,255,0.08)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

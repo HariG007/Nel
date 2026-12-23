@@ -501,6 +501,21 @@ try {
   if (!(await page.locator('[aria-label*="Day 1 of"]').count())) errors.push('expected a card on "Day 1 of" (the other plant starts today)');
   if (!(await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count())) errors.push('a due garden card should have a Snap now text button');
   await shot('garden');
+  // Banners under the search bar: they swipe, move on by themselves, and dots follow (founder, 24 Dec 2026).
+  {
+    const slides = await page.locator('[data-testid^="promo-"]').count();
+    if (slides < 3) errors.push(`the Garden should show its banners (${slides})`);
+    const pos = () => page.evaluate(() => {
+      const row = document.querySelector('[data-testid="garden-promos"] div[style*="overflow-x"], [data-testid="garden-promos"] [class*="ScrollView"]');
+      const sc = [...document.querySelectorAll('[data-testid="garden-promos"] div')].find((d) => d.scrollWidth > d.clientWidth + 40);
+      return sc ? sc.scrollLeft : -1;
+    });
+    const before = await pos();
+    await page.waitForTimeout(6200);
+    const after = await pos();
+    if (!(after > before)) errors.push(`the banners should move on by themselves (${before} -> ${after})`);
+    await page.locator('[data-testid="garden-promos"]').first().screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-garden-promos.png` }).catch(() => undefined);
+  }
   // Cards draw smooth (continuous) corners off iOS: one squircle path behind each garden row, with its 24-point arcs.
   {
     const smooth = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="garden-card-"] path')].filter((p) => /a24 24 0 0 1/.test(p.getAttribute('d') ?? '')).length);
@@ -533,18 +548,15 @@ try {
   await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
-  // The fact of the day on trial: five looks, switched by chips (founder, 23 Dec 2026).
+  // The fact of the day is the quote card (F1), with no Draft tag.
   {
-    const trial = page.locator('[data-testid="fact-trial"]:visible').first();
-    if (!(await trial.count())) errors.push('the Garden should show the fact looks on trial');
+    const card = page.locator('[data-testid="fact-card"]:visible').first();
+    if (!(await card.count())) errors.push('the Garden should show the fact of the day');
     else {
-      await trial.scrollIntoViewIfNeeded().catch(() => undefined);
-      for (let k = 1; k <= 5; k++) {
-        await page.locator(`[aria-label="Fact card style ${k}"]`).first().click({ timeout: 4000 }).catch(() => errors.push(`fact style ${k} should be pickable`));
-        await page.waitForTimeout(250);
-        if (!(await page.locator(`[data-testid="fact-f${k}"]:visible`).count())) errors.push(`fact style ${k} should show`);
-        await trial.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-fact-f${k}.png` }).catch(() => undefined);
-      }
+      await card.scrollIntoViewIfNeeded().catch(() => undefined);
+      await page.waitForTimeout(300);
+      if (/Draft/.test((await card.innerText().catch(() => '')) ?? '')) errors.push('the fact card should not say Draft');
+      await card.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-fact-card.png` }).catch(() => undefined);
     }
   }
   // The Garden signs off with the wordmark, a short line and a lawn that grows up from behind the tab bar.
@@ -712,7 +724,7 @@ try {
   }
   await expectText('It survived. Thanks for taking part: +2 points.', 'a resolved stake shows the outcome and points');
   await expectText('It resolves by', 'a picked stake says when it resolves');
-  await page.getByText('Plant fact of the day').first().scrollIntoViewIfNeeded().catch(() => errors.push('the plant fact of the day should sit under the feed'));
+  await page.locator('[data-testid="fact-card"]').first().scrollIntoViewIfNeeded().catch(() => errors.push('the plant fact of the day should sit under the feed'));
   await page.waitForTimeout(300);
   await shot('watch-fact');
   await scrollTop();
@@ -2118,21 +2130,18 @@ try {
       // With the poll put away, the Sprout+ card that is still due takes its place.
       await page.waitForTimeout(600);
     }
-    const nudge = page.locator('[data-testid="plus-nudge"]').first();
-    // From 9 pm IST an unsnapped streak is at risk, and the card stays away so the snap comes first (PRD 22.8.2).
+    // Sprout+ now leads the banners at the top of the Garden for a free grower, and stays away while a streak is at risk.
+    await scrollTop();
+    const plusSlide = page.locator('[data-testid="promo-plus"]').first();
     const istHour = (new Date().getUTCHours() + 5 + (new Date().getUTCMinutes() + 30 >= 60 ? 1 : 0)) % 24;
     if (istHour >= 21) {
       await page.waitForTimeout(1500);
-      if (await page.locator('[data-testid="plus-nudge"]:visible').count()) errors.push('the Sprout+ card should wait while a streak is at risk');
-      console.log('sprout+ card: held back (streak at risk after 9 pm IST)');
+      if (await page.locator('[data-testid="promo-plus"]:visible').count()) errors.push('the Sprout+ banner should wait while a streak is at risk');
+      console.log('sprout+ banner: held back (streak at risk after 9 pm IST)');
     } else {
-      await nudge.waitFor({ timeout: 8000 }).catch(() => errors.push('the weekly Sprout+ card should show on My Garden when due'));
-      await nudge.scrollIntoViewIfNeeded().catch(() => undefined);
+      await plusSlide.waitFor({ timeout: 8000 }).catch(() => errors.push('a free grower should see the Sprout+ banner on My Garden'));
       await page.waitForTimeout(300);
       await shot('garden-plus');
-      await nudge.getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => errors.push('the Sprout+ card should have Not now'));
-      await page.waitForTimeout(600);
-      if (await page.locator('[data-testid="plus-nudge"]:visible').count()) errors.push('Not now should put the Sprout+ card away');
     }
     await scrollTop();
     await openDev();

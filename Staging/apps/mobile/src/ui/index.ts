@@ -31,7 +31,7 @@ export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } fr
 export { GlowUp, type GlowFrame } from './GlowUp';
 export { FilterBar, FilterButton } from './FilterBar';
 export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, CameraReactions, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';
-export { FactCard, StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
+export { StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
 export { ProfileHeader, IntroCards, CheerWall, ProfileGate, StreakCard, LevelCard, BadgeGrid, BadgeTile, Sticker, StickerShowcase, stickerTilt } from './Profile';
 export { Splash } from './Splash';
 export { Scene, type SceneKind } from './Scene';
@@ -66,4 +66,5 @@ export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
 export { LockedStage } from './LockedStage';
 export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, plantPhotoCardHeight } from './PlantPhotoCard';
-export { FactStyle, type FactLook, type FactStyleProps } from './FactStyles';
+export { FactCard } from './FactCard';
+export { PromoCarousel, type PromoSlide, type PromoTone } from './PromoCarousel';

@@ -6,8 +6,14 @@ import {
 } from '../src/domain/feedExtras.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
-test('fact library: every fact in all three languages, short enough for one card', () => {
-  assert.ok(FACT_LIBRARY.length >= 10);
+test('fact library: a line for each day of the year, every one in all three languages, short enough for one card', () => {
+  const rotation = FACT_LIBRARY.filter((f) => f.on === null);
+  assert.equal(rotation.length, 365);
+  const kinds = new Set(FACT_LIBRARY.map((f) => f.kind));
+  for (const k of ['fact', 'tip', 'line', 'impact']) assert.ok(kinds.has(k as never), `has ${k}`);
+  // No kind runs more than three days in a row, so the card keeps changing character.
+  let run = 1;
+  for (let i = 1; i < rotation.length; i++) { run = rotation[i]!.kind === rotation[i - 1]!.kind ? run + 1 : 1; assert.ok(run <= 3, `${rotation[i]!.id} repeats its kind`); }
   for (const f of FACT_LIBRARY) {
     for (const l of ['en', 'ta', 'kn'] as const) {
       assert.ok(f.text[l].length > 10, `${f.id} ${l}`);
@@ -28,13 +34,15 @@ test('fact of the day: drafts only in the preview, stable for a day, changes the
 test('fact of the day: a scheduled fact wins its day; plants you grow come up on alternate days', () => {
   const lib: PlantFact[] = [
     ...FACT_LIBRARY.map((f) => ({ ...f, reviewed: true })),
-    { id: 'pongal', plants: [], on: '2027-01-14', reviewed: true, text: { en: 'Happy Pongal from the garden!', ta: 'இனிய பொங்கல் வாழ்த்துகள்!', kn: 'ಸಂಕ್ರಾಂತಿಯ ಶುಭಾಶಯಗಳು!' } },
+    { id: 'pongal', kind: 'line', plants: [], on: '2027-01-14', reviewed: true, text: { en: 'Happy Pongal from the garden!', ta: 'இனிய பொங்கல் வாழ்த்துகள்!', kn: 'ಸಂಕ್ರಾಂತಿಯ ಶುಭಾಶಯಗಳು!' } },
   ];
   assert.equal(factOfDay(lib, '2027-01-14')?.id, 'pongal');
+  assert.equal(factOfDay(lib, '2027-06-05')?.id, 'w_environment_2027');
   // Over two weeks, a methi grower sees the methi fact at least once and general tips too.
   const seen = new Set<string>();
   for (let d = 1; d <= 14; d++) seen.add(factOfDay(lib, `2027-02-${String(d).padStart(2, '0')}`, { myPlants: ['methi'] })!.id);
-  assert.ok(seen.has('fact_methi_soak'));
+  const methi = lib.filter((f) => f.plants.includes('methi')).map((f) => f.id);
+  assert.ok([...seen].some((id) => methi.includes(id)));
   assert.ok(seen.size >= 5);
   assert.ok(![...seen].includes('pongal'));
 });
