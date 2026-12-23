@@ -624,15 +624,8 @@ try {
   await scrollShot('reveal', 2);
   await page.goBack();
   await page.waitForTimeout(600);
-  // Meena isn't followed by a new grower, so her Learning reveal isn't listed (reveals are for followers). Its link
-  // still opens it in the app, without a reload.
+  // Meena isn't followed by a new grower, so her Learning reveal isn't listed (reveals are for followers).
   if (await page.getByRole('button', { name: /^What Meena’s Sunflower microgreens taught\./ }).count()) errors.push('a reveal should be listed only for growers you follow');
-  await page.evaluate(() => { history.pushState({}, '', '/reveal/pg_old_meena'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await page.getByText('What probably happened').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should explain what probably happened'));
-  await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
-  await shot('reveal-learning');
-  await page.goBack();
-  await page.waitForTimeout(600);
   await tap('Mist it', 'button');
   {
     const sel = await page.getByRole('button', { name: 'Mist it', exact: true }).first().getAttribute('aria-selected').catch(() => null);
@@ -2435,6 +2428,13 @@ try {
     if (await page.getByRole('button', { name: 'Done', exact: true }).count()) await tap('Done', 'button');
     await page.waitForTimeout(400);
   }
+  // Meena's Learning reveal by its link (in the app, no reload). Done late: the jump re-creates the tabs.
+  await page.evaluate(() => { history.pushState({}, '', '/reveal/pg_old_meena'); window.dispatchEvent(new PopStateEvent('popstate')); });
+  await page.getByText('What probably happened').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should explain what probably happened'));
+  await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
+  await shot('reveal-learning');
+  await page.goBack();
+  await page.waitForTimeout(800);
   await openDev();
   // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
   await tapTop('தமிழ்');
