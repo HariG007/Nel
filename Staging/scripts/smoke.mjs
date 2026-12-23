@@ -1464,7 +1464,7 @@ try {
     const ok = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="stage-strip"]');
       if (!el) return false;
-      el.scrollTo({ left: el.clientWidth, behavior: 'instant' });
+      el.scrollLeft = el.clientWidth;
       return true;
     });
     if (!ok) errors.push('the plant hero should be a swipeable strip');
@@ -1473,14 +1473,19 @@ try {
     if (!/^Day \d+ snap, /.test(on ?? '')) errors.push(`swiping to the next page should pick the newest snap (picked "${on}")`);
     await clipShot('hub-snap-swiped', 0, 620);
   }
-  await page.getByRole('button', { name: /^Day \d+ snap, / }).nth(1).click({ timeout: 5000 }).catch(() => errors.push('a snap thumbnail should show that snap'));
+  // Back to the plant, then a tap on the oldest snap's thumbnail scrolls the hero all the way to it.
+  await page.getByRole('button', { name: /illustration$/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the illustration thumbnail should be tappable'));
   await page.waitForTimeout(900);
   {
+    const snapThumbs = page.getByRole('button', { name: /^Day \d+ snap, / });
+    const count = await snapThumbs.count();
+    await snapThumbs.last().click({ timeout: 5000 }).catch(() => errors.push('a snap thumbnail should show that snap'));
+    await page.waitForTimeout(900);
     const at = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="stage-strip"]');
       return el ? Math.round(el.scrollLeft / el.clientWidth) : -1;
     });
-    if (at !== 2) errors.push(`tapping the second snap's thumbnail should scroll the hero to it (page ${at})`);
+    if (at !== count) errors.push(`tapping the oldest snap's thumbnail should scroll the hero to page ${count} (page ${at})`);
   }
   await clipShot('hub-snap-view', 0, 620);
   await page.getByRole('button', { name: /illustration$/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the illustration thumbnail should bring the plant back'));
