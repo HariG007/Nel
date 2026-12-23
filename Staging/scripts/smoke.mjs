@@ -1917,13 +1917,35 @@ try {
   await page.waitForTimeout(900);
   await shot('locked-sheet');
   await tap('Unlock with Sprout+', 'button');
-  await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));
-  await expectText('7 days free, then billed.', 'trial terms before the button');
-  await expectText('Cancel any time in Google Play.', 'how to cancel before the button');
-  await tapRx('radio', /^Yearly/);
-  await expectText('₹399 a year, about ₹33 a month', 'yearly price per month');
-  await shot('plus');
-  await scrollShot('plus', 1);
+  await page.locator('[data-testid="plus-price"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));
+  // Redesigned with the founder (24 Dec 2026): the price per month large with what is billed under it, then a Today /
+  // charge-day timeline and how to cancel, all before any button; one source (plusOffer) for every number.
+  {
+    const price = await page.locator('[data-testid="plus-price"]').first().getAttribute('aria-label').catch(() => '');
+    if (!/^₹49 \/ month Billed ₹49 every month$/.test(price ?? '')) errors.push(`monthly price block: ${price}`);
+    await expectText('Every plant opens. Nothing is charged.', 'the trial on the timeline');
+    const charge = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + 7 * 864e5));
+    if (!(await page.locator(`[data-testid="plus-timeline"] :text-is("${charge}")`).count())) errors.push(`the timeline should name the charge day (${charge})`);
+    await expectText('₹49 for the month, unless you cancel before.', 'what is charged then');
+    await expectText('Cancel any time in Google Play.', 'how to cancel before the button');
+    const order = await page.evaluate(() => {
+      const tl = document.querySelector('[data-testid="plus-timeline"]');
+      const b = [...document.querySelectorAll('[role="button"]')].find((x) => /^Start 7-day free trial$/.test(x.getAttribute('aria-label') ?? x.textContent ?? ''));
+      return tl && b ? tl.getBoundingClientRect().bottom <= b.getBoundingClientRect().top : null;
+    });
+    if (order !== true) errors.push(`the terms should come before the main button (${order})`);
+    await shot('plus');
+    await tapRx('radio', /^Yearly/);
+    await page.waitForTimeout(400);
+    const year = await page.locator('[data-testid="plus-price"]').first().getAttribute('aria-label').catch(() => '');
+    if (!/^₹33 \/ month ₹399 billed once a year$/.test(year ?? '')) errors.push(`yearly price block: ${year}`);
+    await expectText('₹399 for the year, unless you cancel before.', 'the yearly charge');
+    if (!(await page.getByRole('radio', { name: 'Yearly, Save 32%' }).count())) errors.push('Yearly should carry its saving');
+    await shot('plus-yearly');
+    await tapRx('button', /^Free and Sprout\+/);
+    await page.locator('[data-testid="plus-compare"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Free and Sprout+ should open its table'));
+    await scrollShot('plus', 2);
+  }
   await tap('Maybe later', 'button');
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Maybe later should go back to Grow next'));
   await tapRx('button', /^Tulsi \(holy basil\)\./);
@@ -2128,7 +2150,7 @@ try {
     await scrollShot('insights-sample', 9);
     if (await page.getByText('Export my data').count()) errors.push('the sample should not offer an export');
     await tap('See Sprout+', 'button');
-    await page.getByText('₹49 a month').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See Sprout+ should open the plans'));
+    await page.locator('[data-testid="plus-price"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See Sprout+ should open the plans'));
     await page.goBack();
     await page.waitForTimeout(400);
     await page.goBack();

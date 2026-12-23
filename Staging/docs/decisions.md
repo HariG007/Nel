@@ -1675,3 +1675,25 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   sunlit tips. Each layer now bends from its own roots, in gusts from the left that spring back a little past upright.
 - Icon circles on cards (Care's action cards, info pills, Sprout+ on Leaderboards) follow the same calm style: a
   soft green circle with a green line icon instead of a solid green circle with a black icon.
+
+## Sprout+ page, redesigned (S56; founder, 24 Dec 2026)
+
+- Benchmarks: the founder's pricing reference (one calm card per plan, a soft light from its foot, a short checklist
+  with a quiet last line, a dark button) and Strava's subscribe page (the price per month large with what is billed
+  under it, a "Today / then" trial timeline, a plain Free and paid comparison). Sprout+ has one tier, so it is one
+  card with a Monthly / Yearly switch (Yearly carries "Save 32%"), not three plan cards.
+- Order: tag (7 days free, first subscription only), headline and one line, four benefits as icons; the switch; the
+  plan card (₹49 / month billed monthly, or ₹33 / month with ₹399 billed once a year; four benefits; "Points, XP and
+  rank are never sold" as the quiet last line); the timeline (Today: every plant opens, nothing is charged; the
+  charge day with what is charged; how to cancel); then the buttons. Price, period, trial, charge date and how to
+  cancel all come before any button (PRD 22.8). Maybe later stays the same size as the main button.
+- Trust: "Paid via Google Play" and "No card details stored" under the buttons; Restore purchases always there;
+  Free and Sprout+ side by side folded away (open on tap), its last row "Same for everyone".
+- One source for every number: `plusOffer(plan, sub, today)` in shared (per-month price, billed amount, trial or not,
+  charge and renewal days, saving), tested, so the card, the timeline and the button can never disagree. A returning
+  grower has no trial: charged today, renews a period later. Monthly stays the default (the lower commitment).
+- Load: nothing on this page calls the server except the grower's cached record; plans are in the app. One purchase
+  key per attempt and a guard against a second tap in flight, so a busy store or server can never charge twice.
+  No images except the small sprout mark; the glow is a gradient; the switch and the intro animate on the native
+  thread and stand still in Lite mode or with Reduce Motion.
+- No trial reminder is promised: the app does not send one yet. (Worth adding before launch, as Strava does.)

@@ -123,6 +123,9 @@ export const color = {
   plusBadge: 'rgba(251,239,200,0.16)',
   plusGold: 'rgba(217,162,27,0.30)',
   plusGoldClear: 'rgba(217,162,27,0)',
+  plusGlow: palette.green100, // the soft green light rising from the foot of the Sprout+ plan card
+  plusGlowClear: 'rgba(201,237,213,0)',
+  plusSwitch: palette.beige150, // the billing switch's track
   cardInk: palette.black,
   cardInkMuted: 'rgba(17,17,17,0.62)',
   cardPlaceholder: 'rgba(255,255,255,0.45)',
@@ -235,6 +238,7 @@ export function displayFontFor(locale: Locale): string {
 /** Type scale. lineHeight grows for Tamil and Kannada via scriptLineHeight. */
 export const text = {
   hero: { size: 56, lineHeight: 60, family: 'display', tracking: -1.6 }, // big stat numerals
+  price: { size: 40, lineHeight: 46, family: 'display', tracking: -1 }, // a plan's headline price
   h1: { size: 30, lineHeight: 36, family: 'display', tracking: -0.6 },
   h2: { size: 22, lineHeight: 28, family: 'display', tracking: -0.3 },
   h3: { size: 17, lineHeight: 22, family: 'bodySemibold', tracking: -0.2 },

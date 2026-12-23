@@ -1,14 +1,16 @@
-import { useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
-import {
-  addDays, color as colors, hasSproutPlus, istDayKey, PLUS_PLANS, PLUS_TRIAL_DAYS, space, type MessageKey, type PlusPlanId, type SubState,
-} from '@nel/shared';
+import { hasSproutPlus, istDayKey, plusOffer, space, type MessageKey, type PlusPlanId, type SubState } from '@nel/shared';
 import { failureOf, useMe, usePurchase, useRestorePurchases } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { shortDay } from '../src/lib/dates';
-import { Banner, Button, ErrorState, Icon, LoadingState, PlanCard, PlusHero, Screen, Section, Txt, type IconName } from '../src/ui';
+import { SPROUT_MARK } from '../src/lib/photos';
+import {
+  Accordion, Banner, BillingSwitch, Button, ErrorState, LoadingState, PlusCompare, PlusIntro, PlusPlanCard, PlusTimeline, Screen, Txt,
+  TrustRow, type IconName,
+} from '../src/ui';
 
 const PLAY_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions';
 
@@ -21,17 +23,24 @@ const NEXT_LABEL: Record<Exclude<Next, null | 'trial'>, MessageKey> = {
   subscribe: 'plus.cta.subscribe', manage: 'plus.manage', update: 'plus.cta.update', fix: 'plus.cta.fix', check: 'plus.cta.check',
 };
 
-const BENEFITS: Array<{ icon: IconName; text: MessageKey }> = [
-  { icon: 'leaf-outline', text: 'plus.b.plants' },
-  { icon: 'trending-up', text: 'plus.b.insights' },
-  { icon: 'trophy-outline', text: 'plus.b.boards' },
-  { icon: 'movie-outline', text: 'plus.b.extras' },
+/** The four benefits, as the intro's icons (a word or two) and the card's checklist (one short line each). */
+const FEATURES: ReadonlyArray<{ icon: IconName; label: MessageKey; line: MessageKey }> = [
+  { icon: 'leaf-outline', label: 'plus.f.plants', line: 'plus.b.plants' },
+  { icon: 'trending-up', label: 'plus.f.insights', line: 'plus.b.insights' },
+  { icon: 'trophy-outline', label: 'plus.f.ranks', line: 'plus.b.boards' },
+  { icon: 'movie-outline', label: 'plus.f.reels', line: 'plus.b.extras' },
 ];
 
 /**
- * S56 Sprout+ plans (PRD 22.8). Price in rupees, billing period, trial, renewal date and how to cancel all come before
- * any button; no timers, nothing pre-ticked; "Maybe later" is as visible as Subscribe; Restore purchases is always
- * here. Every subscription state has one message and one next step. Points, XP and rank are never sold.
+ * S56 Sprout+ (PRD 22.8; redesigned with the founder, 24 Dec 2026, after a pricing reference and Strava's subscribe
+ * page). Top to bottom: what Sprout+ is in a line and four icons; Monthly or Yearly; one plan card with the price per
+ * month large and what is billed under it; a Today / later timeline with the trial, the charge date and how to cancel;
+ * then the buttons, Maybe later the same size as the main one; who takes the money; Restore purchases; and Free next
+ * to Sprout+ folded away. Every number comes from `plusOffer`, so the card, the timeline and the button agree.
+ *
+ * No network beyond the grower's own record (cached): plans and prices are in the app. A purchase carries one key per
+ * attempt and the button refuses a second tap while one is in flight, so nothing is ever bought twice, however busy
+ * the store or the server is. Points, XP and rank are never sold.
  */
 export default function PlusScreen() {
   const t = useT();
@@ -41,28 +50,25 @@ export default function PlusScreen() {
   const purchase = usePurchase();
   const restore = useRestorePurchases();
   const [plan, setPlan] = useState<PlusPlanId>('monthly');
-  // One key per visit, so a retried purchase is never started twice.
+  // One key per attempt, so a retried purchase is never started twice.
   const key = useRef(`buy:${Date.now().toString(36)}`);
+  const sub: SubState = me.data?.sub ?? 'free';
+  const today = istDayKey(new Date());
+  const offer = useMemo(() => plusOffer(plan, sub, today), [plan, sub, today]);
+  const later = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/garden')), []);
 
   const header = <Stack.Screen options={{ title: t('plus.name') }} />;
   if (me.isPending) return <>{header}<Screen withTabBar={false} underHeader><LoadingState rows={4} /></Screen></>;
   if (me.isError) return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /></Screen></>;
 
-  const sub = me.data.sub;
   const on = hasSproutPlus(sub);
   const next = NEXT[sub];
-  const chosen = PLUS_PLANS.find((p) => p.id === plan) ?? PLUS_PLANS[0];
-  const today = istDayKey(new Date());
-  const firstTime = sub === 'free';
-  const startsOn = addDays(today, firstTime ? PLUS_TRIAL_DAYS : chosen.period === 'year' ? 365 : 30);
-  const perPeriod = t(chosen.period === 'year' ? 'plus.perPeriod.year' : 'plus.perPeriod.month', { price: chosen.price });
-  const price = chosen.period === 'year'
-    ? t('plus.priceYear', { price: chosen.price, month: Math.round(chosen.price / 12) })
-    : t('plus.priceMonth', { price: chosen.price });
+  const sells = next === 'trial' || next === 'subscribe';
   const renewDate = me.data.subRenewsOn ? shortDay(me.data.subRenewsOn, locale) : '';
-  const later = () => (router.canGoBack() ? router.back() : router.replace('/garden'));
+  const year = offer.period === 'year';
 
   const buy = () => {
+    if (purchase.isPending) return;
     purchase.mutate({ plan, key: key.current }, {
       onSuccess: (r) => {
         toast(r.sub === 'trial' ? t('plus.started') : t('plus.state.active.title'));
@@ -73,30 +79,38 @@ export default function PlusScreen() {
     });
   };
   const check = () => {
+    if (restore.isPending) return;
     restore.mutate(undefined, {
       onSuccess: (r) => toast(hasSproutPlus(r.sub) ? t('plus.restored') : t('plus.restoreNone')),
       onError: (e) => toast(failureOf(e).message),
     });
   };
   const openPlay = () => { Linking.openURL(PLAY_SUBSCRIPTIONS).catch(() => toast(t('plus.state.billing_unavailable.title'))); };
-  const act = next === 'trial' || next === 'subscribe' ? buy : next === 'check' ? check : openPlay;
-  const sells = next === 'trial' || next === 'subscribe';
+  const act = sells ? buy : next === 'check' ? check : openPlay;
 
-  const monthly = PLUS_PLANS.find((p) => p.id === 'monthly')!;
-  const yearly = PLUS_PLANS.find((p) => p.id === 'yearly')!;
-  const save = Math.round((1 - yearly.price / (monthly.price * 12)) * 100);
-  // Everything about the price is said before any button (PRD 22.8): price, trial, renewal, how to cancel.
-  const terms = [`${price}.`, firstTime ? t('plus.trial', { days: PLUS_TRIAL_DAYS }) : null, t('plus.renews', { date: shortDay(startsOn, locale), price: perPeriod }), t('plus.cancel')]
-    .filter(Boolean).join(' ');
+  const items = [
+    ...FEATURES.map((f) => ({ text: t(f.line) })),
+    { text: t('plus.b.fair'), quiet: true },
+  ];
+  const steps = offer.trial
+    ? [
+        { icon: 'lock-open-outline' as const, title: t('plus.tl.today'), body: t('plus.tl.todayTrial') },
+        { icon: 'calendar-outline' as const, title: shortDay(offer.chargeOn, locale), body: t(year ? 'plus.tl.chargeYear' : 'plus.tl.chargeMonth', { price: offer.billed }) },
+      ]
+    : [
+        { icon: 'lock-open-outline' as const, title: t('plus.tl.today'), body: t('plus.tl.todayPaid', { price: offer.billed }) },
+        { icon: 'calendar-outline' as const, title: shortDay(offer.renewsOn, locale), body: t('plus.tl.renew', { price: offer.billed }) },
+      ];
 
   return (
     <>
       {header}
       <Screen withTabBar={false} underHeader>
-        <PlusHero
-          title={on ? t('plus.hero.on') : t('plus.hero.title')}
-          body={t('plus.lead')}
-          badge={firstTime ? t('plus.badge.trial', { days: PLUS_TRIAL_DAYS }) : undefined}
+        <PlusIntro
+          tag={offer.trial ? t('plus.badge.trial', { days: offer.trialDays }) : undefined}
+          title={on ? t('plus.hero.on') : t('plus.head')}
+          body={t('plus.sub')}
+          features={FEATURES.map((f) => ({ icon: f.icon, label: t(f.label) }))}
         />
 
         {sub !== 'free' ? (
@@ -108,40 +122,36 @@ export default function PlusScreen() {
           />
         ) : null}
 
-        <View style={styles.benefits}>
-          {BENEFITS.map((b) => (
-            <View key={b.text} style={styles.benefit}>
-              <View style={styles.check}><Icon name={b.icon} size={16} tone="accentText" /></View>
-              <Txt style={styles.flex}>{t(b.text)}</Txt>
-            </View>
-          ))}
-          <View style={styles.benefit}>
-            <View style={[styles.check, styles.checkQuiet]}><Icon name="shield-checkmark" size={16} tone="textMuted" /></View>
-            <Txt tone="textMuted" variant="small" style={styles.flex}>{t('plus.fair')}</Txt>
-          </View>
+        <View style={styles.offer}>
+          {sells ? (
+            <BillingSwitch
+              label={t('plus.billing.label')}
+              value={plan}
+              onChange={setPlan}
+              options={[
+                { key: 'monthly', label: t('plus.monthly') },
+                { key: 'yearly', label: t('plus.yearly'), tag: t('plus.saveShort', { pct: plusOffer('yearly', sub, today).savePct }) },
+              ]}
+            />
+          ) : null}
+          <PlusPlanCard
+            mark={SPROUT_MARK}
+            name={sells ? t(year ? 'plus.card.year' : 'plus.card.month') : t('plus.your')}
+            body={t('plus.card.body')}
+            price={sells ? t('plus.price', { price: offer.perMonth }) : undefined}
+            per={sells ? t('plus.per') : undefined}
+            billed={sells ? t(year ? 'plus.billed.year' : 'plus.billed.month', { price: offer.billed }) : undefined}
+            items={items}
+          />
         </View>
 
-        {sells ? (
-          <Section title={t('plus.choose')}>
-            <View style={styles.plans} accessibilityRole="radiogroup">
-              <PlanCard name={t('plus.monthly')} price={t('plus.priceMonth', { price: monthly.price })} selected={plan === 'monthly'} onPress={() => setPlan('monthly')} />
-              <PlanCard
-                name={t('plus.yearly')}
-                price={t('plus.perPeriod.year', { price: yearly.price })}
-                note={t('plus.aboutMonth', { month: Math.round(yearly.price / 12) })}
-                tag={save > 0 ? t('plus.save', { pct: save }) : undefined}
-                selected={plan === 'yearly'}
-                onPress={() => setPlan('yearly')}
-              />
-            </View>
-            <Txt variant="small" tone="textMuted" accessibilityLiveRegion="polite">{terms}</Txt>
-          </Section>
-        ) : null}
+        {/* Everything about the money is said before any button (PRD 22.8): the price above, then when and how. */}
+        {sells ? <PlusTimeline label={t('plus.tl.label')} steps={steps} foot={t('plus.tl.cancel')} /> : null}
 
         <View style={styles.actions}>
           {next ? (
             <Button
-              label={next === 'trial' ? t('plus.ctaTrial', { days: PLUS_TRIAL_DAYS }) : t(NEXT_LABEL[next])}
+              label={next === 'trial' ? t('plus.ctaTrial', { days: offer.trialDays }) : t(NEXT_LABEL[next])}
               variant={next === 'manage' ? 'secondary' : 'primary'}
               size="lg"
               full
@@ -150,12 +160,25 @@ export default function PlusScreen() {
             />
           ) : null}
           {on ? null : <Button label={t('plus.later')} variant="secondary" size="lg" full onPress={later} />}
+          <TrustRow items={[{ icon: 'shield-checkmark', label: t('plus.trust.play') }, { icon: 'lock-closed-outline', label: t('plus.trust.card') }]} />
           <Button label={t('plus.restore')} variant="ghost" full loading={next !== 'check' && restore.isPending} onPress={check} />
         </View>
 
+        <Accordion id="plus-compare" icon="leaf-outline" title={t('plus.compare')} summary={t('plus.compare.sum')} testID="plus-compare-fold">
+          <PlusCompare
+            head={{ free: t('plus.free'), plus: t('plus.name') }}
+            rows={[
+              { label: t('plus.row.plants'), free: t('plus.row.plantsFree'), plus: t('plus.row.plantsShort') },
+              { label: t('plus.row.insights'), free: t('plus.row.insightsFree'), plus: t('plus.row.insightsShort') },
+              { label: t('plus.row.boards'), free: t('plus.row.boardsFree'), plus: t('plus.row.boardsShort') },
+              { label: t('plus.row.extras'), free: t('plus.row.extrasFree'), plus: t('plus.row.extrasShort') },
+              { label: t('plus.row.fair'), free: t('plus.row.fairBoth'), plus: t('plus.row.fairBoth'), same: true },
+            ]}
+          />
+        </Accordion>
+
         <View style={styles.notes}>
           <Txt variant="caption" tone="textFaint" align="center">{t('plus.freeNote')}</Txt>
-          <Txt variant="caption" tone="textFaint" align="center">{t('plus.billing')}</Txt>
           <Txt variant="caption" tone="textFaint" align="center">{`${t('plus.draft')} ${t('plus.preview')}`}</Txt>
         </View>
       </Screen>
@@ -164,12 +187,7 @@ export default function PlusScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  benefits: { gap: space.sm, paddingHorizontal: space.xxs },
-  benefit: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  check: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
-  checkQuiet: { backgroundColor: colors.surface },
-  plans: { flexDirection: 'row', gap: space.sm, paddingTop: space.xs },
+  offer: { gap: space.md },
   actions: { gap: space.sm },
   notes: { gap: space.xxs, paddingTop: space.xs },
 });

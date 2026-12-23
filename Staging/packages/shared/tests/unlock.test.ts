@@ -147,3 +147,20 @@ test('start a plant: locked plants and full slots are refused by the server', as
   assert.equal(!full.ok && full.error.code, 'slots_full');
   assert.equal(canStartPlant('tulsi', free).allowed, false);
 });
+
+test('Sprout+ offer: one source for the card, the timeline and the button', async () => {
+  const { plusOffer, yearlySavePct } = await import('../src/domain/entitlement.ts');
+  const m = plusOffer('monthly', 'free', '2026-12-24');
+  assert.deepEqual([m.perMonth, m.billed, m.period, m.trial, m.trialDays, m.chargeOn, m.renewsOn, m.savePct], [49, 49, 'month', true, 7, '2026-12-31', '2027-01-30', 0]);
+  const y = plusOffer('yearly', 'free', '2026-12-24');
+  assert.deepEqual([y.perMonth, y.billed, y.period, y.chargeOn, y.renewsOn, y.savePct], [33, 399, 'year', '2026-12-31', '2027-12-31', 32]);
+  // A returning grower has no trial: charged today, renews a period later.
+  for (const sub of ['expired', 'refunded', 'trial', 'active'] as const) {
+    const r = plusOffer('yearly', sub, '2026-12-24');
+    assert.equal(r.trial, false); assert.equal(r.trialDays, 0); assert.equal(r.chargeOn, '2026-12-24'); assert.equal(r.renewsOn, '2027-12-24');
+  }
+  // Across a month end and a leap day the dates stay real IST days.
+  assert.equal(plusOffer('monthly', 'free', '2028-02-25').chargeOn, '2028-03-03');
+  assert.equal(plusOffer('yearly', 'expired', '2028-02-29').renewsOn, '2029-02-28');
+  assert.equal(yearlySavePct(), 32);
+});

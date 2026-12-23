@@ -1,6 +1,7 @@
 /** Sprout+ subscription states and who may start which plant (PRD 4.3, 22.8). */
 
 import { getPlant, PLANTS, tierRule, type PlantId } from './plants.ts';
+import { addDays, type DayKey } from './time.ts';
 
 export type SubState = 'free' | 'trial' | 'active' | 'grace' | 'hold' | 'expired' | 'pending' | 'refunded' | 'billing_unavailable';
 
@@ -96,3 +97,50 @@ export const PLUS_PLANS = [
 export type PlusPlanId = (typeof PLUS_PLANS)[number]['id'];
 export const PLUS_TRIAL_DAYS = 7;
 export const PLUS_DRAFT = true;
+
+/**
+ * What the Sprout+ page says about one plan before any button (PRD 22.8; founder, 24 Dec 2026), worked out once
+ * here so the numbers on the card, the timeline and the button can never disagree.
+ *
+ * - `perMonth`: the headline price per month in whole rupees (the yearly plan rounds ₹399 / 12 to ₹33).
+ * - `billed`: what is charged each time, and `period`.
+ * - `trial`: only a first subscription gets the free days (a returning grower pays today).
+ * - `chargeOn`: the IST day the first charge happens (today without a trial); `renewsOn`: the next renewal after it.
+ * - `savePct`: how much the yearly plan saves against twelve months, for the switch's tag (0 on monthly).
+ */
+export interface PlusOffer {
+  plan: PlusPlanId;
+  perMonth: number;
+  billed: number;
+  period: 'month' | 'year';
+  trial: boolean;
+  trialDays: number;
+  chargeOn: DayKey;
+  renewsOn: DayKey;
+  savePct: number;
+}
+
+/** The yearly plan's saving against paying monthly for a year, in whole percent, never below 0. */
+export function yearlySavePct(): number {
+  const m = PLUS_PLANS.find((p) => p.id === 'monthly')!;
+  const y = PLUS_PLANS.find((p) => p.id === 'yearly')!;
+  return Math.max(0, Math.round((1 - y.price / (m.price * 12)) * 100));
+}
+
+export function plusOffer(plan: PlusPlanId, sub: SubState, today: DayKey): PlusOffer {
+  const p = PLUS_PLANS.find((x) => x.id === plan) ?? PLUS_PLANS[0];
+  const trial = sub === 'free';
+  const chargeOn = trial ? addDays(today, PLUS_TRIAL_DAYS) : today;
+  const days = p.period === 'year' ? 365 : 30;
+  return {
+    plan: p.id,
+    perMonth: p.period === 'year' ? Math.round(p.price / 12) : p.price,
+    billed: p.price,
+    period: p.period,
+    trial,
+    trialDays: trial ? PLUS_TRIAL_DAYS : 0,
+    chargeOn,
+    renewsOn: addDays(chargeOn, days),
+    savePct: p.period === 'year' ? yearlySavePct() : 0,
+  };
+}

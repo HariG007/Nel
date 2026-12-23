@@ -90,3 +90,6 @@ export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
   return ANCHORS_BY_PLANT[id] ?? ANCHORS_SPROUT;
 }
 
+
+/** The sprout in its pot (Sprout+'s own mark on its plan card): the small cut. */
+export const SPROUT_MARK = ART.sproutThumb;
