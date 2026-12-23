@@ -1616,3 +1616,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Locked plants on Grow next (picks "P3" with "P5"): the photo, dimmed, behind the wooden gate and padlock; the
   panel says what opens it, shows the progress, and offers both ways in: the credits unlock (opens the sheet, which
   still asks first) and Sprout+.
+
+## The lawn fills the bottom of the screen (founder, 23 Dec 2026)
+
+- The Garden's lawn is now a whole field (210 dp): it runs from the very bottom of the screen, behind and under the
+  floating tab bar, up to the tips, far rows rooted higher than near ones over a deep green ground, so no page shows
+  below the bar. The far grass is lighter and hazier, the near grass brighter. The sway angles are smaller, as the
+  field is taller, so the tips move about as far as before.

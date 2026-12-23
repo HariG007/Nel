@@ -1,30 +1,26 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { TAB_BAR_ROOM } from './Screen';
-import { TAB_BAR_HEIGHT } from './TabBar';
 import { useStill } from './Motion';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 
 const NATIVE = Platform.OS !== 'web';
-/** How much of the lawn's foot hides behind the tab bar (its roots fade out over about this much). */
-const ROOT_TUCK = 22;
 /** The heart in the sign-off line (passed in as the line's {heart}). */
 export const HEART = '\u2665';
 
 /** The lawn, rendered by scripts/build-grass.py (keep W and H in step): three layers, far to near. */
 const GRASS = {
   width: 440,
-  height: 96,
+  height: 210,
   layers: [
-    { src: require('../../assets/garden/grass-back.webp'), sway: 1.2, ms: 3600, shift: 0 },
-    { src: require('../../assets/garden/grass-mid.webp'), sway: 2.1, ms: 3000, shift: -17 },
-    { src: require('../../assets/garden/grass-front.webp'), sway: 3.2, ms: 2500, shift: -33 },
+    { src: require('../../assets/garden/grass-back.webp'), sway: 0.55, ms: 3600, shift: 0 },
+    { src: require('../../assets/garden/grass-mid.webp'), sway: 0.95, ms: 3000, shift: -17 },
+    { src: require('../../assets/garden/grass-front.webp'), sway: 1.45, ms: 2500, shift: -33 },
   ],
 } as const;
 
@@ -38,8 +34,9 @@ const GRASS = {
  * phone, Reduce Motion or Android before 9 keep it still (see Lawn).
  * Decorative: screen readers read the words, not the lawn.
  *
- * Place it last on a tab screen with `grow`: it takes the bottom of a short page, and its lawn ends just behind the top
- * of the floating tab bar's top edge, so the grass seems to grow up from behind it.
+ * Place it last on a tab screen with `grow`: it takes the bottom of a short page, and its lawn is a whole field that
+ * runs from the very bottom of the screen (behind and under the floating tab bar) up to the tips, with no gap below.
+ * The sway is a skew from the field's foot: small angles, as the field is tall.
  */
 export const GrassFooter = memo(function GrassFooter({ wordmark, tagline, made, testID }: {
   /** The wordmark's label for screen readers. */
@@ -49,12 +46,9 @@ export const GrassFooter = memo(function GrassFooter({ wordmark, tagline, made, 
   made: string;
   testID?: string;
 }) {
-  const insets = useSafeAreaInsets();
-  // The tab bar floats this far above the screen's bottom; the lawn's (fading) roots tuck just behind its top edge,
-  // so most of the grass stands clear above it.
-  const lift = Math.max(insets.bottom, space.sm) + space.xs + TAB_BAR_HEIGHT - ROOT_TUCK;
   return (
-    <View style={[styles.foot, { marginBottom: lift - TAB_BAR_ROOM }]} testID={testID}>
+    // The field ends at the page's own end: the room a tab screen keeps for the tab bar is filled with grass.
+    <View style={[styles.foot, { marginBottom: -TAB_BAR_ROOM }]} testID={testID}>
       <View style={styles.words}>
         <View style={styles.mark}><Logo height={58} variant="wordmark" mono={colors.textMuted} accessibilityLabel={wordmark} /></View>
         <Txt tone="textMuted">{tagline}</Txt>

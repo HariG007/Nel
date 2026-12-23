@@ -9,7 +9,8 @@ Colour runs from a deep, occluded green at the root through a saturated leaf gre
 The far layers are deeper and darker, so the three read as depth without any cast shadow on the page.
 
 Procedural (no photos, no licences). Drawn at 6x without antialiasing, then filtered down, so the strips that make
-up a blade never show seams. The layers tile sideways without a seam, and the roots fade out at the foot.
+up a blade never show seams. The layers tile sideways without a seam. The lawn is a whole field: it runs from the
+screen's foot (behind and under the floating tab bar) up to the tips, far rows rooted higher than near ones.
 
     python3 scripts/build-grass.py
 
@@ -24,14 +25,15 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'apps', 'mobile', 'assets', 'garden')
 SS = 6                # internal scale (pixels per dp)
-W, H = 440, 96        # dp; wide enough for large phones, anchored at the bottom left
+W, H = 440, 210       # dp; wide enough for large phones, anchored at the screen's bottom left
 SEGS, STRIPS = 18, 12  # along and across each blade
 
 # Per layer: blade count, height and width ranges (dp), lean, colours (root, body, tip; sRGB) and overall light.
 LAYERS = {
-    'back': dict(n=240, h=(22, 44), w=(3.0, 4.6), lean=0.2, root=(16, 64, 38), body=(40, 124, 62), tip=(120, 180, 82), light=0.8, seed=11),
-    'mid': dict(n=170, h=(30, 60), w=(3.4, 5.0), lean=0.26, root=(18, 80, 42), body=(50, 152, 70), tip=(146, 206, 92), light=0.92, seed=23),
-    'front': dict(n=90, h=(38, 78), w=(3.8, 5.6), lean=0.3, root=(20, 92, 46), body=(58, 168, 76), tip=(170, 222, 104), light=1.0, seed=37),
+    # Each layer's blades root across a band (bottom offsets in dp): far grass roots higher up the field.
+    'back': dict(n=560, h=(22, 44), w=(3.0, 4.6), lean=0.2, root=(30, 84, 50), body=(72, 142, 82), tip=(156, 200, 116), light=0.96, seed=11, band=(60, 122), turf=96),
+    'mid': dict(n=440, h=(30, 60), w=(3.4, 5.0), lean=0.26, root=(18, 80, 42), body=(50, 152, 70), tip=(146, 206, 92), light=0.92, seed=23, band=(20, 82)),
+    'front': dict(n=300, h=(38, 78), w=(3.8, 5.6), lean=0.3, root=(20, 92, 46), body=(58, 168, 76), tip=(170, 222, 104), light=1.0, seed=37, band=(-4, 42)),
 }
 LIGHT = np.array([-0.5, -0.25, 0.83])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
@@ -49,8 +51,8 @@ def colour_at(spec, t):
     return c
 
 
-def blade(img, rng, x0, h, w, spec):
-    """One rounded, shaded blade from (x0, H + 2) upwards, into img (BGRA at SS)."""
+def blade(img, rng, x0, h, w, spec, base):
+    """One rounded, shaded blade from (x0, base) upwards, into img (BGRA at SS)."""
     lean = rng.normal(0, spec['lean'])
     sway = rng.uniform(-0.08, 0.08)
     # Each blade its own green: a touch warmer or cooler, a touch lighter or deeper.
@@ -59,7 +61,7 @@ def blade(img, rng, x0, h, w, spec):
     for i in range(SEGS + 1):
         t = i / SEGS
         x = x0 + lean * h * t ** 1.8 + sway * h * np.sin(t * np.pi)
-        y = H + 2 - h * t
+        y = base - h * t
         # A ribbon that narrows to a soft, rounded point.
         half = w / 2 * (1 - t ** 2.2) ** 0.6
         pts.append((x, y, max(half, 0.06)))
@@ -101,19 +103,28 @@ def render(name, spec):
         x0 = rng.uniform(-4, W + 4)
         # Taller clumps here and there, so the edge is never a flat hedge.
         h = rng.uniform(*spec['h']) * (0.78 + 0.22 * (0.5 + 0.5 * np.sin(x0 / 29 + spec['seed'])))
-        blades.append((h, x0, rng.uniform(*spec['w']), int(rng.integers(1 << 30))))
-    blades.sort()   # short ones first, so taller blades overlap them
-    for h, x0, w, own in blades:
+        base = H - rng.uniform(*spec['band'])
+        blades.append((base, h, x0, rng.uniform(*spec['w']), int(rng.integers(1 << 30))))
+    blades.sort()   # far (higher) roots first, then short before tall, so nearer blades overlap them
+    if spec.get('turf'):
+        # The ground under the far grass: a deep green field from the screen's foot up to where the blades take over,
+        # its top edge soft, so the page never shows between the roots.
+        top = H - spec['turf']
+        ys = np.arange(H * SS) / SS
+        a = np.clip((ys - top) / 22, 0, 1)
+        a = a * a * (3 - 2 * a)
+        root = np.array(spec['root'], np.float32)
+        shade = (root * (0.75 + 0.25 * np.clip((ys - top) / 60, 0, 1))[:, None])
+        img[..., 0] = np.repeat(np.clip(shade[:, 2:3], 0, 255), W * SS, axis=1).astype(np.uint8)
+        img[..., 1] = np.repeat(np.clip(shade[:, 1:2], 0, 255), W * SS, axis=1).astype(np.uint8)
+        img[..., 2] = np.repeat(np.clip(shade[:, 0:1], 0, 255), W * SS, axis=1).astype(np.uint8)
+        img[..., 3] = np.repeat((a * 255)[:, None], W * SS, axis=1).astype(np.uint8)
+    for base, h, x0, w, own in blades:
         # The app repeats each layer across wide screens: a blade near one edge is drawn again, identically, past the
         # other, so the tiles meet without a seam.
         for dx in ((-W, 0, W) if x0 < 40 or x0 > W - 40 else (0,)):
-            blade(img, np.random.default_rng(own), x0 + dx, h, w, spec)
-    out = img
-    # The roots fade out over the lowest fifth, so the lawn rises softly from behind the floating tab bar.
-    ramp = np.clip((H * SS - np.arange(H * SS)) / (H * SS * 0.2), 0, 1)
-    ramp = (ramp * ramp * (3 - 2 * ramp))[:, None]
-    out[..., 3] = (out[..., 3] * ramp).astype(np.uint8)
-    return out
+            blade(img, np.random.default_rng(own), x0 + dx, h, w, spec, base)
+    return img
 
 
 def save(name, bgra):

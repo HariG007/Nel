@@ -548,7 +548,7 @@ try {
     });
     if (!lawn) errors.push('the Garden should end with the lawn');
     if (!(await page.locator('[data-testid="lawn-grass"]').count())) errors.push('the lawn should show its grass once its layers load');
-    else if (lawn.bottom > lawn.h + 1 || lawn.bottom < lawn.h - 110 || lawn.top > lawn.h - 140) errors.push(`the lawn should rise from behind the tab bar at the bottom: ${JSON.stringify(lawn)}`);
+    else if (Math.abs(lawn.bottom - lawn.h) > 2 || lawn.top > lawn.h - 180) errors.push(`the lawn should fill the bottom of the screen, under the tab bar: ${JSON.stringify(lawn)}`);
   }
   await shot('garden-foot');
   await page.waitForTimeout(1300);
