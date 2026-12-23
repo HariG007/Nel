@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { getPlant, recentSnaps, space, type DayEntry, type PlantId } from '@nel/shared';
+import { getPlant, hashSeed, recentSnaps, space, talkOrder, type DayEntry, type MessageKey, type PlantId } from '@nel/shared';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
-import { plantArt, plantPhoto } from '../../lib/photos';
+import { plantArt, plantArtAnchors, plantPhoto } from '../../lib/photos';
 import { usePrefs } from '../../state/prefs';
 import { HeroStats, PlantHeading, PlantStage, StageThumbs, type HeroStat, type StagePage, type StageThumb } from '../../ui';
 
@@ -14,9 +14,17 @@ import { HeroStats, PlantHeading, PlantStage, StageThumbs, type HeroStat, type S
  * picture of that day. Lite mode and hidden photos keep only the illustration (local, so it costs no data); data
  * saver loads a snap only once its page is reached.
  */
-export function PlantHero({ plantId, title, subtitle, status, stats, days, photosHidden, testID }: {
-  plantId: PlantId; title: string; subtitle: string; status?: ReactNode; stats: HeroStat[]; days: DayEntry[];
-  photosHidden?: boolean; testID?: string;
+export function PlantHero({ plantId, growId, mood = null, title, subtitle, status, stats, days, photosHidden, onHeadingLayout, testID }: {
+  plantId: PlantId;
+  /** The grow, so its soil and the order of its lines stay the same on every visit. */
+  growId: string;
+  /** What the plant says first, from how it is doing today: asking for today's snap, thanks once snapped, ready to harvest. */
+  mood?: 'snap' | 'thanks' | 'ready' | null;
+  title: string; subtitle: string; status?: ReactNode; stats: HeroStat[]; days: DayEntry[];
+  photosHidden?: boolean;
+  /** Where the heading ends (its bottom, in the hero), so the page can move the title into the bar past it. */
+  onHeadingLayout?: (bottom: number) => void;
+  testID?: string;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -48,6 +56,12 @@ export function PlantHero({ plantId, title, subtitle, status, stats, days, photo
     ? { key: 'art', source: null, art: plantArt(plantId, 'thumb'), label: '', a11y: t('hub.thumbArt', { plant: name }) }
     : { key: p.key, source: p.source, label: p.key.slice(1), a11y: p.label });
 
+  const seed = useMemo(() => hashSeed(growId), [growId]);
+  const talk = useMemo(() => {
+    const general = talkOrder(TALK_LINES.length, seed).map((i) => t(TALK_LINES[i]!));
+    return { lines: mood ? [t(`talk.${mood}` as MessageKey), ...general] : general, anchors: plantArtAnchors(plantId) };
+  }, [seed, mood, plantId, t]);
+
   const at = Math.min(index, pages.length - 1);
   const go = useCallback((i: number) => {
     setIndex(i);
@@ -57,7 +71,9 @@ export function PlantHero({ plantId, title, subtitle, status, stats, days, photo
 
   return (
     <View style={styles.hero} testID={testID}>
-      <PlantHeading title={title} subtitle={subtitle} status={status} />
+      <View onLayout={onHeadingLayout ? (e) => onHeadingLayout(e.nativeEvent.layout.y + e.nativeEvent.layout.height) : undefined}>
+        <PlantHeading title={title} subtitle={subtitle} status={status} />
+      </View>
       <PlantStage
         pages={pages}
         index={at}
@@ -65,12 +81,17 @@ export function PlantHero({ plantId, title, subtitle, status, stats, days, photo
         art={plantArt(plantId)}
         artLabel={t('hub.art', { plant: name })}
         label={t('hub.thumbs')}
+        talk={talk}
+        seed={seed}
       />
       <StageThumbs items={thumbs} selected={pages[at]?.key ?? 'art'} onSelect={(key) => go(Math.max(0, pages.findIndex((p) => p.key === key)))} label={t('hub.thumbs')} />
       <HeroStats stats={stats} />
     </View>
   );
 }
+
+/** The plant's general lines (talk.1 to talk.12), said in a shuffled order that is the plant's own. */
+const TALK_LINES: MessageKey[] = Array.from({ length: 12 }, (_, i) => `talk.${i + 1}` as MessageKey);
 
 const styles = StyleSheet.create({
   hero: { gap: space.md },

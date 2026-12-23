@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  clampVitality, color as colors, getPlant, istDayKey, plantRun, radius, space, vitalityWord, type CheerReaction, type MessageKey, type PlantPage,
+  clampVitality, getPlant, istDayKey, plantRun, space, vitalityWord, type CheerReaction, type MessageKey, type PlantPage,
 } from '@nel/shared';
 import { failureOf, usePlantPage } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -16,7 +16,7 @@ import {
 
 /**
  * S14 Plant page (PRD 6.6, 6.8): one plant, day by day. Today's picture, Day N of M and the grower's stage tap, the
- * vitality score, who grows it (city and band only), the plant's voice today, cheers, and Grow this too, which
+ * vitality score, who grows it (city and band only), cheers, and Grow this too, which
  * starts the same plant for you and keeps the link to this grower. Followers-only plants show a gate.
  */
 export default function PlantPageScreen() {
@@ -71,6 +71,7 @@ function Page({ p }: { p: PlantPage }) {
     <>
       <PlantHero
         plantId={plant.id}
+        growId={p.grow.id}
         title={name}
         subtitle={t('pp.by', { name: g.nickname })}
         status={
@@ -104,12 +105,6 @@ function Page({ p }: { p: PlantPage }) {
         <Icon name="chevron-forward" size={18} tone="textMuted" />
       </Pressable>
 
-      {p.voiceToday ? (
-        <View style={styles.voice} accessible accessibilityLabel={`${t('pp.voice')}: ${p.voiceToday}`}>
-          <Txt variant="smallStrong" tone="accentText">{t('pp.voice')}</Txt>
-          <Txt variant="h3">{`“${p.voiceToday}”`}</Txt>
-        </View>
-      ) : null}
 
       {p.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name: g.nickname })}</Note> : null}
 
@@ -139,6 +134,5 @@ function Page({ p }: { p: PlantPage }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grower: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
-  voice: { gap: space.xs, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.accentSoft },
   cheers: { gap: space.xs },
 });

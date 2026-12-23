@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePathname } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getPlant, harvestIn, istDayKey, plantRun, space,
@@ -8,7 +8,6 @@ import {
 } from '@nel/shared';
 import { failureOf, useGrow, useHarvestResult, usePlantInsights, useSos } from '../../src/services';
 import { DaysAccordion } from '../../src/features/days/DayTimeline';
-import { VoiceSheet } from '../../src/features/voice/VoiceSheet';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
 import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
 import { SosBlock } from '../../src/features/sos/SosBlock';
@@ -17,6 +16,7 @@ import { TodayPanel } from '../../src/features/grow/TodayPanel';
 import { AskGrowerCard } from '../../src/features/chat/AskGrowerCard';
 import { INSIGHT_ICON, INSIGHT_TITLE, insightCards } from '../../src/features/insights/lines';
 import { usePrefs } from '../../src/state/prefs';
+import { useChrome } from '../../src/state/chrome';
 import { useT } from '../../src/lib/i18n';
 import { shortDay } from '../../src/lib/dates';
 import {
@@ -37,7 +37,11 @@ export default function PlantHub() {
   const locale = usePrefs((s) => s.locale);
   const name = grow.data ? getPlant(grow.data.plantId).name[locale] : '';
   const [menu, setMenu] = useState(false);
-  const [voice, setVoiceOpen] = useState(false);
+  // The plant's name moves into the bar once its heading scrolls away (as on every other page, smaller there).
+  const livePath = usePathname();
+  const path = useRef(livePath).current;
+  const titled = useChrome((s) => !!s.titled[path]);
+  useEffect(() => () => useChrome.getState().titleAfter(path, null), [path]);
   const [swap, setSwap] = useState(false);
   const g = grow.data;
   const ended = g ? g.status === 'harvested' || g.status === 'failed' : true;
@@ -59,7 +63,7 @@ export default function PlantHub() {
     <>
       <Stack.Screen
         options={{
-          title: '',
+          title: titled ? name : '',
           headerTitle: () => null,
           headerRight: g && !ended
             ? () => <RoundButton icon="more" label={t('hub.menu')} onPress={() => setMenu(true)} />
@@ -72,14 +76,12 @@ export default function PlantHub() {
             items={[
               ...(g.changeableUntil ? [{ icon: 'refresh' as const, label: t('swap.menu'), sub: t('swap.menuSub'), onPress: () => { setMenu(false); setSwap(true); } }] : []),
               { icon: 'location-outline', label: t('hub.move'), sub: t('hub.move.sub', { n: Math.max(0, 2 - g.movesUsed) }), onPress: () => { setMenu(false); router.push({ pathname: '/move/[id]', params: { id: g.id } }); } },
-              { icon: 'chat-outline', label: t('voice.menu'), sub: t('voice.menuSub'), onPress: () => { setMenu(false); setVoiceOpen(true); } },
               { icon: 'airplane', label: t('hub.pause'), sub: t('hub.pause.sub'), onPress: () => { setMenu(false); router.push('/streak'); } },
               { icon: 'book-outline', label: t('hub.failed.action'), sub: t('hub.failed.sub'), onPress: () => { setMenu(false); router.push({ pathname: '/failed/[id]', params: { id: g.id } }); }, tone: 'danger' },
             ]}
           />
         </Sheet>
       ) : null}
-      {g ? <VoiceSheet g={g} visible={voice} onClose={() => setVoiceOpen(false)} /> : null}
       {g?.changeableUntil ? <SwapPlantSheet g={g} visible={swap} onClose={() => setSwap(false)} /> : null}
       <Screen withTabBar={false} underHeader onRefresh={() => { refresh().catch(() => setRefreshing(false)); }} refreshing={refreshing}>
         {grow.isPending ? (
@@ -91,14 +93,14 @@ export default function PlantHub() {
             <ErrorState failure={failureOf(grow.error)} onRetry={() => grow.refetch()} />
           )
         ) : (
-          <Hub g={grow.data} />
+          <Hub g={grow.data} onTitleAt={(y) => useChrome.getState().titleAfter(path, y)} />
         )}
       </Screen>
     </>
   );
 }
 
-function Hub({ g }: { g: GrowDetail }) {
+function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const plant = getPlant(g.plantId);
@@ -134,10 +136,18 @@ function Hub({ g }: { g: GrowDetail }) {
     { icon: 'eye-outline', value: String(g.watchers), label: t('hub.stat.watching') },
   ];
 
+  // The heading's bottom on the page: the hub's own offset plus the heading's bottom inside the hero.
+  const pageY = useRef(0);
+  const headBottom = useRef<number | null>(null);
+  const tellTitleAt = () => { if (headBottom.current !== null) onTitleAt(pageY.current + headBottom.current - 8); };
+
   return (
-    <View style={styles.page}>
+    <View style={styles.page} onLayout={(e) => { pageY.current = e.nativeEvent.layout.y; tellTitleAt(); }}>
       <PlantHero
         plantId={g.plantId}
+        growId={g.id}
+        mood={g.harvestReady && !ended ? 'ready' : due ? 'snap' : g.status === 'done_today' ? 'thanks' : null}
+        onHeadingLayout={(b) => { headBottom.current = b; tellTitleAt(); }}
         title={name}
         subtitle={`${t(`stage.${g.stage}` as MessageKey)} · ${t('hub.started', { date: shortDay(g.startedOn, locale) })}`}
         status={<Pill label={statusPill.label} tone={statusPill.tone} icon={statusPill.icon} />}

@@ -34,7 +34,7 @@ function toGarden() {
 const counted = (o: CheckInOutcome): (CountedSnap & { kind: 'pass' | 'soft_pass' }) | null => (o.kind === 'pass' || o.kind === 'soft_pass' ? o : null);
 
 /**
- * S31: what happened to the snap (PRD 5.1 to 5.3, 13, 16.3, 16.4). Counted snaps show the plant's daily voice,
+ * S31: what happened to the snap (PRD 5.1 to 5.3, 13, 16.3, 16.4). Counted snaps show
  * the streak and what the XP was for, any milestone (badge, tip, cheer prompt) and the optional Stage tap.
  * Review keeps the streak on hold; a retake explains the one fix; queued snaps wait on the phone (S55).
  * After the first counted snap, the one-time notification ask (PRD 9.3).
@@ -189,12 +189,6 @@ export default function CheckInResultScreen() {
         )
       }
     >
-      {c && c.caption ? (
-        <View style={styles.voice} accessible accessibilityLabel={`${plant}, ${t('common.day', { n: c.plantDay })}: ${c.caption}`}>
-          <Txt variant="bodyStrong">{`“${c.caption}”`}</Txt>
-          <Txt variant="small" tone="textMuted">{`${plant} · ${t('common.day', { n: c.plantDay })}`}</Txt>
-        </View>
-      ) : null}
       {c?.late ? <Note icon="cloud-offline-outline">{t('res.late')}</Note> : null}
 
       {milestone ? (
@@ -325,6 +319,5 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', left: space.sm, bottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
   badgeOk: { backgroundColor: colors.accent },
   badgeWait: { backgroundColor: colors.warningSoft },
-  voice: { gap: 2, borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: space.sm },
   stage: { gap: space.xs },
 });

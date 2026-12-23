@@ -723,8 +723,8 @@ try {
 
   // S14 Plant page (PRD 6.6, 6.8): from a post's photo; Grow this too keeps the link to the grower.
   await tapRx('button', /^Divya, Methi microgreens$/);
-  await page.getByText("The plant's voice today").first().waitFor({ timeout: 8000 }).catch(() => errors.push('a post photo should open the plant page with its voice'));
-  await expectText('Grown by Divya', 'who grows it');
+  await page.getByText('Grown by Divya').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a post photo should open the plant page'));
+  if (await page.getByText("The plant's voice today").count()) errors.push("the plant's voice is gone: no voice box on a plant page");
   await expectText('Day by day', 'the day list');
   await shot('plant-page');
   await scrollShot('plant-page', 2);
@@ -1400,6 +1400,30 @@ try {
   await shot('hub-mustard');
   // The plant page redesign: the hero (illustration, four numbers, snaps), today's card with who got today's snap.
   if (!(await page.locator('[data-testid="plant-hero"]:visible').count())) errors.push('the plant page should open with its hero');
+  // The plant stands in soil (grains, not a black disc) and talks now and then: a node on a leaf, a line, a bubble
+  // that types its words out of a blur.
+  {
+    await scrollTop();
+    if (!(await page.locator('[data-testid="stage-soil"]:visible').count())) errors.push('the plant should stand in its soil bed');
+    const lines = /^(Snap me today!|Thanks for today!|Ready for you!|Hey, sunshine!|Missed you!|Growing for you!|Thanks for caring!|Feeling fresh today!|Look, I grew!|You're the best!|Hey, grower!|Sip of water\?|Proud of us!|Hello, friend!|Little by little!)$/;
+    const said = async () => page.evaluate((src) => {
+      const rx = new RegExp(src);
+      // The typed line is one letter per text node: read the bubble's row of letters back as a line.
+      const rows = [...document.querySelectorAll('div')].filter((d) => d.children.length > 3 && [...d.children].every((c) => c.children.length === 2));
+      for (const r of rows) {
+        const text = [...r.children].map((c) => c.children[1]?.textContent ?? '').join('');
+        if (rx.test(text)) return text;
+      }
+      return null;
+    }, lines.source);
+    let heard = null;
+    for (let i = 0; i < 40 && !heard; i++) { await page.waitForTimeout(150); heard = await said(); }
+    if (!heard) errors.push('the plant should say a short line on its page');
+    await page.waitForTimeout(450);
+    await clipShot('hub-talk-typing', 0, 520);
+    await page.waitForTimeout(1300);
+    await clipShot('hub-talk', 0, 520);
+  }
   if (!(await page.locator('[data-testid="today-card"]:visible').count())) errors.push("the plant page should show today's card");
   {
     const sent = (await page.locator('[data-testid="sent-row"]:visible').count()) + (await page.getByRole('button', { name: "Send today's snap" }).count());
@@ -1449,6 +1473,17 @@ try {
     });
     if (at !== 0) errors.push(`the illustration thumbnail should scroll the hero back to the plant (page ${at})`);
   }
+  // Scrolled past its heading, the plant's name moves into the bar (smaller, one line); back at the top it leaves.
+  await scrollTop();
+  await page.waitForTimeout(300);
+  await expectBarTitle('Mustard microgreens', false, 'the name stays in the page at the top');
+  await scrollMain(220);
+  await page.waitForTimeout(400);
+  await expectBarTitle('Mustard microgreens', true, 'the name moves into the bar once its heading scrolls away');
+  await clipShot('hub-bar-title', 0, 160);
+  await scrollTop();
+  await page.waitForTimeout(400);
+  await expectBarTitle('Mustard microgreens', false, 'back at the top the name leaves the bar');
   // A tick shows at once (before the service answers), and quick taps land on the last one, without flicker.
   {
     const box = page.getByRole('checkbox', { name: /^Mist the tray/ }).first();
@@ -1477,17 +1512,8 @@ try {
   await page.getByText('Move my plant').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the ⋯ menu should list Move my plant'));
   await expectText('My crop failed', 'crop failed in the ⋯ menu');
   await shot('hub-menu');
-  // The plant's voice (PRD 6.8): write today's line, then go back to the automatic one.
-  await tapRx('button', /^Plant's voice\./);
-  await page.getByText("Your plant's voice").first().waitFor({ timeout: 5000 }).catch(() => errors.push("the ⋯ menu should open the plant's voice"));
-  await fill("Today's line", 'Moved to the sunny window!');
-  await shot('hub-voice');
-  await tapTop('Save line');
-  await page.getByText("Today's line saved").first().waitFor({ timeout: 5000 }).catch(() => errors.push("saving today's line should confirm"));
-  await page.getByRole('button', { name: 'More options', exact: true }).first().click({ timeout: 8000 }).catch(() => errors.push('no ⋯ menu on the plant page'));
-  await tapRx('button', /^Plant's voice\./);
-  await tapTop('Use the automatic line');
-  await page.getByText('Back to the automatic line').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the automatic line should come back'));
+  // The plant's voice is gone (23 Dec 2026): not in the ⋯ menu.
+  if (await page.getByRole('button', { name: /^Plant's voice\./ }).count()) errors.push("the ⋯ menu should have no Plant's voice");
   await tapTop('Close');
   await page.waitForTimeout(400);
   // S58 plant insights: mustard has a price (mature leaf), weather, pests and "no fertiliser" cards.

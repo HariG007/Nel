@@ -278,6 +278,22 @@ export const zIndex = {
  * yesterday's. Each is a lit centre (`mid`) fading to a deep edge (`deep`); white words and the gold star read on
  * all of them (contrast checked in tests/a11y.test.ts). `frost` is the coin of a day a freeze saved.
  */
+/**
+ * Potting soil under the plant on its stage (Soil.tsx): a moist dark loam with sand, laterite (the red earth of
+ * Karnataka and Tamil Nadu), small pebbles and a few white perlite bits, lit from the top left.
+ */
+export const soil = {
+  deep: '#24160D',
+  dark: '#3B2516',
+  mid: '#573820',
+  light: '#7B5234',
+  sand: '#A8805A',
+  laterite: '#8E4A2B',
+  pebble: '#8B8277',
+  perlite: '#EEEAE1',
+  highlight: '#F6E7D2',
+} as const;
+
 export const celebrate = {
   themes: [
     { key: 'lagoon', mid: '#127C7A', deep: '#0A3D42' },

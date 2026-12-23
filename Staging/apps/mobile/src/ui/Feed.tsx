@@ -56,7 +56,6 @@ export interface FeedPostProps {
   dayLabel: string;
   progress: number; // 0..1 of the crop cycle
   progressLabel: string;
-  caption: string;
   cheersLabel: string;
   reactions: Reaction[];
   picked?: string;
@@ -68,7 +67,7 @@ export interface FeedPostProps {
   onOpenPlant?: () => void;
 }
 
-/** One flat post: grower row, photo, plant line, the plant's daily voice, harvest progress, reactions. */
+/** One flat post: grower row, photo, plant line, harvest progress, reactions. */
 export function FeedPost(p: FeedPostProps) {
   const lite = usePrefs((s) => s.lite);
   return (
@@ -114,7 +113,6 @@ export function FeedPost(p: FeedPostProps) {
           <Txt variant="h3" numberOfLines={1} style={styles.flex}>{p.title}</Txt>
           <Txt variant="small" tone="textMuted">{p.cheersLabel}</Txt>
         </View>
-        <Txt>{p.caption}</Txt>
 
         <View style={styles.progressRow} accessible accessibilityLabel={p.progressLabel}>
           <View style={styles.track}>

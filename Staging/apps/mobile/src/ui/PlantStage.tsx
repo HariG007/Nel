@@ -2,13 +2,15 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type Co
 import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
-import { color as colors, radius, shadow, space } from '@nel/shared';
+import { color as colors, radius, shadow, soilBed, space, type TalkAnchor } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { selectFeedback, tapFeedback } from '../lib/haptics';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { useStill } from './Motion';
 import { Txt } from './Text';
+import { SoilBack, SoilFront } from './Soil';
+import { PlantTalk } from './PlantTalk';
 
 /**
  * The plant page (S21, S14), rebuilt around the plant's illustration: a calm heading, a column of four numbers that
@@ -20,7 +22,14 @@ import { Txt } from './Text';
 
 const NATIVE = Platform.OS !== 'web';
 const ART_H = 290;
-const STAGE_H = ART_H + 34;
+/** Width over height of the illustration's box (the art files share it; photos.ts). */
+const ART_RATIO = 523 / 900;
+/** The band above the art where the plant's speech bubble sits (PlantTalk). */
+const TALK_H = 42;
+/** The pot's base sits this far above the stage's bottom; the soil bed spreads around it. */
+const ART_BOTTOM = 30;
+const STAGE_H = ART_H + 34 + TALK_H;
+const BED_H = 58;
 
 export interface HeroStat { icon: IconName; value: string; label: string; tone?: 'accent' | 'warning' }
 
@@ -70,9 +79,14 @@ export type StagePage =
  * - The podium is a soft glowing cloud, not a line; it breathes slowly while the page is in front.
  * - Lite mode and Reduce Motion: plain paging, no zoom, no sway and a still cloud.
  */
-export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, label, testID }: {
+export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, label, talk, seed = 1, testID }: {
   pages: StagePage[]; index: number; onIndex: (i: number) => void; art: ImageSourcePropType; artLabel: string; onArtPress?: () => void;
-  label: string; testID?: string;
+  label: string;
+  /** What the plant says, in order, and where on its illustration it speaks from (PlantTalk). */
+  talk?: { lines: readonly string[]; anchors: readonly TalkAnchor[] };
+  /** Seeds the plant's own soil, so each plant keeps the same bed. */
+  seed?: number;
+  testID?: string;
 }) {
   const still = useStill();
   const lite = usePrefs((s) => s.lite);
@@ -150,7 +164,7 @@ export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, l
           testID="stage-strip"
         >
           {pages.map((p, i) => (
-            <StagePageView key={p.key} page={p} i={i} w={w} x={x} still={still} active={i === index} art={art} artLabel={artLabel} onArtPress={onArtPress} />
+            <StagePageView key={p.key} page={p} i={i} w={w} x={x} still={still} active={i === index} art={art} artLabel={artLabel} onArtPress={onArtPress} talk={talk} seed={seed} />
           ))}
         </Animated.ScrollView>
       ) : null}
@@ -159,9 +173,9 @@ export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, l
 }
 
 /** One page of the carousel, zooming with its distance from the middle. */
-const StagePageView = memo(function StagePageView({ page, i, w, x, still, active, art, artLabel, onArtPress }: {
+const StagePageView = memo(function StagePageView({ page, i, w, x, still, active, art, artLabel, onArtPress, talk, seed }: {
   page: StagePage; i: number; w: number; x: Animated.Value; still: boolean; active: boolean; art: ImageSourcePropType; artLabel: string;
-  onArtPress?: () => void;
+  onArtPress?: () => void; talk?: { lines: readonly string[]; anchors: readonly TalkAnchor[] }; seed: number;
 }) {
   const range = [(i - 1) * w, i * w, (i + 1) * w];
   const depth = still ? undefined : {
@@ -175,21 +189,31 @@ const StagePageView = memo(function StagePageView({ page, i, w, x, still, active
     <View style={[styles.page, { width: w }]}>
       <Animated.View style={[styles.pageInner, depth]}>
         {page.kind === 'art'
-          ? <StageArt art={art} artLabel={artLabel} active={active} onArtPress={onArtPress} />
+          ? <StageArt art={art} artLabel={artLabel} active={active} onArtPress={onArtPress} w={w} talk={talk} seed={seed} />
           : <StagePhoto page={page} w={w} />}
       </Animated.View>
     </View>
   );
 });
 
-/** The illustration: it rises in once, sways gently while it is the page in front, and wiggles on a tap. */
-function StageArt({ art, artLabel, active, onArtPress }: { art: ImageSourcePropType; artLabel: string; active: boolean; onArtPress?: () => void }) {
+/**
+ * The illustration, standing in its soil: it rises in once, sways gently while it is the page in front, wiggles on
+ * a tap, and now and then says something (PlantTalk), holding still while it talks so the line stays on its leaf.
+ */
+function StageArt({ art, artLabel, active, onArtPress, w, talk, seed }: {
+  art: ImageSourcePropType; artLabel: string; active: boolean; onArtPress?: () => void; w: number;
+  talk?: { lines: readonly string[]; anchors: readonly TalkAnchor[] }; seed: number;
+}) {
   const still = useStill();
   const lite = usePrefs((s) => s.lite);
   const sway = useRef(new Animated.Value(0)).current;
   const nudge = useRef(new Animated.Value(0)).current;
   const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
   const [focused, setFocused] = useState(true);
+  const [talking, setTalking] = useState(false);
+  const artW = Math.min(ART_H * ART_RATIO, w);
+  const bed = useMemo(() => soilBed(Math.round(Math.min(w * 0.64, 250)), BED_H, seed), [w, seed]);
+  const geometry = useMemo(() => ({ stageW: w, artLeft: (w - artW) / 2, artTop: STAGE_H - ART_BOTTOM - ART_H, artW, artH: ART_H }), [w, artW]);
 
   useEffect(() => {
     if (still) { enter.setValue(1); return; }
@@ -198,14 +222,21 @@ function StageArt({ art, artLabel, active, onArtPress }: { art: ImageSourcePropT
 
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
 
-  // The sway runs only while this page is in front and the screen is on top, so it never runs unseen.
+  // The sway runs only while this page is in front and the screen is on top, so it never runs unseen. While the
+  // plant talks it settles upright, so the line stays on the leaf it comes from.
   useEffect(() => {
     if (still || !active || !focused) { sway.stopAnimation(); return undefined; }
+    if (talking) {
+      sway.stopAnimation();
+      const settle = Animated.timing(sway, { toValue: 0, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE });
+      settle.start();
+      return () => settle.stop();
+    }
     const step = (to: number) => Animated.timing(sway, { toValue: to, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE });
     const loop = Animated.loop(Animated.sequence([step(1), step(-1)]));
     loop.start();
     return () => loop.stop();
-  }, [still, active, focused, sway]);
+  }, [still, active, focused, talking, sway]);
 
   const wiggle = () => {
     selectFeedback(lite);
@@ -228,12 +259,18 @@ function StageArt({ art, artLabel, active, onArtPress }: { art: ImageSourcePropT
     ],
   };
 
+  const bedLeft = (w - bed.width) / 2;
   return (
-    <Pressable onPress={wiggle} accessibilityRole="image" accessibilityLabel={artLabel} style={styles.artHit} testID="stage-art">
-      <Animated.View style={[styles.artBox, artStyle]}>
-        <Image source={art} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />
-      </Animated.View>
-    </Pressable>
+    <View style={[styles.artStage, { width: w }]}>
+      <View pointerEvents="none" style={[styles.soil, { left: bedLeft }]} testID="stage-soil"><SoilBack bed={bed} /></View>
+      <Pressable onPress={wiggle} accessibilityRole="image" accessibilityLabel={artLabel} style={styles.artHit} testID="stage-art">
+        <Animated.View style={[styles.artBox, artStyle]}>
+          <Image source={art} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+        </Animated.View>
+      </Pressable>
+      <View pointerEvents="none" style={[styles.soil, { left: bedLeft }]}><SoilFront bed={bed} /></View>
+      {talk ? <PlantTalk lines={talk.lines} anchors={talk.anchors} geometry={geometry} active={active && focused} still={still} onTalking={setTalking} /> : null}
+    </View>
   );
 }
 
@@ -241,6 +278,7 @@ function StageArt({ art, artLabel, active, onArtPress }: { art: ImageSourcePropT
 function StagePhoto({ page, w }: { page: Extract<StagePage, { kind: 'photo' }>; w: number }) {
   const width = Math.min(w - space.gutter * 4, 300);
   return (
+    <View style={styles.photoSpot}>
     <View style={[styles.photoCard, { width }]} accessible accessibilityRole="image" accessibilityLabel={page.label}>
       {page.source ? (
         <Image source={page.source} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -248,6 +286,7 @@ function StagePhoto({ page, w }: { page: Extract<StagePage, { kind: 'photo' }>; 
         <View style={styles.photoWait}><Icon name="image-outline" size={26} tone="accentText" /></View>
       )}
       <View style={styles.photoTag}><Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{page.tag}</Txt></View>
+    </View>
     </View>
   );
 }
@@ -296,10 +335,6 @@ const PodiumGlow = memo(function PodiumGlow({ x, w, still }: { x: Animated.Value
             <Stop offset="0.6" stopColor={colors.accent} stopOpacity={0.08} />
             <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
           </RadialGradient>
-          <RadialGradient id={`shade${id}`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={colors.text} stopOpacity={0.16} />
-            <Stop offset="1" stopColor={colors.text} stopOpacity={0} />
-          </RadialGradient>
         </Defs>
         <Ellipse cx={160} cy={58} rx={158} ry={34} fill={g('halo')} />
       </Svg>
@@ -326,7 +361,6 @@ const PodiumGlow = memo(function PodiumGlow({ x, w, still }: { x: Animated.Value
             </RadialGradient>
           </Defs>
           <Ellipse cx={160} cy={62} rx={112} ry={17} fill={g('core')} />
-          <Ellipse cx={160} cy={63} rx={66} ry={9} fill={g('shade')} />
         </Svg>
       </Animated.View>
       {MOTES.map((m, k) => (
@@ -623,8 +657,11 @@ const styles = StyleSheet.create({
   // The stage runs to the screen's edges, so a swipe can start anywhere and the pages never clip at the padding.
   stage: { height: STAGE_H, marginHorizontal: -space.gutter },
   strip: { flex: 1 },
-  page: { height: STAGE_H, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 30 },
-  pageInner: { width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
+  page: { height: STAGE_H },
+  pageInner: { flex: 1 },
+  artStage: { height: STAGE_H },
+  soil: { position: 'absolute', bottom: 10 },
+  photoSpot: { position: 'absolute', left: 0, right: 0, bottom: ART_BOTTOM + 6, alignItems: 'center' },
   glow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: GLOW_H },
   layer: { position: 'absolute', left: 0, right: 0, bottom: 0, height: GLOW_H },
   mote: { position: 'absolute', backgroundColor: colors.surface, ...shadow.glow },
@@ -638,8 +675,8 @@ const styles = StyleSheet.create({
     flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, borderCurve: 'continuous',
     backgroundColor: colors.surface,
   },
-  artHit: { height: ART_H, width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
-  artBox: { height: ART_H, aspectRatio: 523 / 900, maxWidth: '100%' },
+  artHit: { position: 'absolute', left: 0, right: 0, bottom: ART_BOTTOM, height: ART_H, alignItems: 'center', justifyContent: 'flex-end' },
+  artBox: { height: ART_H, aspectRatio: ART_RATIO, maxWidth: '100%' },
   art: { width: '100%', height: '100%' },
   photoTag: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.scrim },
   thumbScroll: { flexGrow: 0, alignSelf: 'center', maxWidth: '100%' },

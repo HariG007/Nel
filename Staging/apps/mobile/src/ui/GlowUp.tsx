@@ -10,8 +10,6 @@ import { Icon } from './Icon';
 export interface GlowFrame {
   day: number;
   source: ImageSourcePropType;
-  /** The day's line (the plant's voice); shown over days without their own photo. */
-  caption: string | null;
   /** A photo the grower took that day, not the plant's stand-in picture. */
   real: boolean;
 }
@@ -70,7 +68,6 @@ export function GlowUp({ frames }: { frames: GlowFrame[] }) {
       </View>
       <View style={styles.foot} pointerEvents="none">
         <View style={styles.chipInline}><Txt variant="smallStrong" tone="onCamera" fixed>{t('harvest.glow.day', { n: f.day })}</Txt></View>
-        {f.caption && !f.real ? <Txt variant="bodyStrong" tone="onCamera" numberOfLines={2}>{f.caption}</Txt> : null}
       </View>
       {!playing ? (
         <View style={styles.paused} pointerEvents="none"><Icon name="pause-circle-outline" size={44} tone="onCamera" /></View>

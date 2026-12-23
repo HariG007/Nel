@@ -50,7 +50,7 @@ import { careToday, timeline, type CareTask, type SnapRecord } from '../../domai
 import type { Problem, Symptom } from '../../domain/doctor.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
-import { checkVoiceEdit, dailyVoice, plantVoice } from '../../domain/voice.ts';
+import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
@@ -115,7 +115,6 @@ function detailOf(g: Grow, today: string): GrowDetail {
     ...g,
     days: sampleDays(g.startedOn, g.day, g.totalDays, { todayDone: g.status === 'done_today' }),
     stage: g.day <= 2 ? 'sown' : g.day <= 5 ? 'sprouted' : g.day < g.totalDays - 1 ? 'first_leaves' : 'ready',
-    voice: { on: true, today: null },
     visibility: 'public',
     movesUsed: 0,
     lastMovedOn: null,
@@ -184,7 +183,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let reveals: RevealSeed[];
   let followRequests: FollowRequest[];
   let watcherDays: Set<string>;
-  let voices: Map<string, { on: boolean; custom: { day: string; text: string } | null }>;
   let inspirations: Array<{ inspirerId: string; plantId: PlantId; growId: string }>;
   let userReports: Array<{ id: string; targetId: string; reason: ReportReason; at: string }>;
   let requestsToday: { day: string; count: number };
@@ -236,7 +234,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     reveals = sampleReveals(options.now());
     followRequests = sampleFollowRequests(options.now());
     userReports = [];
-    voices = new Map();
     watcherDays = new Set();
     inspirations = [];
     requestsToday = { day: '', count: 0 };
@@ -541,12 +538,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     const done = careDone.get(g.id);
     g.careToday = careToday(g.plantId, g.day).map((c) => ({ ...c, done: !!done && done.day === today() && done.tasks.has(c.task) }));
     g.days = timeline({ startedOn: g.startedOn, joinedOn: g.joinedOn, totalDays: g.totalDays, today: today(), snaps: history.get(g.id) ?? {}, pausedDays });
-    // The plant's voice (PRD 6.8): off hides every line; a line the grower wrote replaces today's.
-    const v = voices.get(g.id);
-    const custom = v?.custom && v.custom.day === today() ? v.custom.text : null;
-    g.voice = { on: v?.on ?? true, today: custom };
-    if (v && !v.on) g.days = g.days.map((d) => ({ ...d, caption: null }));
-    else if (custom) g.days = g.days.map((d) => (d.date === today() && d.caption !== null ? { ...d, caption: custom } : d));
     return g;
   };
   /** The marketplace poll when its My Garden card is due (PRD 7.6), else null. */
@@ -575,11 +566,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     const r = rankBoard(rows).find((x) => x.userId === me.id);
     return r ? { rank: r.rank, total: rows.length } : null;
   };
-  /** Today's line for one of your plants: off, your own, or the template (with the streak). */
+  /** Today's line for one of your plants (the template, with the streak). */
   const voiceFor = (g: GrowDetail, stage: Stage): string | null => {
-    const v = voices.get(g.id);
-    if (v && !v.on) return null;
-    if (v?.custom && v.custom.day === today()) return v.custom.text;
     return plantVoice({ locale: me.locale, stage, day: g.day, seed: g.id, streak: me.streak.current });
   };
   /** Cheers today and the watcher-streak target, which scales down on a quiet day (PRD 16.6). */
@@ -957,22 +945,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return g ? { ok: true, data: refresh(g) } : fail('not_found', 'This plant was not found.');
     }),
 
-    setVoice: (growId, v, key) => run<GrowDetail>(() => once(`voice:${key}`, () => {
-      const g = grows.get(growId);
-      if (!g) return fail('not_found', 'This plant was not found.');
-      const cur = voices.get(growId) ?? { on: true, custom: null };
-      if (v.on !== undefined) cur.on = v.on;
-      if (v.today !== undefined) {
-        if (v.today === null) cur.custom = null;
-        else {
-          const check = checkVoiceEdit(v.today);
-          if (!check.ok) return fail('validation', check.reason === 'too_long' ? 'Keep it to 80 characters.' : check.reason === 'contact' ? 'No phone numbers, links or handles.' : 'Write a short line.', `voice_${check.reason}`);
-          cur.custom = { day: today(), text: check.text };
-        }
-      }
-      voices.set(growId, cur);
-      return { ok: true, data: refresh(g) };
-    })),
 
     startPlant: (input, key) => run<Grow>(() => once(`start:${key}`, () => {
       const check = canStartPlant(input.plantId, unlocks());
@@ -1016,7 +988,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       }, today());
       // The streak, XP and snaps already sent stay; only the plant and its day count change.
       next.lastSnapOn = g.lastSnapOn;
-      next.voice = g.voice;
       grows.set(g.id, next);
       swapped.add(g.id);
       sprouted.delete(g.id);
@@ -1650,13 +1621,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const tally = zeroCheers();
       tally.mist = Math.ceil(item.cheers * 0.4); tally.crisp = Math.floor(item.cheers * 0.2); tally.sunshine = Math.floor(item.cheers * 0.25); tally.sprout = item.cheers - tally.mist - tally.crisp - tally.sunshine;
       const startedOn = addDays(today(), -(item.day - 1));
-      // Farhan keeps the plant's voice off; Arjun missed Day 4 and used a Freeze on Day 6 (sample variety).
-      const voiceOn = grower.nickname !== 'Farhan';
+      // Arjun missed Day 4 and used a Freeze on Day 6 (sample variety).
       const extra = grower.nickname === 'Arjun' ? { missed: [4], frozen: [6] } : {};
       const days = sampleDays(startedOn, item.day, item.totalDays, { todayDone: true, ...extra }).map((d) => ({
         ...d,
         // Template lines are shown in the viewer's language; a grower's own words stay as written (PRD 16.6).
-        caption: voiceOn && d.caption !== null && d.stage ? plantVoice({ locale: me.locale, stage: d.stage, day: d.day, seed: growId }) : null,
+        caption: d.caption !== null && d.stage ? plantVoice({ locale: me.locale, stage: d.stage, day: d.day, seed: growId }) : null,
       }));
       // Today's stage is the one the grower tapped today, so the chip, the day card and the voice agree.
       const stageToday = days.find((d) => d.day === item.day)?.stage ?? item.stage;
@@ -1670,7 +1640,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
           myCheerToday: mine?.reaction ?? null,
           harvested: false,
           failed: false,
-          voiceToday: voiceOn ? plantVoice({ locale: me.locale, stage: stageToday, day: item.day, seed: growId, vitality: item.vitality, streak: grower.streak.current }) : null,
           stageToday,
           vitality: item.vitality,
           photosHidden: grower.photosHidden,

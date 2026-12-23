@@ -60,7 +60,6 @@ function Reveal({ r }: { r: HarvestReveal }) {
   const frames: GlowFrame[] = r.reel.map((d) => ({
     day: d.day,
     source: d.photoUrl ? { uri: d.photoUrl } : plantPhoto(r.plantId),
-    caption: d.caption,
     real: !!d.photoUrl,
   }));
   const totalCheers = CHEER_REACTIONS.reduce((n, k) => n + r.cheers[k], 0);

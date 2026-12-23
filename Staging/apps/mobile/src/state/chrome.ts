@@ -14,8 +14,12 @@ export type GlassTargetRef = RefObject<ComponentRef<typeof View> | null>;
  */
 interface ChromeState {
   under: Record<string, boolean>;
+  /** Pages whose own heading has scrolled out of view, so the bar shows their title (set with titleAfter). */
+  titled: Record<string, boolean>;
   targets: Record<string, GlassTargetRef>;
   report: (path: string, y: number) => void;
+  /** The page's heading ends at this scroll offset: past it, `titled` turns on. Null removes it. */
+  titleAfter: (path: string, y: number | null) => void;
   setTarget: (path: string, ref: GlassTargetRef) => void;
   dropTarget: (path: string, ref: GlassTargetRef) => void;
 }
@@ -23,13 +27,26 @@ interface ChromeState {
 /** The last scroll offset each screen reported, for the smoke test's report; never rendered. */
 const lastY: Record<string, number> = {};
 
+/** Where each page's heading ends; not state, so setting it never re-renders anything by itself. */
+const titleAt: Record<string, number> = {};
+
 export const useChrome = create<ChromeState>((set, get) => ({
   under: {},
+  titled: {},
   targets: {},
   report: (path, y) => {
     lastY[path] = y;
     const v = y > GLASS_EDGE;
     if ((get().under[path] ?? false) !== v) set({ under: { ...get().under, [path]: v } });
+    const at = titleAt[path];
+    const t = at !== undefined && y > at;
+    if ((get().titled[path] ?? false) !== t) set({ titled: { ...get().titled, [path]: t } });
+  },
+  titleAfter: (path, y) => {
+    if (y === null || !Number.isFinite(y)) delete titleAt[path];
+    else titleAt[path] = Math.max(0, y);
+    // Apply at once from the last known offset (a page measured after it was scrolled).
+    get().report(path, lastY[path] ?? 0);
   },
   setTarget: (path, ref) => {
     if (get().targets[path] !== ref) set({ targets: { ...get().targets, [path]: ref } });

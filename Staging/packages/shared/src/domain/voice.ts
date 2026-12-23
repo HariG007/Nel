@@ -127,16 +127,6 @@ export function plantVoice(o: {
   return dailyVoice(o.locale, o.stage, o.day, o.seed);
 }
 
-/** What a grower types instead of today's line: short, and no contact details (PRD 6.8, 16.1). */
-export const VOICE_MAX = 80;
-export function checkVoiceEdit(text: string): { ok: true; text: string } | { ok: false; reason: 'empty' | 'too_long' | 'contact' } {
-  const t = text.replace(/\s+/g, ' ').trim();
-  if (!t) return { ok: false, reason: 'empty' };
-  if (t.length > VOICE_MAX) return { ok: false, reason: 'too_long' };
-  if (/(\+?\d[\d\s-]{7,}\d)|(https?:\/\/|www\.)|(@[a-z0-9_.]{2,})/i.test(t)) return { ok: false, reason: 'contact' };
-  return { ok: true, text: t };
-}
-
 /** Every caption, for the consistency test (same count per stage in every language). */
 export const VOICE_LIBRARY = LIB;
 export const VOICE_SPECIAL = SPECIAL;

@@ -65,7 +65,6 @@ export function DayTimeline({ days, start, bare = false }: { days: DayEntry[]; n
       detail={d ? (
         <View style={styles.detail} accessible accessibilityLiveRegion="polite">
           <Txt variant="smallStrong">{`${t('common.day', { n: d.day })} · ${shortDay(d.date, locale)} · ${t(`hub.dot.${DOT_KEY[d.outcome]}` as MessageKey)}${d.stage ? ` · ${t(`stage.${d.stage}` as MessageKey)}` : ''}`}</Txt>
-          {d.caption ? <Txt variant="small" tone="textMuted" numberOfLines={2}>{`“${d.caption}”`}</Txt> : null}
         </View>
       ) : undefined}
     />

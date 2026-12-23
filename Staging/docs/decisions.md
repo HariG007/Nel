@@ -1465,3 +1465,44 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - **Care ticks are instant.** The tick shows the moment you tap, with a haptic and a small pop on the check
   (an optimistic update). Ticks on one plant go to the server in order, and only the last answer is written
   back, so double taps don't flicker. A failure puts that one step back and shows a message.
+
+## The plant stands in soil and talks; its name moves into the bar; the plant's voice is gone (founder, 23 Dec 2026)
+
+- **Soil, not a black disc.** The black oval under the pot was a bug: its gradient was defined in another SVG, which
+  Android draws as solid black. The pot now stands in a low mound of potting soil (`domain/stage.ts` soilBed,
+  `src/ui/Soil.tsx`):
+  - dark loam shaded from a lit top to a darker rim, on a soft contact shadow
+  - a fine texture of about 500 specks
+  - about 150 grains of loam, sand, red laterite, pebbles and white perlite. They are small at the back and
+    larger at the front, each with its own shadow and a top-left highlight.
+  - a few grains spilled past the rim
+  - the grains in front of the pot's base drawn over it, so the pot sits in the soil
+
+  Grains are merged into about a dozen paths, so it draws as one cheap static picture. The soil is seeded by the
+  grow, so each plant keeps its bed. Every gradient now lives in the SVG that uses it.
+- **The plant talks** (`src/ui/PlantTalk.tsx`):
+  - Every few seconds a node lights up on one of its leaves and pulses like a voice. A fine line draws up to a
+    bubble, and a short line is typed out, each letter sharpening out of a blur while small voice bars move. It
+    holds, then folds back.
+  - The first line follows the day ("Snap me today!", "Thanks for today!", "Ready for you!"). Then twelve general
+    lines ("Hey, sunshine!", "Missed you!", "Growing for you!"…) follow in an order seeded by the grow, in English,
+    Tamil and Kannada. Tamil and Kannada type word by word, so letter clusters are never split.
+  - The points it speaks from are per illustration (`plantArtAnchors` in photos.ts, fractions of the art's box),
+    picked on the outer leaves so the line never crosses the drawing. New art brings its own.
+  - The bubble is placed by `talkLayout` and always stays on the stage. The plant settles upright while it
+    talks, so the line stays on its leaf.
+  - Everything runs on the native thread. Timers clear when a line ends, when you swipe to a snap, when another
+    screen covers the page or when the app goes to the background. A bubble not measured in time ends quietly.
+  - Lite mode and Reduce Motion show the line still. Screen readers skip it: it is decoration.
+- **The name in the bar.** Once the plant's heading scrolls away, "Mustard microgreens" moves into the bar with
+  the bar's usual fade-in, at the bar's smaller size, on one line with "…" when it is long. It leaves again at the
+  top. The bar store flips only when the heading's edge is crossed, never per frame.
+- **The plant's voice (PRD 6.8) is removed everywhere**, as the founder asked:
+  - the ⋯ menu item and its sheet
+  - the on and off switch and your own line (`setVoice`, `GrowDetail.voice`)
+  - the "plant's voice today" box on other growers' plants
+  - the line after a counted snap
+  - the lines on Watch posts, Today's Sprouts, the glow-up and the Day by day detail
+
+  The talking node takes its place. The sample backend still makes a `caption` per day. Nothing shows it, and the
+  real backend can drop it.

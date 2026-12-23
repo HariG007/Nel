@@ -285,7 +285,7 @@ const REASON: Record<SproutReason, MessageKey> = {
   more: 'sprouts.reason.more',
 };
 
-/** One sprout, full screen: its loop, who and where (city and band only), the plant, its voice, cheers and actions. */
+/** One sprout, full screen: its loop, who and where (city and band only), the plant, cheers and actions. */
 function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, onGrow }: {
   sprout: Sprout; width: number; height: number; insets: { top: number; bottom: number }; reserve: number; active: boolean; playing: boolean; loop: boolean;
   paused: boolean; position: string; picked?: CheerReaction; reactions: ReturnType<typeof useReactions>;
@@ -343,7 +343,6 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
             <Txt variant="small" tone="onCameraMuted" numberOfLines={1}>{`${day} · ${place}`}</Txt>
           </Pressable>
         </View>
-        <Txt tone="onCamera" numberOfLines={3}>{`“${s.caption}”`}</Txt>
         <View style={styles.actions} pointerEvents="box-none">
           <CameraReactions reactions={reactions} picked={picked} onReact={onReact} />
         </View>

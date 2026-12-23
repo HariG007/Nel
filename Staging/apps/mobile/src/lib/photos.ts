@@ -1,5 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { PlantId } from '@nel/shared';
+import type { PlantId, TalkAnchor } from '@nel/shared';
 
 /**
  * Sample photos (Unsplash License: free to use, no attribution required). Source pages are listed in
@@ -57,4 +57,21 @@ export function plantArt(id: PlantId, size: 'full' | 'thumb' = 'full'): ImageSou
   const a = ART_BY_PLANT[id];
   if (a) return a[size];
   return size === 'full' ? ART.sprout : ART.sproutThumb;
+}
+
+/**
+ * Where on an illustration the plant speaks from (PlantTalk): points on its outer leaves, as fractions of the art's
+ * box (0,0 top left), each with a clear way up to the bubble so the line never crosses the drawing. New art brings
+ * its own list in ANCHORS_BY_PLANT; without one, the sprout's points are used.
+ */
+const ANCHORS_SPROUT: readonly TalkAnchor[] = [
+  { x: 0.42, y: 0.045 }, // the top left leaf
+  { x: 0.84, y: 0.285 }, // the right leaf
+  { x: 0.7, y: 0.04 }, // the top right leaf
+  { x: 0.15, y: 0.235 }, // the left leaf
+];
+const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {};
+
+export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
+  return ANCHORS_BY_PLANT[id] ?? ANCHORS_SPROUT;
 }
