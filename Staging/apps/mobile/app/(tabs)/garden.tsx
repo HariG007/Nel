@@ -1,19 +1,19 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { activeWeatherPause, deviceOnIst, getPlant, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
+import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
 import { useAppStatus, useDismissPlusCard, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePlusCard, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { plantArt, plantPhoto } from '../../src/lib/photos';
-import { PLANT_CATEGORY as CATEGORY } from '../../src/lib/plantCategory';
+import { ART_ASPECT, plantArt, plantArtCallouts, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  AddCard, BarPill, Banner, Card, Carousel, DotGrid, EmptyState, ErrorState, InfoPill, Inset, ListRow,
-  MediaCard, MediaSkeleton, PlusNudge, Screen, SearchBar, SectionHeader, Txt, useCardWidth,
+  BarPill, Banner, Card, Carousel, DotGrid,
+  GrassFooter, HEART, EmptyState, ErrorState, GardenAddCard, GardenCard, GardenCardSkeleton, InfoPill, Inset, ListRow,
+  PlusNudge, Screen, SearchBar, SectionHeader, Txt, useCardWidth, type GardenAction, type GardenStat,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -42,6 +42,7 @@ export default function GardenScreen() {
       actions={<BarPill icon="water-outline" label={t('home.cat.care')} onPress={() => router.push('/care')} testID="garden-care" />}
       onRefresh={refresh}
       refreshing={garden.isRefetching}
+      grow
     >
       <DotGrid />
       <Inset gap={space.md}>
@@ -53,6 +54,13 @@ export default function GardenScreen() {
         ) : null}
       </Inset>
       <MyGardenPage me={me.data} garden={garden} prompt={prompt} plus={plus.data ?? null} onRetry={refresh} />
+      <GrassFooter
+        lines={[t('garden.foot.line1'), t('garden.foot.line2')]}
+        wordmark={t('app.name')}
+        tagline={t('garden.foot.tagline')}
+        made={t('garden.foot.made', { heart: HEART })}
+        testID="garden-foot"
+      />
     </Screen>
   );
 }
@@ -101,14 +109,28 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
       : g.optionalToday ? t('garden.line.optional')
       : g.harvestReady ? t('garden.line.ready')
       : g.nextTask;
-    const name = getPlant(g.plantId).name[locale];
-    // Card opens the plant page; the footer snaps straight away when a snap is due, else says where it stands.
-    const footer =
-      due ? { label: t('garden.snapNow'), icon: 'camera' as const, onPress: () => snap(g.id), a11yLabel: `${t('garden.snapNow')}: ${name}` }
-      : g.status === 'done_today' ? { label: t('home.doneToday'), icon: 'checkmark' as const }
-      : g.status === 'paused' ? { label: t('garden.badge.paused', { date: shortDay(g.pausedUntil ?? '', locale) }), icon: 'airplane' as const }
-      : { label: t('garden.snapNow'), icon: 'camera' as const, onPress: () => snap(g.id), a11yLabel: `${t('garden.snapNow')}: ${name}` };
-    return { due, badge, line, footer };
+    return { due, badge, line };
+  };
+
+  /** A garden card from the plant's live state: today's state, its two numbers and the one action that fits. */
+  const card = (g: Grow) => {
+    const v = view(g);
+    const plant = getPlant(g.plantId);
+    const name = plant.name[locale];
+    const left = harvestIn(g.day, plant.cycle.min, g.harvestReady);
+    const harvestText = g.harvestReady || left === 0 ? t('hub.stat.ready') : t('hub.stat.inDays', { n: left });
+    const stats: [GardenStat, GardenStat] = [
+      { icon: 'calendar-outline', text: `${g.day}/${g.totalDays}`, a11y: t('home.dayOf', { n: g.day, total: g.totalDays }) },
+      { icon: 'scissors-outline', text: harvestText, a11y: t('garden.stat.harvest', { text: harvestText }) },
+    ];
+    const open = () => router.push({ pathname: '/plant/[id]', params: { id: g.id } });
+    const action: GardenAction =
+      v.due ? { label: t('garden.pill.snap'), icon: 'camera', tone: 'accent', onPress: () => snap(g.id), a11yLabel: `${t('garden.snapNow')}: ${name}` }
+      : g.status === 'paused' ? { label: t('garden.pill.paused'), icon: 'airplane', tone: 'quiet' }
+      : g.harvestReady ? { label: t('garden.pill.harvest'), icon: 'scissors-outline', tone: 'accent', onPress: open, a11yLabel: `${t('garden.pill.harvest')}: ${name}` }
+      : g.status === 'done_today' ? { label: t('garden.pill.done'), icon: 'checkmark', tone: 'done' }
+      : { label: t('garden.pill.open'), icon: 'chevron-forward', tone: 'quiet', onPress: open, a11yLabel: `${t('garden.pill.open')}: ${name}` };
+    return { name, sub: v.badge.label, stats, action, a11y: `${name}. ${v.badge.label}. ${stats.map((x) => x.a11y).join('. ')}` };
   };
 
   return (
@@ -139,8 +161,8 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
         <Inset><SectionHeader title={t('home.growing')} onOpen={growNext} /></Inset>
         {garden.isPending ? (
           <Carousel itemWidth={cardW} label={t('state.loading')}>
-            <MediaSkeleton width={cardW} />
-            <MediaSkeleton width={cardW} />
+            <GardenCardSkeleton width={cardW} />
+            <GardenCardSkeleton width={cardW} />
           </Carousel>
         ) : garden.isError ? (
           <Inset><Card><ErrorState failure={failureOf(garden.error)} onRetry={onRetry} /></Card></Inset>
@@ -159,27 +181,27 @@ function MyGardenPage({ me, garden, prompt, plus, onRetry }: {
         ) : (
           <Carousel itemWidth={cardW} label={t('home.growing')}>
             {grows.map((g) => {
-              const v = view(g);
+              const c = card(g);
               return (
-                <MediaCard
+                <GardenCard
                   key={g.id}
                   width={cardW}
-                  source={g.photoUrl ? { uri: g.photoUrl } : plantPhoto(g.plantId)}
-                  art={{
-                    image: plantArt(g.plantId),
-                    // The grower's latest snap stays in view as a small round picture on the card.
-                    inset: g.photoUrl ? { uri: g.photoUrl } : g.lastSnapOn ? plantPhoto(g.plantId) : null,
-                    insetLabel: t('garden.lastSnap'),
-                  }}
-                  title={getPlant(g.plantId).name[locale]}
-                  lines={[`${t('home.dayOf', { n: g.day, total: g.totalDays })} · ${t(CATEGORY[g.plantId])}`, v.line]}
-                  badge={v.badge}
-                  footer={v.footer}
+                  art={plantArt(g.plantId)}
+                  artRatio={ART_ASPECT}
+                  callouts={plantArtCallouts(g.plantId)}
+                  title={c.name}
+                  sub={c.sub}
+                  stats={c.stats}
+                  action={c.action}
+                  snap={g.photoUrl ? { uri: g.photoUrl } : g.lastSnapOn ? plantPhoto(g.plantId) : null}
+                  snapLabel={t('garden.lastSnap')}
                   onPress={() => router.push({ pathname: '/plant/[id]', params: { id: g.id } })}
+                  a11yLabel={c.a11y}
+                  testID={`garden-card-${g.id}`}
                 />
               );
             })}
-            <AddCard
+            <GardenAddCard
               width={cardW}
               label={t('home.startPlant')}
               sub={slotsLeft > 0 ? t('home.slotsFree', { count: slotsLeft }) : t('home.slotsFull')}

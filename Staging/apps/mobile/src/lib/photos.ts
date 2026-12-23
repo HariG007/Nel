@@ -93,3 +93,14 @@ const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {};
 export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
   return ANCHORS_BY_PLANT[id] ?? ANCHORS_SPROUT;
 }
+
+/**
+ * Where a garden card's two callouts leave the illustration (GardenCard): the pot's left and right sides, as
+ * fractions of the art's box. New art brings its own in CALLOUTS_BY_PLANT.
+ */
+const CALLOUTS_SPROUT = { left: { x: 0.15, y: 0.76 }, right: { x: 0.79, y: 0.76 } };
+const CALLOUTS_BY_PLANT: Partial<Record<PlantId, typeof CALLOUTS_SPROUT>> = {};
+
+export function plantArtCallouts(id: PlantId): typeof CALLOUTS_SPROUT {
+  return CALLOUTS_BY_PLANT[id] ?? CALLOUTS_SPROUT;
+}

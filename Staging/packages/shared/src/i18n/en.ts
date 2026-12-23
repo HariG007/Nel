@@ -2443,6 +2443,16 @@ export const en = {
   'talk.snap': 'Snap me today!',
   'talk.thanks': 'Thanks for today!',
   'talk.ready': 'Ready for you!',
+  'garden.pill.snap': 'Snap',
+  'garden.pill.done': 'Done',
+  'garden.pill.paused': 'Paused',
+  'garden.pill.harvest': 'Harvest',
+  'garden.pill.open': 'Open',
+  'garden.stat.harvest': 'Harvest: {text}',
+  'garden.foot.line1': 'Touch grass,',
+  'garden.foot.line2': 'literally.',
+  'garden.foot.tagline': 'Tiny plants. Big streaks.',
+  'garden.foot.made': 'Grown with {heart} in Bengaluru, India',
 } as const;
 
 export type MessageKey = keyof typeof en;
