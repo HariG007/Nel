@@ -2484,7 +2484,7 @@ export const ta: Messages = {
   'plus.tl.cancel': 'Google Play இல் எப்போது வேண்டுமானாலும் ரத்து செய்யலாம். மறைமுகக் கட்டணம் இல்லை.',
   'plus.trust.play': 'Google Play மூலம் கட்டணம்',
   'plus.trust.card': 'அட்டை விவரங்கள் சேமிக்கப்படாது',
-  'plus.compare.sum': 'இலவசமாக இருப்பவை, Sprout+ சேர்ப்பவை',
+  'plus.compare.sum': 'இலவசம் எது, Sprout+ சேர்ப்பது எது',
   'plus.row.plantsShort': 'அனைத்தும் திறந்தவை',
   'plus.row.insightsShort': 'முழு பகுப்பாய்வு',
   'plus.row.boardsShort': 'வரலாறு, சதவீதம்',

@@ -2484,7 +2484,7 @@ export const kn: Messages = {
   'plus.tl.cancel': 'Google Play ನಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ರದ್ದು ಮಾಡಿ. ಗುಪ್ತ ಶುಲ್ಕವಿಲ್ಲ.',
   'plus.trust.play': 'Google Play ಮೂಲಕ ಪಾವತಿ',
   'plus.trust.card': 'ಕಾರ್ಡ್ ವಿವರ ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ',
-  'plus.compare.sum': 'ಉಚಿತವಾಗಿ ಉಳಿಯುವುದು, Sprout+ ಸೇರಿಸುವುದು',
+  'plus.compare.sum': 'ಉಚಿತ ಯಾವುದು, Sprout+ ಸೇರಿಸುವುದೇನು',
   'plus.row.plantsShort': 'ಎಲ್ಲವೂ ತೆರೆದಿವೆ',
   'plus.row.insightsShort': 'ಪೂರ್ಣ ವಿಶ್ಲೇಷಣೆ',
   'plus.row.boardsShort': 'ಇತಿಹಾಸ, ಶೇಕಡಾ ಸ್ಥಾನ',

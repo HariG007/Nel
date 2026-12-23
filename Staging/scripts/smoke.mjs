@@ -1935,6 +1935,9 @@ try {
     });
     if (order !== true) errors.push(`the terms should come before the main button (${order})`);
     await shot('plus');
+    await page.locator('[data-testid="plus-timeline"]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+    await page.waitForTimeout(300);
+    await shot('plus-timeline');
     await tapRx('radio', /^Yearly/);
     await page.waitForTimeout(400);
     const year = await page.locator('[data-testid="plus-price"]').first().getAttribute('aria-label').catch(() => '');

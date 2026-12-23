@@ -2485,7 +2485,7 @@ export const en = {
   'plus.tl.cancel': 'Cancel any time in Google Play. No hidden fees.',
   'plus.trust.play': 'Paid via Google Play',
   'plus.trust.card': 'No card details stored',
-  'plus.compare.sum': 'What stays free, and what Sprout+ adds',
+  'plus.compare.sum': 'What is free, and what it adds',
   'plus.row.plantsShort': 'All open',
   'plus.row.insightsShort': 'Full analytics',
   'plus.row.boardsShort': 'History and percentile',
