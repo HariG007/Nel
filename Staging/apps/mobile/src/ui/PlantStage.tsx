@@ -1,8 +1,8 @@
-import { memo, useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType, type ViewStyle } from 'react-native';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Svg, { Ellipse } from 'react-native-svg';
-import { color as colors, radius, space } from '@nel/shared';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { color as colors, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { selectFeedback } from '../lib/haptics';
 import { Avatar } from './Home';
@@ -20,6 +20,7 @@ import { Txt } from './Text';
 
 const NATIVE = Platform.OS !== 'web';
 const ART_H = 290;
+const STAGE_H = ART_H + 34;
 
 export interface HeroStat { icon: IconName; value: string; label: string; tone?: 'accent' | 'warning' }
 
@@ -34,92 +35,158 @@ export function PlantHeading({ title, subtitle, status }: { title: string; subti
   );
 }
 
-export type StageView =
-  | { kind: 'art' }
-  | { kind: 'photo'; source: ImageSourcePropType; label: string };
+export type StagePage =
+  | { key: string; kind: 'art' }
+  | { key: string; kind: 'photo'; source: ImageSourcePropType | null; label: string; tag: string };
 
 /**
- * The hero: the plant on its podium, centred across the page. `view` swaps the illustration for a day's snap (with
- * a cross-fade); the podium's tag names what is shown.
+ * The hero as a swipeable carousel: the plant's illustration first, then the grower's snaps, newest first.
+ *
+ * - Swiping left and right moves page by page. The page leaving zooms out a little and dims, and the page coming in
+ *   zooms up to full size. All of it is driven by the scroll position on the native thread, so a busy JS thread
+ *   never makes it stutter. A vertical drag still scrolls the page: the strip only takes horizontal moves.
+ * - `index` is controlled: a thumbnail tap scrolls to its page, a swipe reports the page it settles on (the
+ *   thumbnails follow halfway through, with a light tick). Taps that scroll ignore the pages they pass on the way.
+ * - The illustration has no Day tag, because it is not that day's picture. A snap carries its own "Day N · date".
+ * - The podium is a soft glowing cloud, not a line; it breathes slowly while the page is in front.
+ * - Lite mode and Reduce Motion: plain paging, no zoom, no sway and a still cloud.
  */
-export function PlantStage({ art, artLabel, view, tag, onArtPress, testID }: {
-  art: ImageSourcePropType; artLabel: string; view: StageView; tag?: string; onArtPress?: () => void; testID?: string;
+export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, label, testID }: {
+  pages: StagePage[]; index: number; onIndex: (i: number) => void; art: ImageSourcePropType; artLabel: string; onArtPress?: () => void;
+  label: string; testID?: string;
 }) {
-  return (
-    <View style={styles.stage} testID={testID}>
-      <View style={styles.podiumArea}>
-        <Podium tag={tag} />
-        <StageMedia art={art} artLabel={artLabel} view={view} onArtPress={onArtPress} />
-      </View>
-    </View>
-  );
-}
+  const still = useStill();
+  const lite = usePrefs((s) => s.lite);
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(0)).current;
+  const strip = useRef<ScrollView | null>(null);
+  const at = useRef(index); // the page the strip is on
+  const target = useRef<number | null>(null); // a scroll we started: ignore the pages it passes
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const report = useRef(onIndex); // the latest callback, so the scroll handler never has to be rebuilt mid-swipe
+  report.current = onIndex;
+  useEffect(() => () => { if (settle.current) clearTimeout(settle.current); }, []);
+  const count = pages.length;
+  const last = Math.max(0, count - 1);
 
-/** The four numbers in one row under the plant and its snaps, equal widths. */
-export function HeroStats({ stats }: { stats: HeroStat[] }) {
-  return (
-    <View style={styles.statRow}>
-      {stats.map((s) => <StatTile key={s.label} s={s} />)}
-    </View>
-  );
-}
+  // A thumbnail picked a page: scroll there.
+  useEffect(() => {
+    if (!w || index === at.current) return;
+    at.current = index;
+    target.current = still ? null : index;
+    strip.current?.scrollTo({ x: index * w, animated: !still });
+    // A scroll that never lands exactly (snapped elsewhere, cut short) must not leave swipes ignored.
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => { target.current = null; }, 800);
+  }, [index, w, still]);
 
-const StatTile = memo(function StatTile({ s }: { s: HeroStat }) {
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
-      <Icon name={s.icon} size={18} tone={s.tone === 'warning' ? 'warningText' : 'accentText'} />
-      <Txt variant="bodyStrong" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.value}</Txt>
-      <Txt variant="caption" tone="textMuted" align="center" numberOfLines={2}>{s.label}</Txt>
-    </View>
-  );
-});
+  // First layout, a new width (rotation, split screen) or fewer pages: stay on the same page.
+  useEffect(() => {
+    if (!w) return;
+    const i = Math.min(at.current, last);
+    at.current = i;
+    strip.current?.scrollTo({ x: i * w, animated: false });
+    if (i !== index) report.current(i);
+  }, [w, last]); // eslint-disable-line react-hooks/exhaustive-deps
 
-/** A ring the plant stands in, its soft shadow, and a small tag at the front of the ring. */
-function Podium({ tag }: { tag?: string }) {
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
+      useNativeDriver: NATIVE,
+      listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        if (!w) return;
+        const i = Math.min(last, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / w)));
+        if (target.current !== null) {
+          if (i === target.current) target.current = null;
+          return;
+        }
+        if (i !== at.current) {
+          at.current = i;
+          selectFeedback(lite);
+          report.current(i);
+        }
+      },
+    }),
+    [x, w, last, lite],
+  );
+
   return (
-    <View pointerEvents="none" style={styles.podium}>
-      <Svg width="100%" height={56} viewBox="0 0 220 56" preserveAspectRatio="none">
-        <Ellipse cx={110} cy={30} rx={70} ry={11} fill={colors.text} fillOpacity={0.09} />
-        <Ellipse cx={110} cy={28} rx={104} ry={17} fill="none" stroke={colors.accent} strokeOpacity={0.55} strokeWidth={1.4} />
-      </Svg>
-      {tag ? (
-        <View style={styles.tag}>
-          <Txt variant="caption" tone="textOnAccent" fixed numberOfLines={1}>{tag}</Txt>
-        </View>
+    <View style={styles.stage} testID={testID} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+      <PodiumGlow x={x} w={w} still={still} />
+      {w > 0 ? (
+        <Animated.ScrollView
+          ref={strip}
+          horizontal
+          pagingEnabled
+          decelerationRate="fast"
+          disableIntervalMomentum
+          nestedScrollEnabled
+          directionalLockEnabled
+          scrollEnabled={count > 1}
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={onScroll}
+          onScrollBeginDrag={() => { target.current = null; }}
+          accessibilityLabel={label}
+          style={styles.strip}
+          testID="stage-strip"
+        >
+          {pages.map((p, i) => (
+            <StagePageView key={p.key} page={p} i={i} w={w} x={x} still={still} active={i === index} art={art} artLabel={artLabel} onArtPress={onArtPress} />
+          ))}
+        </Animated.ScrollView>
       ) : null}
     </View>
   );
 }
 
-/** The illustration (sways gently, wiggles on a tap) or a day's photo, cross-faded. */
-function StageMedia({ art, artLabel, view, onArtPress }: { art: ImageSourcePropType; artLabel: string; view: StageView; onArtPress?: () => void }) {
+/** One page of the carousel, zooming with its distance from the middle. */
+const StagePageView = memo(function StagePageView({ page, i, w, x, still, active, art, artLabel, onArtPress }: {
+  page: StagePage; i: number; w: number; x: Animated.Value; still: boolean; active: boolean; art: ImageSourcePropType; artLabel: string;
+  onArtPress?: () => void;
+}) {
+  const range = [(i - 1) * w, i * w, (i + 1) * w];
+  const depth = still ? undefined : {
+    opacity: x.interpolate({ inputRange: range, outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
+    transform: [
+      { translateX: x.interpolate({ inputRange: range, outputRange: [-w * 0.18, 0, w * 0.18], extrapolate: 'clamp' }) },
+      { scale: x.interpolate({ inputRange: range, outputRange: [0.8, 1, 0.8], extrapolate: 'clamp' }) },
+    ],
+  };
+  return (
+    <View style={[styles.page, { width: w }]}>
+      <Animated.View style={[styles.pageInner, depth]}>
+        {page.kind === 'art'
+          ? <StageArt art={art} artLabel={artLabel} active={active} onArtPress={onArtPress} />
+          : <StagePhoto page={page} w={w} />}
+      </Animated.View>
+    </View>
+  );
+});
+
+/** The illustration: it rises in once, sways gently while it is the page in front, and wiggles on a tap. */
+function StageArt({ art, artLabel, active, onArtPress }: { art: ImageSourcePropType; artLabel: string; active: boolean; onArtPress?: () => void }) {
   const still = useStill();
   const lite = usePrefs((s) => s.lite);
   const sway = useRef(new Animated.Value(0)).current;
   const nudge = useRef(new Animated.Value(0)).current;
   const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
-  const photo = useRef(new Animated.Value(view.kind === 'photo' ? 1 : 0)).current;
-  const loop = useRef<Animated.CompositeAnimation | null>(null);
+  const [focused, setFocused] = useState(true);
 
   useEffect(() => {
     if (still) { enter.setValue(1); return; }
     Animated.timing(enter, { toValue: 1, duration: 520, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: NATIVE }).start();
   }, [still, enter]);
 
-  useEffect(() => {
-    Animated.timing(photo, { toValue: view.kind === 'photo' ? 1 : 0, duration: still ? 0 : 220, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
-  }, [view.kind, photo, still]);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
 
-  // A slow sway while the page is in front; it stops when another page covers it, so it never runs unseen.
-  useFocusEffect(
-    useCallback(() => {
-      if (still) { sway.setValue(0); return undefined; }
-      const step = (to: number) => Animated.timing(sway, { toValue: to, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE });
-      loop.current = Animated.loop(Animated.sequence([step(1), step(-1)]));
-      loop.current.start();
-      return () => { loop.current?.stop(); loop.current = null; };
-    }, [still, sway]),
-  );
+  // The sway runs only while this page is in front and the screen is on top, so it never runs unseen.
+  useEffect(() => {
+    if (still || !active || !focused) { sway.stopAnimation(); return undefined; }
+    const step = (to: number) => Animated.timing(sway, { toValue: to, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE });
+    const loop = Animated.loop(Animated.sequence([step(1), step(-1)]));
+    loop.start();
+    return () => loop.stop();
+  }, [still, active, focused, sway]);
 
   const wiggle = () => {
     selectFeedback(lite);
@@ -132,7 +199,7 @@ function StageMedia({ art, artLabel, view, onArtPress }: { art: ImageSourcePropT
   const rotate = Animated.add(sway, nudge.interpolate({ inputRange: [-1, 1], outputRange: [-3.2, 3.2] })).interpolate({ inputRange: [-4, 4], outputRange: ['-6deg', '6deg'], extrapolate: 'clamp' });
   // Pivot at the pot's base: shift down by half the height, rotate, shift back.
   const artStyle = {
-    opacity: Animated.multiply(enter, photo.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })),
+    opacity: enter,
     transform: [
       { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
       { translateY: ART_H / 2 },
@@ -143,27 +210,131 @@ function StageMedia({ art, artLabel, view, onArtPress }: { art: ImageSourcePropT
   };
 
   return (
-    <View style={styles.media}>
-      <Pressable
-        onPress={wiggle}
-        disabled={view.kind === 'photo'}
-        accessibilityRole="image"
-        accessibilityLabel={artLabel}
-        style={styles.artHit}
-      >
-        <Animated.View style={[styles.artBox, artStyle]}>
-          <Image source={art} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />
-        </Animated.View>
-      </Pressable>
-      {view.kind === 'photo' ? (
-        <Animated.View style={[styles.photo, { opacity: photo }]} accessible accessibilityRole="image" accessibilityLabel={view.label}>
-          <Image source={view.source} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
-          <View style={styles.photoTag}><Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{view.label}</Txt></View>
-        </Animated.View>
-      ) : null}
+    <Pressable onPress={wiggle} accessibilityRole="image" accessibilityLabel={artLabel} style={styles.artHit} testID="stage-art">
+      <Animated.View style={[styles.artBox, artStyle]}>
+        <Image source={art} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** A snap standing where the plant stands: a rounded photo with its day. Data saver: a quiet tile until visited. */
+function StagePhoto({ page, w }: { page: Extract<StagePage, { kind: 'photo' }>; w: number }) {
+  const width = Math.min(w - space.gutter * 4, 300);
+  return (
+    <View style={[styles.photoCard, { width }]} accessible accessibilityRole="image" accessibilityLabel={page.label}>
+      {page.source ? (
+        <Image source={page.source} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+      ) : (
+        <View style={styles.photoWait}><Icon name="image-outline" size={26} tone="accentText" /></View>
+      )}
+      <View style={styles.photoTag}><Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{page.tag}</Txt></View>
     </View>
   );
 }
+
+/**
+ * The podium: soft clouds of light the plant stands in, never a hard line. Three layers of radial gradients in the
+ * brand's greens and white (a wide halo, two puffs that breathe, a drifting core) and a few motes of light that rise
+ * and fade. It dims a little while a snap is in front. Native-driven loops only, stopped when the screen is covered.
+ */
+const PodiumGlow = memo(function PodiumGlow({ x, w, still }: { x: Animated.Value; w: number; still: boolean }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const breathe = useRef(new Animated.Value(0)).current;
+  const drift = useRef(new Animated.Value(0)).current;
+  const rise = useRef(MOTES.map(() => new Animated.Value(0))).current;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (still) { breathe.setValue(0.5); drift.setValue(0.5); rise.forEach((r) => r.setValue(0)); return undefined; }
+      const swing = (v: Animated.Value, ms: number) => Animated.loop(Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+        Animated.timing(v, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+      ]));
+      const loops = [
+        swing(breathe, 3200),
+        swing(drift, 4600),
+        ...rise.map((r, k) => Animated.loop(Animated.sequence([
+          Animated.delay(MOTES[k]!.delay),
+          Animated.timing(r, { toValue: 1, duration: MOTES[k]!.ms, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }),
+          Animated.timing(r, { toValue: 0, duration: 0, useNativeDriver: NATIVE }),
+        ]))),
+      ];
+      loops.forEach((l) => l.start());
+      return () => loops.forEach((l) => l.stop());
+    }, [still, breathe, drift, rise]),
+  );
+
+  const dim = w > 0 ? x.interpolate({ inputRange: [0, w], outputRange: [1, 0.6], extrapolate: 'clamp' }) : 1;
+  const g = (k: string) => `url(#${k}${id})`;
+
+  return (
+    <Animated.View pointerEvents="none" style={[styles.glow, { opacity: dim }]}>
+      <Svg width="100%" height={GLOW_H} viewBox={`0 0 320 ${GLOW_H}`} preserveAspectRatio="none" style={styles.layer}>
+        <Defs>
+          <RadialGradient id={`halo${id}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={colors.accent} stopOpacity={0.22} />
+            <Stop offset="0.6" stopColor={colors.accent} stopOpacity={0.08} />
+            <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id={`shade${id}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={colors.text} stopOpacity={0.16} />
+            <Stop offset="1" stopColor={colors.text} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx={160} cy={58} rx={158} ry={34} fill={g('halo')} />
+      </Svg>
+      <Animated.View style={[styles.layer, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }), transform: [{ scaleX: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1.04] }) }] }]}>
+        <Svg width="100%" height={GLOW_H} viewBox={`0 0 320 ${GLOW_H}`} preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id={`puff${id}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={colors.accentSoft} stopOpacity={0.95} />
+              <Stop offset="0.5" stopColor={colors.accent} stopOpacity={0.16} />
+              <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={100} cy={60} rx={78} ry={20} fill={g('puff')} />
+          <Ellipse cx={220} cy={60} rx={78} ry={20} fill={g('puff')} />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[styles.layer, { opacity: drift.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }), transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [-7, 7] }) }] }]}>
+        <Svg width="100%" height={GLOW_H} viewBox={`0 0 320 ${GLOW_H}`} preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id={`core${id}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={colors.surface} stopOpacity={0.95} />
+              <Stop offset="0.55" stopColor={colors.surface} stopOpacity={0.4} />
+              <Stop offset="1" stopColor={colors.surface} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx={160} cy={62} rx={112} ry={17} fill={g('core')} />
+          <Ellipse cx={160} cy={63} rx={66} ry={9} fill={g('shade')} />
+        </Svg>
+      </Animated.View>
+      {MOTES.map((m, k) => (
+        <Animated.View
+          key={k}
+          style={[
+            styles.mote,
+            { left: `${m.left}%` as `${number}%`, bottom: m.bottom, width: m.size, height: m.size, borderRadius: m.size / 2 },
+            {
+              opacity: rise[k]!.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 0.9, 0.6, 0] }),
+              transform: [{ translateY: rise[k]!.interpolate({ inputRange: [0, 1], outputRange: [0, -m.travel] }) }],
+            },
+          ]}
+        />
+      ))}
+    </Animated.View>
+  );
+});
+
+const GLOW_H = 96;
+const MOTES = [
+  { left: 22, bottom: 34, size: 5, travel: 34, ms: 3400, delay: 200 },
+  { left: 36, bottom: 26, size: 4, travel: 28, ms: 4200, delay: 1500 },
+  { left: 63, bottom: 30, size: 6, travel: 38, ms: 3800, delay: 800 },
+  { left: 76, bottom: 38, size: 4, travel: 26, ms: 4600, delay: 2300 },
+  { left: 50, bottom: 22, size: 3, travel: 30, ms: 3600, delay: 3100 },
+];
 
 export interface StageThumb {
   key: string;
@@ -174,12 +345,31 @@ export interface StageThumb {
   a11y: string;
 }
 
-/** The thumbnails under the plant: the illustration first, then the latest snaps. */
+const THUMB = 52;
+const THUMB_GAP = 6;
+
+/** The thumbnails under the plant: the illustration first, then the latest snaps. The picked one stays in view. */
 export function StageThumbs({ items, selected, onSelect, label }: { items: StageThumb[]; selected: string; onSelect: (key: string) => void; label: string }) {
   const lite = usePrefs((s) => s.lite);
+  const ref = useRef<ScrollView | null>(null);
+  const [vw, setVw] = useState(0);
+  const at = items.findIndex((it) => it.key === selected);
+  useEffect(() => {
+    if (!vw || at < 0) return;
+    const mid = THUMB_GAP + at * (THUMB + THUMB_GAP) + THUMB / 2;
+    ref.current?.scrollTo({ x: Math.max(0, mid - vw / 2), animated: true });
+  }, [at, vw]);
   if (items.length < 2) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={styles.thumbScroll} contentContainerStyle={styles.thumbs}>
+    <ScrollView
+      ref={ref}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={label}
+      style={styles.thumbScroll}
+      contentContainerStyle={styles.thumbs}
+      onLayout={(e) => setVw(e.nativeEvent.layout.width)}
+    >
       {items.map((it) => {
         const on = it.key === selected;
         return (
@@ -199,7 +389,7 @@ export function StageThumbs({ items, selected, onSelect, label }: { items: Stage
             ) : (
               <Icon name="image-outline" size={18} tone="textMuted" />
             )}
-            {it.source ? <View style={styles.thumbTag}><Txt variant="caption" tone="textOnPrimary" fixed>{it.label}</Txt></View> : null}
+            {it.key !== 'art' ? <View style={styles.thumbTag}><Txt variant="caption" tone="textOnPrimary" fixed>{it.label}</Txt></View> : null}
           </Pressable>
         );
       })}
@@ -390,30 +580,34 @@ const styles = StyleSheet.create({
   struck: { textDecorationLine: 'line-through' },
   heading: { gap: 2 },
   status: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: 8 },
-  stage: { height: ART_H + 30, alignItems: 'center' },
+  // The stage runs to the screen's edges, so a swipe can start anywhere and the pages never clip at the padding.
+  stage: { height: STAGE_H, marginHorizontal: -space.gutter },
+  strip: { flex: 1 },
+  page: { height: STAGE_H, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 30 },
+  pageInner: { width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
+  glow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: GLOW_H },
+  layer: { position: 'absolute', left: 0, right: 0, bottom: 0, height: GLOW_H },
+  mote: { position: 'absolute', backgroundColor: colors.surface, ...shadow.glow },
+  photoCard: {
+    height: ART_H - 22, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft,
+    marginBottom: 6, ...shadow.photo,
+  },
+  photoWait: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   statRow: { flexDirection: 'row', gap: space.xs },
   stat: {
     flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, borderCurve: 'continuous',
     backgroundColor: colors.surface,
   },
-  podiumArea: { width: '100%', maxWidth: 320, flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  podium: { position: 'absolute', left: 0, right: 0, bottom: 4, height: 56, alignItems: 'center' },
-  tag: {
-    position: 'absolute', bottom: 0, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.accent,
-    maxWidth: '70%',
-  },
-  media: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 26, alignItems: 'center', justifyContent: 'flex-end' },
   artHit: { height: ART_H, width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
   artBox: { height: ART_H, aspectRatio: 523 / 900, maxWidth: '100%' },
   art: { width: '100%', height: '100%' },
-  photo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
-  photoTag: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.photoGlass },
+  photoTag: { position: 'absolute', left: 10, bottom: 10, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.scrim },
   thumbScroll: { flexGrow: 0, alignSelf: 'center', maxWidth: '100%' },
   thumbs: { gap: 6, padding: 6, borderRadius: 20, backgroundColor: colors.surface },
   thumb: { width: 52, height: 52, borderRadius: 14, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
   thumbOn: { borderColor: colors.text },
   thumbArt: { height: 44, width: 44 },
-  thumbTag: { position: 'absolute', left: 3, bottom: 3, paddingHorizontal: 4, borderRadius: 6, backgroundColor: colors.photoGlass },
+  thumbTag: { position: 'absolute', left: 3, bottom: 3, paddingHorizontal: 4, borderRadius: 6, backgroundColor: colors.scrim },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderCurve: 'continuous', padding: space.md, gap: space.md },
   cardHead: { gap: 2 },
   cardBody: { gap: 0, marginHorizontal: -space.xs },

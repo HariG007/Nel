@@ -254,6 +254,7 @@ export const shadow = {
   sun: { boxShadow: '0 0 18px rgba(245,166,35,0.55)' }, // the sun on the reminder arc
   glow: { boxShadow: '0 0 14px rgba(45,190,108,0.45)' }, // a one-time highlight around a key tip
   cardLift: { boxShadow: '0 16px 28px -8px rgba(19,120,64,0.38), 0 2px 6px rgba(17,17,17,0.10)' },
+  photo: { boxShadow: '0 16px 30px -12px rgba(17,17,17,0.32), 0 2px 8px rgba(17,17,17,0.08)' }, // a snap standing on the plant's podium
 } as const;
 
 export const motion = {

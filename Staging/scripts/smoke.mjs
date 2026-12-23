@@ -1453,11 +1453,45 @@ try {
     const sent = (await page.locator('[data-testid="sent-row"]:visible').count()) + (await page.getByRole('button', { name: "Send today's snap" }).count());
     if (!sent) errors.push("a snapped plant should say who got today's snap, or offer to send it");
   }
-  await page.getByRole('button', { name: /^Day \d+ snap, / }).first().click({ timeout: 5000 }).catch(() => errors.push('a snap thumbnail should show that snap'));
-  await page.waitForTimeout(500);
-  await clipShot('hub-snap-view', 0, 520);
+  // The hero is a carousel: the illustration first (no Day tag: it is not that day's picture), then the snaps.
+  await scrollTop();
+  await page.waitForTimeout(600);
+  if (await page.locator('[data-testid="plant-hero"] >> text=/^Day \\d+$/').count()) errors.push('the illustration should not carry a Day tag');
+  await clipShot('hub-hero-glow', 0, 620);
+  const selectedThumb = () => page.locator('[data-testid="plant-hero"] [aria-selected="true"]').first().getAttribute('aria-label').catch(() => null);
+  // A swipe (the strip scrolled sideways) moves the thumbnails with it.
+  {
+    const ok = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="stage-strip"]');
+      if (!el) return false;
+      el.scrollTo({ left: el.clientWidth, behavior: 'instant' });
+      return true;
+    });
+    if (!ok) errors.push('the plant hero should be a swipeable strip');
+    await page.waitForTimeout(700);
+    const on = await selectedThumb();
+    if (!/^Day \d+ snap, /.test(on ?? '')) errors.push(`swiping to the next page should pick the newest snap (picked "${on}")`);
+    await clipShot('hub-snap-swiped', 0, 620);
+  }
+  await page.getByRole('button', { name: /^Day \d+ snap, / }).nth(1).click({ timeout: 5000 }).catch(() => errors.push('a snap thumbnail should show that snap'));
+  await page.waitForTimeout(900);
+  {
+    const at = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="stage-strip"]');
+      return el ? Math.round(el.scrollLeft / el.clientWidth) : -1;
+    });
+    if (at !== 2) errors.push(`tapping the second snap's thumbnail should scroll the hero to it (page ${at})`);
+  }
+  await clipShot('hub-snap-view', 0, 620);
   await page.getByRole('button', { name: /illustration$/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the illustration thumbnail should bring the plant back'));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900);
+  {
+    const at = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="stage-strip"]');
+      return el ? Math.round(el.scrollLeft / el.clientWidth) : -1;
+    });
+    if (at !== 0) errors.push(`the illustration thumbnail should scroll the hero back to the plant (page ${at})`);
+  }
   await tapRx('checkbox', /^Mist the tray/);
   await page.waitForTimeout(600);
   const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);

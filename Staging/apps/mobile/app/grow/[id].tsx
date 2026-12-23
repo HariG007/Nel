@@ -90,7 +90,6 @@ function Page({ p }: { p: PlantPage }) {
           { icon: 'seedling-outline', value: String(p.inspired), label: t('hub.stat.inspired') },
         ]}
         days={p.days}
-        day={p.grow.day}
         photosHidden={p.photosHidden}
         testID="plant-hero"
       />

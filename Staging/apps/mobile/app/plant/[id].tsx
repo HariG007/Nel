@@ -143,7 +143,6 @@ function Hub({ g }: { g: GrowDetail }) {
         status={<Pill label={statusPill.label} tone={statusPill.tone} icon={statusPill.icon} />}
         stats={stats}
         days={g.days}
-        day={g.day}
         testID="plant-hero"
       />
 

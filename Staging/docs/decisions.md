@@ -1419,3 +1419,26 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Closed content can't be tapped and screen readers don't read it. The header says expanded or collapsed.
 - In Lite mode and with Reduce Motion it opens and closes at once, with no animation.
 - Inside the accordion the calendar drops its own card and footer, because the header already says the run.
+
+## The plant hero swipes, and the podium is a glowing cloud (founder, 23 Dec 2026)
+
+- The hero is a carousel now. It opens on the plant's illustration, and swiping left goes through the snaps,
+  newest first (up to 6).
+  - The page leaving zooms out and dims a little, and the page coming in zooms up to full size.
+  - All of it follows the scroll position on the native thread.
+  - The strip only takes sideways drags, so scrolling the page up and down is never caught by it.
+- The thumbnails follow the swipe, with a light tick at the halfway point, and the picked one stays in view. A tap
+  on a thumbnail scrolls the hero there. Pages passed on the way are ignored, so nothing jumps back.
+- The illustration no longer carries a "Day N" tag, because it isn't a picture of that day and the tag was
+  misleading. Each snap carries its own "Day N · date" on a dark scrim, so it stays readable on bright photos.
+- The podium is no longer a line. It is soft clouds of light in the brand's greens and white:
+  - a wide halo
+  - two puffs that breathe slowly
+  - a white core that drifts a little
+  - five motes of light that rise and fade
+  It dims a little while a snap is in front.
+- Only the native-driven loops run. They stop when another screen covers the page, and the sway only runs while
+  the illustration is the page in front.
+- Lite mode and Reduce Motion get plain paging, a still cloud and no sway. Lite and hidden photos keep the
+  illustration alone. Data saver loads a snap only once its page is reached.
+- A new width (rotation, split screen) keeps the same page.
