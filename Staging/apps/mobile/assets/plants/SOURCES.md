@@ -5,3 +5,4 @@
   Per-plant illustrations will replace it; add them to `ART_BY_PLANT` in `src/lib/photos.ts`.
 
 - `soil-bed*.webp`, `soil-front*.webp`: rendered by `scripts/build-soil.py` (procedural, no photos, no licences). Re-run it to change the soil.
+- `../garden/grass-{back,mid,front}*.webp`: the Garden's lawn, rendered by `scripts/build-grass.py` (procedural, no photos, no licences). Three layers that tile sideways without a seam; the roots fade out at the foot. Re-run it to change the grass, and keep `GRASS` in `src/ui/GrassFooter.tsx` in step with its W and H.

@@ -1548,3 +1548,19 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   - Lite mode and Reduce Motion: no fall.
 - **Crumblier rim.** The render adds about 3,400 grains along the rim all round, and more grains spilled onto
   the ground, thinning out away from the edge.
+
+## The Garden: plant cards, a dot grid, Care in the header, a lawn to sign off (founder, 23 Dec 2026)
+
+- The Garden / Care toggle is gone. Care opens from a pill in the Garden's header (`BarPill`, `app/care.tsx` showing
+  `CarePage`). "Growing near you" is gone from the Garden.
+- A faint dot grid with a soft green glow sits behind the top of the Garden (`DotGrid`), fading out as it goes down.
+- Growing cards are `GardenCard`: the plant stands up out of the card's top edge, thin curved callouts lead from the
+  pot to two stats (day of the cycle, days to harvest), then the name, its badge line and one action pill (Snap,
+  Done, Paused, Harvest or Open). The last snap sits as a small round photo in the corner. `GardenAddCard` and
+  `GardenCardSkeleton` share its size, so the carousel never jumps.
+- The page ends with `GrassFooter`: "Touch grass, / literally.", the wordmark in a muted tone, "Tiny plants. Big
+  streaks." and "Grown with ♥ in Bengaluru, India" (the heart sits where each language puts it). Under it a lawn grows
+  up from behind the floating tab bar: three pre-rendered layers (`scripts/build-grass.py`, tiling sideways without a
+  seam, roots fading out) each leaning from its roots on its own uneven rhythm on the native thread, near grass more
+  than far. It runs only while the screen is in front, and stands still in Lite mode and with Reduce Motion. The
+  screen takes `grow`, so on a short page the footer still sits at the bottom.

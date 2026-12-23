@@ -527,6 +527,25 @@ try {
   await clipShot('appbar-collapsed', 0, 140);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-glass.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
+  // The Garden signs off with a short line, the wordmark and a lawn that grows up from behind the tab bar.
+  await page.evaluate(() => {
+    const els = [...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 40 && getComputedStyle(d).overflowY !== 'visible' && d.getBoundingClientRect().width > 300);
+    const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    if (el) el.scrollTop = el.scrollHeight;
+  });
+  await page.waitForTimeout(900);
+  await expectText('Touch grass,', 'the Garden footer line');
+  {
+    const lawn = await page.evaluate(() => {
+      const l = [...document.querySelectorAll('[data-testid="lawn"]')].find((x) => x.getBoundingClientRect().height > 0);
+      return l ? { top: Math.round(l.getBoundingClientRect().top), bottom: Math.round(l.getBoundingClientRect().bottom), h: innerHeight } : null;
+    });
+    if (!lawn) errors.push('the Garden should end with the lawn');
+    else if (lawn.bottom > lawn.h + 1 || lawn.bottom < lawn.h - 90 || lawn.top > lawn.h - 120) errors.push(`the lawn should rise from behind the tab bar at the bottom: ${JSON.stringify(lawn)}`);
+  }
+  await shot('garden-foot');
+  await page.waitForTimeout(1300);
+  await clipShot('garden-lawn-sway', 600, 244);
   await scrollTop();
   await expectBar('solid', 'garden back at the top');
   await expectBarTitle('My Garden', true, 'back at the top the title is still in the bar');

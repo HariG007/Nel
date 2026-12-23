@@ -19,6 +19,9 @@ import { GlassLayers, useGlassState } from './GlassChrome';
 import { HEADER_BAR, RoundButton, TopBar } from './Shell';
 import { TAB_BAR_HEIGHT } from './TabBar';
 
+/** The room left under a tab screen's content, so its end scrolls clear of the floating tab bar. */
+export const TAB_BAR_ROOM = 128;
+
 export interface ScreenProps {
   /** A tab screen's title, shown in its top bar (inner pages take theirs from the stack header). */
   title?: string;
@@ -31,6 +34,8 @@ export interface ScreenProps {
   children: ReactNode;
   /** Space for the floating tab bar. Off for full-screen flows. */
   withTabBar?: boolean;
+  /** The content fills at least the screen, so a last block with `marginTop: 'auto'` (the Garden's lawn) sits at the bottom of a short page. */
+  grow?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
   /** No side padding, so carousels can run edge to edge; wrap other blocks in `Inset`. */
@@ -49,7 +54,7 @@ export interface ScreenProps {
 }
 
 /** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after, stickToEnd = false }: ScreenProps) {
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after, stickToEnd = false, grow = false }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const maintenance = useAppStatusStore((s) => s.maintenance.on);
@@ -90,7 +95,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         y.current = e.nativeEvent.contentOffset.y;
         report(path, y.current);
       }}
-      contentContainerStyle={{ paddingTop: top, paddingBottom: (withTabBar ? 128 : space.xl) + (footer ? footerH + space.xs : 0) }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: (withTabBar ? TAB_BAR_ROOM : space.xl) + (footer ? footerH + space.xs : 0), flexGrow: grow ? 1 : undefined }}
       keyboardShouldPersistTaps="handled"
       // A chat opens at its newest line without a visible jump, then glides to each new one.
       onContentSizeChange={stickToEnd ? () => scroller.current?.scrollToEnd({ animated: y.current > 0 }) : undefined}
@@ -102,7 +107,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
     >
       {/* Always a child (empty without a hero), so the sticky row's index is the same on every platform. */}
       <View>{hero ? hero(insets.top) : null}</View>
-      <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null]}>
+      <View style={[styles.content, flush ? styles.flush : null, hero ? styles.afterHero : null, grow ? styles.grow : null]}>
         {offline ? <View style={flush ? styles.inset : null}><OfflineBanner /></View> : null}
         {maintenance && !offline ? <View style={flush ? styles.inset : null}><MaintenanceBanner /></View> : null}
         {withTabBar && !maintenance ? <UpdateNudge inset={flush} /> : null}
@@ -228,6 +233,7 @@ const styles = StyleSheet.create({
   sticky: { paddingHorizontal: space.gutter, paddingTop: space.md, paddingBottom: space.sm, backgroundColor: colors.bg },
   after: { paddingTop: space.xs },
   afterHero: { marginTop: -space.lg },
+  grow: { flexGrow: 1 },
   flush: { paddingHorizontal: 0, gap: space.lg },
   inset: { paddingHorizontal: space.gutter },
   section: { gap: space.sm, marginTop: space.xs },
