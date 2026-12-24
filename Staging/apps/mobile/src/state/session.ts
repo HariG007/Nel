@@ -12,7 +12,7 @@ import { useQueue } from './queue';
  */
 export type SessionStage = 'new' | 'signed_in' | 'onboarded';
 
-interface OtpDraft { phone: string; requestId: string; maskedPhone: string; sentAt: number; resendInSec: number }
+export interface OtpDraft { phone: string; requestId: string; maskedPhone: string; sentAt: number; resendInSec: number }
 
 export type ConsentChoice = Record<ConsentKey, boolean>;
 

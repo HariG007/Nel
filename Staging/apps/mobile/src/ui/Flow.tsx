@@ -8,9 +8,10 @@ import { Logo } from './Logo';
 import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
-import { Pop, useStill } from './Motion';
+import { useStill } from './Motion';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 import { FogBackground } from './Fog';
+import Svg, { Circle } from 'react-native-svg';
 
 /** How far the onboarding fog reaches below the status bar. */
 const FOG_H = 260;
@@ -24,10 +25,11 @@ const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
  * Flat: no cards or shadows on the page itself.
  */
 export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer, fog }: {
-  step?: { n: number; total: number; label: string };
+  /** The step: number and total for the ring, `label` for screen readers ("Step 2 of 7"), `kicker` above the title. */
+  step?: { n: number; total: number; label: string; kicker?: string };
   /**
    * Onboarding's look (founder's pick C, 25 Dec 2026): the living green fog behind the top of the page, and the
-   * step ("Step 2 of 7") written above the title. The content scrolls up over the fog.
+   * content scrolls up over the fog.
    */
   fog?: boolean;
   onBack?: () => void;
@@ -49,13 +51,14 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
         ) : (
           <View style={styles.back} />
         )}
-        {step ? <StepProgress n={step.n} total={step.total} label={step.label} onFog={fog} /> : null}
+        <View style={styles.flex} />
+        {step ? <StepRing n={step.n} total={step.total} label={step.label} onFog={fog} /> : null}
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {offline ? <OfflineBanner /> : null}
         {top}
         <View style={styles.titles}>
-          {fog && step ? <Txt variant="smallStrong" tone="accentText" accessibilityElementsHidden importantForAccessibility="no">{step.label}</Txt> : null}
+          {step ? <Txt variant="smallStrong" tone="accentText" accessibilityElementsHidden importantForAccessibility="no">{step.kicker ?? step.label}</Txt> : null}
           <Txt variant="h1" accessibilityRole="header">{title}</Txt>
           {body ? <Txt tone="textMuted">{body}</Txt> : null}
         </View>
@@ -67,29 +70,45 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
 }
 
 /**
- * Onboarding progress, "your seed grows as you go": finished steps are solid, this step's segment fills in as
- * the screen opens, and a small leaf pops in at the end (a seedling on the last step).
+ * Step progress (founder's pick S2, 25 Dec 2026): a ring in the top-right corner with "2/7" inside. Finished steps
+ * are a solid arc; this step's slice sweeps in from where the last one ended as the screen opens (a rotation and a
+ * fade on the native thread, nothing redrawn), so moving forward feels like the ring filling. Lite mode and Reduce
+ * Motion show it filled. Screen readers hear "Step 2 of 7" once; the line above the title says the step's name.
  */
-function StepProgress({ n, total, label, onFog }: { n: number; total: number; label: string; onFog?: boolean }) {
+const RING = 44;
+const RING_R = 18;
+const RING_W = 4;
+const RING_C = 2 * Math.PI * RING_R;
+const RING_MID = RING / 2;
+
+function StepRing({ n, total, label, onFog }: { n: number; total: number; label: string; onFog?: boolean }) {
   const still = useStill();
-  const fill = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const safeTotal = Math.max(1, total);
+  const step = Math.min(Math.max(1, n), safeTotal);
+  const v = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
-    if (still) return;
-    Animated.timing(fill, { toValue: 1, duration: 620, delay: 120, easing: Easing.bezier(0.23, 1, 0.32, 1), useNativeDriver: true }).start();
-  }, [fill, still]);
+    if (still) { v.setValue(1); return; }
+    v.setValue(0);
+    const a = Animated.timing(v, { toValue: 1, duration: 680, delay: 160, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [step, still, v]);
+  const slice = 360 / safeTotal;
+  const done = (step - 1) / safeTotal;
+  const arc = (from: number, share: number) => (
+    <Circle cx={RING_MID} cy={RING_MID} r={RING_R} stroke={colors.text} strokeWidth={RING_W} fill="none" strokeLinecap="round"
+      strokeDasharray={`${Math.max(0.001, RING_C * share)} ${RING_C}`} strokeDashoffset={-RING_C * from} transform={`rotate(-90 ${RING_MID} ${RING_MID})`} />
+  );
   return (
-    <View style={styles.progress} accessible accessibilityLabel={label}>
-      <View style={styles.segs}>
-        {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={[styles.seg, onFog && styles.segFog]}>
-            {i < n - 1 ? <View style={[StyleSheet.absoluteFill, styles.segOn]} /> : null}
-            {i === n - 1 ? <Animated.View style={[StyleSheet.absoluteFill, onFog ? styles.segOn : styles.segNow, { transformOrigin: 'left', transform: [{ scaleX: fill }] }]} /> : null}
-          </View>
-        ))}
-      </View>
-      <Pop key={n} style={styles.leaf}>
-        <Icon name={n >= total ? 'seedling' : 'leaf'} size={14} tone={onFog ? 'text' : 'accentText'} />
-      </Pop>
+    <View style={styles.ring} accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: safeTotal, now: step }} testID="step-ring">
+      <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
+        <Circle cx={RING_MID} cy={RING_MID} r={RING_R} stroke={onFog ? colors.surface : colors.border} strokeOpacity={onFog ? 0.7 : 1} strokeWidth={RING_W} fill={onFog ? colors.glassVeil : colors.surface} />
+        {step > 1 ? arc(0, done) : null}
+      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: v, transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: [`${-slice}deg`, '0deg'] }) }] }]}>
+        <Svg width={RING} height={RING}>{arc(done, 1 / safeTotal)}</Svg>
+      </Animated.View>
+      <Txt variant="smallStrong" fixed style={styles.ringText}>{`${step}/${safeTotal}`}</Txt>
     </View>
   );
 }
@@ -183,13 +202,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.xs },
   back: { width: ROUND_BUTTON, height: ROUND_BUTTON },
-  progress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingRight: space.gutter - 8 },
-  segs: { flex: 1, flexDirection: 'row', gap: 4 },
-  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
-  segOn: { backgroundColor: colors.text },
-  segNow: { backgroundColor: colors.accent },
-  segFog: { backgroundColor: colors.fogSheen },
-  leaf: { width: 18, alignItems: 'center' },
+  ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center', marginRight: space.gutter - 8 },
+  ringText: { fontSize: 12, fontVariant: ['tabular-nums'] },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
   titles: { gap: 6 },
   foot: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.sm, backgroundColor: colors.bg },

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { checkAge, checkNickname, defaultMascot, dobToDayKey, istDayKey, maskDob } from '@nel/shared';
 import { useSession } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
-import { afterAbout, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterAbout, stepOf } from '../../src/features/onboarding/flow';
 import { Button, ChoiceRow, FlowScreen, Sheet, TextField, Txt } from '../../src/ui';
 import { CharacterPick } from '../../src/features/onboarding/CharacterPick';
 import { color as colors } from '@nel/shared';
@@ -50,7 +50,7 @@ export default function AboutScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.about, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.about, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'about')}
       title={t('onb.about.title')}
       body={t('onb.about.body')}
       footer={

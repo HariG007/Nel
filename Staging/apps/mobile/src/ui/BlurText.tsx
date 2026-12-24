@@ -11,6 +11,8 @@ const EASE = Easing.bezier(0.22, 1, 0.36, 1);
  * A title that comes into focus (founder, 25 Dec 2026): word by word, each word arrives soft and blurred, rises a
  * few points and sharpens. The blur is a glow of the word's own shape (a shadow with see-through letters) laid over
  * the sharp word and faded out, so it is two opacity fades per word on the native thread: smooth on any phone, and
+ * the two never show at full strength together (that read as bold letters, founder 25 Dec 2026): the soft glow comes
+ * first and fades as the sharp word comes in, which reads as a blur clearing, never as a thicker word. It looks
  * the same on Android, iPhone and the web. `active` plays it (again each time it turns on). Lite mode and Reduce
  * Motion show the title as it is. Screen readers hear the whole title once, as a heading.
  */
@@ -34,7 +36,7 @@ export const BlurText = memo(function BlurText({ text, variant = 'h1', active, d
 
   const size = scale[variant].size * (large ? 1.2 : 1);
   const gap = Math.round(size * 0.26);
-  const blur = Math.max(6, Math.round(size * 0.32));
+  const blur = Math.max(8, Math.round(size * 0.42));
 
   return (
     <View style={styles.row} accessible accessibilityRole="header" accessibilityLabel={text}>
@@ -42,12 +44,12 @@ export const BlurText = memo(function BlurText({ text, variant = 'h1', active, d
         const v = vals[i]!;
         return (
           <View key={`${i}-${w}`} style={{ marginRight: i < words.length - 1 ? gap : 0 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, 0.35, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.22, 0] }) }] }}>
+            <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 0.42, 1], outputRange: [0, 0, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.22, 0] }) }] }}>
               <Txt variant={variant}>{w}</Txt>
             </Animated.View>
             <Animated.View
               pointerEvents="none"
-              style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.95, 0] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.22, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1.04, 1] }) }] }]}
+              style={[StyleSheet.absoluteFill, { opacity: v.interpolate({ inputRange: [0, 0.22, 0.48, 0.7], outputRange: [0, 0.55, 0.32, 0], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [size * 0.22, 0] }) }, { scale: v.interpolate({ inputRange: [0, 0.7], outputRange: [1.06, 1], extrapolate: 'clamp' }) }] }]}
             >
               <Txt variant={variant} style={[styles.ghost, { textShadowRadius: blur }]}>{w}</Txt>
             </Animated.View>

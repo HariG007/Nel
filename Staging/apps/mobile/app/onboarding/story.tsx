@@ -5,7 +5,7 @@ import { useSession, STORY_WHO, STORY_WHY, type StoryPick } from '../../src/stat
 import { usePrefs } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { selectFeedback } from '../../src/lib/haptics';
-import { afterStory, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterStory, backTo, stepOf } from '../../src/features/onboarding/flow';
 import { storyText } from '../../src/features/onboarding/story';
 import { Button, Chip, FlowScreen, IntroList, Txt, type IconName } from '../../src/ui';
 import { Pop } from '../../src/ui/Motion';
@@ -39,7 +39,7 @@ export default function StoryScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.story, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.story, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'story')}
       onBack={() => backTo('/onboarding/plants')}
       backLabel={t('onb.back')}
       title={t('onb.story.title')}

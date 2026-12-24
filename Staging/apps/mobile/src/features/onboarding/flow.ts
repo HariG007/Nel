@@ -1,20 +1,29 @@
 import { takePendingLink } from '../app/SignInGate';
 import { router, type Href } from 'expo-router';
 import { useSession, type OnboardingDraft } from '../../state/session';
+import type { MessageKey } from '@nel/shared';
+import type { useT } from '../../lib/i18n';
 
 /**
- * First-launch flow F1 (PRD 3.1; founder's pick C, 25 Dec 2026). Welcome (three slides, the language on it) comes
- * first and is not counted; the progress bar always shows all seven steps so people know how long it takes.
+ * First-launch flow F1 (PRD 3.1; founder's picks C, A and S2, 25 Dec 2026). Welcome (three slides, the language on
+ * it) and sign-in (number and code on one screen) come first and are not counted; the ring always counts all seven
+ * steps so people know how long it takes.
  *
- *   1 Sign in · 2 About you and permissions · 3 Area · 4 What will you grow? · 5 Say hello · 6 Plant guide · 7 Reminders
+ *   1 About you · 2 Permissions · 3 Your area · 4 Your plants · 5 Say hello · 6 Plant guide · 7 Reminders
  *
  * Say hello is two taps and can be skipped; watchers (no plants) skip it.
  */
 export const TOTAL_STEPS = 7;
 
-export type OnboardingStep = 'phone' | 'otp' | 'about' | 'permissions' | 'area' | 'plants' | 'story' | 'guide' | 'reminders';
+export type OnboardingStep = 'about' | 'permissions' | 'area' | 'plants' | 'story' | 'guide' | 'reminders';
 
-export const STEP_NUMBER: Record<OnboardingStep, number> = { phone: 1, otp: 1, about: 2, permissions: 2, area: 3, plants: 4, story: 5, guide: 6, reminders: 7 };
+export const STEP_NUMBER: Record<OnboardingStep, number> = { about: 1, permissions: 2, area: 3, plants: 4, story: 5, guide: 6, reminders: 7 };
+
+/** What a step screen hands the stepper: its number, the total, what screen readers hear, and the line above the title. */
+export function stepOf(t: ReturnType<typeof useT>, step: OnboardingStep) {
+  const n = STEP_NUMBER[step];
+  return { n, total: TOTAL_STEPS, label: t('onb.step', { n, total: TOTAL_STEPS }), kicker: t('onb.stepKicker', { n, name: t(`onb.stepName.${step}` as MessageKey) }) };
+}
 
 type Route = '/onboarding/welcome' | '/onboarding/phone' | '/onboarding/about' | '/onboarding/permissions' | '/onboarding/area' | '/onboarding/plants' | '/onboarding/story' | '/onboarding/guide' | '/onboarding/reminders' | '/onboarding/finish';
 

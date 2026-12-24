@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { checkReminderTime, DEFAULT_QUIET, formatClock, inMorningWindow, inQuietHours, space, type QuietHours } from '@nel/shared';
 import { useSession, type ReminderPlan } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
-import { afterReminders, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterReminders, backTo, stepOf } from '../../src/features/onboarding/flow';
 import { Button, Chip, FlowScreen, FlowSection, ListGroup, Note, SunArc, SwitchRow, Txt } from '../../src/ui';
 
 const TIMES = ['06:30', '07:00', '07:30', '08:00', '09:00', '12:30', '18:00', '20:00'] as const;
@@ -37,7 +37,7 @@ export default function RemindersScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.reminders, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.reminders, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'reminders')}
       onBack={() => backTo('/onboarding/plants')}
       backLabel={t('onb.back')}
       title={t('rem.title')}

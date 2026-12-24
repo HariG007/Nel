@@ -7,7 +7,7 @@ import { useSession, type PlantPlan } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
-import { afterGuide, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterGuide, backTo, stepOf } from '../../src/features/onboarding/flow';
 import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
 import { Button, FlowScreen, Icon, Txt } from '../../src/ui';
 
@@ -51,7 +51,7 @@ export default function GuideScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.guide, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.guide, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'guide')}
       onBack={() => backTo('/onboarding/story')}
       backLabel={t('onb.back')}
       top={

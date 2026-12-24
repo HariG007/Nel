@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ConsentKey, MessageKey } from '@nel/shared';
 import { useSession, type ConsentChoice } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
-import { afterPermissions, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterPermissions, backTo, stepOf } from '../../src/features/onboarding/flow';
 import { Button, FlowScreen, ListGroup, Note, SwitchRow, type IconName } from '../../src/ui';
 
 const ROWS: Array<{ key: ConsentKey; icon: IconName }> = [
@@ -28,7 +28,7 @@ export default function PermissionsScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.permissions, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.permissions, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'permissions')}
       onBack={() => backTo('/onboarding/about')}
       backLabel={t('onb.back')}
       title={t('onb.perm.title')}

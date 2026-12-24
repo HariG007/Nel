@@ -432,7 +432,16 @@ try {
   await tap('Send code', 'button');
   await page.waitForTimeout(800);
   await expectText('+91 98••• ••210', 'code screen shows the masked number');
+  // One screen (pick A): the number folds into a card with Edit, the code checks itself (no Verify button).
+  if (await page.getByRole('button', { name: 'Verify', exact: true }).count()) errors.push('the code should check itself, with no Verify button');
   await shot('onb-otp');
+  await tapTopSel('[data-testid="onb-edit-number"]', 'Edit on the code card');
+  await page.getByLabel('Mobile number', { exact: true }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('Edit should open the number again'));
+  if ((await page.getByLabel('Mobile number', { exact: true }).first().inputValue().catch(() => '')).replace(/\D/g, '') !== '9845012210') errors.push('Edit should keep the number typed');
+  if (!(await page.locator('[data-testid="onb-invite-link"]').count())) errors.push('the invite code waits behind a small link');
+  await tap('Send code', 'button');
+  await page.waitForTimeout(600);
+  await expectText('+91 98••• ••210', 'the same number goes straight back to its code');
   await fill('6-digit code', '111111');
   await page.waitForTimeout(900);
   await expectText('4 tries left', 'wrong code counts down');
@@ -441,6 +450,9 @@ try {
   await page.waitForTimeout(1500);
   // S03: about you (age gate, nickname, terms) and permissions
   await shot('onb-about');
+  // The steps start here (sign-in is not counted): the ring says 1 of 7, the line above the title names the step.
+  await page.getByLabel('Step 1 of 7', { exact: true }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('About you should be step 1 of 7 on the ring'));
+  await expectText('Step 1 · About you', 'the step name above the title');
   // Your character, one tap: it is what others see instead of a photo (sent with the rest of first launch).
   await tapTopSel('[data-testid="onb-mascot-hedgehog"]', 'a character on About you');
   if ((await page.locator('[data-testid="onb-mascot-hedgehog"]').first().getAttribute('aria-checked')) !== 'true') errors.push('the picked character should be ringed');

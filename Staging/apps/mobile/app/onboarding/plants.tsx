@@ -8,7 +8,7 @@ import { tapFeedback } from '../../src/lib/haptics';
 import { plantPhoto } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { unlockPath } from '../../src/features/unlock/text';
-import { afterPlants, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterPlants, backTo, stepOf } from '../../src/features/onboarding/flow';
 import { Button, Card, FlowScreen, Note, PlantPickTile, Sheet, Txt } from '../../src/ui';
 
 /** A brand-new account: no XP, no harvests, no unlocks (PRD 2.4, 4.3). */
@@ -55,7 +55,7 @@ export default function PlantsScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.plants, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.plants, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'plants')}
       onBack={() => backTo('/onboarding/area')}
       backLabel={t('onb.back')}
       title={t('onb.pick.question')}

@@ -4,7 +4,7 @@ import { cityForPincode, color as colors, isPincode, PILOT_CITIES } from '@nel/s
 import { useSession } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { approximateArea, openPhoneSettings } from '../../src/lib/location';
-import { afterArea, backTo, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
+import { afterArea, backTo, stepOf } from '../../src/features/onboarding/flow';
 import { Button, Card, Chip, FlowScreen, Note, PinDrop, Sheet, TextField, Txt } from '../../src/ui';
 
 type Choice = { source: 'gps' | 'pincode' | 'city'; city: string; pincode?: string };
@@ -71,7 +71,7 @@ export default function AreaScreen() {
   return (
     <FlowScreen
       fog
-      step={{ n: STEP_NUMBER.area, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.area, total: TOTAL_STEPS }) }}
+      step={stepOf(t, 'area')}
       onBack={() => backTo('/onboarding/permissions')}
       backLabel={t('onb.back')}
       title={t('onb.area.title')}
