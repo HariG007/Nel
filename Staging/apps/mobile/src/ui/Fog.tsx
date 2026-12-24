@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { color as colors } from '@nel/shared';
@@ -12,7 +12,12 @@ import { useStill } from './Motion';
  * Each patch of light is drawn once (an SVG radial glow) and only moved, scaled and faded, so every frame is a
  * transform on the native thread: nothing is redrawn, and the JS thread can be busy without a stutter. Lite mode and
  * Reduce Motion hold it still. `height` is how far the green reaches; it always ends in the page colour.
+ *
+ * A fine film grain lies over the green (founder, 25 Dec 2026): one small tile that repeats seamlessly, made for Nel
+ * (white and deep-green specks), so it is drawn once and never moves: no cost per frame, the same in Lite mode. It
+ * sits under the foot fade, so it melts away with the green, and under every card, so cards and words stay clean.
  */
+const GRAIN = require('../../assets/fog/grain.png');
 export const FogBackground = memo(function FogBackground({ height, testID }: { height?: number; testID?: string }) {
   const { width, height: winH } = useWindowDimensions();
   const h = height ?? winH;
@@ -74,6 +79,7 @@ export const FogBackground = memo(function FogBackground({ height, testID }: { h
       >
         <LinearGradient colors={[colors.fogClear, colors.fogSheen, colors.fogClear]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </Animated.View>
+      <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} fadeDuration={0} accessibilityIgnoresInvertColors />
       {/* Always end in the page colour, whatever the patches did. */}
       <LinearGradient colors={[colors.pageClear, colors.bg]} style={[styles.foot, { height: h * 0.28 }]} />
     </View>
