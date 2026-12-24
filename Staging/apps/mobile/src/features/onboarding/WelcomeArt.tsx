@@ -189,7 +189,6 @@ export const CheerArt = memo(function CheerArt({ active }: { active: boolean }) 
           </Animated.View>
         );
       })}
-      <View style={styles.hub} />
     </View>
   );
 });
@@ -222,5 +221,4 @@ const styles = StyleSheet.create({
   face: { overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 3, borderColor: colors.surface, ...shadow.raised },
   beam: { position: 'absolute', width: 28, borderRadius: 14, overflow: 'hidden' },
   fanDot: { position: 'absolute', alignItems: 'center', justifyContent: 'center', ...shadow.raised },
-  hub: { position: 'absolute', left: HUB.x - 50, top: HUB.y - 20, width: 100, height: 40, borderRadius: 50, backgroundColor: colors.bg, opacity: 0.9 },
 });

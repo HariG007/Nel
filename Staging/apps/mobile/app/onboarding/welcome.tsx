@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ComponentType } from 'react';
-import { Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, LOCALES, radius, shadow, space, type Locale, type MessageKey } from '@nel/shared';
@@ -48,6 +48,8 @@ export default function WelcomeScreen() {
   const [index, setIndex] = useState(0);
   const shown = useRef(0);
   const [lang, setLang] = useState(false);
+  // The pager's own height (the window less any system bars), so each page fills it exactly.
+  const [pageH, setPageH] = useState(height);
   const leaving = useRef(false);
 
   const go = useCallback((i: number) => {
@@ -68,6 +70,7 @@ export default function WelcomeScreen() {
 
   // Android Back: one slide back before leaving the app.
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (index > 0) { go(index - 1); return true; }
       return false;
@@ -94,9 +97,10 @@ export default function WelcomeScreen() {
 
   // The art fits the room left between the top bar and the words, never larger than drawn.
   const top = insets.top + 64;
-  const bottomH = 168 + Math.max(insets.bottom, space.md);
+  // Dots 8, gap 16, button 60, gap 16, log in 32, and 24 of air above the dots.
+  const bottomH = 156 + Math.max(insets.bottom, space.md);
   const textH = 196;
-  const room = Math.max(160, height - top - bottomH - textH);
+  const room = Math.max(160, pageH - top - bottomH - textH);
   const scale = Math.min(1, room / ART_H, (width - space.lg * 2) / ART_W);
 
   return (
@@ -113,6 +117,7 @@ export default function WelcomeScreen() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
         onMomentumScrollEnd={onEnd}
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== pageH) setPageH(h); }}
         testID="welcome-pager"
       >
         {SLIDES.map((item, i) => (
@@ -124,6 +129,7 @@ export default function WelcomeScreen() {
             x={x}
             i={i}
             width={width}
+            height={pageH}
             top={top}
             bottom={bottomH}
             artH={Math.round(ART_H * scale)}
@@ -186,8 +192,8 @@ export default function WelcomeScreen() {
 }
 
 /** One slide: its art (scaled to fit) and its words, each moving at its own speed as the pager is dragged. */
-const Slide = memo(function Slide({ n, Art, active, x, i, width, top, bottom, artH, scale, still }: {
-  n: number; Art: ComponentType<{ active: boolean }>; active: boolean; x: Animated.Value; i: number; width: number;
+const Slide = memo(function Slide({ n, Art, active, x, i, width, height, top, bottom, artH, scale, still }: {
+  n: number; Art: ComponentType<{ active: boolean }>; active: boolean; x: Animated.Value; i: number; width: number; height: number;
   top: number; bottom: number; artH: number; scale: number; still: boolean;
 }) {
   const t = useT();
@@ -196,7 +202,7 @@ const Slide = memo(function Slide({ n, Art, active, x, i, width, top, bottom, ar
   const textShift = still ? 0 : x.interpolate({ inputRange: range, outputRange: [width * 0.1, 0, -width * 0.1], extrapolate: 'clamp' });
   const fade = still ? 1 : x.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' });
   return (
-    <View style={{ width, paddingTop: top, paddingBottom: bottom }}>
+    <View style={{ width, height, paddingTop: top, paddingBottom: bottom }}>
       <Animated.View style={[styles.art, { opacity: fade, transform: [{ translateX: artShift }] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={{ width: ART_W * scale, height: artH }}>
           <View style={{ width: ART_W, height: ART_H, transform: [{ translateX: -(ART_W * (1 - scale)) / 2 }, { translateY: -(ART_H * (1 - scale)) / 2 }, { scale }] }}>
@@ -232,7 +238,7 @@ const styles = StyleSheet.create({
   glass: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.fogSheen, borderWidth: 1, borderColor: colors.fogLight },
   pressed: { opacity: 0.75 },
   art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  words: { paddingHorizontal: space.lg, gap: space.xs, minHeight: 196, justifyContent: 'flex-end' },
+  words: { paddingHorizontal: space.lg, gap: space.xs, justifyContent: 'flex-end' },
   mark: { alignSelf: 'flex-start', marginBottom: space.xxs },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, gap: space.md },
   cta: { minHeight: 60, justifyContent: 'center' },
