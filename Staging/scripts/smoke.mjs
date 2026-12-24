@@ -1004,7 +1004,8 @@ try {
     if (!at) errors.push('the sprout on screen should have a Cheer button');
     else await page.mouse.click(at.x, at.y);
   }
-  await page.getByText(/^You cheered /).first().waitFor({ timeout: 4000 }).catch(async () => {
+  // A plain cheer says "You cheered …"; the day's third grower says the watcher streak instead.
+  await page.getByText(/^(You cheered |Watcher streak: |Watcher streak started)/).first().waitFor({ timeout: 4000 }).catch(async () => {
     const said = await page.evaluate(() => (document.body.innerText.match(/[^\n]*(cheer|Cheer|limit|own)[^\n]*/g) ?? []).slice(0, 6).join(' | '));
     errors.push(`cheering in the player should count (${said})`);
   });
