@@ -2,7 +2,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  CHEER_REACTIONS, color as colors, getPlant, radius, space,
+  CHEER_EMOJI, CHEER_REACTIONS, color as colors, getPlant, radius, space,
   type HarvestReveal, type MessageKey,
 } from '@nel/shared';
 import { failureOf, useRecordInterest, useReveal } from '../../src/services';
@@ -10,7 +10,6 @@ import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { placeLabel } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import {
   Avatar, Button, CheerWall, DetailRows, EmptyState, ErrorState, FlowSection, GlowUp, Icon, LargeTitle, ImpactStrip, LoadingState, Note, Pill,
   Screen, Txt, type GlowFrame,
@@ -137,7 +136,7 @@ function Reveal({ r }: { r: HarvestReveal }) {
       <FlowSection title={t('reveal.wall')}>
         <CheerWall
           label={t('grower.wallBody', { count: totalCheers, watchers: Math.min(r.watchers, totalCheers) })}
-          stickers={CHEER_REACTIONS.map((k) => ({ key: k, icon: REACTION_ICONS[k][1], label: t(`watch.cheer.${k}` as MessageKey), count: r.cheers[k] }))}
+          stickers={CHEER_REACTIONS.map((k) => ({ key: k, emoji: CHEER_EMOJI[k], label: t(`watch.cheer.${k}` as MessageKey), count: r.cheers[k] }))}
         />
         <Txt variant="small" tone="textMuted">{t('grower.wallBody', { count: totalCheers, watchers: Math.min(r.watchers, totalCheers) })}</Txt>
       </FlowSection>

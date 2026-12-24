@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  followAction, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
+  CHEER_EMOJI, followAction, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
   type CheerReaction, type GrowerProfile, type MessageKey,
 } from '@nel/shared';
 import { failureOf, useBlock, useChatCandidates, useGarden, useGrower, useMute, useSetFollow } from '../../src/services';
@@ -10,7 +10,6 @@ import { useT } from '../../src/lib/i18n';
 import { plantArt, plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, cityLabel } from '../../src/lib/place';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { REACTION_ICONS } from '../../src/features/watch/cheer';
 import { ReportSheet } from '../../src/features/profile/ReportSheet';
 import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import {
@@ -190,7 +189,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
               <>
                 <CheerWall
                   label={t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) })}
-                  stickers={wall.stickers.map((s) => ({ key: s.reaction, icon: REACTION_ICONS[s.reaction as CheerReaction][1], label: t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }))}
+                  stickers={wall.stickers.map((s) => ({ key: s.reaction, emoji: CHEER_EMOJI[s.reaction as CheerReaction], label: t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }))}
                 />
                 <Txt variant="small" tone="textMuted">{t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) })}</Txt>
                 {top.length ? <Txt variant="small" tone="textMuted">{t('grower.topCheerers', { names: top.join(', ') })}</Txt> : null}

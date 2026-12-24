@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { STICKER_ART, STICKER_BODY, STICKER_CANVAS } from './stickerArt';
@@ -62,13 +62,14 @@ export function IntroCards({ cards, featured, label }: { cards: Array<{ title: s
 }
 
 /** The Wall of cheers (PRD 6.3): one round sticker per kind with its count, most first. */
-export function CheerWall({ stickers, label }: { stickers: Array<{ key: string; icon: IconName; label: string; count: number }>; label: string }) {
+/** The wall of cheers a plant or grower received: each cheer's emoji, how many, and its name (none yet: faded). */
+export function CheerWall({ stickers, label }: { stickers: Array<{ key: string; emoji: string; label: string; count: number }>; label: string }) {
   return (
     <View style={styles.wall} accessible accessibilityLabel={label}>
       {stickers.map((s) => (
         <View key={s.key} style={styles.sticker}>
           <View style={[styles.stickerDot, s.count === 0 && styles.stickerOff]}>
-            <Icon name={s.icon} size={22} tone={s.count ? 'textOnAccent' : 'textMuted'} />
+            <Text style={[styles.stickerEmoji, s.count === 0 && styles.stickerEmojiOff]} allowFontScaling={false}>{s.emoji}</Text>
           </View>
           <Txt variant="bodyStrong" fixed>{String(s.count)}</Txt>
           <Txt variant="caption" tone="textMuted" numberOfLines={2} align="center">{s.label}</Txt>
@@ -318,8 +319,10 @@ const styles = StyleSheet.create({
   introOnly: { width: 340 },
   wall: { flexDirection: 'row', gap: space.xs },
   sticker: { flex: 1, alignItems: 'center', gap: 4 },
-  stickerDot: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  stickerDot: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   stickerOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  stickerEmoji: { fontSize: 26, lineHeight: 32 },
+  stickerEmojiOff: { opacity: 0.4 },
   pressed: { opacity: 0.85 },
   streakCard: { ...smoothBox(CARD), flexGrow: 1, flexBasis: 150, gap: space.xxs, padding: space.md },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xxs },
