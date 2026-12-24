@@ -105,13 +105,13 @@ function Hero({ s }: { s: StreakInfo }) {
         ? t('streak.hero.top')
         : toBeat === 1 ? t('streak.hero.beatOne') : t('streak.hero.beat', { n: toBeat });
   return (
-    <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${title}. ${sub}${longest > 0 ? `. ${t('streak.hero.best', { n: longest })}` : ''}`}>
+    <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${title}. ${sub}${longest > current ? `. ${t('streak.hero.best', { n: longest })}` : ''}`}>
       <IceBadge />
       <View style={styles.flex}>
         <Txt variant="h3">{title}</Txt>
         <Txt variant="small" tone="textMuted">{sub}</Txt>
       </View>
-      {longest > 0 ? <Pill label={t('streak.hero.best', { n: longest })} /> : null}
+      {longest > current ? <Pill label={t('streak.hero.best', { n: longest })} /> : null}
     </View>
   );
 }

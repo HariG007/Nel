@@ -100,7 +100,9 @@ export function IcePodium({ spots, testID }: { spots: IceSpot[]; testID?: string
             );
           })}
           <Snow width={w} height={height} running={running} still={still} depth="near" />
-          <Image source={IMG.frost} style={styles.frost} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Image source={IMG.frost} style={styles.frost} resizeMode="cover" accessibilityIgnoresInvertColors />
+          </View>
         </>
       ) : null}
     </View>

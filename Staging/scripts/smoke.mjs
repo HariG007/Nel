@@ -2053,7 +2053,7 @@ try {
   await tapRx('button', /^Pause for travel/);
   await page.locator('[data-testid="ice-podium"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care with the ice podium'));
   await expectText('0 of 2 Freezes', 'no Freeze yet for a new grower');
-  if (!(await page.locator('[data-testid="ice-1"]').count())) errors.push('the current streak should stand on the ice');
+  await page.locator('[data-testid="ice-1"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the current streak should stand on the ice'));
   await page.getByText(/^[0-9]+ more days? to a free one$/).first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Freeze line should say how far the next free one is'));
   await shot('streak-ice');
   await tapTopSel('[data-testid="ice-1"]', 'an ice block');
