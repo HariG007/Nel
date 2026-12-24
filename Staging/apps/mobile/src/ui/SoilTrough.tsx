@@ -43,9 +43,11 @@ export function SoilTrough({ progress, accessibilityLabel }: { progress: number;
   };
   const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
 
-  // The soil's width: at least its sloped end once there is any XP, never past the jar's far end.
+  // The soil's width is your share of the jar (a sliver at least once there is any XP); a short fill gets a
+  // narrower sloped end, so the soil always matches the XP.
   const inner = Math.max(0, w - H * 0.15);
-  const fill = w && p > 0 ? Math.round(Math.max(END + 4, Math.min(inner, END + (inner - END) * p))) : 0;
+  const fill = w && p > 0 ? Math.round(Math.max(10, inner * p)) : 0;
+  const endW = Math.min(END, fill);
   const slide = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
     if (!fill) return;
@@ -75,12 +77,12 @@ export function SoilTrough({ progress, accessibilityLabel }: { progress: number;
             <Image source={IMG.backR} style={styles.capR} accessibilityIgnoresInvertColors />
             {fill ? (
               <Animated.View style={[styles.soilGroup, { width: fill, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [-fill, 0] }) }] }]}>
-                <View style={[styles.strip, { width: Math.max(0, fill - END) }]}>
-                  {Array.from({ length: Math.max(1, Math.ceil((fill - END) / SOIL.stripWidth)) }, (_, k) => (
+                <View style={[styles.strip, { width: Math.max(0, fill - endW) }]}>
+                  {Array.from({ length: Math.max(1, Math.ceil((fill - endW) / SOIL.stripWidth)) }, (_, k) => (
                     <Image key={k} source={IMG.soil} style={[styles.stripImg, { left: k * SOIL.stripWidth }]} accessibilityIgnoresInvertColors />
                   ))}
                 </View>
-                <Image source={IMG.end} style={[styles.end, { left: fill - END - BLEND }]} accessibilityIgnoresInvertColors />
+                <Image source={IMG.end} style={[styles.end, { left: fill - endW - BLEND, width: endW + BLEND }]} resizeMode="stretch" accessibilityIgnoresInvertColors />
               </Animated.View>
             ) : null}
             <Image source={IMG.frontL} style={styles.capL} accessibilityIgnoresInvertColors />
@@ -103,5 +105,5 @@ const styles = StyleSheet.create({
   soilGroup: { position: 'absolute', left: 0, top: 0, height: H },
   strip: { position: 'absolute', left: 0, top: SOIL_TOP, height: SOIL.soilHeight, overflow: 'hidden' },
   stripImg: { position: 'absolute', top: 0, width: SOIL.stripWidth, height: SOIL.soilHeight },
-  end: { position: 'absolute', top: SOIL_TOP, width: END + BLEND, height: SOIL.soilHeight },
+  end: { position: 'absolute', top: SOIL_TOP, height: SOIL.soilHeight },
 });
