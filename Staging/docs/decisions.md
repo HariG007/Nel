@@ -1832,3 +1832,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Streaks open their pages; Level, Badges and Impact open sheets (the level's progress, the sticker book and each
   badge's how-to, the three numbers with the community line). The verify nudge is gone: the Verification row says
   "1 of 2 confirmed" until done.
+
+## Streak and freezes: the ice podium (founder's pick, 24 Dec 2026)
+
+- One white card, light theme: the flame on a small frosted ice disc, "4-day streak" with how far the best is
+  ("3 more days to beat your best", "Your best streak yet", or "Garden paused until …"), and "Best 6" as a pill.
+- Your three longest streaks stand on blocks of clear ice with snow caps (`IcePodium`, art from
+  `scripts/build-ice-podium.py`): first in the middle, the current run marked "Now" with a small flame, the longest
+  past one "Best", others by the month they ended. Fewer than three runs leave faint dashed outlines. Each number
+  sits inside the ice in a deep ice blue (4.5:1).
+- Motion, native driver only: snow in two depths, melt drops that slide down in stops and starts and ripple on the
+  floor, a band of light now and then, small glints; a tap presses the block, sweeps the light and shakes a drop
+  loose. It stops off screen and in the background; Lite mode and Reduce Motion show a still scene.
+- The Freeze line is a plain row: "1 of 2 Freezes", "3 more days to a free one" (from the 7-day earn rule) or "All
+  ready for a missed day", and a black "+ 30" button ("Full" when the slots are full; short credits say so). The
+  line opens how Freezes work, the days they covered and gifts.
+- Rows under the card: Pause for travel (Plan, "Till 26 Dec" or Used; its sheet holds the planner and the early
+  end), Followers can save it (the switch; the full rule is in the rules), How it works (the rules in a sheet).
+- New data: `StreakInfo.runs`, the streaks that ended (newest first, 12 kept), recorded when a streak resets.
+  Rules in shared: `podiumRuns`, `daysToFreeFreeze`, `daysToBeatBest`, `keepRun`, with tests.

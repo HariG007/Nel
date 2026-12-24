@@ -2047,21 +2047,41 @@ try {
   await tap('Garden', 'tab');
   await page.getByText(/learning log/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the failed crop should be a learning log under Past crops'));
 
-  // S26 Streak and freezes (PRD 2.4, 5.2): buy a Freeze with credits, pause the garden, end the pause early.
+  // S26 Streak and freezes (PRD 2.4, 5.2), the ice podium: the runs on ice, buy a Freeze, the rules sheet, pause the
+  // garden from its sheet and end the pause early.
   await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
   await tapRx('button', /^Pause for travel/);
-  await page.getByText('How the streak works').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care'));
-  await expectText('0 of 2 held', 'no Freeze yet for a new grower');
+  await page.locator('[data-testid="ice-podium"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care with the ice podium'));
+  await expectText('0 of 2 Freezes', 'no Freeze yet for a new grower');
+  if (!(await page.locator('[data-testid="ice-1"]').count())) errors.push('the current streak should stand on the ice');
+  await page.getByText(/^[0-9]+ more days? to a free one$/).first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Freeze line should say how far the next free one is'));
+  await shot('streak-ice');
+  await tapTopSel('[data-testid="ice-1"]', 'an ice block');
+  await page.waitForTimeout(600);
   await tap('Get a Freeze for 30 credits', 'button');
-  await page.getByText('1 of 2 held').first().waitFor({ timeout: 8000 }).catch(() => errors.push('buying a Freeze should add one'));
+  await page.getByText('1 of 2 Freezes').first().waitFor({ timeout: 8000 }).catch(() => errors.push('buying a Freeze should add one'));
+  await tapTopSel('[data-testid="freeze-line"]', 'the Freeze line');
+  await expectText('Friends can gift you one Freeze every 30 days.', 'the Freeze sheet');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await tapTopSel('[data-testid="row-rules"]', 'the rules row');
+  await expectText('Missed day', 'the rules sheet');
+  await shot('streak-rules');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await tapTopSel('[data-testid="row-pause"]', 'the pause row');
   await tap('Today', 'button');
   await tap('2 days', 'button');
   await shot('streak');
   await tap('Pause my garden', 'button');
-  await page.getByText('Your garden is paused:', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause should save'));
-  await scrollShot('streak-paused', 1);
+  await page.getByText(/^Garden paused until /).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause should save and show on the card'));
+  await shot('streak-paused');
+  await tapTopSel('[data-testid="row-pause"]', 'the pause row while paused');
+  await page.getByText('Your garden is paused:', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause sheet should show the paused days'));
   await tap('End pause early', 'button');
   await page.getByText('Each crop can be paused once', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('ending the pause should leave it used for these crops'));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
   await page.goBack();
   await page.waitForTimeout(400);
   await page.goBack(); // and out of Care

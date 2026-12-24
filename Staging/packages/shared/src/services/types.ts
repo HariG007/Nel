@@ -1,3 +1,4 @@
+import type { StreakRun } from '../domain/streak.ts';
 /**
  * The service contract every screen talks to (PRD 17.6 to 17.8).
  * Phases 1 to 5 use the sample-data implementation (mock/mockService.ts); Phase 6 swaps in Supabase
@@ -1083,4 +1084,6 @@ export interface StreakInfo {
   /** A gifted Freeze can be received once in this many days (PRD 2.4). */
   giftEveryDays: number;
   pause: PauseState;
+  /** Streaks that ended, newest first (at most RUNS_KEPT), for the streak podium. */
+  runs: StreakRun[];
 }

@@ -188,6 +188,19 @@ export const color = {
   promoDusk: '#4A6B73',
   promoDuskSoft: '#E3EFEA',
   promoDuskMark: 'rgba(255,255,255,0.08)',
+  // The streak podium of ice (founder's pick, 24 Dec 2026), light theme: a pale frosted panel, place numbers set
+  // into the ice in a deep ice blue (4.5:1 on the ice face), and the soft blues of melt water and empty places.
+  icePanelTop: '#F6F9FA',
+  icePanel: '#EDF3F5',
+  iceFloor: '#E1EAED',
+  iceFloorLow: '#EAF0F2',
+  iceFace: '#D3E5EC', // the ice's front, on average (for the contrast check)
+  iceNumber: '#3E6272',
+  iceNumberLight: 'rgba(255,255,255,0.85)', // the etched highlight under a number
+  iceGhost: 'rgba(110,150,170,0.32)', // the dashed outline of an empty place
+  iceTrail: 'rgba(120,165,185,0.16)', // the wet line a melt drop leaves
+  iceRipple: 'rgba(110,155,176,0.6)',
+  iceShadow: 'rgba(64,104,124,0.16)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

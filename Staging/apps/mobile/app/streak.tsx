@@ -1,20 +1,27 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { addDays, color as colors, istDayKey, MAX_PAUSE_DAYS, radius, rescueAsk, RESCUE_MIN_STREAK, space, type StreakInfo } from '@nel/shared';
+import {
+  addDays, color as colors, daysToBeatBest, daysToFreeFreeze, istDayKey, MAX_PAUSE_DAYS, podiumRuns, radius, rescueAsk, RESCUE_MIN_STREAK, space,
+  type StreakInfo,
+} from '@nel/shared';
 import { failureOf, useBuyFreeze, useGarden, usePause, useResumePause, useSettings, useStreakInfo, useUpdateSettings } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
-import { shortDay } from '../src/lib/dates';
-import { Button, Chip, DetailRows, ErrorState, FlowSection, Icon, ListGroup, LoadingState, Note, Row, Screen, StatTile, SwitchRow, Txt } from '../src/ui';
+import { monthShort, shortDay } from '../src/lib/dates';
+import {
+  Button, Chip, DetailRows, ErrorState, GroupRow, IceBadge, IcePodium, Icon, ListGroup, LoadingState, Note, Pill, Row, Screen, Sheet, SwitchRow, Txt,
+  type IceSpot,
+} from '../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
 
-const FREEZE: SmoothSpec = { radius: radius.md, fill: colors.surface };
+const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
 /**
- * S26 Streak and freezes (PRD 2.4, 5.2, 16.4): Freezes held and how they work, buying one for credits, Pause for
- * travel (1 to 3 days from today or tomorrow, once per crop, for the whole garden) with an early end, and the
- * streak rules in plain words.
+ * S26 Streak and freezes (PRD 2.4, 5.2, 7.3, 16.4), the ice podium (founder's pick, 24 Dec 2026). One card: the
+ * streak and how far the best is, your three longest streaks on blocks of ice, and the Freezes you hold with a
+ * quick buy. Below it, rows: Pause for travel (a sheet with the planner), followers saving the streak, and the
+ * rules (a sheet). Tapping the Freezes line opens how Freezes work.
  */
 export default function StreakScreen() {
   const t = useT();
@@ -27,29 +34,188 @@ export default function StreakScreen() {
   return <>{header}<Body s={info.data} /></>;
 }
 
+type SheetKind = 'freezes' | 'pause' | 'rules' | null;
+
 function Body({ s }: { s: StreakInfo }) {
   const t = useT();
+  const locale = usePrefs((p) => p.locale);
+  const [sheet, setSheet] = useState<SheetKind>(null);
+  const close = () => setSheet(null);
+  const pausedTill = s.pause.days.at(-1);
+  const pauseValue = s.pause.days.length && pausedTill
+    ? t('streak.rows.pause.on', { date: shortDay(pausedTill, locale) })
+    : s.pause.available === 'used' ? t('streak.rows.pause.used') : s.pause.available === 'no_plants' ? undefined : t('streak.rows.pause.plan');
+  const rules = useRules();
+  const asking = useRescueAsking(s);
+
   return (
     <Screen withTabBar={false} underHeader>
-      <View style={styles.stats}>
-        <StatTile label={t('streak.current')} value={String(s.streak.current)} tone="tinted" />
-        <StatTile label={t('streak.longest')} value={String(s.streak.longest)} />
+      <View style={styles.card} testID="streak-card">
+        <SmoothFill {...CARD} />
+        <Hero s={s} />
+        <Podium s={s} />
+        <FreezeLine s={s} onOpen={() => setSheet('freezes')} />
       </View>
-      <Freezes s={s} />
-      <Rescue s={s} />
-      <Pause s={s} />
-      <FlowSection title={t('streak.rules')}>
-        <DetailRows
-          items={[
-            { icon: 'calendar-outline', label: t('streak.rule.label.day'), text: t('streak.rule.day') },
-            { icon: 'snow-outline', label: t('streak.rule.label.missed'), text: t('streak.rule.missed') },
-            { icon: 'refresh', label: t('streak.rule.label.comeback'), text: t('streak.rule.comeback') },
-            { icon: 'leaf-outline', label: t('streak.rule.label.slow'), text: t('streak.rule.slow') },
-            { icon: 'sunny-outline', label: t('streak.rule.label.morning'), text: t('streak.rule.morning') },
-          ]}
-        />
-      </FlowSection>
+      <ListGroup>
+        <GroupRow icon="airplane" label={t('streak.pause')} value={pauseValue} onPress={() => setSheet('pause')} testID="row-pause" />
+        <RescueSwitch />
+        <GroupRow icon="calendar-outline" label={t('streak.rows.rules')} value={t('streak.rows.rulesN', { n: rules.length })} onPress={() => setSheet('rules')} testID="row-rules" />
+      </ListGroup>
+      {asking ? <Note icon="snow-outline">{t('rescue.tonight')}</Note> : null}
+
+      <Sheet visible={sheet === 'freezes'} onClose={close} title={t('streak.freezes')}>
+        <FreezeSheet s={s} />
+      </Sheet>
+      <Sheet visible={sheet === 'pause'} onClose={close} title={t('streak.pause')}>
+        <Pause s={s} onSaved={close} />
+      </Sheet>
+      <Sheet visible={sheet === 'rules'} onClose={close} title={t('streak.rules')}>
+        <DetailRows items={rules} />
+        <Txt variant="small" tone="textMuted">{t('streak.freezes.gift', { n: s.giftEveryDays })}</Txt>
+      </Sheet>
     </Screen>
+  );
+}
+
+function useRules() {
+  const t = useT();
+  return [
+    { icon: 'calendar-outline' as const, label: t('streak.rule.label.day'), text: t('streak.rule.day') },
+    { icon: 'snow-outline' as const, label: t('streak.rule.label.missed'), text: t('streak.rule.missed') },
+    { icon: 'refresh' as const, label: t('streak.rule.label.comeback'), text: t('streak.rule.comeback') },
+    { icon: 'leaf-outline' as const, label: t('streak.rule.label.slow'), text: t('streak.rule.slow') },
+    { icon: 'sunny-outline' as const, label: t('streak.rule.label.morning'), text: t('streak.rule.morning') },
+    { icon: 'people-outline' as const, label: t('streak.rule.label.rescue'), text: t('rescue.body', { n: RESCUE_MIN_STREAK }) },
+  ];
+}
+
+/** The streak, how far the best is (or that this is the best), and the best as a pill. */
+function Hero({ s }: { s: StreakInfo }) {
+  const t = useT();
+  const locale = usePrefs((p) => p.locale);
+  const { current, longest } = s.streak;
+  const pausedTill = s.pause.days.at(-1);
+  const toBeat = daysToBeatBest(current, longest);
+  const title = current > 0 ? t('streak.hero.title', { n: current }) : longest > 0 ? t('streak.hero.againTitle') : t('streak.hero.newTitle');
+  const sub = pausedTill
+    ? t('streak.hero.paused', { date: shortDay(pausedTill, locale) })
+    : current === 0
+      ? t('streak.hero.newSub')
+      : toBeat === 0
+        ? t('streak.hero.top')
+        : toBeat === 1 ? t('streak.hero.beatOne') : t('streak.hero.beat', { n: toBeat });
+  return (
+    <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${title}. ${sub}${longest > 0 ? `. ${t('streak.hero.best', { n: longest })}` : ''}`}>
+      <IceBadge />
+      <View style={styles.flex}>
+        <Txt variant="h3">{title}</Txt>
+        <Txt variant="small" tone="textMuted">{sub}</Txt>
+      </View>
+      {longest > 0 ? <Pill label={t('streak.hero.best', { n: longest })} /> : null}
+    </View>
+  );
+}
+
+/** Your three longest streaks on the ice: the current one is "Now", the longest past one "Best", the others by month. */
+function Podium({ s }: { s: StreakInfo }) {
+  const t = useT();
+  const locale = usePrefs((p) => p.locale);
+  const spots = useMemo<IceSpot[]>(() => podiumRuns(s.streak.current, s.runs).map((r) => ({
+    place: r.place,
+    days: r.days,
+    now: r.now,
+    label: r.now ? t('streak.ice.now') : r.days >= s.streak.longest ? t('streak.ice.best') : r.endedOn ? monthShort(r.endedOn.slice(0, 7), locale) : '',
+    accessibilityLabel: r.now
+      ? t('streak.ice.nowA11y', { n: r.days })
+      : t('streak.ice.pastA11y', { n: r.days, date: r.endedOn ? shortDay(r.endedOn, locale) : '' }),
+  })), [s.streak.current, s.streak.longest, s.runs, t, locale]);
+  return (
+    <View style={styles.podium} accessibilityLabel={t('streak.ice.podiumA11y')}>
+      <IcePodium spots={spots} testID="ice-podium" />
+    </View>
+  );
+}
+
+/** "1 of 2 Freezes", how far the next free one is, and a quick buy. The line opens how Freezes work. */
+function FreezeLine({ s, onOpen }: { s: StreakInfo; onOpen: () => void }) {
+  const t = useT();
+  const held = s.streak.freezes;
+  const full = held >= s.freezeCap;
+  const next = daysToFreeFreeze(s.streak.current, held, s.freezeCap, s.earnEvery);
+  const title = t('streak.fz.count', { n: held, cap: s.freezeCap });
+  const sub = full || next === null ? t('streak.fz.allReady') : next === 1 ? t('streak.fz.nextOne') : t('streak.fz.next', { n: next });
+  const buy = useBuyFreezeAction(s);
+  return (
+    <View style={styles.freeze}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}. ${sub}`}
+        accessibilityHint={t('streak.fz.openHint')}
+        style={({ pressed }) => [styles.freezeOpen, pressed && styles.pressed]}
+        testID="freeze-line"
+      >
+        <View style={styles.dot}><Icon name="snow" size={20} /></View>
+        <View style={styles.flex}>
+          <Txt variant="bodyStrong">{title}</Txt>
+          <Txt variant="small" tone="textMuted">{sub}</Txt>
+        </View>
+      </Pressable>
+      <Button
+        label={full ? t('streak.fz.fullBtn') : String(s.freezePrice)}
+        icon={full ? undefined : 'add'}
+        variant={full ? 'secondary' : 'primary'}
+        loading={buy.pending}
+        onPress={buy.run}
+        accessibilityLabel={full ? t('streak.freezes.full') : t('streak.freezes.buy', { price: s.freezePrice })}
+      />
+    </View>
+  );
+}
+
+/** Buying a Freeze: says why when the slots are full or the credits are short, and never charges twice. */
+function useBuyFreezeAction(s: StreakInfo) {
+  const t = useT();
+  const toast = useToast((p) => p.show);
+  const buy = useBuyFreeze();
+  const attempt = useRef(0);
+  const full = s.streak.freezes >= s.freezeCap;
+  const short = s.credits < s.freezePrice;
+  return {
+    pending: buy.isPending,
+    run: () => {
+      if (buy.isPending) return;
+      if (full) return toast(t('streak.freezes.full'));
+      if (short) return toast(t('streak.freezes.short', { credits: s.credits, price: s.freezePrice }));
+      attempt.current += 1;
+      buy.mutate({ key: `freeze:${Date.now()}:${attempt.current}` }, {
+        onSuccess: () => toast(t('streak.freezes.bought')),
+        onError: (e) => toast(failureOf(e).message),
+      });
+    },
+  };
+}
+
+/** How Freezes work, the days they covered lately, gifts, and the buy button. */
+function FreezeSheet({ s }: { s: StreakInfo }) {
+  const t = useT();
+  const locale = usePrefs((p) => p.locale);
+  const buy = useBuyFreezeAction(s);
+  const full = s.streak.freezes >= s.freezeCap;
+  return (
+    <>
+      <Txt tone="textMuted">{t('streak.freezes.body', { every: s.earnEvery })}</Txt>
+      {s.frozenDays.length ? <Note icon="snow-outline">{t('streak.freezes.used', { dates: s.frozenDays.map((d) => shortDay(d, locale)).join(', ') })}</Note> : null}
+      <Txt variant="small" tone="textMuted">{t('streak.freezes.gift', { n: s.giftEveryDays })}</Txt>
+      <Button
+        label={full ? t('streak.freezes.full') : t('streak.freezes.buy', { price: s.freezePrice })}
+        icon="snow-outline"
+        variant="secondary"
+        disabled={full}
+        loading={buy.pending}
+        onPress={buy.run}
+      />
+    </>
   );
 }
 
@@ -57,75 +223,31 @@ function Body({ s }: { s: StreakInfo }) {
  * Save-the-streak rescue (PRD 7.3): the grower chooses whether followers may gift a Freeze. From 9 pm IST, with a
  * streak of 5 days or more, no Freeze and no snap today, followers see the ask; a gift applies only if still needed.
  */
-function Rescue({ s }: { s: StreakInfo }) {
-  const t = useT();
+function useRescueAsking(s: StreakInfo): boolean {
   const settings = useSettings();
-  const update = useUpdateSettings();
   const garden = useGarden();
   const on = settings.data?.rescueOptIn ?? false;
   const snapped = (garden.data ?? []).some((g) => g.status === 'done_today');
-  const asking = rescueAsk({ optedIn: on, streak: s.streak.current, freezes: s.streak.freezes, snappedToday: snapped }, new Date());
-  return (
-    <FlowSection title={t('rescue.section')}>
-      <ListGroup>
-        <SwitchRow
-          icon="people-outline"
-          label={t('rescue.title')}
-          body={t('rescue.body', { n: RESCUE_MIN_STREAK })}
-          value={on}
-          disabled={!settings.data}
-          onChange={(v) => update.mutate({ rescueOptIn: v }, { onError: (e) => useToast.getState().show(failureOf(e).message) })}
-        />
-      </ListGroup>
-      {asking ? <Note icon="snow-outline">{t('rescue.tonight')}</Note> : null}
-    </FlowSection>
-  );
+  return rescueAsk({ optedIn: on, streak: s.streak.current, freezes: s.streak.freezes, snappedToday: snapped }, new Date());
 }
 
-function Freezes({ s }: { s: StreakInfo }) {
+function RescueSwitch() {
   const t = useT();
-  const locale = usePrefs((p) => p.locale);
-  const toast = useToast((p) => p.show);
-  const buy = useBuyFreeze();
-  const attempt = useRef(0);
-  const full = s.streak.freezes >= s.freezeCap;
-  const short = s.credits < s.freezePrice;
+  const settings = useSettings();
+  const update = useUpdateSettings();
   return (
-    <FlowSection title={t('streak.freezes')}>
-      <View style={styles.freezeCard} accessible accessibilityLabel={`${t('streak.freezes')}: ${t('streak.freezes.count', { n: s.streak.freezes, cap: s.freezeCap })}`}>
-        <SmoothFill {...FREEZE} />
-        <View style={styles.flakes}>
-          {Array.from({ length: s.freezeCap }, (_, i) => (
-            <View key={i} style={[styles.flake, i < s.streak.freezes && styles.flakeOn]}>
-              <Icon name={i < s.streak.freezes ? 'snow' : 'snow-outline'} size={22} tone={i < s.streak.freezes ? 'accentText' : 'textFaint'} />
-            </View>
-          ))}
-        </View>
-        <Txt variant="bodyStrong">{t('streak.freezes.count', { n: s.streak.freezes, cap: s.freezeCap })}</Txt>
-      </View>
-      <Txt tone="textMuted">{t('streak.freezes.body', { every: s.earnEvery })}</Txt>
-      {s.frozenDays.length ? <Txt variant="small" tone="textMuted">{t('streak.freezes.used', { dates: s.frozenDays.map((d) => shortDay(d, locale)).join(', ') })}</Txt> : null}
-      <Button
-        label={t('streak.freezes.buy', { price: s.freezePrice })}
-        icon="snow-outline"
-        variant="secondary"
-        disabled={full || short}
-        loading={buy.isPending}
-        onPress={() => {
-          attempt.current += 1;
-          buy.mutate({ key: `freeze:${Date.now()}:${attempt.current}` }, {
-            onSuccess: () => toast(t('streak.freezes.bought')),
-            onError: (e) => toast(failureOf(e).message),
-          });
-        }}
-      />
-      {full ? <Txt variant="small" tone="textMuted">{t('streak.freezes.full')}</Txt> : short ? <Txt variant="small" tone="textMuted">{t('streak.freezes.short', { credits: s.credits, price: s.freezePrice })}</Txt> : null}
-      <Txt variant="small" tone="textMuted">{t('streak.freezes.gift', { n: s.giftEveryDays })}</Txt>
-    </FlowSection>
+    <SwitchRow
+      icon="people-outline"
+      label={t('streak.rows.rescue')}
+      value={settings.data?.rescueOptIn ?? false}
+      disabled={!settings.data || update.isPending}
+      onChange={(v) => update.mutate({ rescueOptIn: v }, { onError: (e) => useToast.getState().show(failureOf(e).message) })}
+    />
   );
 }
 
-function Pause({ s }: { s: StreakInfo }) {
+/** Pause for travel: 1 to 3 days from today or tomorrow, once per crop, for the whole garden; can end early. */
+function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
   const t = useT();
   const locale = usePrefs((p) => p.locale);
   const toast = useToast((p) => p.show);
@@ -139,68 +261,70 @@ function Pause({ s }: { s: StreakInfo }) {
   const to = addDays(from, days - 1);
   const on = s.pause.days;
 
+  if (on.length) {
+    return (
+      <>
+        <Note icon="airplane">{t('streak.pause.on', { dates: on.map((d) => shortDay(d, locale)).join(', ') })}</Note>
+        <Button
+          label={t('streak.pause.end')}
+          variant="secondary"
+          loading={resume.isPending}
+          onPress={() => {
+            if (resume.isPending) return;
+            attempt.current += 1;
+            resume.mutate({ key: `resume:${today}:${attempt.current}` }, {
+              onSuccess: () => toast(t('streak.pause.ended')),
+              onError: (e) => toast(failureOf(e).message),
+            });
+          }}
+        />
+      </>
+    );
+  }
+  if (s.pause.available === 'used') return <Note icon="info-outline">{t('streak.pause.used')}</Note>;
+  if (s.pause.available === 'no_plants') return <Note icon="info-outline">{t('streak.pause.none')}</Note>;
   return (
-    <FlowSection title={t('streak.pause')}>
+    <>
       <Txt tone="textMuted">{t('streak.pause.body')}</Txt>
-      {on.length ? (
-        <>
-          <Note icon="airplane">{t('streak.pause.on', { dates: on.map((d) => shortDay(d, locale)).join(', ') })}</Note>
-          <Button
-            label={t('streak.pause.end')}
-            variant="secondary"
-            loading={resume.isPending}
-            onPress={() => {
-              attempt.current += 1;
-              resume.mutate({ key: `resume:${today}:${attempt.current}` }, {
-                onSuccess: () => toast(t('streak.pause.ended')),
-                onError: (e) => toast(failureOf(e).message),
-              });
-            }}
-          />
-        </>
-      ) : s.pause.available === 'used' ? (
-        <Note icon="info-outline">{t('streak.pause.used')}</Note>
-      ) : s.pause.available === 'no_plants' ? (
-        <Note icon="info-outline">{t('streak.pause.none')}</Note>
-      ) : (
-        <>
-          <Txt variant="smallStrong" tone="textMuted">{t('streak.pause.start')}</Txt>
-          <Row gap={space.xs} wrap>
-            <Chip label={t('streak.pause.today')} selected={start === 'today'} onPress={() => setStart('today')} />
-            <Chip label={t('streak.pause.tomorrow')} selected={start === 'tomorrow'} onPress={() => setStart('tomorrow')} />
-          </Row>
-          <Txt variant="smallStrong" tone="textMuted">{t('streak.pause.length')}</Txt>
-          <Row gap={space.xs} wrap>
-            {Array.from({ length: MAX_PAUSE_DAYS }, (_, i) => i + 1).map((n) => (
-              <Chip key={n} label={n === 1 ? t('streak.pause.day', { n }) : t('streak.pause.daysN', { n })} selected={days === n} onPress={() => setDays(n)} />
-            ))}
-          </Row>
-          <Note icon="airplane">
-            {days === 1 ? t('streak.pause.summaryOne', { from: shortDay(from, locale) }) : t('streak.pause.summary', { from: shortDay(from, locale), to: shortDay(to, locale) })}
-          </Note>
-          <Button
-            label={t('streak.pause.save')}
-            icon="airplane"
-            loading={pause.isPending}
-            onPress={() => {
-              attempt.current += 1;
-              pause.mutate({ days, start, key: `pause:${today}:${attempt.current}` }, {
-                onSuccess: () => toast(t('streak.pause.saved')),
-                onError: (e) => toast(failureOf(e).message),
-              });
-            }}
-          />
-          <Txt variant="small" tone="textMuted">{t('streak.pause.limit')}</Txt>
-        </>
-      )}
-    </FlowSection>
+      <Txt variant="smallStrong" tone="textMuted">{t('streak.pause.start')}</Txt>
+      <Row gap={space.xs} wrap>
+        <Chip label={t('streak.pause.today')} selected={start === 'today'} onPress={() => setStart('today')} />
+        <Chip label={t('streak.pause.tomorrow')} selected={start === 'tomorrow'} onPress={() => setStart('tomorrow')} />
+      </Row>
+      <Txt variant="smallStrong" tone="textMuted">{t('streak.pause.length')}</Txt>
+      <Row gap={space.xs} wrap>
+        {Array.from({ length: MAX_PAUSE_DAYS }, (_, i) => i + 1).map((n) => (
+          <Chip key={n} label={n === 1 ? t('streak.pause.day', { n }) : t('streak.pause.daysN', { n })} selected={days === n} onPress={() => setDays(n)} />
+        ))}
+      </Row>
+      <Note icon="airplane">
+        {days === 1 ? t('streak.pause.summaryOne', { from: shortDay(from, locale) }) : t('streak.pause.summary', { from: shortDay(from, locale), to: shortDay(to, locale) })}
+      </Note>
+      <Button
+        label={t('streak.pause.save')}
+        icon="airplane"
+        loading={pause.isPending}
+        onPress={() => {
+          if (pause.isPending) return;
+          attempt.current += 1;
+          pause.mutate({ days, start, key: `pause:${today}:${attempt.current}` }, {
+            onSuccess: () => { toast(t('streak.pause.saved')); onSaved(); },
+            onError: (e) => toast(failureOf(e).message),
+          });
+        }}
+      />
+      <Txt variant="small" tone="textMuted">{t('streak.pause.limit')}</Txt>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  freezeCard: { ...smoothBox(FREEZE), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
-  flakes: { flexDirection: 'row', gap: space.xs },
-  flake: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
-  flakeOn: { backgroundColor: colors.accentSoft },
+  card: { ...smoothBox(CARD), padding: space.md, gap: space.md },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  flex: { flex: 1, minWidth: 0 },
+  podium: { marginHorizontal: -space.xxs },
+  freeze: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  freezeOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, borderRadius: radius.sm },
+  pressed: { opacity: 0.7 },
+  dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
 });

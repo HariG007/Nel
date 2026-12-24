@@ -15,7 +15,7 @@ import {
 import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { isMascot, maskContact, normalizeContact, VERIFY, type ContactKind } from '../../domain/identity.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
-import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakState } from '../../domain/streak.ts';
+import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, keepRun, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakRun, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
 import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
@@ -153,6 +153,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   /** The streak engine (domain/streak.ts) behind me.streak, and the account's counted days, for the splash's week. */
   let streakEng: StreakState, streakDone: Set<string>;
+  /** Streaks that ended, newest first, for the streak podium. The sample grower's best 6 ended in November. */
+  let runs: StreakRun[] = [];
   let dataExport: ExportRequest | null, historyCount: number;
   /** Snaps you sent (S61) and snaps sent to you (S62). */
   let sentSnaps: Array<{ id: string; to: string; growId: string; takenOn: string; note: string; sentAt: string }>;
@@ -246,6 +248,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     lastCheckInDay = null;
     // The sample grower snapped every day of the current streak, up to yesterday.
     streakDone = new Set(Array.from({ length: me.streak.current }, (_, i) => addDays(today(), -(i + 1))));
+    runs = me.streak.longest > me.streak.current ? [{ days: me.streak.longest, endedOn: addDays(today(), -26) }, { days: 3, endedOn: addDays(today(), -61) }, { days: 2, endedOn: addDays(today(), -80) }] : [];
     streakEng = {
       ...newStreak(me.streak.freezes), current: me.streak.current, longest: me.streak.longest,
       lastCheckInDay: me.streak.current > 0 ? addDays(today(), -1) : null, evaluatedThrough: me.streak.current > 0 ? addDays(today(), -1) : null,
@@ -601,7 +604,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   });
   const streakInfo = (): StreakInfo => ({
     streak: { ...me.streak }, credits: me.credits, freezeCap: FREEZE_CAP, freezePrice: CREDIT_PRICE.freeze,
-    earnEvery: FREEZE_EARN_EVERY, frozenDays: [], giftEveryDays: 30, pause: pauseState(),
+    earnEvery: FREEZE_EARN_EVERY, frozenDays: [...streakEng.frozenDays].reverse().slice(0, 5), giftEveryDays: 30, pause: pauseState(),
+    runs: runs.map((r) => ({ ...r })),
   });
 
   /** Preview only: move a plant to Day `day`, keeping today's snap and filling the days before as counted. */
@@ -712,6 +716,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         me.streak = { current: 0, longest: 0, freezes: 0 };
         streakEng = newStreak(0);
         streakDone = new Set();
+        runs = [];
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
         me.following = 0;
@@ -1323,6 +1328,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         if (!previousCheckIn || day > previousCheckIn) {
           const r = recordCheckIn({ ...streakEng, freezes: me.streak.freezes }, takenAt, { allowedGap: 1, protectedDays });
           streakEng = r.state;
+          for (const e of r.events) if (e.type === 'reset') runs = keepRun(runs, e.lost, e.day);
           const between = previousCheckIn ? dayRange(addDays(previousCheckIn, 1), addDays(day, -1)) : [];
           story = streakStory({
             first: true, events: r.events, previousCheckIn, today: day, current: r.state.current, longestBefore,

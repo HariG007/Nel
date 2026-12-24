@@ -32,6 +32,9 @@ test('text colour pairs meet WCAG AA', () => {
     ['banner: soft text on clay', color.promoClaySoft, color.promoClay],
     ['banner: white on dusk', color.textOnPrimary, color.promoDusk],
     ['banner: soft text on dusk', color.promoDuskSoft, color.promoDusk],
+    ['ice podium: number on the ice', color.iceNumber, color.iceFace],
+    ['ice podium: label on the panel', color.textMuted, color.icePanel],
+    ['ice podium: now on the panel', color.accentText, color.icePanel],
   ];
   for (const [name, fg, bg] of pairs) {
     const r = contrastRatio(fg, bg);

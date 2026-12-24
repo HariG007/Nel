@@ -184,6 +184,53 @@ export function canBuyFreeze(x: { freezes: number; credits: number; price: numbe
   return 'ok';
 }
 
+/**
+ * Streak days still needed for the next earned Freeze, or null when the grower already holds the most they can
+ * (no Freeze is earned then). One is earned on every multiple of `every` (freezeEarned), so a streak of 4 needs 3
+ * more days, and a streak that just reached 7 needs 7 more.
+ */
+export function daysToFreeFreeze(current: number, freezes: number, cap = FREEZE_CAP, every = FREEZE_EARN_EVERY): number | null {
+  if (freezes >= cap) return null;
+  const c = Math.max(0, Math.floor(current));
+  return every - (c % every);
+}
+
+/** Streak days still needed to beat the longest streak (0 when the current run is the longest). */
+export function daysToBeatBest(current: number, longest: number): number {
+  if (current <= 0 || current < longest) return Math.max(longest, 0) - Math.max(current, 0) + 1;
+  return 0;
+}
+
+/** A streak that ended: how many days it ran and its last counted day. */
+export interface StreakRun { days: number; endedOn: DayKey }
+
+/** How many ended runs are kept for the podium (the newest first). */
+export const RUNS_KEPT = 12;
+
+/**
+ * Keep an ended run (from a 'reset' event: the streak lost `lost` days and the missed day was `missedDay`, so its
+ * last counted day is the day before). Runs of 0 days are not kept; the newest comes first and only RUNS_KEPT stay.
+ */
+export function keepRun(runs: readonly StreakRun[], lost: number, missedDay: DayKey): StreakRun[] {
+  if (!Number.isInteger(lost) || lost <= 0) return [...runs];
+  return [{ days: lost, endedOn: addDays(missedDay, -1) }, ...runs].slice(0, RUNS_KEPT);
+}
+
+/** One spot on the streak podium: first, second or third place. */
+export interface PodiumRun { place: 1 | 2 | 3; days: number; now: boolean; endedOn: DayKey | null }
+
+/**
+ * The three longest runs for the streak podium: the current run (when it has days) and the ended ones, longest
+ * first. On a tie the current run goes higher, then the newer run. Fewer than three come back when there are fewer.
+ */
+export function podiumRuns(current: number, runs: readonly StreakRun[]): PodiumRun[] {
+  const all: Array<{ days: number; now: boolean; endedOn: DayKey | null }> = [];
+  if (current > 0) all.push({ days: Math.floor(current), now: true, endedOn: null });
+  for (const r of runs) if (r.days > 0) all.push({ days: Math.floor(r.days), now: false, endedOn: r.endedOn });
+  all.sort((a, b) => b.days - a.days || Number(b.now) - Number(a.now) || (b.endedOn ?? '').localeCompare(a.endedOn ?? ''));
+  return all.slice(0, 3).map((r, i) => ({ ...r, place: (i + 1) as 1 | 2 | 3 }));
+}
+
 /** After a failed crop, a restart within 48 hours keeps the streak (PRD 5.5): the next 2 days are protected. */
 export function failureGraceDays(failedOn: DayKey): DayKey[] {
   return [addDays(failedOn, 1), addDays(failedOn, 2)];
