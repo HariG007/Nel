@@ -55,6 +55,8 @@ export const SmoothFill = memo(function SmoothFill({ radius, fill, stroke, strok
   if (!DRAW) return null;
   const out = -strokeWidth;   // absolute children sit inside the border: reach back out over it
   const line = stroke && strokeWidth > 0;
+  // One device pixel of room on every side, so the outline survives any rounding of the drawing's edge.
+  const hair = DRAW ? 1 / (PixelRatio.get() || 1) : 0;
   return (
     <View
       pointerEvents="none"
@@ -72,7 +74,7 @@ export const SmoothFill = memo(function SmoothFill({ radius, fill, stroke, strok
           {fill ? <Path d={squirclePath(size.w, size.h, radius)} fill={fill} /> : null}
           {line ? (
             <Path
-              d={squirclePath(size.w, size.h, radius, { inset: strokeWidth / 2 })}
+              d={squirclePath(size.w, size.h, radius, { inset: strokeWidth / 2 + hair })}
               fill="none"
               stroke={stroke}
               strokeWidth={strokeWidth}
