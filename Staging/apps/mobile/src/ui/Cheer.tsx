@@ -235,6 +235,9 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
           style={[styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn), { transform: [{ scale: press }] }]}
           testID={`${testID}-button`}
         >
+          {/* While the hold's finger is down, the button's touch area reaches over the tray, so the slide is followed
+              everywhere (the web only follows a pointer over the button's own view). Nothing to see. */}
+          {dragging ? <View pointerEvents="auto" style={[styles.catcher, { width: reactions.length * OPT + PAD * 2 + 24 }]} /> : null}
           <Animated.View style={{ transform: [{ scale: pop }] }}>
             <Text style={styles.btnEmoji} allowFontScaling={false}>{(current ?? fallback).emoji}</Text>
           </Animated.View>
@@ -458,6 +461,7 @@ const styles = StyleSheet.create({
   btnCamera: { backgroundColor: colors.cameraControl },
   btnCameraOn: { backgroundColor: colors.accent },
   btnEmoji: { fontSize: EMOJI, lineHeight: EMOJI * 1.25, width: EMOJI + 2, textAlign: 'center' },
+  catcher: { position: 'absolute', left: -12, top: -(GAP_UP + TRAY_H + 40), height: GAP_UP + TRAY_H + 40 + BTN_H + 24 },
   tray: {
     position: 'absolute', left: 0, bottom: BTN_H + GAP_UP, height: TRAY_H, padding: PAD, flexDirection: 'row',
     borderRadius: TRAY_H / 2, backgroundColor: colors.surface, ...shadow.float, zIndex: 6, elevation: 8, transformOrigin: `${BTN_H / 2}px 100%`,
