@@ -1929,3 +1929,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   exact height, and Android trims an SVG to whole pixels, so the line half a pixel inside the edge was cut off on
   cards whose height falls between pixels. `SmoothFill` now sizes its drawing down to whole device pixels, so every
   outlined card (winner, certificate rows, notes, chips) keeps all four sides.
+
+## City dropdown in Edit profile (25 Dec 2026)
+
+- The city is a dropdown now (founder): a field showing the city with a chevron; a tap opens the cities right under
+  it, grouped by state (Karnataka, Tamil Nadu), the current one ticked; picking one closes it. It opens inline, not
+  as a second sheet, and scrolls on its own when long. `SelectField` in src/ui/Form.tsx, for any other dropdown.

@@ -5,7 +5,7 @@ import { failureOf, useSetMascot, useUpdateProfile } from '../../services';
 import { useT } from '../../lib/i18n';
 import { selectFeedback } from '../../lib/haptics';
 import { usePrefs, useToast } from '../../state/prefs';
-import { Button, Chip, Icon, Mascot, MascotFace, Segmented, Sheet, TextField, Txt } from '../../ui';
+import { Button, Icon, Mascot, MascotFace, Segmented, SelectField, Sheet, TextField, Txt } from '../../ui';
 
 type T = ReturnType<typeof useT>;
 
@@ -13,13 +13,15 @@ export const mascotName = (t: T, id: MascotId) => t(`mascot.${id}` as MessageKey
 
 const PREVIEW = 112, FACE = 64;
 const GROUPS: MascotGroup[] = ['animals', 'men', 'women'];
+const STATES = ['Karnataka', 'Tamil Nadu'] as const;
+const STATE_KEY: Record<(typeof STATES)[number], MessageKey> = { Karnataka: 'place.state.karnataka', 'Tamil Nadu': 'place.state.tamilnadu' };
 
 /**
  * Edit profile (S46): your character, then your nickname and city. The character: animals, men or women, three of
  * each; the one you have is ringed, a tap switches at once (everyone sees it on your next post, list or profile)
  * and the large one at the top lets you try it; the picker opens on your own character's group. Name and city
  * (founder, 24 Dec 2026): the nickname as on sign-up (3 to 20 letters, never like a phone number) and the city as
- * one of the pilot cities, the only place anyone ever sees. Done saves them together and says what is wrong.
+ * one of the pilot cities, the only place anyone ever sees (a dropdown grouped by state, 25 Dec 2026). Done saves them together and says what is wrong.
  */
 export const MascotSheet = memo(function MascotSheet({ visible, current, nickname, city, onClose }: {
   visible: boolean; current: MascotId; nickname: string; city: string; onClose: () => void;
@@ -103,15 +105,14 @@ export const MascotSheet = memo(function MascotSheet({ visible, current, nicknam
         error={nameError}
         helper={nameError ? undefined : t('onb.nick.helper')}
       />
-      <View style={styles.cities}>
-        <Txt variant="smallStrong">{t('profile.edit.city')}</Txt>
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('profile.edit.city')}>
-          {HUBS.map((h) => (
-            <Chip key={h.city} label={cityName(h.city, locale)} selected={place === h.city} onPress={() => { selectFeedback(lite); setPlace(h.city); }} />
-          ))}
-        </View>
-        <Txt variant="small" tone="textMuted">{t('profile.edit.cityNote')}</Txt>
-      </View>
+      <SelectField
+        label={t('profile.edit.city')}
+        value={place}
+        onChange={setPlace}
+        groups={STATES.map((st) => ({ title: t(STATE_KEY[st]), options: HUBS.filter((h) => h.state === st).map((h) => ({ key: h.city, label: cityName(h.city, locale) })) }))}
+        helper={t('profile.edit.cityNote')}
+        testID="city-select"
+      />
       <Button label={t('mascot.done')} full loading={save.isPending} onPress={done} />
     </Sheet>
   );
@@ -130,6 +131,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.8 },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  cities: { gap: space.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

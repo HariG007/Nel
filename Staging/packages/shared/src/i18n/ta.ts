@@ -2676,4 +2676,6 @@ export const ta: Messages = {
   'grower.featuredShort': 'சிறப்பு',
   'grower.readStory': '{name} அவர்களின் கதையைப் படிக்க',
   'grower.storyTitle': '{name} அவர்களின் கதை',
+  'place.state.karnataka': 'கர்நாடகா',
+  'place.state.tamilnadu': 'தமிழ்நாடு',
 };

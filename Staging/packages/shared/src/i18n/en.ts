@@ -2677,6 +2677,8 @@ export const en = {
   'grower.featuredShort': 'Featured',
   'grower.readStory': 'Read {name}\'s story',
   'grower.storyTitle': '{name}\'s story',
+  'place.state.karnataka': 'Karnataka',
+  'place.state.tamilnadu': 'Tamil Nadu',
 } as const;
 
 export type MessageKey = keyof typeof en;

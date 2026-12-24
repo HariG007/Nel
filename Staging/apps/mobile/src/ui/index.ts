@@ -19,7 +19,7 @@ export {
 } from './Explore';
 export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, type SproutBubble, type FeedPostProps } from './Feed';
 export { CheerButton, DoubleTapCheer, Burst, closeCheerTray, type CheerControl, type Reaction } from './Cheer';
-export { TextField, SearchField, OtpInput, ChoiceRow, OrDivider, Stepper, type TextFieldProps } from './Form';
+export { TextField, SearchField, OtpInput, ChoiceRow, SelectField, OrDivider, Stepper, type TextFieldProps } from './Form';
 export { FlowScreen, BrandMark, Note, TipBanner, DetailRows, FlowSection, NavRows } from './Flow';
 export { Switch, SwitchRow } from './Switch';
 export { CameraButton, CameraPill, CameraNote, GhostLayer, GuideFrame, ShutterButton, CameraBusy } from './Camera';

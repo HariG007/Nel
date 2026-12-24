@@ -2676,4 +2676,6 @@ export const kn: Messages = {
   'grower.featuredShort': 'ವಿಶೇಷ',
   'grower.readStory': '{name} ಅವರ ಕಥೆ ಓದಿ',
   'grower.storyTitle': '{name} ಅವರ ಕಥೆ',
+  'place.state.karnataka': 'ಕರ್ನಾಟಕ',
+  'place.state.tamilnadu': 'ತಮಿಳುನಾಡು',
 };

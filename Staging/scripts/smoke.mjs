@@ -1304,7 +1304,14 @@ try {
     await tapRx('button', /^Done$/);
     await page.getByText('A nickname cannot look like a phone number.').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Edit profile should refuse a nickname like a phone number'));
     await fill('Nickname', 'Suresh K');
-    await tap('Chennai', 'button');
+    // City is a dropdown grouped by state: closed it shows the city; open, the choices sit right under it.
+    if (!(await page.getByRole('button', { name: 'City: Bengaluru' }).count())) errors.push('the city dropdown should show the current city');
+    await tapTopSel('[data-testid="city-select"]', 'the city dropdown');
+    await expectText('Tamil Nadu', 'the cities are grouped by state');
+    await shot('profile-edit-city');
+    await tap('Chennai', 'radio');
+    if (await page.getByRole('radio', { name: 'Mysuru' }).count()) errors.push('picking a city should close the dropdown');
+    if (!(await page.getByRole('button', { name: 'City: Chennai' }).count())) errors.push('the dropdown should show the picked city');
     await shot('profile-edit');
     await tapRx('button', /^Done$/);
     await page.waitForTimeout(600);
@@ -1314,7 +1321,8 @@ try {
     // Back to Suresh in Bengaluru, as the rest of the run expects.
     await tapTopSel('[data-testid="mascot-edit"]', 'the pencil again');
     await fill('Nickname', 'Suresh');
-    await tap('Bengaluru', 'button');
+    await tapTopSel('[data-testid="city-select"]', 'the city dropdown again');
+    await tap('Bengaluru', 'radio');
     await tapRx('button', /^Done$/);
     await page.getByText(/^Bengaluru · Since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should go back to Bengaluru'));
     {

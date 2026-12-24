@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
 import { bodyFontFor, color as colors, radius, space, touchTarget, type Locale } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
@@ -206,6 +206,78 @@ function OtpBox({ digit, active, error, success, index }: { digit?: string; acti
   );
 }
 
+/**
+ * A dropdown (founder, 25 Dec 2026): looks like a text field with the chosen value and a chevron; a tap opens the
+ * choices right under it (no second sheet on top of a sheet), grouped under small headings, the chosen one ticked;
+ * picking one closes it. The list scrolls on its own when it is long. Screen readers hear it as a button that
+ * expands, then each choice as a radio.
+ */
+export function SelectField<K extends string>({ label, value, groups, onChange, helper, testID }: {
+  label: string;
+  value: K;
+  groups: ReadonlyArray<{ title?: string; options: ReadonlyArray<{ key: K; label: string }> }>;
+  onChange: (k: K) => void;
+  helper?: string;
+  testID?: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const still = useStill();
+  const [open, setOpen] = useState(false);
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (still) { turn.setValue(open ? 1 : 0); return; }
+    Animated.timing(turn, { toValue: open ? 1 : 0, duration: 160, useNativeDriver: true }).start();
+  }, [open, still, turn]);
+  const current = groups.flatMap((g) => g.options).find((o) => o.key === value);
+  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+  return (
+    <View style={styles.field}>
+      <Txt variant="smallStrong">{label}</Txt>
+      <Pressable
+        onPress={() => { tapFeedback('light', lite); setOpen((o) => !o); }}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${current?.label ?? ''}`}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        testID={testID}
+        style={({ pressed }) => [styles.box, styles.select, { borderColor: open ? colors.text : colors.border, borderWidth: open ? 1.5 : 1, opacity: pressed ? 0.85 : 1 }]}
+      >
+        <Txt style={styles.flex} numberOfLines={1}>{current?.label ?? ''}</Txt>
+        <Animated.View style={{ transform: [{ rotate }] }}><Icon name="chevron-down" size={22} tone="textMuted" /></Animated.View>
+      </Pressable>
+      {open ? (
+        <View style={styles.menu}>
+          <ScrollView nestedScrollEnabled style={styles.menuScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+            {groups.map((g, gi) => (
+              <View key={g.title ?? gi} accessibilityRole="radiogroup" accessibilityLabel={g.title ?? label}>
+                {g.title ? <Txt variant="caption" tone="textMuted" style={styles.menuHead}>{g.title}</Txt> : null}
+                {g.options.map((o) => {
+                  const on = o.key === value;
+                  return (
+                    <Pressable
+                      key={o.key}
+                      onPress={() => { tapFeedback('light', lite); setOpen(false); if (!on) onChange(o.key); }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on, selected: on }}
+                      aria-checked={on}
+                      accessibilityLabel={o.label}
+                      style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && styles.optionPressed]}
+                    >
+                      <Txt variant={on ? 'bodyStrong' : 'body'} style={styles.flex}>{o.label}</Txt>
+                      {on ? <Icon name="checkmark" size={20} tone="accentText" /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      {helper ? <Txt variant="small" tone="textMuted">{helper}</Txt> : null}
+    </View>
+  );
+}
+
 /** A big selectable row (radio or checkbox). The whole row is the touch target. */
 export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left, testLabel, script }: {
   label: string; sub?: string; selected: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; left?: ReactNode; testLabel?: string;
@@ -296,6 +368,13 @@ const styles = StyleSheet.create({
   otpRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   otpBox: { flex: 1, maxWidth: 56, height: 60, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   otpInput: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0.011, color: colors.surface, fontSize: 1 },
+  select: { paddingHorizontal: space.md, gap: space.sm },
+  menu: { backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  menuScroll: { maxHeight: 300, paddingVertical: space.xxs },
+  menuHead: { paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.xxs },
+  option: { minHeight: Math.max(48, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 10 },
+  optionOn: { backgroundColor: colors.accentSoft },
+  optionPressed: { backgroundColor: colors.surfaceMuted },
   choice: { minHeight: Math.max(64, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
   radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
