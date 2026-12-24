@@ -10,6 +10,8 @@ import { selectFeedback } from '../src/lib/haptics';
 import { usePrefs } from '../src/state/prefs';
 import { Avatar, BoardRowView, CountUp, EmptyState, ErrorState, Icon, LoadingState, Screen, Section, Segmented, Txt } from '../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+import { CertificateList } from '../src/features/certificate/CertificateList';
+import { CertificateNudge } from '../src/features/certificate/CertificateNudge';
 
 const WINNER: SmoothSpec = { radius: radius.lg, fill: colors.goldSoft, stroke: colors.gold, strokeWidth: 1 };
 
@@ -17,7 +19,7 @@ type Who = 'grower' | 'watcher';
 
 /**
  * Hall of Fame (PRD 10.3, S47): the top 10 of each closed month, newest first; the winner on a gold card with
- * the crown. Nicknames and cities only.
+ * the crown. Nicknames and cities only. Your own top-3 certificates sit on top (S47b), with a one-time nudge.
  */
 export default function HallOfFameScreen() {
   const t = useT();
@@ -37,6 +39,7 @@ export default function HallOfFameScreen() {
           onChange={(k) => { selectFeedback(lite); setWho(k); }}
         />
         <Txt variant="small" tone="textMuted">{t('lb.hall.lead')}</Txt>
+        <CertificateList who={who} />
         {hall.isPending ? <LoadingState rows={4} /> : hall.isError ? (
           <ErrorState failure={failureOf(hall.error)} onRetry={() => hall.refetch()} />
         ) : !hall.data?.length ? (
@@ -83,6 +86,7 @@ export default function HallOfFameScreen() {
           );
         })}
       </Screen>
+      <CertificateNudge enabled />
     </>
   );
 }

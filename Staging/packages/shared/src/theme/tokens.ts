@@ -38,6 +38,13 @@ export const palette = {
   bronze500: '#B8713A',
   bronze100: '#F3E0CE',
   bronze900: '#4E2A10',
+  // The certificate medal's light and shadow (S47b): its metal runs light, base, shadow.
+  gold300: '#F6DE8D',
+  gold700: '#8A6410',
+  silver50: '#F1F3F6',
+  silver600: '#6B737C',
+  bronze300: '#F0C29B',
+  bronze700: '#7A4520',
 } as const;
 
 export type ColorName = keyof typeof palette;

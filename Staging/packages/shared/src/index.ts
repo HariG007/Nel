@@ -38,6 +38,7 @@ export * from './domain/discover.ts';
 export * from './domain/search.ts';
 export * from './domain/sos.ts';
 export * from './domain/chat.ts';
+export * from './domain/certificate.ts';
 export * from './domain/learn.ts';
 export * from './domain/celebrate.ts';
 export * from './domain/stage.ts';

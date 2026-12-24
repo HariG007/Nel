@@ -41,6 +41,15 @@ interface PrefsState {
   /** The newest version whose update nudge was closed: it stays closed until a newer one comes out. Saved. */
   updateDismissed: string | null;
   dismissUpdate: (v: string) => void;
+  /**
+   * Hall of Fame certificates by number: 'nudged' once its "You made the top 3" sheet has shown (it shows once),
+   * 'saved' once it was saved, shared or printed (its New mark goes). Saved never goes back to nudged.
+   */
+  certs: Record<string, 'nudged' | 'saved'>;
+  markCert: (id: string, state: 'nudged' | 'saved') => void;
+  /** Android: the folder picked last time for certificates, so the next save goes there without asking. */
+  certDir: string | null;
+  setCertDir: (uri: string | null) => void;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -64,18 +73,22 @@ export const usePrefs = create<PrefsState>()(
       setScenario: (scenario) => set({ scenario }),
       tips: {},
       dismissTip: (id) => set((st) => ({ tips: { ...st.tips, [id]: true } })),
-      resetTips: () => set({ tips: {}, seenBadges: {} }),
+      resetTips: () => set({ tips: {}, seenBadges: {}, certs: {} }),
       seenBadges: {},
       markBadgesSeen: (ids) => set((st) => ({ seenBadges: { ...st.seenBadges, ...Object.fromEntries(ids.map((i) => [i, true as const])) } })),
       sound: true,
       setSound: (sound) => set({ sound }),
       updateDismissed: null,
       dismissUpdate: (updateDismissed) => set({ updateDismissed }),
+      certs: {},
+      markCert: (id, state) => set((st) => (st.certs[id] === 'saved' || st.certs[id] === state ? st : { certs: { ...st.certs, [id]: state } })),
+      certDir: null,
+      setCertDir: (certDir) => set({ certDir }),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir }),
     },
   ),
 );

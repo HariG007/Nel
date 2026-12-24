@@ -1,7 +1,7 @@
 import { Children, createContext, isValidElement, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color as colors, radius, space } from '@nel/shared';
+import { color as colors, radius, space, type SemanticColor } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { Txt } from './Text';
@@ -211,8 +211,10 @@ export function GroupLabel({ text }: { text: string }) {
  * One row of a ListGroup: icon, label, an optional muted line, then a value, a custom trailing part, or a
  * chevron when it opens something. A disabled row stays readable.
  */
-export function GroupRow({ icon, label, sub, value, extra, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID }: {
+export function GroupRow({ icon, iconTone, label, sub, value, extra, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID }: {
   testID?: string;
+  /** The icon's own colour (a gold, silver or bronze medal), instead of the text colour. */
+  iconTone?: SemanticColor;
   /** A small visual value (a number, a pill, a sticker stack), before the chevron. */
   extra?: ReactNode;
   icon?: IconName;
@@ -231,7 +233,7 @@ export function GroupRow({ icon, label, sub, value, extra, trailing, onPress, di
     <>
       {icon ? (
         <View style={[styles.rowIcon, onSurface && styles.rowIconOnSurface]}>
-          <Icon name={icon} size={20} tone={disabled ? 'textFaint' : tone === 'danger' ? 'danger' : 'text'} />
+          <Icon name={icon} size={20} tone={disabled ? 'textFaint' : tone === 'danger' ? 'danger' : iconTone ?? 'text'} />
         </View>
       ) : null}
       <View style={styles.flex}>

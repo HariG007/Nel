@@ -78,3 +78,5 @@ export { PlantIntro } from './PlantIntro';
 export { Journey, type JourneyStep, type JourneyTone } from './Journey';
 export { IcePodium, IceBadge, type IceSpot } from './IcePodium';
 export { SoilTrough } from './SoilTrough';
+export { CertificateView, CERT_ASPECT } from './CertificateView';
+export { MedalSeal } from './MedalSeal';

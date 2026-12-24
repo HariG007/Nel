@@ -1,4 +1,5 @@
 import type { StreakRun } from '../domain/streak.ts';
+import type { CertRank } from '../domain/certificate.ts';
 /**
  * The service contract every screen talks to (PRD 17.6 to 17.8).
  * Phases 1 to 5 use the sample-data implementation (mock/mockService.ts); Phase 6 swaps in Supabase
@@ -688,6 +689,27 @@ export interface Wallet extends WalletSummary {
 
 export interface HallMonth { month: string; rows: BoardRow[] }
 
+/**
+ * A Hall of Fame certificate (S47b): yours, for a top-3 place in a closed month. Issued once at month close and
+ * valid for life. Nickname and city only, like the boards.
+ */
+export interface Certificate {
+  /** The certificate number, e.g. NEL-HOF-2611-G2-M4XD (also its id). */
+  id: string;
+  month: string;
+  who: Role;
+  rank: CertRank;
+  nickname: string;
+  city: string | null;
+  score: number;
+  /** Growers: harvests that month; null for watchers. */
+  harvests: number | null;
+  /** Growers: longest streak that month. Watchers: watcher streak days. */
+  streak: number;
+  /** YYYY-MM-DD, the 1st of the month after. */
+  issuedOn: string;
+}
+
 export interface Poll {
   id: string;
   kind: PollKind;
@@ -970,6 +992,10 @@ export interface NelService {
   getBoard(q: { who: Role; scope: BoardScope; plantId?: PlantId | null }): Promise<Result<Board>>;
   /** The top 10 of each closed month, newest first. */
   getHallOfFame(who: Role): Promise<Result<HallMonth[]>>;
+  /** Your Hall of Fame certificates (top 3 of a closed month), newest first. */
+  getCertificates(): Promise<Result<Certificate[]>>;
+  /** One of yours by its number; not_found for anyone else's or a malformed number. */
+  getCertificate(id: string): Promise<Result<Certificate>>;
   /** Societies or colleges near your area to choose from (opt-in boards). */
   getBoardGroups(kind: 'society' | 'college'): Promise<Result<BoardGroup[]>>;
   /** Join one (or leave with null). */

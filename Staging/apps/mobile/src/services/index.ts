@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -415,6 +415,25 @@ export function useBoard(q: { who: 'grower' | 'watcher'; scope: BoardScope; plan
 export function useHallOfFame(who: 'grower' | 'watcher') {
   const scenario = useScenario();
   return useQuery({ queryKey: ['hallOfFame', who, scenario], queryFn: () => call(scenario, () => service.getHallOfFame(who)) });
+}
+
+/** Your Hall of Fame certificates (S47b). Kept for a day: they change once a month. */
+export function useCertificates() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['certificates', scenario], queryFn: () => call(scenario, () => service.getCertificates()), staleTime: 5 * 60_000 });
+}
+
+/** One certificate; shown at once from the list when it is already loaded (and offline). */
+export function useCertificate(id: string | undefined) {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ['certificate', id, scenario],
+    queryFn: () => call(scenario, () => service.getCertificate(id ?? '')),
+    enabled: !!id,
+    initialData: () => qc.getQueryData<Certificate[]>(['certificates', scenario])?.find((c) => c.id === id),
+    staleTime: 5 * 60_000,
+  });
 }
 
 export function useBoardGroups(kind: 'society' | 'college', enabled: boolean) {

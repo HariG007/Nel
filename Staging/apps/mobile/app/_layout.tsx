@@ -130,6 +130,7 @@ export default function RootLayout() {
             <Stack.Screen name="feedback" options={{ headerShown: false }} />
             <Stack.Screen name="delete-account" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />
+            <Stack.Screen name="certificate/[id]" options={{ title: t('cert.title') }} />
             <Stack.Screen name="reveal/[id]" options={{ title: t('reveal.title') }} />
             {/* S58: an insight opens at half height and drags to full; a swipe down or Back closes it. */}
             <Stack.Screen

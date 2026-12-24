@@ -1893,3 +1893,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   best when it is higher), Followers, Harvests, Cheers received (emoji stack; opens the Wall of cheers with top
   cheerers) and Badges (first badge and +N; opens them all). Followers-only and not approved: Streak, Followers
   and Cheers only, then the gate. Blocked: name, area and Unblock, as before.
+
+## Hall of Fame certificates, C9 (24 Dec 2026)
+
+- The top 3 growers and the top 3 watchers of each closed month get a certificate (founder's pick C9, with the
+  logo moved to the bottom right, above the issue date). Valid for life; a number like NEL-HOF-2611-G2-M4XD that
+  is theirs alone (server-issued at month close; the sample makes it from the person and the month).
+- The page is one HTML document (`certificateHtml` in shared), laid out in thousandths of its width, so the
+  preview, the browser print and the A4 landscape PDF are the same. Every text is escaped; no scripts.
+- The preview is that page in a locked-down web view (no JavaScript, no links, no files, text zoom fixed so Large
+  text cannot break the page). Fonts (Plus Jakarta Sans, Lora, Noto Sans Tamil/Kannada) are embedded in the PDF.
+- English or the app language (Tamil, Kannada). Tamil and Kannada wording needs native review before launch.
+- Save as PDF: Android asks for a folder once (remembered); iPhone uses the share sheet's Save to Files. Share and
+  Print sit beside it. One action at a time; cancelling is quiet; a failure says so and keeps the screen as it was.
+- Nudge: the first time a new certificate is seen on Leaderboards or the Hall of Fame, one "You made the top 3!"
+  sheet (once per certificate). Until it is saved, shared or printed it is marked New and the Hall of Fame button
+  has a dot. Show tips again (Preview controls) resets the nudges.
+- Sample: you are 2nd among growers last month and 3rd among watchers the month before.
+- New packages (all in Expo Go, MIT): expo-print, expo-sharing, expo-file-system, expo-asset; fonts
+  @expo-google-fonts/lora (OFL).

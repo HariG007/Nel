@@ -14,6 +14,8 @@ import { selectFeedback } from '../../src/lib/haptics';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { revealSession } from '../../src/state/reveal';
 import { useSystemFlag } from '../../src/lib/a11y';
+import { CertificateNudge } from '../../src/features/certificate/CertificateNudge';
+import { useUnsavedCertificates } from '../../src/features/certificate/CertificateList';
 import {
   ActionCard, BoardBreak, BoardRowView, Button, Chip, ChipScroll, EmptyState, ErrorState, GroupRow, Icon, InfoTag, ListGroup, LoadingState,
   MeBar, MovePill, Podium, RankReveal, RoundButton, Screen, Segmented, Sheet, Stage, Txt, type IconName, type PodiumEntry, type RevealInfo,
@@ -53,13 +55,14 @@ export default function LeaderboardsScreen() {
   const pick = <K,>(set: (k: K) => void) => (k: K) => { selectFeedback(lite); set(k); };
   const reveal = useRankReveal({ me: me.data, meFailed: me.isError && !me.data, ready: seeded, board: b, boardFailed: board.isError && !b, who, scope });
   const held = reveal.phase === 'on';
+  const waiting = useUnsavedCertificates().length > 0;
 
   return (
     <>
       <Screen
         nav="menu"
         title={t('lb.title')}
-        actions={<RoundButton icon="trophy-outline" label={t('lb.hall')} onPress={() => router.push(`/hall-of-fame?who=${who}`)} />}
+        actions={<RoundButton icon="trophy-outline" label={waiting ? t('cert.hallA11y') : t('lb.hall')} dot={waiting} onPress={() => router.push(`/hall-of-fame?who=${who}`)} />}
         onRefresh={() => board.refetch()}
         refreshing={board.isRefetching && !board.isPlaceholderData}
         footer={!held && b && b.state === 'ok' && b.me ? <YourPlace board={b} /> : undefined}
@@ -95,6 +98,7 @@ export default function LeaderboardsScreen() {
           findingLabel={t('rv.finding')}
         />
       ) : null}
+      <CertificateNudge enabled={reveal.phase === 'off' && !board.isPending} />
       <HowSheet visible={how} onClose={() => setHow(false)} />
       <JoinSheet kind={join} current={b?.group ?? null} onClose={() => setJoin(null)} />
     </>

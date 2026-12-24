@@ -1449,6 +1449,12 @@ try {
     await page.locator('[data-testid="rank-reveal"]').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => errors.push('the reveal should open the board by itself'));
     await page.locator('[data-testid="podium"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Leaderboards should open with the podium'));
     await page.waitForTimeout(2600); // blocks rise, growers pop in, the crown lands
+    // S47b: a new Hall of Fame certificate is nudged once, the first time it is seen (one sheet for all new ones).
+    await page.getByText('You made the top 3!').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a new certificate should be nudged on Leaderboards'));
+    await expectText('You finished second place among growers in November 2026.', 'the nudge names the place and month');
+    await shot('cert-nudge');
+    await tap('Later', 'button');
+    await page.waitForTimeout(700);
     await shot('leaderboards');
     const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /podium|block-|plinth|rays/.test(i.src)).map((i) => i.naturalWidth));
     if (art.length < 5 || art.some((w) => !w)) errors.push(`the podium art should load (${JSON.stringify(art)})`);
@@ -1493,10 +1499,35 @@ try {
     await shot('leaderboards-how');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
-    await tapTop('Hall of Fame');
+    // A certificate not saved yet puts a dot on the Hall of Fame button.
+    await tapTop('Hall of Fame. A certificate is waiting for you.');
     await page.getByText('November 2026').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Hall of Fame should list last month'));
     if ((await page.getByText('Winner', { exact: true }).count()) < 3) errors.push('each Hall of Fame month should show its winner');
+    await page.waitForTimeout(1200);
+    if (await page.getByText('You made the top 3!').count()) errors.push('the certificate nudge shows only once');
+    await expectText('Your certificates', 'your top-3 certificates sit on top of the Hall of Fame');
     await shot('hall-of-fame');
+    // The certificate exactly as it prints; on the web build Save as PDF opens the print window.
+    await tapTopSel('[data-testid="cert-row-2"]', 'your certificate');
+    await page.locator('[data-testid="certificate-frame"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the certificate should show as it prints'));
+    {
+      const cert = page.frameLocator('[data-testid="certificate-frame"]');
+      await cert.getByText('Certificate of Achievement').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the certificate should say Certificate of Achievement'));
+      for (const s of ['Second place · Growers · November 2026', 'second place', 'Valid for life', 'Hariharan G.', 'Issued 1 December 2026', 'NEL-HOF-2611-G2-']) {
+        if (!(await cert.getByText(s, { exact: false }).count())) errors.push(`the certificate should say "${s}"`);
+      }
+    }
+    await page.waitForTimeout(1200);
+    await shot('certificate');
+    await expectText('In the print window, choose Save as PDF.', 'the web build explains Save as PDF');
+    if (!(await page.locator('[data-testid="certificate-number"]').count())) errors.push('the certificate number should be listed');
+    await page.addInitScript(() => { window.print = () => { try { window.top.__nelPrinted = (window.top.__nelPrinted || 0) + 1; } catch { /* another origin */ } }; });
+    await tap('Save as PDF', 'button');
+    await page.waitForTimeout(1500);
+    if (!(await page.evaluate(() => window.__nelPrinted ?? 0))) notes.push('Save as PDF: the print window could not be counted in this browser');
+    await page.goBack();
+    await page.waitForTimeout(700);
+    if (await page.locator('[data-testid="cert-row-2"]').getByText('New', { exact: true }).count()) errors.push('a saved certificate should lose its New mark');
     await page.goBack();
     await page.waitForTimeout(400);
     // Share your rank: a quiet button at the end of your pinned place.

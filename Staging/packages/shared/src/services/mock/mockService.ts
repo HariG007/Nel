@@ -39,6 +39,7 @@ import {
   boardMonth, isRising, monthStart, pastMonths, pointsToPass, rankWatchers, rewardEligible, scopeState, shownOnBoard, topPercent, HALL_SIZE,
   type BoardScope, type WatcherMonth,
 } from '../../domain/boards.ts';
+import { certificateEligible, certificateIssuedOn, certificateNumber, isCertificateNumber } from '../../domain/certificate.ts';
 import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progression.ts';
 import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
@@ -55,7 +56,7 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, cheerChange, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
@@ -428,6 +429,48 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     };
   }
   const ALWAYS = { whileSuspended: true } as const;
+  /**
+   * The Hall of Fame (PRD 10.3): the top 10 of each of the last 3 closed months. In this sample you are 2nd among
+   * growers last month (growers only) and 3rd among watchers the month before, so certificates can be tried.
+   */
+  function hallMonths(who: 'grower' | 'watcher'): HallMonth[] {
+    return pastMonths(options.now(), 3).map((month, i) => {
+      const players = sampleBoardPlayers(options.now(), 77 + i).filter((p) => p.city === me.city || !CITY_STATE[me.city]);
+      const ranked = who === 'grower'
+        ? rankBoard(players.map((p) => ({ userId: p.id, harvests: p.grower.harvests + 1, validCheckInDays: 20 + (p.grower.days % 11), completedPlantTypes: p.grower.types, trustAverage: p.grower.trust, longestStreak: p.grower.streak, lastCheckInAt: p.grower.lastAt })))
+        : rankWatchers(players.map((p) => ({ userId: p.id, streakDays: 10 + p.watcher.streakDays, distinctGrowers: p.watcher.growers, rescues: p.watcher.rescues, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt })));
+      const byId = new Map(players.map((p) => [p.id, p]));
+      const rows: BoardRow[] = ranked.filter((r) => r.rank <= HALL_SIZE).slice(0, HALL_SIZE).map((r) => {
+        const p = byId.get(r.userId)!;
+        return { rank: r.rank, userId: r.userId, nickname: p.nickname, city: p.city, score: r.score, prevRank: null, isMe: false, canOpen: growers.has(r.userId), harvests: p.grower.harvests + 1, streak: who === 'grower' ? p.grower.streak : 10 + p.watcher.streakDays };
+      });
+      const place = who === 'grower' ? (i === 0 && me.role === 'grower' ? 2 : 0) : i === 1 ? 3 : 0;
+      if (!place || me.browseOnly || rows.length < place) return { month, rows };
+      const above = rows[place - 2];
+      const at = rows[place - 1]!;
+      const score = above ? Math.max(at.score + 1, Math.floor((above.score + at.score) / 2)) : at.score + 12;
+      const mine: BoardRow = { rank: place, userId: me.id, nickname: me.nickname, city: me.city, score, prevRank: null, isMe: true, canOpen: false, harvests: who === 'grower' ? 3 : 0, streak: who === 'grower' ? 28 : 26 };
+      const after = rows.slice(place - 1).map((r) => ({ ...r, rank: r.rank + 1 }));
+      return { month, rows: [...rows.slice(0, place - 1), mine, ...after].filter((r) => r.rank <= HALL_SIZE).slice(0, HALL_SIZE) };
+    });
+  }
+  /** Yours, from the same Hall of Fame: one per top-3 place, newest first. */
+  function myCertificates(): Certificate[] {
+    const out: Certificate[] = [];
+    for (const who of ['grower', 'watcher'] as const) {
+      for (const m of hallMonths(who)) {
+        const r = m.rows.find((x) => x.isMe);
+        if (!r || !certificateEligible(r.rank)) continue;
+        out.push({
+          id: certificateNumber({ month: m.month, who, rank: r.rank, userId: me.id }),
+          month: m.month, who, rank: r.rank, nickname: r.nickname, city: r.city, score: r.score,
+          harvests: who === 'grower' ? r.harvests : null, streak: r.streak, issuedOn: certificateIssuedOn(m.month),
+        });
+      }
+    }
+    return out.sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : a.who === 'grower' ? -1 : 1));
+  }
+
   async function run<T>(make: () => Result<T> | T, empty?: T, opts?: { whileSuspended?: boolean; config?: boolean }): Promise<Result<T>> {
     // Each call keeps the scenario and clock it started with: another call may change them while this one waits.
     const s = options.scenario;
@@ -1924,20 +1967,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         insights,
       };
     }),
-    getHallOfFame: (who) => run<HallMonth[]>(() => pastMonths(options.now(), 3).map((month, i) => {
-      const players = sampleBoardPlayers(options.now(), 77 + i).filter((p) => p.city === me.city || !CITY_STATE[me.city]);
-      const ranked = who === 'grower'
-        ? rankBoard(players.map((p) => ({ userId: p.id, harvests: p.grower.harvests + 1, validCheckInDays: 20 + (p.grower.days % 11), completedPlantTypes: p.grower.types, trustAverage: p.grower.trust, longestStreak: p.grower.streak, lastCheckInAt: p.grower.lastAt })))
-        : rankWatchers(players.map((p) => ({ userId: p.id, streakDays: 10 + p.watcher.streakDays, distinctGrowers: p.watcher.growers, rescues: p.watcher.rescues, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt })));
-      const byId = new Map(players.map((p) => [p.id, p]));
-      return {
-        month,
-        rows: ranked.filter((r) => r.rank <= HALL_SIZE).slice(0, HALL_SIZE).map((r) => {
-          const p = byId.get(r.userId)!;
-          return { rank: r.rank, userId: r.userId, nickname: p.nickname, city: p.city, score: r.score, prevRank: null, isMe: false, canOpen: growers.has(r.userId), harvests: p.grower.harvests + 1, streak: who === 'grower' ? p.grower.streak : 10 + p.watcher.streakDays };
-        }),
-      };
-    }), []),
+    getHallOfFame: (who) => run<HallMonth[]>(() => hallMonths(who), []),
+    getCertificates: () => run<Certificate[]>(() => myCertificates(), []),
+    getCertificate: (id) => run<Certificate>(() => {
+      if (!isCertificateNumber(id)) return fail('not_found', 'This certificate was not found.');
+      const c = myCertificates().find((x) => x.id === id);
+      return c ? { ok: true, data: c } : fail('not_found', 'This certificate was not found.');
+    }),
     getBoardGroups: (kind) => run<BoardGroup[]>(() => (me.browseOnly && kind === 'society' ? [] : SAMPLE_GROUPS[kind].map((g) => ({ ...g }))), []),
     joinBoardGroup: (kind, groupId) => run<BoardGroup | null>(() => {
       if (groupId === null) { boardGroups[kind] = null; return { ok: true, data: null }; }
