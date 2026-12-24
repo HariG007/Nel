@@ -201,6 +201,10 @@ export const color = {
   iceTrail: 'rgba(120,165,185,0.16)', // the wet line a melt drop leaves
   iceRipple: 'rgba(110,155,176,0.6)',
   iceShadow: 'rgba(64,104,124,0.16)',
+  // The cheer on a post's photo (founder, 24 Dec 2026): a small round glass button over the picture.
+  cheerGlass: 'rgba(17,17,17,0.34)',
+  cheerGlassEdge: 'rgba(255,255,255,0.4)',
+  cheerGlassOn: 'rgba(255,255,255,0.94)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

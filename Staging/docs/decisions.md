@@ -1854,7 +1854,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
 ## Profile: the Level sheet as a soil jar (founder's pick, 24 Dec 2026)
 
-- A clear glass jar on its side, as wide as the sheet, with a soft shadow under it (`SoilTrough`, art from
+- A clear glass jar on its side, as wide as the sheet, flat on the sheet with no shadow (`SoilTrough`, art from
   `scripts/build-soil-trough.py`), filled with soil over its whole height up to your XP (no plants and no holder,
   founder's notes). Realistic materials, all procedural: soil with humus, coco fibres and perlite, lit with shade in the
   crevices and a sloped face where it ends; the glass in three slices per layer (back tint, front shine, caustic
@@ -1865,3 +1865,21 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   "You reached the top level".
 - Motion on open: the soil slides in once (native driver). Lite mode and Reduce Motion show it filled. Rule in
   shared: `nextLevelOpens`, with tests.
+
+## Founder's round, 24 Dec 2026 evening
+
+- Bottom sheets (`Sheet`, for every sheet): content taller than 85% of the screen now scrolls inside the sheet, so a
+  long sheet ("How it works") always opens fully; the handle and title can be dragged down to close (a short drag
+  springs back). Sheets with their own scroller pass `scroll={false}`.
+- Pause for travel's sheet: two quiet switches (Today or Tomorrow; 1, 2 or 3 days), the trip as one card ("24 – 25
+  Dec · Your streak and plants wait"), one button and a small line on the limit. While paused: the same card and
+  "End pause early".
+- Disabled or loading primary and accent buttons have no edge any more (the faded fill drew a darker ring).
+- The side panel's profile card is pinned at the bottom, above the version, without the city line.
+- Watch posts: the Cheer button moved onto the photo as a small round glass button at its corner (just the
+  sticker; white with your pick once cheered). Same as before: tap to cheer or take it back, hold to pick or change,
+  double-tap the photo; the tray opens to the left from the corner. Screen readers still hear "Cheer".
+- The Level sheet's jar has no shadow under it.
+- Edit profile (the pencil): your character as before, then your nickname (same rules as sign-up) and your city (one
+  of the pilot cities only, the only place anyone sees). Done saves them together; a bad nickname says why.
+  Service: `updateProfile`.

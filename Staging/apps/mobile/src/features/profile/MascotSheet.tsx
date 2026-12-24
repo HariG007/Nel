@@ -1,11 +1,11 @@
 import { memo, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { color as colors, MASCOT_GROUPS, mascotGroup, radius, space, type MascotGroup, type MascotId, type MessageKey } from '@nel/shared';
-import { failureOf, useSetMascot } from '../../services';
+import { checkNickname, cityName, color as colors, HUBS, MASCOT_GROUPS, mascotGroup, radius, space, type MascotGroup, type MascotId, type MessageKey } from '@nel/shared';
+import { failureOf, useSetMascot, useUpdateProfile } from '../../services';
 import { useT } from '../../lib/i18n';
 import { selectFeedback } from '../../lib/haptics';
 import { usePrefs, useToast } from '../../state/prefs';
-import { Button, Icon, Mascot, MascotFace, Segmented, Sheet, Txt } from '../../ui';
+import { Button, Chip, Icon, Mascot, MascotFace, Segmented, Sheet, TextField, Txt } from '../../ui';
 
 type T = ReturnType<typeof useT>;
 
@@ -15,25 +15,53 @@ const PREVIEW = 112, FACE = 64;
 const GROUPS: MascotGroup[] = ['animals', 'men', 'women'];
 
 /**
- * Change your mascot (S46): animals, men or women, three of each. The one you have is ringed; a tap switches at
- * once (everyone sees it on your next post, list or profile) and the large one at the top lets you try it. The
- * picker opens on your own mascot's group.
+ * Edit profile (S46): your character, then your nickname and city. The character: animals, men or women, three of
+ * each; the one you have is ringed, a tap switches at once (everyone sees it on your next post, list or profile)
+ * and the large one at the top lets you try it; the picker opens on your own character's group. Name and city
+ * (founder, 24 Dec 2026): the nickname as on sign-up (3 to 20 letters, never like a phone number) and the city as
+ * one of the pilot cities, the only place anyone ever sees. Done saves them together and says what is wrong.
  */
-export const MascotSheet = memo(function MascotSheet({ visible, current, onClose }: { visible: boolean; current: MascotId; onClose: () => void }) {
+export const MascotSheet = memo(function MascotSheet({ visible, current, nickname, city, onClose }: {
+  visible: boolean; current: MascotId; nickname: string; city: string; onClose: () => void;
+}) {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
+  const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
   const set = useSetMascot();
+  const save = useUpdateProfile();
   const [group, setGroup] = useState<MascotGroup>(mascotGroup(current));
-  // Each time it opens, start on the group of the mascot you have.
-  useEffect(() => { if (visible) setGroup(mascotGroup(current)); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [name, setName] = useState(nickname);
+  const [place, setPlace] = useState(city);
+  const [tried, setTried] = useState(false);
+  // Each time it opens, start on the group of the character you have, with your name and city as they are.
+  useEffect(() => {
+    if (!visible) return;
+    setGroup(mascotGroup(current)); setName(nickname); setPlace(city); setTried(false);
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const check = checkNickname(name);
+  const nameError = !check.ok && (tried || [...name.trim()].length > 20)
+    ? t(check.reason === 'too_short' ? 'onb.nick.short' : check.reason === 'too_long' ? 'onb.nick.long' : check.reason === 'looks_like_phone' ? 'onb.nick.phone' : 'onb.nick.chars')
+    : null;
+  const done = () => {
+    if (save.isPending) return;
+    const patch: { nickname?: string; city?: string } = {};
+    if (check.ok && check.value !== nickname) patch.nickname = check.value;
+    if (place !== city && HUBS.some((h) => h.city === place)) patch.city = place;
+    if (!check.ok) { setTried(true); return; }
+    if (!patch.nickname && !patch.city) { onClose(); return; }
+    save.mutate(patch, {
+      onSuccess: () => { toast(t('profile.edit.saved')); onClose(); },
+      onError: (e) => toast(failureOf(e).message),
+    });
+  };
   const pick = (id: MascotId) => {
     if (id === current) return;
     selectFeedback(lite);
     set.mutate(id, { onError: (e) => toast(failureOf(e).message) });
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('mascot.title')}>
+    <Sheet visible={visible} onClose={onClose} title={t('profile.edit.title')}>
       <View style={styles.preview}>
         <View style={styles.previewFrame}>
           <Mascot key={current} id={current} size={PREVIEW} interactive label={t('profile.mascotA11y', { name: mascotName(t, current) })} hint={t('profile.mascotHint')} testID="mascot-preview" />
@@ -64,7 +92,27 @@ export const MascotSheet = memo(function MascotSheet({ visible, current, onClose
           );
         })}
       </View>
-      <Button label={t('mascot.done')} full onPress={onClose} />
+      <View style={styles.rule} />
+      <TextField
+        label={t('profile.edit.name')}
+        value={name}
+        onChangeText={setName}
+        maxLength={24}
+        autoComplete="off"
+        returnKeyType="done"
+        error={nameError}
+        helper={nameError ? undefined : t('onb.nick.helper')}
+      />
+      <View style={styles.cities}>
+        <Txt variant="smallStrong">{t('profile.edit.city')}</Txt>
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('profile.edit.city')}>
+          {HUBS.map((h) => (
+            <Chip key={h.city} label={cityName(h.city, locale)} selected={place === h.city} onPress={() => { selectFeedback(lite); setPlace(h.city); }} />
+          ))}
+        </View>
+        <Txt variant="small" tone="textMuted">{t('profile.edit.cityNote')}</Txt>
+      </View>
+      <Button label={t('mascot.done')} full loading={save.isPending} onPress={done} />
     </Sheet>
   );
 });
@@ -81,4 +129,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface,
   },
   pressed: { opacity: 0.8 },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  cities: { gap: space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

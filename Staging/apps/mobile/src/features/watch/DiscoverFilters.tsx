@@ -50,7 +50,7 @@ export function DiscoverFilterSheet({ visible, onClose, items, value, onApply }:
     { facet: 'language', title: t('discover.language'), options: facets.language },
   ];
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('discover.filters')}>
+    <Sheet visible={visible} onClose={onClose} title={t('discover.filters')} scroll={false}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {rows.map((r) => (
           <View key={r.facet} style={styles.group} accessibilityLabel={r.title}>

@@ -9,7 +9,6 @@ Everything is procedural (no photos, no licences):
 - Glass: the jar's back (a faint cool tint, darker at the bottom) and its front (a long bright shine along the top,
   a soft caustic along the bottom, the rim with a bright line inside and a faint refraction band), each cut into a
   left end, a middle that stretches and a right end, so the jar fits any width.
-- The soft shadow under the jar.
 
     python3 scripts/build-soil-trough.py
 
@@ -157,15 +156,9 @@ save('glass-front-l', rgb[:, :CAP * S], alpha[:, :CAP * S])
 save('glass-front-m', rgb[:, (W0 // 2 - MID // 2) * S:(W0 // 2 + MID // 2) * S], alpha[:, (W0 // 2 - MID // 2) * S:(W0 // 2 + MID // 2) * S])
 save('glass-front-r', rgb[:, (W0 - CAP) * S:], alpha[:, (W0 - CAP) * S:])
 
-# ── The shadow under the jar ──────────────────────────────────────────────────────────────────────────
-w, h = 200 * S, 12 * S
-yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-sh = np.exp(-(((xx - w / 2) / (w * .45)) ** 2 + ((yy - h / 2) / (h * .32)) ** 2)) * .22
-save('shadow', np.full((h, w, 3), .12, np.float32), sh)
-
 with open(GEO, 'w') as fh:
     fh.write("// Written by scripts/build-soil-trough.py: the Level sheet's jar, in dp. Do not edit by hand.\n")
     fh.write('export const SOIL = ' + json.dumps({
         'jar': H, 'soilHeight': SOIL_H, 'stripWidth': STRIP_W, 'endWidth': END_W, 'endBlend': END_BLEND, 'glassEnd': CAP, 'glassMid': MID,
     }, indent=2) + ' as const;\n')
-print('wrote the jar, soil and shadow')
+print('wrote the jar and soil')

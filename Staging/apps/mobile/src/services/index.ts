@@ -508,6 +508,22 @@ export function useSetMascot() {
   });
 }
 
+/**
+ * Your nickname and city from Edit profile (S46). Saved together; the server's answer replaces the record, and
+ * a refusal leaves everything as it was. Lists that show you refetch, so your new name and city show everywhere.
+ */
+export function useUpdateProfile() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { nickname?: string; city?: string }) => call(scenario, () => service.updateProfile(v)),
+    onSuccess: (me) => {
+      qc.setQueryData(['me', scenario], me);
+      qc.invalidateQueries({ queryKey: ['feed'] }).catch(() => undefined);
+    },
+  });
+}
+
 /** Send a code to a number or an email you are adding (S46b). Only the masked value comes back. */
 export function useRequestContactCode() {
   const scenario = useScenario();

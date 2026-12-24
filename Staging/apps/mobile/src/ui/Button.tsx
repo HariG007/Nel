@@ -88,7 +88,9 @@ function PlainButton({ label, onPress, variant = 'primary', size = 'md', icon, l
         frame(size, full),
         {
           backgroundColor: look.bg,
-          borderColor: look.border,
+          // A faded primary or accent button keeps no edge: with the fade, a border in the fill colour drew a
+          // darker ring on Android (border and fill overlap at the edge). Outlined looks keep theirs.
+          borderColor: off && look.bg === look.border ? 'transparent' : look.border,
           opacity: off ? 0.45 : pressed ? 0.85 : 1,
           transform: [{ scale: pressed && !off ? 0.98 : 1 }],
         },

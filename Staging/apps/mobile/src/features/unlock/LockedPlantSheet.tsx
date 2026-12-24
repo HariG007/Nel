@@ -52,7 +52,7 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
   };
 
   return (
-    <Sheet visible={visible} onClose={close} title={confirm && u ? t('unlock.confirmTitle', { count: u.credits }) : name}>
+    <Sheet visible={visible} onClose={close} title={confirm && u ? t('unlock.confirmTitle', { count: u.credits }) : name} scroll={false}>
       {entry && u ? (
         confirm ? (
           // What the credits buy, at a glance: the two plants that open, and the balance before and after.

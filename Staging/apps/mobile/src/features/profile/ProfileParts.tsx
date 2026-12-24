@@ -124,7 +124,7 @@ export function ProfileRows({ me }: { me: Me }) {
         />
       </ListGroup>
 
-      <Sheet visible={sheet !== null} onClose={closeAll} title={sheetTitle}>
+      <Sheet visible={sheet !== null} onClose={closeAll} title={sheetTitle} scroll={sheet !== 'badges'}>
         {sheet === 'level' ? (
           <LevelSheet me={me} onClose={closeAll} />
         ) : sheet === 'impact' ? (

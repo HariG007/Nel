@@ -30,7 +30,7 @@ export function ReportSheet({ visible, target, onClose, onBlock, hideBlock = fal
     });
   };
   return (
-    <Sheet visible={visible} onClose={close} title={t('report.title', { name: target.name })}>
+    <Sheet visible={visible} onClose={close} title={t('report.title', { name: target.name })} scroll={false}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.sheet} showsVerticalScrollIndicator={false}>
         <View style={styles.list} accessibilityRole="radiogroup">
           {REPORT_REASONS.map((r) => (

@@ -94,7 +94,7 @@ export default function ProfileScreen() {
       </View>
     </Screen>
     <LogoutSheet visible={logout} onClose={() => setLogout(false)} />
-    {d ? <MascotSheet visible={picking} current={d.mascot} onClose={closePicker} /> : null}
+    {d ? <MascotSheet visible={picking} current={d.mascot} nickname={d.nickname} city={d.city} onClose={closePicker} /> : null}
     </>
   );
 }

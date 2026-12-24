@@ -91,27 +91,29 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
         </View>
       </Pressable>
 
-      <DoubleTapCheer emoji={pick?.emoji ?? ''} onCheer={() => control.current?.cheer()} onPress={p.onOpenPlant}>
-        <View
-          style={styles.photo}
-          accessible
-          accessibilityRole={p.onOpenPlant ? 'button' : 'image'}
-          accessibilityLabel={p.photoLabel}
-          accessibilityActions={p.onOpenPlant ? [{ name: 'activate' }] : undefined}
-          onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate') p.onOpenPlant?.(); }}
-        >
-          {lite ? (
-            <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
-          ) : (
-            <Image source={p.source} style={FILL} resizeMode="cover" />
-          )}
-          <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
-        </View>
-      </DoubleTapCheer>
-
-      <View style={styles.body}>
-        <View style={styles.actions}>
+      {/* The cheer sits on the photo (founder, 24 Dec 2026): a small glass button at its corner, with the same
+          tap, hold and double-tap as before, and no word beside it. */}
+      <View style={styles.photoBox}>
+        <DoubleTapCheer emoji={pick?.emoji ?? ''} onCheer={() => control.current?.cheer()} onPress={p.onOpenPlant}>
+          <View
+            style={styles.photoInner}
+            accessible
+            accessibilityRole={p.onOpenPlant ? 'button' : 'image'}
+            accessibilityLabel={p.photoLabel}
+            accessibilityActions={p.onOpenPlant ? [{ name: 'activate' }] : undefined}
+            onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate') p.onOpenPlant?.(); }}
+          >
+            {lite ? (
+              <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
+            ) : (
+              <Image source={p.source} style={FILL} resizeMode="cover" />
+            )}
+            <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
+          </View>
+        </DoubleTapCheer>
+        <View style={styles.cheerSpot}>
           <CheerButton
+            glass
             reactions={p.reactions}
             picked={p.picked}
             onReact={p.onReact}
@@ -121,7 +123,9 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
             control={control}
           />
         </View>
+      </View>
 
+      <View style={styles.body}>
         <View style={styles.titleRow}>
           <Txt variant="h3" numberOfLines={1} style={styles.flex}>{p.title}</Txt>
           <Txt variant="small" tone="textMuted">{p.cheersLabel}</Txt>
@@ -219,9 +223,11 @@ const styles = StyleSheet.create({
   live: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
   photo: { marginHorizontal: space.gutter, aspectRatio: 1, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
+  photoBox: { marginHorizontal: space.gutter },
+  photoInner: { aspectRatio: 1, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
+  cheerSpot: { position: 'absolute', right: 12, bottom: 12 },
   dayPill: { position: 'absolute', left: 12, bottom: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
   body: { paddingHorizontal: space.gutter, gap: space.xs + 2 },
-  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   progressRow: { gap: 6, marginTop: 4 },
   track: { height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },

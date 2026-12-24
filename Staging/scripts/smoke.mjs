@@ -1281,9 +1281,24 @@ try {
     await page.locator('[data-testid="mascot-woman-scarf"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Women group should show its mascots'));
     await shot('profile-mascot-women');
     await page.getByRole('tab', { name: 'Animals' }).first().click().catch(() => errors.push('the picker should go back to Animals'));
+    // Edit profile: the nickname and city too. A number for a name is refused; a good name and another city save.
+    await fill('Nickname', '9876543210');
+    await tapRx('button', /^Done$/);
+    await page.getByText('A nickname cannot look like a phone number.').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Edit profile should refuse a nickname like a phone number'));
+    await fill('Nickname', 'Suresh K');
+    await tap('Chennai', 'button');
+    await shot('profile-edit');
     await tapRx('button', /^Done$/);
     await page.waitForTimeout(600);
     await page.getByLabel('Your character, Bunny').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should show the new mascot'));
+    await page.getByText(/^Chennai · Since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should show the new city'));
+    await expectText('Suresh K', 'the card should show the new nickname');
+    // Back to Suresh in Bengaluru, as the rest of the run expects.
+    await tapTopSel('[data-testid="mascot-edit"]', 'the pencil again');
+    await fill('Nickname', 'Suresh');
+    await tap('Bengaluru', 'button');
+    await tapRx('button', /^Done$/);
+    await page.getByText(/^Bengaluru · Since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should go back to Bengaluru'));
     {
       const row = page.locator('[data-testid="row-verify"]').first();
       await row.scrollIntoViewIfNeeded().catch(() => undefined);
@@ -2072,14 +2087,15 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
   await tapTopSel('[data-testid="row-pause"]', 'the pause row');
-  await tap('Today', 'button');
-  await tap('2 days', 'button');
+  await tap('Today', 'tab');
+  await tap('2 days', 'tab');
+  await page.getByText('Your streak and plants wait').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the pause sheet should show the trip dates'));
   await shot('streak');
   await tap('Pause my garden', 'button');
   await page.getByText(/^Garden paused until /).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause should save and show on the card'));
   await shot('streak-paused');
   await tapTopSel('[data-testid="row-pause"]', 'the pause row while paused');
-  await page.getByText('Your garden is paused:', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause sheet should show the paused days'));
+  await page.getByText('Your garden is paused').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause sheet should show the paused days'));
   await tap('End pause early', 'button');
   await page.getByText('Each crop can be paused once', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('ending the pause should leave it used for these crops'));
   await page.keyboard.press('Escape');

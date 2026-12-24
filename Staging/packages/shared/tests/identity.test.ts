@@ -111,3 +111,19 @@ test('a missing contact record never shows a tick', () => {
   assert.equal(verifiedCount({ phone: '+919876543210', phoneVerified: true, email: null, emailVerified: true }), 1);
   assert.equal(verifiedCount({ phone: '+919876543210', phoneVerified: true, email: 'a@b.in', emailVerified: true }), 2);
 });
+
+test('Edit profile: a valid nickname and a pilot city are saved; anything else is refused and nothing changes', async () => {
+  const { createMockService } = await import('../src/services/mock/mockService.ts');
+  const s = createMockService({ latencyMs: 0 });
+  const ok = await s.updateProfile({ nickname: '  Suresh   K ', city: 'Chennai' });
+  assert.ok(ok.ok);
+  if (!ok.ok) return;
+  assert.equal(ok.data.nickname, 'Suresh K');
+  assert.equal(ok.data.city, 'Chennai');
+  const badName = await s.updateProfile({ nickname: '98765 43210', city: 'Madurai' });
+  assert.ok(!badName.ok);
+  const badCity = await s.updateProfile({ city: 'Koramangala 4th Block' });
+  assert.ok(!badCity.ok, 'only a hub city, never a finer place');
+  const me = await s.getMe();
+  assert.ok(me.ok && me.data.nickname === 'Suresh K' && me.data.city === 'Chennai', 'a refused edit changes nothing');
+});

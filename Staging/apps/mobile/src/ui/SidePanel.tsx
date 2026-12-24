@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.overlay },
   panel: { height: '100%', backgroundColor: colors.bg, borderTopRightRadius: radius.xl, borderBottomRightRadius: radius.xl, borderCurve: 'continuous', overflow: 'hidden' },
   content: { paddingHorizontal: space.sm, paddingBottom: space.lg, gap: space.sm },
-  footer: { paddingHorizontal: space.md, paddingTop: space.xs },
+  footer: { paddingHorizontal: space.sm, paddingTop: space.xs, gap: space.xxs },
 });

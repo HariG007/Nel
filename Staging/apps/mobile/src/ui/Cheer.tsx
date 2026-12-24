@@ -52,7 +52,7 @@ type Tone = 'light' | 'camera';
 /** What a photo's double-tap uses to cheer through the button, so both share one pick, one pop and one burst. */
 export interface CheerControl { cheer: () => void }
 
-export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'sprout', tone = 'light', canCheer, control, testID = 'cheer' }: {
+export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'sprout', tone = 'light', glass = false, canCheer, control, testID = 'cheer' }: {
   reactions: readonly Reaction[];
   /** Today's pick, from the service (or the caller's state). */
   picked?: string;
@@ -68,6 +68,11 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   cheeredLabel: (name: string) => string;
   defaultKey?: string;
   tone?: Tone;
+  /**
+   * The round glass button over a post's photo (founder, 24 Dec 2026): just the sticker, no word (the screen reader
+   * still says "Cheer" or "Cheered: …"); its tray opens to the left, from the button's right edge.
+   */
+  glass?: boolean;
   /** Asked before a cheer shows; false (it says why) stops it, so a refused cheer never flashes in. */
   canCheer?: () => boolean;
   /** Filled with a `cheer()` for DoubleTapCheer. */
@@ -175,13 +180,15 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 
   // Where the finger is, in screen points: over an option (its index), on the button (-2), or elsewhere (-1).
   // Measured on screen, so it is exact whatever the post's place, the text size or the platform.
+  const trayW = reactions.length * OPT + PAD * 2;
   const indexAt = (ax: number, ay: number, rx: number, ry: number) => {
     // Not measured yet (the first move can beat the measure): the same test from the finger's place on the button.
     const b = btnRect.current ?? { x: 0, y: 0, w: 1e4, h: BTN_H };
     const x = btnRect.current ? ax : rx, y = btnRect.current ? ay : ry;
     const ty = b ? b.y - GAP_UP - TRAY_H : 0;
+    const left = glass ? b.x + b.w - trayW : b.x;   // a glass button's tray ends at the button's right edge
     if (y >= ty - 36 && y <= ty + TRAY_H + 12) {
-      const i = Math.floor((x - b.x - PAD) / OPT);
+      const i = Math.floor((x - left - PAD) / OPT);
       if (i >= 0 && i < reactions.length) return i;
     }
     if (x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 8 && y <= b.y + b.h + 16) return -2;
@@ -242,16 +249,18 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   };
   const camera = tone === 'camera';
   const on = !!current;
+  // Where the sticker sits in the button, for the flyer and the burst.
+  const mark = glass ? BTN_H / 2 : space.md + EMOJI / 2;
   return (
-    <View ref={wrapRef} collapsable={false} style={styles.wrap} testID={testID}>
+    <View ref={wrapRef} collapsable={false} style={[styles.wrap, glass && styles.wrapGlass]} testID={testID}>
       {open ? (
         <Tray
-          reactions={reactions} hot={hot} still={still} camera={camera} passThrough={dragging}
+          reactions={reactions} hot={hot} still={still} camera={camera} passThrough={dragging} right={glass}
           onPick={(i) => send(i, true)}
         />
       ) : null}
-      {fly ? <Flyer key={fly.id} emoji={fly.emoji} from={fly.from} onDone={() => landed(fly.emoji)} /> : null}
-      {burst ? <Burst key={burst.id} emoji={burst.emoji} x={space.md + EMOJI / 2} y={BTN_H / 2} size={16} count={6} reach={34} onDone={() => setBurst(null)} /> : null}
+      {fly ? <Flyer key={fly.id} emoji={fly.emoji} from={fly.from} trayLeft={glass ? BTN_H - trayW : 0} to={mark} onDone={() => landed(fly.emoji)} /> : null}
+      {burst ? <Burst key={burst.id} emoji={burst.emoji} x={mark} y={BTN_H / 2} size={16} count={6} reach={34} onDone={() => setBurst(null)} /> : null}
       <GestureDetector gesture={gesture}>
         <Animated.View
           accessible
@@ -261,16 +270,21 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
           aria-selected={on}
           accessibilityActions={[{ name: 'activate' }, ...reactions.map((r) => ({ name: r.key, label: r.label }))]}
           onAccessibilityAction={onAction}
-          style={[styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn), { transform: [{ scale: press }] }]}
+          style={[
+            glass ? [styles.glass, on && styles.glassOn] : [styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn)],
+            { transform: [{ scale: press }] },
+          ]}
           testID={`${testID}-button`}
         >
           {/* While the hold's finger is down, the button's touch area reaches over the tray, so the slide is followed
               everywhere (the web only follows a pointer over the button's own view). Nothing to see. */}
-          {dragging ? <View pointerEvents="auto" style={[styles.catcher, { width: reactions.length * OPT + PAD * 2 + 24 }]} /> : null}
-          <Animated.View style={{ transform: [{ scale: pop }] }}>
+          {dragging ? <View pointerEvents="auto" style={[styles.catcher, { width: trayW + 24 }, glass && { left: BTN_H - trayW - 12 }]} /> : null}
+          <Animated.View style={{ transform: [{ scale: pop }], opacity: glass && !on ? 0.92 : 1 }}>
             <Text style={styles.btnEmoji} allowFontScaling={false}>{(current ?? fallback).emoji}</Text>
           </Animated.View>
-          <Txt variant="bodyStrong" tone={on ? (camera ? 'onCamera' : 'accentText') : camera ? 'onCamera' : 'text'} numberOfLines={1}>{on ? current!.label : label}</Txt>
+          {glass ? null : (
+            <Txt variant="bodyStrong" tone={on ? (camera ? 'onCamera' : 'accentText') : camera ? 'onCamera' : 'text'} numberOfLines={1}>{on ? current!.label : label}</Txt>
+          )}
         </Animated.View>
       </GestureDetector>
     </View>
@@ -278,8 +292,10 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 });
 
 /** The four above the button: the tray grows from the button's corner, the stickers rise in one after another. */
-function Tray({ reactions, hot, still, camera, passThrough, onPick }: {
+function Tray({ reactions, hot, still, camera, passThrough, right = false, onPick }: {
   reactions: readonly Reaction[]; hot: number; still: boolean; camera: boolean;
+  /** Open to the left from the button's right edge (the glass button at a photo's corner). */
+  right?: boolean;
   /** While the finger that opened it is still down, touches pass through to the button's gesture. */
   passThrough: boolean;
   onPick: (i: number) => void;
@@ -299,7 +315,7 @@ function Tray({ reactions, hot, still, camera, passThrough, onPick }: {
   return (
     <Animated.View
       pointerEvents={passThrough ? 'none' : 'auto'}
-      style={[styles.tray, camera && styles.trayCamera, { width, opacity: grow, transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
+      style={[styles.tray, right ? styles.trayRight : styles.trayLeft, camera && styles.trayCamera, { width, opacity: grow, transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
       testID="cheer-tray"
     >
       {reactions.map((r, i) => (
@@ -343,7 +359,7 @@ function TrayOption({ r, on, rise, still, camera, onPress }: { r: Reaction; on: 
 }
 
 /** The picked sticker flies from its place in the tray down into the button, along a small arc. */
-function Flyer({ emoji, from, onDone }: { emoji: string; from: number; onDone: () => void }) {
+function Flyer({ emoji, from, trayLeft, to, onDone }: { emoji: string; from: number; trayLeft: number; to: number; onDone: () => void }) {
   const t = useRef(new Animated.Value(0)).current;
   const done = useLatest(onDone);
   useEffect(() => {
@@ -351,8 +367,8 @@ function Flyer({ emoji, from, onDone }: { emoji: string; from: number; onDone: (
     a.start(({ finished }) => { if (finished) done.current(); });
     return () => a.stop();
   }, [t, done]);
-  const x0 = PAD + from * OPT + OPT / 2, y0 = -(GAP_UP + TRAY_H / 2);
-  const x1 = space.md + EMOJI / 2, y1 = BTN_H / 2;
+  const x0 = trayLeft + PAD + from * OPT + OPT / 2, y0 = -(GAP_UP + TRAY_H / 2);
+  const x1 = to, y1 = BTN_H / 2;
   return (
     <Animated.View
       pointerEvents="none"
@@ -484,13 +500,21 @@ const styles = StyleSheet.create({
   btnOn: { backgroundColor: colors.accentSoft, borderColor: colors.cheerOnBorder },
   btnCamera: { backgroundColor: colors.cameraControl },
   btnCameraOn: { backgroundColor: colors.accent },
+  wrapGlass: { alignSelf: 'auto' },
+  glass: {
+    width: BTN_H, height: BTN_H, borderRadius: BTN_H / 2, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.cheerGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.cheerGlassEdge,
+  },
+  glassOn: { backgroundColor: colors.cheerGlassOn, borderColor: colors.cheerGlassOn },
   btnEmoji: { fontSize: EMOJI, lineHeight: Math.round(EMOJI * 1.35), width: Math.round(EMOJI * 1.5), textAlign: 'center', includeFontPadding: false },
   catcher: { position: 'absolute', left: -12, top: -(GAP_UP + TRAY_H + 40), height: GAP_UP + TRAY_H + 40 + BTN_H + 24 },
   tray: {
-    position: 'absolute', left: 0, bottom: BTN_H + GAP_UP, height: TRAY_H, padding: PAD, flexDirection: 'row',
-    borderRadius: TRAY_H / 2, backgroundColor: colors.surface, ...shadow.float, zIndex: 6, elevation: 8, transformOrigin: `${BTN_H / 2}px 100%`,
+    position: 'absolute', bottom: BTN_H + GAP_UP, height: TRAY_H, padding: PAD, flexDirection: 'row',
+    borderRadius: TRAY_H / 2, backgroundColor: colors.surface, ...shadow.float, zIndex: 6, elevation: 8,
   },
   trayCamera: { backgroundColor: colors.cheerTrayCamera },
+  trayLeft: { left: 0, transformOrigin: `${BTN_H / 2}px 100%` },
+  trayRight: { right: 0, transformOrigin: '100% 100%' },
   opt: { width: OPT, height: OPT, alignItems: 'center', justifyContent: 'center' },
   optEmoji: { fontSize: 32, lineHeight: 42, textAlign: 'center', includeFontPadding: false },
   tip: { position: 'absolute', bottom: OPT + 2, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, backgroundColor: colors.primary, minWidth: 40, alignItems: 'center' },

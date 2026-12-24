@@ -10,7 +10,7 @@ import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { monthShort, shortDay } from '../src/lib/dates';
 import {
-  Button, Chip, DetailRows, ErrorState, GroupRow, IceBadge, IcePodium, Icon, ListGroup, LoadingState, Note, Pill, Row, Screen, Sheet, SwitchRow, Txt,
+  Button, DetailRows, ErrorState, GroupRow, IceBadge, IcePodium, Icon, ListGroup, LoadingState, Note, Pill, Screen, Segmented, Sheet, SwitchRow, Txt,
   type IceSpot,
 } from '../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
@@ -262,12 +262,21 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
   const on = s.pause.days;
 
   if (on.length) {
+    const first = on[0]!, last = on.at(-1)!;
+    const pausedRange = on.length === 1 ? shortDay(first, locale) : t('streak.pause.range', { from: shortDay(first, locale), to: shortDay(last, locale) });
     return (
       <>
-        <Note icon="airplane">{t('streak.pause.on', { dates: on.map((d) => shortDay(d, locale)).join(', ') })}</Note>
+        <View style={styles.trip} accessible accessibilityLabel={`${t('streak.pause.onTitle')}: ${pausedRange}`}>
+          <View style={styles.tripIcon}><Icon name="airplane" size={18} tone="accentText" /></View>
+          <View style={styles.flex}>
+            <Txt variant="h3">{pausedRange}</Txt>
+            <Txt variant="small" tone="textMuted">{t('streak.pause.onTitle')}</Txt>
+          </View>
+        </View>
         <Button
           label={t('streak.pause.end')}
           variant="secondary"
+          full
           loading={resume.isPending}
           onPress={() => {
             if (resume.isPending) return;
@@ -283,26 +292,32 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
   }
   if (s.pause.available === 'used') return <Note icon="info-outline">{t('streak.pause.used')}</Note>;
   if (s.pause.available === 'no_plants') return <Note icon="info-outline">{t('streak.pause.none')}</Note>;
+  const range = days === 1 ? shortDay(from, locale) : t('streak.pause.range', { from: shortDay(from, locale), to: shortDay(to, locale) });
   return (
     <>
-      <Txt tone="textMuted">{t('streak.pause.body')}</Txt>
-      <Txt variant="smallStrong" tone="textMuted">{t('streak.pause.start')}</Txt>
-      <Row gap={space.xs} wrap>
-        <Chip label={t('streak.pause.today')} selected={start === 'today'} onPress={() => setStart('today')} />
-        <Chip label={t('streak.pause.tomorrow')} selected={start === 'tomorrow'} onPress={() => setStart('tomorrow')} />
-      </Row>
-      <Txt variant="smallStrong" tone="textMuted">{t('streak.pause.length')}</Txt>
-      <Row gap={space.xs} wrap>
-        {Array.from({ length: MAX_PAUSE_DAYS }, (_, i) => i + 1).map((n) => (
-          <Chip key={n} label={n === 1 ? t('streak.pause.day', { n }) : t('streak.pause.daysN', { n })} selected={days === n} onPress={() => setDays(n)} />
-        ))}
-      </Row>
-      <Note icon="airplane">
-        {days === 1 ? t('streak.pause.summaryOne', { from: shortDay(from, locale) }) : t('streak.pause.summary', { from: shortDay(from, locale), to: shortDay(to, locale) })}
-      </Note>
+      <Segmented
+        options={[{ key: 'today', label: t('streak.pause.today') }, { key: 'tomorrow', label: t('streak.pause.tomorrow') }]}
+        value={start}
+        onChange={setStart}
+      />
+      <Segmented
+        options={Array.from({ length: MAX_PAUSE_DAYS }, (_, i) => {
+          const n = i + 1;
+          return { key: String(n) as '1' | '2' | '3', label: n === 1 ? t('streak.pause.day', { n }) : t('streak.pause.daysN', { n }) };
+        })}
+        value={String(days) as '1' | '2' | '3'}
+        onChange={(k) => setDays(Number(k))}
+      />
+      <View style={styles.trip} accessible accessibilityLabel={`${range}. ${t('streak.pause.keeps')}`}>
+        <View style={styles.tripIcon}><Icon name="airplane" size={18} /></View>
+        <View style={styles.flex}>
+          <Txt variant="h3">{range}</Txt>
+          <Txt variant="small" tone="textMuted">{t('streak.pause.keeps')}</Txt>
+        </View>
+      </View>
       <Button
         label={t('streak.pause.save')}
-        icon="airplane"
+        full
         loading={pause.isPending}
         onPress={() => {
           if (pause.isPending) return;
@@ -313,7 +328,7 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
           });
         }}
       />
-      <Txt variant="small" tone="textMuted">{t('streak.pause.limit')}</Txt>
+      <Txt variant="caption" tone="textMuted" align="center">{t('streak.pause.limit')}</Txt>
     </>
   );
 }
@@ -327,4 +342,6 @@ const styles = StyleSheet.create({
   freezeOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, borderRadius: radius.sm },
   pressed: { opacity: 0.7 },
   dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  trip: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
+  tripIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
 });

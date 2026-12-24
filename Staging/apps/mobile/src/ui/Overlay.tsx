@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 import { color as colors, radius, shadow, space, zIndex } from '@nel/shared';
@@ -18,10 +19,17 @@ const CLOSE_MS = 220;
 
 /**
  * Bottom sheet. The scrim fades in place at one fixed intensity (`overlay`) while only the panel rises; closing
- * plays the same in reverse and can be interrupted. Tapping the scrim or the Android back button closes it.
- * Reduce Motion fades the panel instead of sliding it; Lite mode shows and hides it at once.
+ * plays the same in reverse and can be interrupted. Tapping the scrim, the Android back button, or dragging the
+ * handle down closes it (a short drag springs back). Content taller than the panel's limit (85% of the screen)
+ * scrolls inside it, so a long sheet always opens fully and its end is never cut off; a sheet that has its own
+ * scroller passes `scroll={false}`. Reduce Motion fades the panel instead of sliding it; Lite mode shows and hides
+ * it at once.
  */
-export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({ visible, onClose, title, children, scroll = true }: {
+  visible: boolean; onClose: () => void; title: string; children: ReactNode;
+  /** False when the content brings its own ScrollView or list. */
+  scroll?: boolean;
+}) {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
@@ -31,10 +39,13 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   const [panelH, setPanelH] = useState(0);
   const scrim = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.Value(0)).current;
+  const latest = useRef({ onClose, panelH, lite });
+  latest.current = { onClose, panelH, lite };
 
   useEffect(() => {
-    if (visible) setMounted(true);
-  }, [visible]);
+    if (visible) { setMounted(true); drag.setValue(0); }
+  }, [visible, drag]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -55,26 +66,60 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
     return () => anim.stop();
   }, [visible, mounted, lite, reduceMotion, scrim, lift]);
 
+  // Drag the handle or the title down to close: past a quarter of the panel or a quick flick closes, anything
+  // less springs back. Built once; it reads the latest values through a ref.
+  const pan = useMemo(() => Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetY(8)
+    .failOffsetX([-24, 24])
+    .onUpdate((e) => drag.setValue(Math.max(0, e.translationY)))
+    .onEnd((e) => {
+      const { onClose: close, panelH: h, lite: still } = latest.current;
+      if (e.translationY > Math.max(80, h * 0.25) || e.velocityY > 900) {
+        close();
+        if (still) drag.setValue(0);
+        else Animated.timing(drag, { toValue: 0, duration: CLOSE_MS, delay: CLOSE_MS, useNativeDriver: true }).start();
+      } else {
+        Animated.spring(drag, { toValue: 0, useNativeDriver: true, tension: 220, friction: 22 }).start();
+      }
+    }), [drag]);
+
   // Until the panel is measured it waits a full screen below, so it never flashes in place.
-  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [panelH || winH, 0] });
-  const panelMotion = reduceMotion ? { opacity: lift } : { transform: [{ translateY }] };
+  const translateY = Animated.add(lift.interpolate({ inputRange: [0, 1], outputRange: [panelH || winH, 0] }), drag);
+  const panelMotion = reduceMotion ? { opacity: lift, transform: [{ translateY: drag }] } : { transform: [{ translateY }] };
+  const body = <OnSurfaceProvider>{children}</OnSurfaceProvider>;
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.backdropWrap}>
+      <GestureHandlerRootView style={styles.backdropWrap}>
         <Animated.View style={[styles.backdrop, { opacity: scrim }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
         </Animated.View>
         <Animated.View
           onLayout={(e) => setPanelH(Math.ceil(e.nativeEvent.layout.height))}
-          style={[styles.sheet, { paddingBottom: space.lg + insets.bottom }, panelMotion]}
+          style={[styles.sheet, { maxHeight: winH * 0.85, paddingBottom: (scroll ? 0 : space.lg) + insets.bottom }, panelMotion]}
           accessibilityViewIsModal
         >
-          <View style={styles.handle} />
-          <Txt variant="h2">{title}</Txt>
-          <OnSurfaceProvider>{children}</OnSurfaceProvider>
+          <GestureDetector gesture={pan}>
+            <View style={styles.head}>
+              <View style={styles.handle} />
+              <Txt variant="h2">{title}</Txt>
+            </View>
+          </GestureDetector>
+          {scroll ? (
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.scrollBody}
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+              overScrollMode="never"
+              keyboardShouldPersistTaps="handled"
+            >
+              {body}
+            </ScrollView>
+          ) : body}
         </Animated.View>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -105,7 +150,10 @@ export function ToastHost() {
 const styles = StyleSheet.create({
   backdropWrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.overlay },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.lg, gap: space.md, maxHeight: '85%' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: space.lg, paddingTop: space.xs, gap: space.md },
+  head: { gap: space.md, paddingTop: space.xs, paddingBottom: space.xxs },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  scrollBody: { gap: space.md, paddingBottom: space.lg },
   toast: { position: 'absolute', left: space.md, right: space.md, backgroundColor: colors.primary, borderRadius: radius.md, padding: space.md, zIndex: zIndex.toast, ...shadow.float },
 });

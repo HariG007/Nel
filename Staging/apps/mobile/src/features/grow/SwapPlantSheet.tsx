@@ -41,7 +41,7 @@ export function SwapPlantSheet({ g, visible, onClose }: { g: GrowDetail; visible
   };
 
   return (
-    <Sheet visible={visible} onClose={close} title={t('swap.title')}>
+    <Sheet visible={visible} onClose={close} title={t('swap.title')} scroll={false}>
       <View style={styles.body}>
         <Txt variant="small" tone="textMuted">{`${t('swap.body')} ${untilText}`}</Txt>
         {catalog.isPending ? (

@@ -8,7 +8,7 @@ import { SOIL } from './soilGeometry';
  * The Level sheet's soil trough (founder's pick, 24 Dec 2026): a clear glass jar on its side, as wide as the sheet,
  * filled with soil (its whole height) up to your XP. All of it is art from
  * scripts/build-soil-trough.py: the jar's back and front glass in three slices each (the middle stretches), the soil
- * strip and its sloped end, and the soft shadow under the jar.
+ * strip and its sloped end. It sits flat on the sheet, with no shadow under it (founder's note).
  *
  * Motion, native driver only: when the sheet opens the soil slides in to its level, once. Lite mode and Reduce
  * Motion show it filled.
@@ -23,14 +23,13 @@ const IMG = {
   frontR: require('../../assets/level/glass-front-r.webp'),
   soil: require('../../assets/level/soil.webp'),
   end: require('../../assets/level/soil-end.webp'),
-  shadow: require('../../assets/level/shadow.webp'),
 };
 const H = SOIL.jar;
 const SOIL_TOP = H - SOIL.soilHeight;
 const END = SOIL.endWidth;
 const BLEND = SOIL.endBlend;
 const CAP = SOIL.glassEnd;
-const TOTAL_H = H + 6;   // the jar and its shadow
+const TOTAL_H = H;
 
 export function SoilTrough({ progress, accessibilityLabel }: { progress: number; accessibilityLabel: string }) {
   const lite = usePrefs((p) => p.lite);
@@ -70,7 +69,6 @@ export function SoilTrough({ progress, accessibilityLabel }: { progress: number;
     >
       {w ? (
         <>
-          <Image source={IMG.shadow} style={[styles.shadow, { left: w * 0.04, width: w * 0.92 }]} resizeMode="stretch" accessibilityIgnoresInvertColors />
           <View style={styles.jar}>
             <Image source={IMG.backL} style={styles.capL} accessibilityIgnoresInvertColors />
             <Image source={IMG.backM} style={[styles.mid, { width: mid }]} resizeMode="stretch" accessibilityIgnoresInvertColors />
@@ -97,7 +95,6 @@ export function SoilTrough({ progress, accessibilityLabel }: { progress: number;
 
 const styles = StyleSheet.create({
   wrap: { height: TOTAL_H, alignSelf: 'stretch' },
-  shadow: { position: 'absolute', top: TOTAL_H - 8, height: 12 },
   jar: { position: 'absolute', left: 0, right: 0, top: 0, height: H, borderRadius: H / 2, overflow: 'hidden' },
   capL: { position: 'absolute', left: 0, top: 0, width: CAP, height: H },
   capR: { position: 'absolute', right: 0, top: 0, width: CAP, height: H },

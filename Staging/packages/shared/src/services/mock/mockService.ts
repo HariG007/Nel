@@ -14,6 +14,7 @@ import {
 } from '../../domain/onboarding.ts';
 import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { isMascot, maskContact, normalizeContact, VERIFY, type ContactKind } from '../../domain/identity.ts';
+import { HUBS } from '../../domain/place.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, keepRun, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakRun, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
@@ -737,6 +738,23 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     setMascot: (mascot) => run<Me>(() => {
       if (!isMascot(mascot)) return fail('validation', 'Pick one of the three.', 'mascot_invalid');
       me.mascot = mascot;
+      return me;
+    }),
+
+    updateProfile: (patch) => run<Me>(() => {
+      let nickname = me.nickname;
+      let city = me.city;
+      if (patch.nickname !== undefined) {
+        const nick = checkNickname(patch.nickname);
+        if (!nick.ok) return fail('validation', 'Pick a nickname of 3 to 20 letters or numbers.', `nickname_${nick.reason}`);
+        nickname = nick.value;
+      }
+      if (patch.city !== undefined) {
+        if (!HUBS.some((h) => h.city === patch.city)) return fail('validation', 'Pick your city.', 'city_invalid');
+        city = patch.city;
+      }
+      me.nickname = nickname;
+      me.city = city;
       return me;
     }),
 

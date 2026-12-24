@@ -64,7 +64,7 @@ export function AskGrowerSheet({ grow, visible, onClose, preset, tag: presetTag 
 
   const list = cands.data?.filter((c) => c.check.ok || c.chatId) ?? [];
   return (
-    <Sheet visible={visible} onClose={onClose} title={who ? t('chat.askName', { name: who.nickname }) : t('chat.ask')}>
+    <Sheet visible={visible} onClose={onClose} title={who ? t('chat.askName', { name: who.nickname }) : t('chat.ask')} scroll={false}>
       {!who ? (
         <View style={styles.body}>
           <Txt variant="small" tone="textMuted">{t('chat.askBody', { plant, n: grow.day })}</Txt>

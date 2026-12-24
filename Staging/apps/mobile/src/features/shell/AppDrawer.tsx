@@ -77,36 +77,35 @@ export function AppDrawer() {
       closeLabel={t('nav.closeMenu')}
       progress={drawerProgress}
       onShownChange={setShown}
-      footer={<Txt variant="caption" tone="textFaint">Nel staging {Constants.expoConfig?.version ?? ''}</Txt>}
+      footer={(
+        <>
+          {/* You, pinned at the bottom: opens your profile (S46). Shown even before your details load. */}
+          <Pressable
+            onPress={() => go('/profile')}
+            accessibilityRole="button"
+            accessibilityLabel={m && lv ? t('drawer.profileA11y', { name: m.nickname, level: t('drawer.level', { n: lv.n, xp: m.xp }) }) : t('drawer.profile')}
+            testID="drawer-profile"
+            style={({ pressed }) => [styles.me, pressed && styles.pressed]}
+          >
+            <SmoothFill {...ME} />
+            <Avatar name={m?.nickname ?? ''} size={52} mascot={m?.mascot} />
+            <View style={styles.flex}>
+              <View style={styles.nameRow}>
+                <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{m?.nickname ?? t('drawer.profile')}</Txt>
+                {m && isVerified(m.contact) ? <VerifiedSeal size={16} label={t('profile.verifiedA11y')} /> : null}
+              </View>
+              {m && lv ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{t('drawer.level', { n: lv.n, xp: m.xp })}</Txt> : null}
+              <Txt variant="smallStrong" tone="accentText" numberOfLines={1}>{t('drawer.profile')}</Txt>
+            </View>
+            <Icon name="chevron-forward" size={20} tone="textMuted" />
+          </Pressable>
+          <Txt variant="caption" tone="textFaint">Nel staging {Constants.expoConfig?.version ?? ''}</Txt>
+        </>
+      )}
     >
       <View style={styles.head}>
         <RoundButton icon="close" label={t('nav.closeMenu')} onPress={hide} />
       </View>
-      {/* You, at the top: opens your profile (S46). Shown even before your details load. */}
-      <Pressable
-        onPress={() => go('/profile')}
-        accessibilityRole="button"
-        accessibilityLabel={m && lv ? t('drawer.profileA11y', { name: m.nickname, city: m.city, level: t('drawer.level', { n: lv.n, xp: m.xp }) }) : t('drawer.profile')}
-        testID="drawer-profile"
-        style={({ pressed }) => [styles.me, pressed && styles.pressed]}
-      >
-        <SmoothFill {...ME} />
-        <Avatar name={m?.nickname ?? ''} size={52} mascot={m?.mascot} />
-        <View style={styles.flex}>
-          <View style={styles.nameRow}>
-            <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{m?.nickname ?? t('drawer.profile')}</Txt>
-            {m && isVerified(m.contact) ? <VerifiedSeal size={16} label={t('profile.verifiedA11y')} /> : null}
-          </View>
-          {m && lv ? (
-            <>
-              <Txt variant="small" tone="textMuted" numberOfLines={1}>{m.city}</Txt>
-              <Txt variant="small" tone="textMuted" numberOfLines={1}>{t('drawer.level', { n: lv.n, xp: m.xp })}</Txt>
-            </>
-          ) : null}
-          <Txt variant="smallStrong" tone="accentText" numberOfLines={1}>{t('drawer.profile')}</Txt>
-        </View>
-        <Icon name="chevron-forward" size={20} tone="textMuted" />
-      </Pressable>
       {groups.map((g, i) => <ListGroup key={i}>{g.map(row)}</ListGroup>)}
       <GroupLabel text={t('drawer.staging')} />
       <ListGroup>
@@ -122,6 +121,6 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   shrink: { flexShrink: 1 },
   head: { flexDirection: 'row', paddingHorizontal: space.xxs, paddingBottom: space.xs },
-  me: { ...smoothBox(ME), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xs },
+  me: { ...smoothBox(ME), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xxs },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 });
