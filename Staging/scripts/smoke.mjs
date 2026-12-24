@@ -992,7 +992,18 @@ try {
   if ((await sproutAt()) !== held) errors.push('a paused player should stay on its sprout');
   await shot('sprouts-paused');
   await tapTop('Play');
-  await tapTop('Cheer');
+  // The Cheer button on the sprout on screen (cheered already from the feed, it says so; otherwise it sends).
+  {
+    const at = await page.evaluate(() => {
+      for (const el of document.querySelectorAll('[data-testid="cheer-button"]')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.left >= 0 && r.right <= innerWidth + 1) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return null;
+    });
+    if (!at) errors.push('the sprout on screen should have a Cheer button');
+    else await page.mouse.click(at.x, at.y);
+  }
   await page.getByText(/^You cheered /).first().waitFor({ timeout: 4000 }).catch(() => errors.push('cheering in the player should count'));
   {
     // Swipe while paused, so the 3-second clock cannot move the pager at the same moment.
