@@ -1922,3 +1922,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   of squeezing the name); the sheet says "Featured this week".
 - Hidden while the profile is locked (followers-only, not approved) or blocked, and when there is no story.
 - Video stories are not shown yet (no player in the app); they stay out of the card until one is added.
+
+## Smooth card outlines on Android (25 Dec 2026)
+
+- The Hall of Fame winner card lost its bottom outline on Android: the smooth shape's SVG was sized to the card's
+  exact height, and Android trims an SVG to whole pixels, so the line half a pixel inside the edge was cut off on
+  cards whose height falls between pixels. `SmoothFill` now sizes its drawing down to whole device pixels, so every
+  outlined card (winner, certificate rows, notes, chips) keeps all four sides.

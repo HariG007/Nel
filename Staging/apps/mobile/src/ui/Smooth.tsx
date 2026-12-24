@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { squirclePath } from '@nel/shared';
 
@@ -24,6 +24,16 @@ export type SmoothSpec = {
 };
 
 const DRAW = Platform.OS !== 'ios';
+
+/**
+ * The drawing's size, down to whole device pixels. Android cuts an SVG to whole pixels, so on a card whose height
+ * lands between two (the Hall of Fame winner card), an outline half a pixel inside the true edge was trimmed off
+ * the bottom. Drawn on the pixel grid, the whole outline always lies inside.
+ */
+function onGrid(v: number): number {
+  const s = PixelRatio.get() || 1;
+  return Math.max(0, Math.floor(v * s + 0.001) / s);
+}
 const CLEAR = 'transparent';
 
 /** The card's own corner, background and border for this spec (iOS: the real thing; elsewhere: layout only). */
@@ -52,8 +62,9 @@ export const SmoothFill = memo(function SmoothFill({ radius, fill, stroke, strok
       importantForAccessibility="no-hide-descendants"
       style={[styles.fill, { top: out, left: out, right: out, bottom: out }]}
       onLayout={(e) => {
-        const { width, height } = e.nativeEvent.layout;
-        setSize((s) => (s && s.w === width && s.h === height ? s : { w: width, h: height }));
+        const w = onGrid(e.nativeEvent.layout.width);
+        const h = onGrid(e.nativeEvent.layout.height);
+        setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }));
       }}
     >
       {size ? (
