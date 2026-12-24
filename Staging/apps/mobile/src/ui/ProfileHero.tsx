@@ -15,7 +15,7 @@ const INSET = 6;
 const COVER_H = 92;
 const FACE = 104, RING = 5;
 
-export interface HeroStat { key: string; value: string; label: string; onPress?: () => void; accessibilityLabel?: string; testID?: string }
+export interface ProfileStat { key: string; value: string; label: string; onPress?: () => void; accessibilityLabel?: string; testID?: string }
 
 /**
  * The top of your profile (S46, redesigned 24 Dec 2026 after the founder's references): a soft cover, your mascot
@@ -32,7 +32,7 @@ export const ProfileHero = memo(function ProfileHero({ mascot, name, verified, l
   chips?: ReactNode;
   /** Shown under the chips until verified ("Add your email to get verified"). */
   nudge?: ReactNode;
-  stats: HeroStat[];
+  stats: ProfileStat[];
   trust?: { text: string; label: string; onPress: () => void };
   onEditMascot?: () => void;
   onVerifiedPress?: () => void;

@@ -73,4 +73,4 @@ export { StreakNudge, type StreakNudgeProps } from './StreakNudge';
 export { SwipeButton } from './SwipeButton';
 export { Mascot, MascotFace } from './Mascot';
 export { VerifiedSeal } from './Verified';
-export { ProfileHero, VerifyNudge, DotRule, type HeroStat } from './ProfileHero';
+export { ProfileHero, VerifyNudge, DotRule, type ProfileStat } from './ProfileHero';
