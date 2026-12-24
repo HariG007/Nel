@@ -870,6 +870,23 @@ try {
   await tapTop('Grow this too');
   await page.getByText('Inspired by Divya.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow this too should open the guide with "Inspired by Divya"'));
   await shot('start-inspired');
+  // Start a plant, the founder's V4: the guide as a journey, three rows that open their sheets.
+  {
+    if (!(await page.locator('[data-testid="journey"]:visible').count())) errors.push('a plant with a guide should show its journey');
+    await tapTopSel('[data-testid="start-row-started"]', 'the Started row');
+    await page.getByRole('tab', { name: 'Already growing' }).last().click().catch(() => errors.push('the Started sheet should offer Already growing'));
+    await page.waitForTimeout(400);
+    await tap('One day more', 'button');
+    await page.waitForTimeout(300);
+    await page.getByText(/^Your plant starts on Day \d+ of \d+/).first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Started sheet should say which day the plant is on'));
+    await shot('start-started-sheet');
+    await tapRx('button', /^Done$/);
+    await page.waitForTimeout(500);
+    if (!(await page.locator('[data-testid="journey-here"]:visible').count())) errors.push('an already-growing plant should be marked on the journey');
+    const row = await page.locator('[data-testid="start-row-started"]').first().getAttribute('aria-label').catch(() => '');
+    if (!/^Started: .* · Day \d+$/.test(row ?? '')) errors.push(`the Started row should show the day (${row})`);
+    await scrollShot('start-journey', 1);
+  }
   for (let i = 0; i < 3 && !(await page.locator('[role="tab"][aria-label="Watch"]:visible').count()); i++) {
     await page.goBack();
     await page.waitForTimeout(500);

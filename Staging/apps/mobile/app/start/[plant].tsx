@@ -8,7 +8,8 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { plantArt, plantArtLocked, plantArtRatio } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { unlockPath } from '../../src/features/unlock/text';
-import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
+import { DEFAULT_CHOICE, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
+import { StartJourney } from '../../src/features/guide/StartJourney';
 import { Button, EmptyState, ErrorState, Icon, LoadingState, LockedStage, Note, PlantIntro, Screen, Txt } from '../../src/ui';
 
 const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) => p.id === v);
@@ -86,11 +87,6 @@ export default function StartPlant() {
     });
   };
 
-  const facts = [
-    { icon: 'time-outline' as const, label: t('home.next.days', { count: typicalDays(plant) }) },
-    { icon: 'leaf-outline' as const, label: t(PLANT_CATEGORY[plant.id]) },
-    ...(plant.feeding === 'none' ? [{ icon: 'water-outline' as const, label: t('fert.none') }] : []),
-  ];
 
   // The action stays in reach at the foot of the screen: Start, with the reminder time under it; with every slot in
   // use, one line says so (tap for My Garden) over a resting button.
@@ -115,14 +111,14 @@ export default function StartPlant() {
         <PlantIntro
           art={plantArt(plant.id)}
           artRatio={plantArtRatio(plant.id)}
-          kicker={entry.via === 'sprout_plus' ? t('unlock.plusLine') : t('start.kicker')}
+          kicker={entry.via === 'sprout_plus' ? t('unlock.plusLine') : undefined}
           name={name}
-          facts={facts}
+          line={t('jr.sub', { kind: t(PLANT_CATEGORY[plant.id]), count: typicalDays(plant) })}
           testID="start-intro"
         />
         {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}
         {entry.via === 'sprout_plus' ? <Note icon="sparkles-outline">{t('start.plusNote')}</Note> : null}
-        <PlantGuideBody plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} grouped />
+        <StartJourney plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} />
       </Screen>
     </>
   );

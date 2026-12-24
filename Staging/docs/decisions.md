@@ -1809,3 +1809,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Badges are a strip in one card: earned first, then the closest to earning (six); "See all" opens the whole
   sticker book in a sheet, and a badge from there comes back to the book. Fresh stickers still land in the strip.
 - "Your mascot" is now "Your character" (sheet title, pencil and labels).
+
+## Start a plant: the journey (founder's pick V4, 24 Dec 2026)
+
+- A slim plant card (its art in a tile, the name, "Herb · harvest in about 25 days"), then the guide as the
+  plant's journey (`Journey`): Day 1 setup, every day water and light, what to watch for, the harvest window.
+- Three rows under it, each opening a small sheet: Started (today, or days ago / how it looks, with the day it lands
+  on), Feeding (the choices, or why none is needed), What you need (a tick list for yourself, shareable). An
+  already-growing plant is marked on the journey ("You are here · Day 6") and its row says the day.
+- Plants whose guide is still with the expert show one quiet line instead of the journey. Start stays pinned with
+  the reminder time, or the full-slots line. Onboarding keeps its own guide layout.

@@ -76,3 +76,4 @@ export { VerifiedSeal } from './Verified';
 export { ProfileHero, VerifyNudge, DotRule, type ProfileStat } from './ProfileHero';
 export { PlantIntro } from './PlantIntro';
 export { ProgressCard, BadgeStrip, type ProgressStreak, type ProgressFact } from './ProgressCard';
+export { Journey, type JourneyStep, type JourneyTone } from './Journey';
