@@ -4,7 +4,7 @@ import { color as colors, getPlant, radius, space, tierPlants, typicalDays, type
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
-import { plantArt, plantArtRatio } from '../../lib/photos';
+import { plantArt, plantArtLocked, plantArtRatio } from '../../lib/photos';
 import { Button, Icon, LockedStage, ProgressBar, Sheet, SmoothFill, Txt, smoothBox, type SmoothSpec } from '../../ui';
 import { tierNames, unlockPath, unlockProgress } from './text';
 
@@ -85,7 +85,7 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
           </View>
         ) : (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <LockedStage art={plantArt(entry.plant.id)} artRatio={plantArtRatio(entry.plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
+            <LockedStage art={plantArtLocked(entry.plant.id)} artRatio={plantArtRatio(entry.plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
             <Txt variant="small" tone="textMuted" align="center">{`${t(`plant.line.${entry.plant.id}` as MessageKey)} · ${t('home.next.days', { count: typicalDays(entry.plant) })}`}</Txt>
 
             {/* Two ways in, each one panel: free by growing (with how far along), or early with credits. */}

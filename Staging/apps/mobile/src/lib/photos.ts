@@ -70,6 +70,20 @@ export const SOIL = {
 /** Width over height of the sprout art, so it is laid out without waiting for the file. */
 export const ART_ASPECT = 523 / 900;
 
+/**
+ * A locked plant's art: pre-blurred on a canvas padded by LOCKED_PAD of the art's height on every side
+ * (scripts/build-locked-art.py), so the blur fades out softly and the phone blurs nothing.
+ */
+export const LOCKED_PAD = 0.12;
+const LOCKED_ART: Partial<Record<PlantId, ImageSourcePropType>> = {
+  radish: require('../../assets/plants/radish-locked.webp'),
+  coriander: require('../../assets/plants/coriander-locked.webp'),
+};
+const SPROUT_LOCKED = require('../../assets/plants/sprout-locked.webp') as ImageSourcePropType;
+export function plantArtLocked(id: PlantId): ImageSourcePropType {
+  return LOCKED_ART[id] ?? SPROUT_LOCKED;
+}
+
 /** Width over height of a plant's own art (the sprout's until it has its own). */
 export function plantArtRatio(id: PlantId): number {
   return ART_BY_PLANT[id]?.ratio ?? ART_ASPECT;

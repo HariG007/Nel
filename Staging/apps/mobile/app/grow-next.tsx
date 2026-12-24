@@ -5,7 +5,7 @@ import { typicalDays, type Catalog, type CatalogEntry, type Plant } from '@nel/s
 import { failureOf, useCatalog } from '../src/services';
 import { usePrefs } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
-import { plantArt, plantArtRatio, plantPhoto } from '../src/lib/photos';
+import { plantArt, plantArtLocked, plantArtRatio, plantPhoto } from '../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../src/lib/plantCategory';
 import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
 import { unlockPath, unlockProgress } from '../src/features/unlock/text';
@@ -144,6 +144,7 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
                   width={cardW}
                   photo={plantPhoto(e.plant.id)}
                   art={plantArt(e.plant.id)}
+                  softArt={plantArtLocked(e.plant.id)}
                   artRatio={plantArtRatio(e.plant.id)}
                   title={name}
                   sub={sub}

@@ -3,7 +3,7 @@ import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View, type Im
 import { color as colors, shadow } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
-import { SOIL } from '../lib/photos';
+import { LOCKED_PAD, SOIL } from '../lib/photos';
 import { Icon } from './Icon';
 import { useStill } from './Motion';
 
@@ -12,8 +12,6 @@ const NATIVE = Platform.OS !== 'web';
 /** The plant's height on the stage, and the widest the stage is drawn; it scales down to fit narrower spaces. */
 const ART_H = 178;
 const FULL_W = 340;
-/** How soft the locked plant is drawn: there, recognisable, not open yet. */
-const BLUR = 9;
 
 /**
  * The lock on a locked plant (founder, 24 Dec 2026, replacing the gate and padlock): one frosted disc with a lock,
@@ -50,6 +48,7 @@ export const LockBadge = memo(function LockBadge({ size = 56, shake = 0, testID 
  * stage is one image to screen readers, named by `label`.
  */
 export const LockedStage = memo(function LockedStage({ art, artRatio, label, testID }: {
+  /** The plant's locked cut (photos.ts plantArtLocked): pre-blurred, padded by LOCKED_PAD. */
   art: ImageSourcePropType;
   /** Width over height of the art. */
   artRatio: number;
@@ -69,6 +68,7 @@ export const LockedStage = memo(function LockedStage({ art, artRatio, label, tes
   const artH = ART_H * k;
   const artW = Math.min(artH * artRatio, w);
   const height = Math.round(footFromBottom + artH + 6 * k);
+  const pad = artH * LOCKED_PAD;
 
   useEffect(() => {
     if (!w) return undefined;
@@ -96,7 +96,7 @@ export const LockedStage = memo(function LockedStage({ art, artRatio, label, tes
       {w ? (
         <Animated.View style={[styles.fill, { opacity: shown }]}>
           <Image source={SOIL.bed} style={[styles.abs, { width: soilW, height: soilH, bottom: 0, left: (w - soilW) / 2 }]} resizeMode="stretch" fadeDuration={0} accessibilityIgnoresInvertColors />
-          <Image source={art} blurRadius={BLUR} style={[styles.abs, styles.soft, { width: artW, height: artH, bottom: footFromBottom, left: (w - artW) / 2 }]} resizeMode="contain" fadeDuration={0} testID="locked-art" accessibilityIgnoresInvertColors />
+          <Image source={art} style={[styles.abs, styles.soft, { width: artW + pad * 2, height: artH + pad * 2, bottom: footFromBottom - pad, left: (w - artW) / 2 - pad }]} resizeMode="stretch" fadeDuration={0} testID="locked-art" accessibilityIgnoresInvertColors />
           <Image source={SOIL.front} style={[styles.abs, { width: soilW, height: soilH, bottom: 0, left: (w - soilW) / 2 }]} resizeMode="stretch" fadeDuration={0} accessibilityIgnoresInvertColors />
           <View style={[styles.abs, { left: (w - lock) / 2, bottom: footFromBottom + artH * 0.42 - lock / 2 }]}>
             <LockBadge size={lock} shake={shake} testID="locked-lock" />

@@ -5,6 +5,7 @@ import { usePrefs } from '../state/prefs';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
 import { LockBadge } from './LockedStage';
+import { LOCKED_PAD } from '../lib/photos';
 
 /**
  * A plant to start, as a photo card (founder's pick "G", 23 Dec 2026): the plant's photo fills the card and its
@@ -42,11 +43,13 @@ interface Base {
 }
 
 /** The card's frame: photo (or art), what stands over it, and the frosted panel with its content. */
-function Frame({ width, photo, art, artRatio, chip, onPress, a11yLabel, testID, over, panel, soft }: Base & {
+function Frame({ width, photo, art, artRatio, chip, onPress, a11yLabel, testID, over, panel, soft, softArt }: Base & {
   over?: (panelH: number) => ReactNode;
   panel: ReactNode;
   /** Locked: the picture is drawn softly blurred. */
   soft?: boolean;
+  /** Locked, in Lite mode: the art's pre-blurred cut (photos.ts plantArtLocked). */
+  softArt?: ImageSourcePropType;
 }) {
   const lite = usePrefs((s) => s.lite);
   const height = plantPhotoCardHeight(width);
@@ -66,7 +69,11 @@ function Frame({ width, photo, art, artRatio, chip, onPress, a11yLabel, testID, 
     >
       {lite ? (
         <View style={[styles.fill, styles.liteBg]}>
-          <Image source={art} blurRadius={soft ? LOCKED_BLUR / 2 : 0} style={[styles.liteArt, soft && styles.softArt, { height: artH, width: Math.min(artH * artRatio, width - PAD * 2), bottom: (panelBox?.h ?? 90) + PAD * 2 }]} resizeMode="contain" accessibilityIgnoresInvertColors />
+          {softArt ? (
+            <Image source={softArt} style={[styles.liteArt, styles.softArt, { height: artH * (1 + LOCKED_PAD * 2), width: artH * artRatio + artH * LOCKED_PAD * 2, bottom: (panelBox?.h ?? 90) + PAD * 2 - artH * LOCKED_PAD }]} resizeMode="stretch" accessibilityIgnoresInvertColors />
+          ) : (
+            <Image source={art} style={[styles.liteArt, { height: artH, width: Math.min(artH * artRatio, width - PAD * 2), bottom: (panelBox?.h ?? 90) + PAD * 2 }]} resizeMode="contain" accessibilityIgnoresInvertColors />
+          )}
         </View>
       ) : (
         <Image source={photo} blurRadius={soft ? LOCKED_BLUR : 0} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -127,6 +134,8 @@ export const PlantPhotoCard = memo(function PlantPhotoCard(props: Base & { actio
  * grower is, and offers both ways in.
  */
 export const LockedPhotoCard = memo(function LockedPhotoCard(props: Base & {
+  /** The art's pre-blurred cut, for Lite mode. */
+  softArt: ImageSourcePropType;
   progress: number;
   progressLabel: string;
   primary: { label: string; onPress: () => void };

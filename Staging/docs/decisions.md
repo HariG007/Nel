@@ -1786,7 +1786,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   (`ComingSoonCard` note, `QuietNote`). Grow next's "Easy plants for a balcony…" got the same treatment at the
   page's end. Growing now rows leave room above the leaves.
 - **Locked plants:** no gate or padlock any more. The photo (or the art on its stage) is softly blurred with one
-  frosted lock disc over it, which wobbles as it appears and on a tap. The locked sheet is two panels (free path with
+  frosted lock disc over it (the art's blur is pre-rendered on a padded canvas, `scripts/build-locked-art.py`, about
+  26 KB each, so it fades out instead of stopping at a hard edge, and the phone blurs nothing), which wobbles as it appears and on a tap. The locked sheet is two panels (free path with
   progress; early unlock with credits) and a quiet Sprout+ link; the confirm step shows the two plants it opens and
   "120 → 20 credits", with one short line.
 - **Start a plant:** a single intro card (the plant's own art, its name and fact chips) replaces the photo strip;

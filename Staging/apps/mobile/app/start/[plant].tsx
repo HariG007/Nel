@@ -5,7 +5,7 @@ import { color as colors, formatClock, PLANTS, radius, space, typicalDays, type 
 import { failureOf, useCatalog, useGarden, useGrower, useMe, useSettings, useStartPlant } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { plantArt, plantArtRatio } from '../../src/lib/photos';
+import { plantArt, plantArtLocked, plantArtRatio } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { unlockPath } from '../../src/features/unlock/text';
 import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
@@ -49,7 +49,7 @@ export default function StartPlant() {
     // Softly blurred with its lock, and the way to open it.
     return wrap(
       <View style={styles.locked}>
-        <LockedStage art={plantArt(plant.id)} artRatio={plantArtRatio(plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
+        <LockedStage art={plantArtLocked(plant.id)} artRatio={plantArtRatio(plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
         <Txt variant="h2" align="center">{t('start.locked', { plant: name })}</Txt>
         {entry.unlock ? <Txt tone="textMuted" align="center">{t('home.next.unlockAt', { path: unlockPath(t, entry.unlock.tier) })}</Txt> : null}
         <Button label={t('start.seeUnlock')} style={styles.lockedAction} onPress={() => router.replace({ pathname: '/grow-next', params: { plant: plant.id } })} />
