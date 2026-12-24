@@ -44,7 +44,7 @@ export default function ProfileScreen() {
               mascot={d.mascot}
               name={d.nickname}
               verified={isVerified(d.contact)}
-              meta={`${cityLabel(d.city)} · ${t(d.role === 'grower' ? 'profile.sinceGrow' : 'profile.sinceWatch', { date: monthShortYear(d.joinedOn.slice(0, 7), locale) })}`}
+              meta={`${cityLabel(d.city)} · ${t('profile.since', { date: monthShortYear(d.joinedOn.slice(0, 7), locale) })}`}
               labels={{ mascot: t('profile.mascotA11y', { name: mascotName(t, d.mascot) }), mascotHint: t('profile.mascotHint'), edit: t('profile.mascotEdit'), verified: t('profile.verifiedA11y') }}
               onEdit={() => setPicking(true)}
               onVerifiedPress={() => router.push('/verify')}
@@ -63,12 +63,13 @@ export default function ProfileScreen() {
             />
             <ProfileRows me={d} />
             <ListGroup>
-              <GroupRow icon="wallet-outline" label={t('wl.title')} value={formatCredits(d.credits)} onPress={() => router.push('/wallet')} />
+              <GroupRow icon="wallet-outline" label={t('wl.title')} value={formatCredits(d.credits)} accessibilityLabel={`${t('wl.title')}: ${formatCredits(d.credits)}`} onPress={() => router.push('/wallet')} />
               <GroupRow icon="leaderboard-outline" label={t('lb.title')} accessibilityLabel={t('lb.title')} onPress={() => router.navigate('/leaderboards')} />
               <GroupRow
                 icon="verified-outline"
                 label={t('vf.title')}
                 value={isVerified(d.contact) ? t('vf.confirmedShort') : t('vf.progress', { n: verifiedCount(d.contact) })}
+                accessibilityLabel={`${t('vf.title')}: ${isVerified(d.contact) ? t('vf.confirmedShort') : t('vf.progress', { n: verifiedCount(d.contact) })}`}
                 onPress={() => router.push('/verify')}
                 testID="row-verify"
               />

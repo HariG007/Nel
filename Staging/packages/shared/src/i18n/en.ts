@@ -2498,8 +2498,6 @@ export const en = {
   'profile.mascotHint': 'Double tap to boop',
   'profile.mascotEdit': 'Change character',
   'profile.verifiedA11y': 'Verified: phone and email confirmed',
-  'profile.sinceGrow': 'Growing since {date}',
-  'profile.sinceWatch': 'Watching since {date}',
   'profile.trustA11y': 'Others see only your nickname and city. Opens your privacy settings',
   'mascot.title': 'Your character',
   'mascot.body': 'Pick who appears for you. Change it any time.',
@@ -2582,6 +2580,7 @@ export const en = {
   'profile.followA11y': '{followers} followers, {following} following. Opens who you follow',
   'profile.levelShort': 'Level {n}',
   'profile.impactTitle': 'Your impact',
+  'profile.since': 'Since {date}',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -2497,8 +2497,6 @@ export const ta: Messages = {
   'profile.mascotHint': 'தட்டிப் பார்க்க இருமுறை தட்டுங்கள்',
   'profile.mascotEdit': 'கதாபாத்திரத்தை மாற்று',
   'profile.verifiedA11y': 'சரிபார்க்கப்பட்டது: தொலைபேசியும் மின்னஞ்சலும் உறுதி',
-  'profile.sinceGrow': '{date} முதல் வளர்க்கிறார்',
-  'profile.sinceWatch': '{date} முதல் பார்க்கிறார்',
   'profile.trustA11y': 'மற்றவர்களுக்கு உங்கள் புனைப்பெயரும் நகரமும் மட்டுமே தெரியும். தனியுரிமை அமைப்புகளைத் திறக்கும்',
   'mascot.title': 'உங்கள் கதாபாத்திரம்',
   'mascot.body': 'உங்களுக்காகத் தோன்றுபவரைத் தேர்ந்தெடுங்கள். எப்போது வேண்டுமானாலும் மாற்றலாம்.',
@@ -2581,4 +2579,5 @@ export const ta: Messages = {
   'profile.followA11y': '{followers} பின்தொடர்பவர்கள், {following} பின்தொடர்கிறீர்கள். நீங்கள் பின்தொடர்பவர்களைத் திறக்கும்',
   'profile.levelShort': 'நிலை {n}',
   'profile.impactTitle': 'உங்கள் தாக்கம்',
+  'profile.since': '{date} முதல்',
 };

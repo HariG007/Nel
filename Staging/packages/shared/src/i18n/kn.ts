@@ -2497,8 +2497,6 @@ export const kn: Messages = {
   'profile.mascotHint': 'ತಟ್ಟಲು ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ',
   'profile.mascotEdit': 'ಪಾತ್ರ ಬದಲಿಸಿ',
   'profile.verifiedA11y': 'ಪರಿಶೀಲಿಸಲಾಗಿದೆ: ಫೋನ್ ಮತ್ತು ಇಮೇಲ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ',
-  'profile.sinceGrow': '{date} ರಿಂದ ಬೆಳೆಸುತ್ತಿದ್ದಾರೆ',
-  'profile.sinceWatch': '{date} ರಿಂದ ನೋಡುತ್ತಿದ್ದಾರೆ',
   'profile.trustA11y': 'ಇತರರಿಗೆ ನಿಮ್ಮ ಅಡ್ಡಹೆಸರು ಮತ್ತು ನಗರ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಗೌಪ್ಯತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯುತ್ತದೆ',
   'mascot.title': 'ನಿಮ್ಮ ಪಾತ್ರ',
   'mascot.body': 'ನಿಮಗಾಗಿ ಕಾಣುವವರನ್ನು ಆರಿಸಿ. ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು.',
@@ -2581,4 +2579,5 @@ export const kn: Messages = {
   'profile.followA11y': '{followers} ಅನುಯಾಯಿಗಳು, {following} ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ. ನೀವು ಅನುಸರಿಸುವವರನ್ನು ತೆರೆಯುತ್ತದೆ',
   'profile.levelShort': 'ಹಂತ {n}',
   'profile.impactTitle': 'ನಿಮ್ಮ ಪ್ರಭಾವ',
+  'profile.since': '{date} ರಿಂದ',
 };

@@ -1253,7 +1253,7 @@ try {
   // character, then confirm an email to earn the green tick.
   {
     await page.locator('[data-testid="profile-hero"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Profile should open on the profile card'));
-    await page.getByText(/^Bengaluru · Growing since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should say the city and since when'));
+    await page.getByText(/^Bengaluru · Since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should say the city and since when'));
     {
       const trust = await page.locator('[data-testid="profile-trust"]').first().getAttribute('aria-label').catch(() => '');
       if (!/Others see only your nickname and city/.test(trust ?? '')) errors.push(`the privacy pill should say what others see (${trust})`);
