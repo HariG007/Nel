@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { color as colors, radius, shadow, space } from '@nel/shared';
@@ -88,7 +88,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const [dragging, setDragging] = useState(false);       // the finger is still down from the hold: the tray lets it through
   // The button's place on screen, taken from its unscaled wrapper when a hold starts (the post may have scrolled);
   // the tray's place follows from it, as the tray sits a fixed gap above the button's left edge.
-  const wrapRef = useRef<View>(null);
+  const wrapRef = useRef<ComponentRef<typeof View> | null>(null);
   const btnRect = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const alive = useRef(true);
@@ -175,7 +175,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
       .onStart(() => {
         if (shown && !changeable) { onReact(shown); return; }
         if (canCheer && !canCheer()) return;
-        wrapRef.current?.measureInWindow((x, y, w, h) => { btnRect.current = { x, y, w, h }; });
+        wrapRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => { btnRect.current = { x, y, w, h }; });
         setDragging(true);
         openTray();
       })
@@ -241,7 +241,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 });
 
 /** The four above the button: the tray grows from the button's corner, the stickers rise in one after another. */
-function Tray({ reactions, hot, still, camera, passThrough, onMeasure, onPick }: {
+function Tray({ reactions, hot, still, camera, passThrough, onPick }: {
   reactions: readonly Reaction[]; hot: number; still: boolean; camera: boolean;
   /** While the finger that opened it is still down, touches pass through to the button's gesture. */
   passThrough: boolean;
