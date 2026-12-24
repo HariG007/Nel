@@ -18,7 +18,7 @@ const FACE = 64;
  * Another grower's profile uses the same card (founder's pick G1, 24 Dec 2026): no pencil, and their Follow and
  * Message buttons below a hairline (`children`).
  */
-export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, meta, pills, labels, onEdit, onVerifiedPress }: {
+export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, meta, pills, labels, onEdit, onVerifiedPress, children, testID }: {
   mascot: MascotId;
   name: string;
   verified: boolean;
