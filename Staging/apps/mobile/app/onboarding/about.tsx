@@ -1,24 +1,28 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { checkAge, checkNickname, dobToDayKey, istDayKey, maskDob } from '@nel/shared';
+import { checkAge, checkNickname, defaultMascot, dobToDayKey, istDayKey, maskDob } from '@nel/shared';
 import { useSession } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { afterAbout, STEP_NUMBER, TOTAL_STEPS } from '../../src/features/onboarding/flow';
 import { Button, ChoiceRow, FlowScreen, Sheet, TextField, Txt } from '../../src/ui';
+import { CharacterPick } from '../../src/features/onboarding/CharacterPick';
 import { color as colors } from '@nel/shared';
 
 /** "05 / 08 / 1995" from a saved day key, so the field shows what was typed before. */
 const fromDayKey = (k: string | null) => (k ? maskDob(`${k.slice(8, 10)}${k.slice(5, 7)}${k.slice(0, 4)}`) : '');
 
 /**
- * S03, part 1: date of birth (18+ gate, PRD 2.4), nickname (no real name, PRD 6.2) and the Terms.
+ * S03, part 1: your character (one tap, what others see instead of a photo), date of birth (18+ gate, PRD 2.4),
+ * nickname (no real name, PRD 6.2) and the Terms.
  * Nothing is pre-ticked (PRD 15.3). Under 18 goes to a kind stop screen.
  */
 export default function AboutScreen() {
   const t = useT();
   const draft = useSession((s) => s.draft);
   const setDraft = useSession((s) => s.setDraft);
+  const userId = useSession((s) => s.userId);
+  const mascot = draft.mascot ?? defaultMascot(userId ?? 'new');
   const [dob, setDob] = useState(fromDayKey(draft.dob));
   const [nick, setNick] = useState(draft.nickname);
   const [terms, setTerms] = useState(draft.termsAccepted);
@@ -45,6 +49,7 @@ export default function AboutScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.about, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.about, total: TOTAL_STEPS }) }}
       title={t('onb.about.title')}
       body={t('onb.about.body')}
@@ -55,6 +60,7 @@ export default function AboutScreen() {
         </>
       }
     >
+      <CharacterPick value={mascot} onChange={(m) => setDraft({ mascot: m })} />
       <TextField
         label={t('onb.dob.label')}
         value={dob}

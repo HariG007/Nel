@@ -7,6 +7,7 @@ import type { AreaInput } from '@nel/shared';
 import { useSession, type OnboardingDraft } from '../../src/state/session';
 import { useT } from '../../src/lib/i18n';
 import { finishOnboarding, resumeRoute } from '../../src/features/onboarding/flow';
+import { storyText } from '../../src/features/onboarding/story';
 import { Button, FlowScreen, Scene, Txt } from '../../src/ui';
 
 /**
@@ -39,6 +40,10 @@ export default function FinishScreen() {
           consents: draft.consents,
           reminderTime: r.time,
           role: grower ? 'grower' : 'watcher',
+          ...(draft.mascot ? { mascot: draft.mascot } : {}),
+          // Say hello, written in the app language now. Growers only, and only when something was picked:
+          // skipping leaves the story empty.
+          ...(grower && (draft.story?.who || draft.story?.why) ? { intro: storyText(t, locale, draft.story ?? null, draft.area?.city ?? null, draft.picks) } : {}),
         },
         privacy: draft.sharePhotos ? 'public' : 'private',
         area: areaInput(draft.area),
@@ -69,6 +74,7 @@ export default function FinishScreen() {
   const error = complete.isError ? failureOf(complete.error) : null;
   return (
     <FlowScreen
+      fog
       title={error ? t('err.generic') : t('onb.finish.title')}
       body={error ? (error.kind === 'offline' ? t('err.offline') : error.message) : t('onb.finish.body')}
       footer={error ? <Button label={t('common.retry')} size="lg" full onPress={run} /> : undefined}

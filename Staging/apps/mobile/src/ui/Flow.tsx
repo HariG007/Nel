@@ -10,6 +10,10 @@ import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
 import { Pop, useStill } from './Motion';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
+import { FogBackground } from './Fog';
+
+/** How far the onboarding fog reaches below the status bar. */
+const FOG_H = 260;
 
 const TIP: SmoothSpec = { radius: radius.md, fill: colors.surface };
 const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
@@ -19,8 +23,13 @@ const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
  * on top, a big title, scrolling content, and the main action pinned at the bottom above the keyboard.
  * Flat: no cards or shadows on the page itself.
  */
-export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer }: {
+export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer, fog }: {
   step?: { n: number; total: number; label: string };
+  /**
+   * Onboarding's look (founder's pick C, 25 Dec 2026): the living green fog behind the top of the page, and the
+   * step ("Step 2 of 7") written above the title. The content scrolls up over the fog.
+   */
+  fog?: boolean;
   onBack?: () => void;
   backLabel?: string;
   title: string;
@@ -33,18 +42,20 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
   const offline = usePrefs((s) => s.scenario === 'offline');
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {fog ? <FogBackground height={insets.top + FOG_H} testID="flow-fog" /> : null}
       <View style={[styles.head, { paddingTop: insets.top + space.xs }]}>
         {onBack ? (
           <RoundButton icon="arrow-back" label={backLabel ?? 'Back'} onPress={onBack} />
         ) : (
           <View style={styles.back} />
         )}
-        {step ? <StepProgress n={step.n} total={step.total} label={step.label} /> : null}
+        {step ? <StepProgress n={step.n} total={step.total} label={step.label} onFog={fog} /> : null}
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {offline ? <OfflineBanner /> : null}
         {top}
         <View style={styles.titles}>
+          {fog && step ? <Txt variant="smallStrong" tone="accentText" accessibilityElementsHidden importantForAccessibility="no">{step.label}</Txt> : null}
           <Txt variant="h1" accessibilityRole="header">{title}</Txt>
           {body ? <Txt tone="textMuted">{body}</Txt> : null}
         </View>
@@ -59,7 +70,7 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
  * Onboarding progress, "your seed grows as you go": finished steps are solid, this step's segment fills in as
  * the screen opens, and a small leaf pops in at the end (a seedling on the last step).
  */
-function StepProgress({ n, total, label }: { n: number; total: number; label: string }) {
+function StepProgress({ n, total, label, onFog }: { n: number; total: number; label: string; onFog?: boolean }) {
   const still = useStill();
   const fill = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
@@ -70,14 +81,14 @@ function StepProgress({ n, total, label }: { n: number; total: number; label: st
     <View style={styles.progress} accessible accessibilityLabel={label}>
       <View style={styles.segs}>
         {Array.from({ length: total }, (_, i) => (
-          <View key={i} style={styles.seg}>
+          <View key={i} style={[styles.seg, onFog && styles.segFog]}>
             {i < n - 1 ? <View style={[StyleSheet.absoluteFill, styles.segOn]} /> : null}
-            {i === n - 1 ? <Animated.View style={[StyleSheet.absoluteFill, styles.segNow, { transformOrigin: 'left', transform: [{ scaleX: fill }] }]} /> : null}
+            {i === n - 1 ? <Animated.View style={[StyleSheet.absoluteFill, onFog ? styles.segOn : styles.segNow, { transformOrigin: 'left', transform: [{ scaleX: fill }] }]} /> : null}
           </View>
         ))}
       </View>
       <Pop key={n} style={styles.leaf}>
-        <Icon name={n >= total ? 'seedling' : 'leaf'} size={14} tone="accentText" />
+        <Icon name={n >= total ? 'seedling' : 'leaf'} size={14} tone={onFog ? 'text' : 'accentText'} />
       </Pop>
     </View>
   );
@@ -177,6 +188,7 @@ const styles = StyleSheet.create({
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
   segOn: { backgroundColor: colors.text },
   segNow: { backgroundColor: colors.accent },
+  segFog: { backgroundColor: colors.fogSheen },
   leaf: { width: 18, alignItems: 'center' },
   content: { paddingHorizontal: space.gutter, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
   titles: { gap: 6 },

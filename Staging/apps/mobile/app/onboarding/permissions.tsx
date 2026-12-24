@@ -27,6 +27,7 @@ export default function PermissionsScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.permissions, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.permissions, total: TOTAL_STEPS }) }}
       onBack={() => backTo('/onboarding/about')}
       backLabel={t('onb.back')}

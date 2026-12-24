@@ -180,6 +180,15 @@ export const color = {
   waterShadeAccent: 'rgba(14,61,38,0.22)', // a ring's trough on the green button
   // Fact of the day (the quote card, founder's pick F1).
   factQuote: palette.green100, // the big soft quote mark
+  // Onboarding fog (founder's pick C, 25 Dec 2026): Magic Green melting into the page, with drifting light.
+  fogTop: palette.green500,
+  fogMid: palette.green100,
+  fogSoft: palette.green50,
+  fogLight: palette.white,
+  fogLime: palette.lime300,
+  fogDeep: palette.green700,
+  fogClear: 'rgba(255,255,255,0)',
+  fogSheen: 'rgba(255,255,255,0.32)',
   // Banners at the top of the Garden (PromoCarousel): deep fills, white titles, a soft label colour and a faint mark.
   promoGreen: palette.green900,
   promoGreenSoft: '#9BE7BA', // labels and body text on deep green: 7:1 or more

@@ -80,3 +80,4 @@ export { IcePodium, IceBadge, type IceSpot } from './IcePodium';
 export { SoilTrough } from './SoilTrough';
 export { CertificateView, CERT_ASPECT } from './CertificateView';
 export { MedalSeal } from './MedalSeal';
+export { FogBackground } from './Fog';

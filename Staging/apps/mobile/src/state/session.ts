@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ConsentKey, FertiliserChoice, MidCycleStage, PlantId, QuietHours } from '@nel/shared';
+import type { ConsentKey, FertiliserChoice, MascotId, MidCycleStage, PlantId, QuietHours } from '@nel/shared';
 import { appStorage } from './storage';
 import { usePrefs } from './prefs';
 import { useQueue } from './queue';
@@ -20,6 +20,8 @@ export type ConsentChoice = Record<ConsentKey, boolean>;
 export interface OnboardingDraft {
   dob: string | null; // IST day key, memory only (never saved on the phone)
   nickname: string;
+  /** About you: the character picked; null keeps the one the account was given. */
+  mascot: MascotId | null;
   termsAccepted: boolean;
   consents: ConsentChoice | null; // null until the permissions step is answered
   sharePhotos: boolean;
@@ -31,13 +33,19 @@ export interface OnboardingDraft {
   plans: Partial<Record<PlantId, PlantPlan>>;
   /** S07. */
   reminders: ReminderPlan | null;
+  /** Say hello: what was tapped (null = skipped); the words are written in the app language when it is sent. */
+  story: StoryPick | null;
 }
+
+export const STORY_WHO = ['student', 'working', 'home', 'retired', 'teacher', 'curious'] as const;
+export const STORY_WHY = ['fresh', 'calm', 'kids', 'learn', 'save'] as const;
+export interface StoryPick { who: (typeof STORY_WHO)[number] | null; why: (typeof STORY_WHY)[number] | null }
 
 export interface ReminderPlan { time: string; quiet: QuietHours; care: boolean; digest: boolean; evening: boolean }
 
 export interface PlantPlan { mode: 'today' | 'already'; since?: { daysAgo: number } | { stage: MidCycleStage }; fertiliser?: FertiliserChoice }
 
-const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null, plans: {}, reminders: null };
+const EMPTY_DRAFT: OnboardingDraft = { dob: null, nickname: '', mascot: null, story: null, termsAccepted: false, consents: null, sharePhotos: false, area: null, picks: null, plans: {}, reminders: null };
 
 interface SessionState {
   stage: SessionStage;

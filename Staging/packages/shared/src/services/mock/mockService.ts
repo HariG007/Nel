@@ -68,7 +68,7 @@ import {
 import { followingOrder, nearbyPosts, requestsToShow, type FollowRequest } from '../../domain/discover.ts';
 import { revealFor, revealOpen } from '../../domain/reveal.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
-import { FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS } from '../../domain/profile.ts';
+import { checkIntro, FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS, type IntroStory } from '../../domain/profile.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended' | 'maintenance';
 
@@ -741,9 +741,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!nick.ok) return fail('validation', 'Pick a nickname of 3 to 20 letters or numbers.', `nickname_${nick.reason}`);
       if (!checkReminderTime(input.reminderTime).ok) return fail('validation', 'Pick a time between 6 am and 10 pm.', 'reminder_time');
       if (input.role === 'grower' && !input.consents.camera) return fail('validation', 'Growing needs the camera. You can watch without it.', 'camera_needed');
+      if (input.mascot !== undefined && !isMascot(input.mascot)) return fail('validation', 'Pick one of the characters.', 'mascot');
+      let intro: IntroStory | null = null;
+      const cards = { who: input.intro?.who?.trim() || undefined, why: input.intro?.why?.trim() || undefined, what: input.intro?.what?.trim() || undefined };
+      if (cards.who || cards.why || cards.what) {
+        const story: IntroStory = { kind: 'cards', featured: false, cards };
+        const ok = checkIntro(story);
+        if (!ok.ok) return fail('validation', 'Your intro cannot hold numbers, links or handles.', `intro_${ok.reason}`);
+        intro = story;
+      }
       me.nickname = nick.value;
       me.locale = input.locale;
       me.role = input.role;
+      if (input.mascot) me.mascot = input.mascot;
+      me.intro = intro;
       settings.locale = input.locale;
       settings.reminderTime = input.reminderTime;
       consents = { ...input.consents, version: CONSENT_VERSION, at: options.now().toISOString() };

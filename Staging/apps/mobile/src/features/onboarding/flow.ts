@@ -3,18 +3,20 @@ import { router, type Href } from 'expo-router';
 import { useSession, type OnboardingDraft } from '../../state/session';
 
 /**
- * First-launch flow F1 (PRD 3.1). The progress bar always shows all seven steps so people know how long it
- * takes.
+ * First-launch flow F1 (PRD 3.1; founder's pick C, 25 Dec 2026). Welcome (three slides, the language on it) comes
+ * first and is not counted; the progress bar always shows all seven steps so people know how long it takes.
  *
- *   1 Language · 2 Sign in · 3 About you and permissions · 4 Area · 5 What will you grow? · 6 Plant guide · 7 Reminders
+ *   1 Sign in · 2 About you and permissions · 3 Area · 4 What will you grow? · 5 Say hello · 6 Plant guide · 7 Reminders
+ *
+ * Say hello is two taps and can be skipped; watchers (no plants) skip it.
  */
 export const TOTAL_STEPS = 7;
 
-export type OnboardingStep = 'language' | 'phone' | 'otp' | 'about' | 'permissions' | 'area' | 'plants' | 'guide' | 'reminders';
+export type OnboardingStep = 'phone' | 'otp' | 'about' | 'permissions' | 'area' | 'plants' | 'story' | 'guide' | 'reminders';
 
-export const STEP_NUMBER: Record<OnboardingStep, number> = { language: 1, phone: 2, otp: 2, about: 3, permissions: 3, area: 4, plants: 5, guide: 6, reminders: 7 };
+export const STEP_NUMBER: Record<OnboardingStep, number> = { phone: 1, otp: 1, about: 2, permissions: 2, area: 3, plants: 4, story: 5, guide: 6, reminders: 7 };
 
-type Route = '/onboarding/language' | '/onboarding/phone' | '/onboarding/about' | '/onboarding/permissions' | '/onboarding/area' | '/onboarding/plants' | '/onboarding/guide' | '/onboarding/reminders' | '/onboarding/finish';
+type Route = '/onboarding/welcome' | '/onboarding/phone' | '/onboarding/about' | '/onboarding/permissions' | '/onboarding/area' | '/onboarding/plants' | '/onboarding/story' | '/onboarding/guide' | '/onboarding/reminders' | '/onboarding/finish';
 
 /** The first unanswered step after sign-in, so a reopened app resumes in the right place. */
 export function resumeRoute(d: OnboardingDraft): Route {
@@ -22,6 +24,7 @@ export function resumeRoute(d: OnboardingDraft): Route {
   if (!d.consents) return '/onboarding/permissions';
   if (!d.area) return '/onboarding/area';
   if (!d.picks) return '/onboarding/plants';
+  if (d.picks.length && !d.story) return '/onboarding/story';
   if (d.picks.some((id) => !d.plans?.[id])) return '/onboarding/guide';
   if (!d.reminders) return '/onboarding/reminders';
   return '/onboarding/finish';
@@ -43,9 +46,13 @@ export function afterArea(): void {
   router.push('/onboarding/plants');
 }
 
-/** Growers read one guide per picked plant; watchers go straight on. */
+/** Growers say hello, then read one guide per picked plant; watchers go straight on. */
 export function afterPlants(picks: readonly string[]): void {
-  router.push(picks.length ? { pathname: '/onboarding/guide', params: { i: '0' } } : '/onboarding/reminders');
+  router.push(picks.length ? '/onboarding/story' : '/onboarding/reminders');
+}
+
+export function afterStory(): void {
+  router.push({ pathname: '/onboarding/guide', params: { i: '0' } });
 }
 
 /** Next plant's guide, or reminders after the last one. */

@@ -342,8 +342,12 @@ try {
       await splash.waitFor({ state: 'detached', timeout: 6000 }).catch(() => errors.push('the opening splash should lift away by itself'));
     }
   }
-  // First launch (S01, S02): language, phone number, code
-  await shot('onb-language');
+  // First launch: Welcome (founder's pick C with B's "your day, planned", 25 Dec 2026), then phone number and code.
+  await page.locator('[data-testid="welcome-pager"]').first().waitFor({ timeout: 10000 }).catch(() => errors.push('first launch should open on Welcome'));
+  await page.locator('[data-testid="welcome-fog"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Welcome should sit on the green fog'));
+  await expectText('Grow your first greens in 7 days', 'the first welcome slide');
+  await page.waitForTimeout(900);
+  await shot('onb-welcome-1');
   // The logo is drawn as vectors: the pill, "ne" and the green l with its leaf.
   {
     const logo = await page.evaluate(() => {
@@ -358,14 +362,18 @@ try {
     if (plant) errors.push('the sign-in screens should not show the plant');
     if (await page.locator('text="Hello" >> visible=true').count()) errors.push('the first screen should not say Hello');
   }
+  // The language sits on Welcome from the first second: its sheet switches the screen at once.
+  await tapTopSel('[data-testid="welcome-lang"]', 'the language pill');
   await tap('தமிழ், Tamil', 'radio');
   await expectText('உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்', 'screen switches to Tamil at once');
   await shot('onb-language-tamil');
   await tap('English', 'radio');
+  await tap('Done', 'button');
+  await page.waitForTimeout(500);
   // Primary buttons press like water: the body squashes and tilts toward the finger and rings spread from the
-  // touch; the hit area stays where it is. (Releasing here also continues to the phone step.)
+  // touch; the hit area stays where it is. (Releasing here also moves on to the second slide.)
   {
-    const btn = page.getByRole('button', { name: 'Continue', exact: true }).first();
+    const btn = page.getByRole('button', { name: 'Next', exact: true }).first();
     const box = await btn.boundingBox();
     if (box) {
       await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.45);
@@ -397,8 +405,23 @@ try {
       if (after && (Math.abs(after.width - box.width) > 0.5 || Math.abs(after.x - box.x) > 0.5)) errors.push('the hit area of a water button should not move');
       await page.waitForTimeout(400);
     }
-    if (!(await page.getByLabel('Mobile number', { exact: true }).count())) await tap('Continue', 'button');
+    if (!(await page.getByText('Your day, planned for you').first().isVisible().catch(() => false))) await tap('Next', 'button');
   }
+  // Slide 2: today's snap, care and a tip slide up from the phone frame.
+  await page.getByText('Your day, planned for you').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the second slide'));
+  await expectText('Mist twice today', 'the second slide shows the day planned');
+  await page.waitForTimeout(900);
+  await shot('onb-welcome-2');
+  await tap('Next', 'button');
+  await page.getByText('Neighbours cheer you on').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the third slide'));
+  await page.waitForTimeout(1000);
+  await shot('onb-welcome-3');
+  if (await page.locator('[data-testid="welcome-skip"]:visible').count()) errors.push('Skip goes once the last slide is reached');
+  // The last slide starts with a swipe: half way is not enough, all the way is.
+  await swipe('welcome-start', 0.3);
+  if (await page.getByLabel('Mobile number', { exact: true }).count()) errors.push('a short swipe should spring back, not start');
+  await swipe('welcome-start', 1);
+  await page.getByLabel('Mobile number', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('swiping to the end should open sign-in'));
   await shot('onb-phone');
   await fill('Mobile number', '5845012210');
   await tap('Send code', 'button');
@@ -417,6 +440,9 @@ try {
   await page.waitForTimeout(1500);
   // S03: about you (age gate, nickname, terms) and permissions
   await shot('onb-about');
+  // Your character, one tap: it is what others see instead of a photo (sent with the rest of first launch).
+  await tapTopSel('[data-testid="onb-mascot-hedgehog"]', 'a character on About you');
+  if ((await page.locator('[data-testid="onb-mascot-hedgehog"]').first().getAttribute('aria-checked')) !== 'true') errors.push('the picked character should be ringed');
   await fill('Date of birth', '01012012');
   await fill('Nickname', 'Suresh');
   await tap('Continue', 'button');
@@ -477,6 +503,16 @@ try {
   await shot('onb-plants-locked');
   await tap('Got it', 'button');
   await tap('Continue (2)', 'button');
+  // Say hello (step 5): two taps, no typing; the card shows the story exactly as people will see it.
+  await page.getByText('Say hello to your neighbours').first().waitFor({ timeout: 6000 }).catch(() => errors.push('growers should say hello after picking plants'));
+  await expectText('Pick one above and it appears here.', 'the empty preview says what to do');
+  await expectText('Mustard microgreens, Coriander', 'what you grow comes from your plants');
+  await tap('Student', 'button');
+  await tap('Fresh food at home', 'button');
+  await expectText('Student in Bengaluru', 'who you are takes your city');
+  await expectText('Fresh food at home.', 'why you grow');
+  await shot('onb-story');
+  await tap('Continue', 'button');
   // S06: plant guides, one per pick
   await page.waitForTimeout(400);
   await expectText('No fertiliser needed', 'microgreens get no feeding choice');

@@ -45,8 +45,9 @@ export default function PhoneScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.phone, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.phone, total: TOTAL_STEPS }) }}
-      onBack={() => backTo('/onboarding/language')}
+      onBack={() => backTo('/onboarding/welcome')}
       backLabel={t('onb.back')}
       title={t('onb.phone.title')}
       body={t('onb.phone.body')}

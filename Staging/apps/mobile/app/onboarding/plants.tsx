@@ -54,6 +54,7 @@ export default function PlantsScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.plants, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.plants, total: TOTAL_STEPS }) }}
       onBack={() => backTo('/onboarding/area')}
       backLabel={t('onb.back')}

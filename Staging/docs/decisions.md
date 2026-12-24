@@ -1935,3 +1935,20 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The city is a dropdown now (founder): a field showing the city with a chevron; a tap opens the cities right under
   it, grouped by state (Karnataka, Tamil Nadu), the current one ticked; picking one closes it. It opens inline, not
   as a second sheet, and scrolls on its own when long. `SelectField` in src/ui/Form.tsx, for any other dropdown.
+
+## Onboarding revamp, pick C with B's step 2 (25 Dec 2026)
+
+- Welcome replaces the language screen: three slides on a living green fog (FogBackground: glows drawn once and
+  only moved on the native thread; still in Lite mode and Reduce Motion). The language is a pill on Welcome, so
+  Tamil and Kannada people never read English first. Skip goes straight to sign-in.
+- Slides: 1 your plant growing (a real plant card and the streak), 2 "your day, planned" (B's step 2: today's snap,
+  care and a tip slide up from a phone frame, the characters below), 3 neighbours cheer (an icon fan).
+  Parallax as you drag, staggered arrivals per slide, a black pill gliding over the dots, Android Back steps back.
+- Next is a tap on slides 1 and 2; the last slide starts with a swipe (sprout thumb), so it is never started by a
+  stray tap. A swipe for every step would slow people down, so the setup steps keep tap buttons.
+- Setup steps keep their order but wear the same look: the fog behind the top, "Step N of 7" above the title.
+  Steps: 1 sign in, 2 about you and permissions, 3 area, 4 plants, 5 Say hello, 6 guide, 7 reminders.
+- Profile without a long form: About you adds one row of characters (one tap). Say hello (growers, after plants)
+  builds the intro story others see from two taps: who I am (+ the city) and why I grow; what I'm growing comes from
+  the plants. A live preview shows it exactly as others will. Skip for now leaves the story empty. The words are
+  written in the app language when first launch is sent; the server checks them like any story.

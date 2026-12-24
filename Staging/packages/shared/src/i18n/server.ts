@@ -68,6 +68,8 @@ const STATIC: Record<string, readonly [ta: string, kn: string]> = {
   "This grower is not asking for a Freeze.": ["இந்த வளர்ப்பவர் Freeze கேட்கவில்லை.", "ಈ ಬೆಳೆಗಾರರು Freeze ಕೇಳುತ್ತಿಲ್ಲ."],
   "This grower is not available.": ["இந்த வளர்ப்பவர் கிடைக்கவில்லை.", "ಈ ಬೆಳೆಗಾರರು ಲಭ್ಯವಿಲ್ಲ."],
   "This harvest was not found.": ["இந்த அறுவடை கிடைக்கவில்லை.", "ಈ ಕೊಯ್ಲು ಸಿಗಲಿಲ್ಲ."],
+  "Pick one of the characters.": ["கதாபாத்திரங்களில் ஒன்றைத் தேர்ந்தெடுக்கவும்.", "ಪಾತ್ರಗಳಲ್ಲಿ ಒಂದನ್ನು ಆಯ್ಕೆಮಾಡಿ."],
+  "Your intro cannot hold numbers, links or handles.": ["உங்கள் அறிமுகத்தில் எண்கள், இணைப்புகள் அல்லது ஹேண்டில்கள் இருக்கக்கூடாது.", "ನಿಮ್ಮ ಪರಿಚಯದಲ್ಲಿ ಸಂಖ್ಯೆಗಳು, ಲಿಂಕ್‌ಗಳು ಅಥವಾ ಹ್ಯಾಂಡಲ್‌ಗಳು ಇರಬಾರದು."],
   "This certificate was not found.": ["இந்தச் சான்றிதழ் கிடைக்கவில்லை.", "ಈ ಪ್ರಮಾಣಪತ್ರ ಸಿಗಲಿಲ್ಲ."],
   "This idea is no longer on the board.": ["இந்த யோசனை இப்போது பலகையில் இல்லை.", "ಈ ಆಲೋಚನೆ ಈಗ ಬೋರ್ಡ್‌ನಲ್ಲಿಲ್ಲ."],
   "This learning log was not found.": ["இந்தக் கற்றல் பதிவு கிடைக்கவில்லை.", "ಈ ಕಲಿಕೆಯ ದಾಖಲೆ ಸಿಗಲಿಲ್ಲ."],

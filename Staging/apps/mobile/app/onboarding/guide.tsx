@@ -50,8 +50,9 @@ export default function GuideScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.guide, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.guide, total: TOTAL_STEPS }) }}
-      onBack={() => backTo('/onboarding/plants')}
+      onBack={() => backTo('/onboarding/story')}
       backLabel={t('onb.back')}
       top={
         <View style={styles.hero}>

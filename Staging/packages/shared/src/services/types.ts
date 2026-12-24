@@ -89,6 +89,8 @@ export interface Me {
   lastHarvestOn?: string | null;
   /** The mascot you appear as (no photos). */
   mascot: MascotId;
+  /** Your intro story as others see it on your profile (PRD 7.9); null until you write one. */
+  intro?: IntroStory | null;
   /** Your number and email and whether each is confirmed; only on your own record, never on a public profile. */
   contact: Contact;
 }
@@ -134,6 +136,13 @@ export interface OnboardingInput {
   consents: Record<ConsentKey, boolean>;
   reminderTime: string;
   role: Role; // "Just watching for now" gives watcher
+  /** The character picked on About you; left out keeps the one the account was given. */
+  mascot?: MascotId;
+  /**
+   * The intro story from Say hello (two taps, PRD 7.9): the person's words in their language, built from what they
+   * picked, and "What I'm growing" from their plants. Checked like any story (no numbers, links or handles).
+   */
+  intro?: { who?: string; why?: string; what?: string };
 }
 
 // ── Plants and garden ───────────────────────────────────────────────────────

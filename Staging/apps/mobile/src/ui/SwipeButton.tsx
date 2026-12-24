@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { color as colors, radius } from '@nel/shared';
@@ -23,8 +23,10 @@ import { Txt } from './Text';
  * the screen) the thumb returns, ready to try again. With a screen reader on it is an ordinary button, and its
  * accessibility action "activate" works anyway. Lite mode and Reduce Motion: no nudge, no spring (it jumps).
  */
-export const SwipeButton = memo(function SwipeButton({ label, onComplete, loading = false, disabled = false, hint, testID = 'swipe-button' }: {
+export const SwipeButton = memo(function SwipeButton({ label, onComplete, loading = false, disabled = false, hint, thumb, testID = 'swipe-button' }: {
   label: string;
+  /** What the round thumb shows instead of the arrow (onboarding: the sprout). */
+  thumb?: ReactNode;
   onComplete: () => void;
   loading?: boolean;
   disabled?: boolean;
@@ -130,7 +132,7 @@ export const SwipeButton = memo(function SwipeButton({ label, onComplete, loadin
           </View>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.thumb, { transform: [{ translateX: x }] }]} testID={`${testID}-thumb`}>
-          {loading ? <ActivityIndicator size="small" color={colors.text} /> : <Icon name="arrow-forward" size={22} tone="text" />}
+          {loading ? <ActivityIndicator size="small" color={colors.text} /> : thumb ?? <Icon name="arrow-forward" size={22} tone="text" />}
         </Animated.View>
       </Pressable>
     </GestureDetector>
@@ -147,5 +149,5 @@ const styles = StyleSheet.create({
   trail: { position: 'absolute', top: PAD, bottom: PAD, left: 0, borderRadius: radius.pill, backgroundColor: colors.accent },
   labelWrap: { position: 'absolute', left: THUMB + PAD * 2, right: PAD * 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   chevrons: { opacity: 0.6 },
-  thumb: { position: 'absolute', left: PAD, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  thumb: { position: 'absolute', left: PAD, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

@@ -36,6 +36,7 @@ export default function RemindersScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.reminders, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.reminders, total: TOTAL_STEPS }) }}
       onBack={() => backTo('/onboarding/plants')}
       backLabel={t('onb.back')}

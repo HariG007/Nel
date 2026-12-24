@@ -7,7 +7,7 @@ export default function OnboardingIndex() {
   const stage = useSession((s) => s.stage);
   const languageChosen = useSession((s) => s.languageChosen);
   const draft = useSession((s) => s.draft);
-  if (!languageChosen) return <Redirect href="/onboarding/language" />;
+  if (!languageChosen) return <Redirect href="/onboarding/welcome" />;
   if (stage === 'new') return <Redirect href="/onboarding/phone" />;
   return <Redirect href={resumeRoute(draft)} />;
 }

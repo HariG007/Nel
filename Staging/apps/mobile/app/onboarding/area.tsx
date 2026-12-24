@@ -70,6 +70,7 @@ export default function AreaScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.area, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.area, total: TOTAL_STEPS }) }}
       onBack={() => backTo('/onboarding/permissions')}
       backLabel={t('onb.back')}

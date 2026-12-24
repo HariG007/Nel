@@ -91,6 +91,7 @@ export default function OtpScreen() {
 
   return (
     <FlowScreen
+      fog
       step={{ n: STEP_NUMBER.otp, total: TOTAL_STEPS, label: t('onb.step', { n: STEP_NUMBER.otp, total: TOTAL_STEPS }) }}
       onBack={() => backTo('/onboarding/phone')}
       backLabel={t('onb.back')}
