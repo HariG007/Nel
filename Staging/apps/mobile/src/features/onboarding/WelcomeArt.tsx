@@ -280,10 +280,11 @@ export const CheerArt = memo(function CheerArt({ active }: { active: boolean }) 
             ))}
             <Animated.View style={[styles.footFace, styles.overlap, { opacity: m.joined, transform: [{ scale: m.joined.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }]}><MascotFace id="hedgehog" size={FACE - 4} /></Animated.View>
           </View>
-          <View style={styles.flex}>
+          {/* The words sit beside the cheerers, and move over when you join them. */}
+          <Animated.View style={[styles.flex, { transform: [{ translateX: m.joined.interpolate({ inputRange: [0, 1], outputRange: [-(FACE - 8), 0] }) }] }]}>
             <Animated.View style={swap(m.joined, false)}><Txt variant="caption" tone="textMuted" fixed numberOfLines={1}>{t('onb.w.cheered', { count: 23 })}</Txt></Animated.View>
             <Animated.View style={[styles.layer, swap(m.joined, true)]}><Txt variant="caption" tone="textMuted" fixed numberOfLines={1}>{t('onb.w.cheeredYou', { count: 23 })}</Txt></Animated.View>
-          </View>
+          </Animated.View>
         </View>
         {/* The tray, over the photo; each cheer rises a beat after the one before. */}
         <Animated.View pointerEvents="none" style={[styles.tray, { opacity: m.tray, transform: [{ translateY: m.tray.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }, { scale: m.tray.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }]}>
