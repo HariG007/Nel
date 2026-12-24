@@ -211,8 +211,10 @@ export function GroupLabel({ text }: { text: string }) {
  * One row of a ListGroup: icon, label, an optional muted line, then a value, a custom trailing part, or a
  * chevron when it opens something. A disabled row stays readable.
  */
-export function GroupRow({ icon, label, sub, value, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID }: {
+export function GroupRow({ icon, label, sub, value, extra, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID }: {
   testID?: string;
+  /** A small visual value (a number, a pill, a sticker stack), before the chevron. */
+  extra?: ReactNode;
   icon?: IconName;
   label: string;
   sub?: string;
@@ -237,6 +239,7 @@ export function GroupRow({ icon, label, sub, value, trailing, onPress, disabled,
         {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
       </View>
       {value ? <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.value}>{value}</Txt> : null}
+      {extra}
       {trailing}
       {onPress && !disabled && !trailing ? <Icon name="chevron-forward" size={20} tone="textFaint" /> : null}
     </>

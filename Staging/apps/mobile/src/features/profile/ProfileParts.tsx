@@ -1,138 +1,176 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { istDayKey, levelFor, LEVELS, space, streakNote, type BadgeItem, type Me, type MessageKey, type Streak } from '@nel/shared';
+import { color as colors, istDayKey, levelFor, LEVELS, radius, space, streakNote, type BadgeItem, type Me, type MessageKey, type Streak } from '@nel/shared';
 import { useBadges, useCheerState, useImpact } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs } from '../../state/prefs';
 import { tapFeedback } from '../../lib/haptics';
 import { useWatchNav } from '../../state/watchNav';
-import { BadgeGrid, BadgeStrip, BadgeTile, Button, ProgressCard, Section, Sheet, StickerShowcase, Txt } from '../../ui';
+import { BadgeGrid, BadgeTile, Button, GroupRow, Icon, ListGroup, ProgressBar, Sheet, Sticker, StickerShowcase, Txt } from '../../ui';
 
 const n = (v: number) => v.toLocaleString('en-IN');
 
 /**
- * Your progress (S46, clubbed 24 Dec 2026): level and XP, both streaks and your impact in one card, the same data
- * as the four cards it replaces. The grower streak opens Streak and freezes; the watcher streak opens Watch, Today.
+ * Your progress as rows (founder's pick Q3, 24 Dec 2026): followers, both streaks, level, badges and impact, each
+ * a row whose value is a small visual (a number, an XP pill, a sticker stack, three tiny counts). The streaks open
+ * their pages; level, badges and impact open a sheet. The same data as before, nothing written between cards.
  */
-export function ProfileProgress({ me }: { me: Me }) {
+export function ProfileRows({ me }: { me: Me }) {
   const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const lite = usePrefs((s) => s.lite);
+  const seen = usePrefs((s) => s.seenBadges);
+  const markSeen = usePrefs((s) => s.markBadgesSeen);
   const cheer = useCheerState();
   const impact = useImpact();
+  const shelf = useBadges();
   const openWatch = useWatchNav((s) => s.open);
+  const [sheet, setSheet] = useState<'level' | 'impact' | 'badges' | BadgeItem | null>(null);
+  const [fromAll, setFromAll] = useState(false);
+  const [landing] = useState(() => new Set<string>());
+
   const unit = (d: number) => (d === 1 ? t('profile.unitDay') : t('profile.unitDays'));
-  const noteFor = (s: Streak, start: string) => {
-    const note = streakNote(s);
+  const noteFor = (st: Streak, start: string) => {
+    const note = streakNote(st);
     return note.kind === 'best_yet' ? t('profile.bestYet') : note.kind === 'best' ? t('profile.best', { count: note.days }) : start;
   };
   const freezes = me.streak.freezes;
   const growFoot = freezes === 0 ? t('profile.freezeNone') : freezes === 1 ? t('profile.freezeOne') : t('profile.freezes', { count: freezes });
   const p = cheer.data?.progress;
-  const watchFoot = p ? (p.done ? t('profile.countedToday') : t('profile.cheersToday', { count: p.growers, target: p.target })) : noteFor(me.watcherStreak, t('profile.startWatch'));
+  const watchFoot = p ? (p.done ? t('profile.countedToday') : t('profile.cheersToday', { count: p.growers, target: p.target })) : '';
   const a11y = (title: string, d: number, note: string, foot?: string) => t('profile.streakA11y', { title, count: d, unit: unit(d), note, foot: foot ?? '' }).replace(/\. $/, '');
 
   const lv = levelFor(me.xp);
   const next = LEVELS.find((l) => l.n === lv.n + 1);
   const xp = Math.max(0, Math.floor(me.xp));
+  const toNext = lv.nextAt !== null && next ? t('profile.toNext', { xp: n(lv.nextAt - xp), n: next.n, name: next.name }) : t('profile.topLevel');
   const d = impact.data;
   const helped = d?.helped ?? 0;
-  return (
-    <Section title={t('profile.progress')}>
-      <ProgressCard
-        level={t('profile.level', { n: lv.n, name: lv.name })}
-        xp={t('profile.xp', { xp: n(xp) })}
-        progress={lv.progress}
-        progressLabel={next ? t('profile.levelA11y', { n: next.n }) : t('profile.topLevel')}
-        line={lv.nextAt !== null && next ? t('profile.toNext', { xp: n(lv.nextAt - xp), n: next.n, name: next.name }) : t('profile.topLevel')}
-        streaks={[
-          {
-            key: 'grow', icon: 'flame', value: n(me.streak.current), unit: unit(me.streak.current), label: t('profile.growerStreak'),
-            foot: growFoot, footIcon: 'snow-outline', lit: me.streak.current > 0, testID: 'progress-grower',
-            accessibilityLabel: a11y(t('profile.growerStreak'), me.streak.current, noteFor(me.streak, t('profile.startGrow')), growFoot),
-            onPress: () => router.push('/streak'),
-          },
-          {
-            key: 'watch', icon: 'eye', value: n(me.watcherStreak.current), unit: unit(me.watcherStreak.current), label: t('profile.watcherStreak'),
-            foot: watchFoot, footIcon: p?.done ? 'checkmark-circle' : 'heart-outline', lit: me.watcherStreak.current > 0, testID: 'progress-watcher',
-            accessibilityLabel: a11y(t('profile.watcherStreak'), me.watcherStreak.current, noteFor(me.watcherStreak, t('profile.startWatch')), watchFoot),
-            onPress: () => { openWatch('today'); router.navigate('/watch'); },
-          },
-        ]}
-        facts={[
-          { key: 'plants', icon: 'seedling-outline', value: n(me.plantsGrown), label: t('profile.impact.plants') },
-          { key: 'harvests', icon: 'scissors-outline', value: n(me.harvests), label: t('profile.impact.harvests') },
-          { key: 'helped', icon: 'heart-outline', value: n(helped), label: t('impact.helped') },
-        ]}
-        factsLabel={t('profile.impact.a11y', { plants: n(me.plantsGrown), harvests: n(me.harvests), helped: n(helped) })}
-        note={d ? t('profile.community', { growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) }) : undefined}
-      />
-    </Section>
-  );
-}
-
-/** How many badges the strip shows before "See all": the earned ones and the closest to earning. */
-const STRIP = 6;
-
-/**
- * The badges (PRD 6.4, S46; a strip since 24 Dec 2026): earned first, then the closest to earning, sideways in one
- * card; "See all" opens the whole sticker book in a sheet, and any badge opens how to earn it.
- */
-export function ProfileBadges() {
-  const t = useT();
-  const locale = usePrefs((s) => s.locale);
-  const shelf = useBadges();
-  const lite = usePrefs((s) => s.lite);
-  const seen = usePrefs((s) => s.seenBadges);
-  const markSeen = usePrefs((s) => s.markBadgesSeen);
-  // The sheet shows the whole book ('all') or one badge; `fromAll` brings Close back to the book.
-  const [view, setView] = useState<'all' | BadgeItem | null>(null);
-  const [fromAll, setFromAll] = useState(false);
-  const d = shelf.data;
-  // Stickers earned since you last looked land one after another; the first one gives a light tap.
-  const [landing] = useState(() => new Set<string>());
-  const fresh = (d?.items ?? []).filter((b) => b.earned && !seen[b.id]).map((b) => b.id);
+  const book = shelf.data;
+  const earned = (book?.items ?? []).filter((b) => b.earned);
+  const fresh = earned.filter((b) => !seen[b.id]).map((b) => b.id);
   for (const id of fresh) landing.add(id);
-  const landed = (id: string, first: boolean) => { if (first) tapFeedback('light', lite); markSeen([id]); };
-  if (!d) return null; // the profile shows its own loading and error states; badges simply wait
   const name = (b: BadgeItem) => t(`badge.${b.id}` as MessageKey);
   const earnedLine = (b: BadgeItem) => (b.earnedAt ? t('profile.badgeEarnedOn', { date: shortDay(istDayKey(new Date(b.earnedAt)), locale) }) : t('profile.badgeEarned'));
-  const strip = [...d.items].sort((a, b) => Number(b.earned) - Number(a.earned) || b.progress - a.progress).slice(0, STRIP);
-  const tile = (b: BadgeItem, compact: boolean, onPress: () => void) => {
-    const order = [...landing].indexOf(b.id);
-    return (
-      <BadgeTile
-        key={b.id}
-        id={b.id}
-        name={name(b)}
-        earned={b.earned}
-        progress={b.progress}
-        caption={b.earned ? t('profile.badgeEarned') : t('profile.badgeProgress', { value: b.value, goal: b.goal })}
-        land={compact && order >= 0 && !seen[b.id]}
-        landDelay={250 + order * 180}
-        onLanded={() => landed(b.id, order === 0)}
-        accessibilityLabel={b.earned ? t('profile.badgeA11yEarned', { name: name(b) }) : t('profile.badgeA11y', { name: name(b), value: b.value, goal: b.goal })}
-        onPress={onPress}
-        compact={compact}
-      />
-    );
-  };
-  const open = view && view !== 'all' ? view : null;
-  const close = () => { if (open && fromAll) { setView('all'); return; } setView(null); setFromAll(false); };
+  const open = sheet && typeof sheet === 'object' ? sheet : null;
+  const closeAll = () => { setSheet(null); setFromAll(false); };
+  const back = () => { if (open && fromAll) { setSheet('badges'); return; } closeAll(); };
+  const count = (v: string) => <Txt variant="bodyStrong" fixed style={styles.count}>{v}</Txt>;
+  const sheetTitle = sheet === 'level' ? t('profile.level', { n: lv.n, name: lv.name }) : sheet === 'impact' ? t('profile.impactTitle') : open ? name(open) : t('profile.badges');
+
   return (
     <>
-      <BadgeStrip
-        title={t('profile.badges')}
-        count={t('profile.badgesCount', { earned: d.earned, total: d.total })}
-        seeAll={t('profile.badgesAll')}
-        onSeeAll={() => { setFromAll(false); setView('all'); }}
-      >
-        {strip.map((b) => tile(b, true, () => { setFromAll(false); setView(b); }))}
-      </BadgeStrip>
-      <Sheet visible={view !== null} onClose={() => { setView(null); setFromAll(false); }} title={open ? name(open) : t('profile.badges')}>
-        {view === 'all' ? (
+      <ListGroup>
+        <GroupRow
+          icon="people-outline"
+          label={t('profile.followRow')}
+          extra={count(`${n(me.followers)} · ${n(me.following)}`)}
+          accessibilityLabel={t('profile.followA11y', { followers: n(me.followers), following: n(me.following) })}
+          onPress={() => router.push('/following')}
+          testID="row-follows"
+        />
+        <GroupRow
+          icon="flame"
+          label={t('profile.growerStreak')}
+          extra={count(n(me.streak.current))}
+          accessibilityLabel={a11y(t('profile.growerStreak'), me.streak.current, noteFor(me.streak, t('profile.startGrow')), growFoot)}
+          onPress={() => router.push('/streak')}
+          testID="row-grower"
+        />
+        <GroupRow
+          icon="eye-outline"
+          label={t('profile.watcherStreak')}
+          extra={count(n(me.watcherStreak.current))}
+          accessibilityLabel={a11y(t('profile.watcherStreak'), me.watcherStreak.current, noteFor(me.watcherStreak, t('profile.startWatch')), watchFoot)}
+          onPress={() => { openWatch('today'); router.navigate('/watch'); }}
+          testID="row-watcher"
+        />
+        <GroupRow
+          icon="trophy-outline"
+          label={t('profile.levelShort', { n: lv.n })}
+          extra={<View style={styles.xp}><Txt variant="caption" tone="accentText" fixed>{t('profile.xp', { xp: n(xp) })}</Txt></View>}
+          accessibilityLabel={`${t('profile.level', { n: lv.n, name: lv.name })}. ${t('profile.xp', { xp: n(xp) })}. ${toNext}`}
+          onPress={() => setSheet('level')}
+          testID="row-level"
+        />
+        <GroupRow
+          icon="sparkles-outline"
+          label={t('profile.badges')}
+          extra={(
+            <View style={styles.stack}>
+              {earned.slice(0, 3).map((b, i) => <View key={b.id} style={i > 0 ? styles.overlap : undefined}><Sticker id={b.id} earned size={26} /></View>)}
+              {book ? <Txt variant="caption" tone="textMuted" fixed style={styles.stackCount}>{t('profile.badgesCount', { earned: book.earned, total: book.total })}</Txt> : null}
+            </View>
+          )}
+          accessibilityLabel={book ? `${t('profile.badges')}: ${t('profile.badgesCount', { earned: book.earned, total: book.total })}` : t('profile.badges')}
+          onPress={() => { setFromAll(false); setSheet('badges'); }}
+          testID="row-badges"
+        />
+        <GroupRow
+          icon="seedling-outline"
+          label={t('profile.impactTitle')}
+          extra={(
+            <View style={styles.mini}>
+              {([['seedling-outline', me.plantsGrown], ['scissors-outline', me.harvests], ['heart-outline', helped]] as const).map(([ic, v]) => (
+                <View key={ic} style={styles.miniItem}><Icon name={ic} size={13} tone="accentText" /><Txt variant="smallStrong" fixed>{n(v)}</Txt></View>
+              ))}
+            </View>
+          )}
+          accessibilityLabel={t('profile.impact.a11y', { plants: n(me.plantsGrown), harvests: n(me.harvests), helped: n(helped) })}
+          onPress={() => setSheet('impact')}
+          testID="row-impact"
+        />
+      </ListGroup>
+
+      <Sheet visible={sheet !== null} onClose={closeAll} title={sheetTitle}>
+        {sheet === 'level' ? (
+          <View style={styles.sheet}>
+            <View style={styles.levelTop}>
+              <Txt variant="h1" fixed>{n(xp)}</Txt>
+              <Txt variant="unit" tone="textMuted">XP</Txt>
+            </View>
+            <ProgressBar value={lv.progress} label={next ? t('profile.levelA11y', { n: next.n }) : t('profile.topLevel')} />
+            <Txt tone="textMuted">{toNext}</Txt>
+            <Button label={t('common.close')} variant="secondary" full onPress={closeAll} />
+          </View>
+        ) : sheet === 'impact' ? (
+          <View style={styles.sheet}>
+            <View style={styles.impactRow}>
+              {([['seedling-outline', me.plantsGrown, t('profile.impact.plants')], ['scissors-outline', me.harvests, t('profile.impact.harvests')], ['heart-outline', helped, t('impact.helped')]] as const).map(([ic, v, l]) => (
+                <View key={ic} style={styles.impactCell} accessible accessibilityLabel={`${n(v)} ${l}`}>
+                  <Icon name={ic} size={20} tone="accentText" />
+                  <Txt variant="h1" fixed>{n(v)}</Txt>
+                  <Txt variant="caption" tone="textMuted" align="center">{l}</Txt>
+                </View>
+              ))}
+            </View>
+            {d ? <Txt variant="small" tone="textMuted" align="center">{t('profile.community', { growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) })}</Txt> : null}
+            <Button label={t('common.close')} variant="secondary" full onPress={closeAll} />
+          </View>
+        ) : sheet === 'badges' && book ? (
           <ScrollView style={styles.book} showsVerticalScrollIndicator={false}>
-            <BadgeGrid>{d.items.map((b) => tile(b, false, () => { setFromAll(true); setView(b); }))}</BadgeGrid>
+            <BadgeGrid>
+              {book.items.map((b) => {
+                const order = [...landing].indexOf(b.id);
+                return (
+                  <BadgeTile
+                    key={b.id}
+                    id={b.id}
+                    name={name(b)}
+                    earned={b.earned}
+                    progress={b.progress}
+                    caption={b.earned ? t('profile.badgeEarned') : t('profile.badgeProgress', { value: b.value, goal: b.goal })}
+                    land={order >= 0 && !seen[b.id]}
+                    landDelay={250 + order * 180}
+                    onLanded={() => { if (order === 0) tapFeedback('light', lite); markSeen([b.id]); }}
+                    accessibilityLabel={b.earned ? t('profile.badgeA11yEarned', { name: name(b) }) : t('profile.badgeA11y', { name: name(b), value: b.value, goal: b.goal })}
+                    onPress={() => { setFromAll(true); setSheet(b); }}
+                  />
+                );
+              })}
+            </BadgeGrid>
           </ScrollView>
         ) : open ? (
           <View style={styles.sheet}>
@@ -146,7 +184,7 @@ export function ProfileBadges() {
               <Txt variant="caption" tone="textMuted">{open.group === 'grower' ? t('profile.badgeGrower') : t('profile.badgeWatcher')} · {t('profile.badgeHow')}</Txt>
               <Txt>{t(`badge.${open.id}.how` as MessageKey)}</Txt>
             </View>
-            <Button label={fromAll ? t('profile.badgesAll') : t('common.close')} variant="secondary" icon={fromAll ? 'arrow-back' : undefined} full onPress={close} />
+            <Button label={fromAll ? t('profile.badgesAll') : t('common.close')} variant="secondary" icon={fromAll ? 'arrow-back' : undefined} full onPress={back} />
           </View>
         ) : null}
       </Sheet>
@@ -156,6 +194,16 @@ export function ProfileBadges() {
 
 const styles = StyleSheet.create({
   book: { maxHeight: 520 },
+  count: { minWidth: 20, textAlign: 'right' },
+  xp: { height: 24, paddingHorizontal: 9, borderRadius: radius.pill, backgroundColor: colors.accentSoft, justifyContent: 'center' },
+  stack: { flexDirection: 'row', alignItems: 'center' },
+  overlap: { marginLeft: -8 },
+  stackCount: { marginLeft: 6 },
+  mini: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  miniItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  levelTop: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  impactRow: { flexDirection: 'row', gap: space.sm },
+  impactCell: { flex: 1, alignItems: 'center', gap: 4 },
   sheet: { gap: space.lg },
   sheetTop: { alignItems: 'center', gap: space.sm },
   how: { gap: space.xxs },

@@ -1,115 +1,69 @@
 import { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Line } from 'react-native-svg';
 import { color as colors, radius, shadow, space, type MascotId } from '@nel/shared';
-import { DotGrid } from './DotGrid';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { Mascot } from './Mascot';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 import { Txt } from './Text';
 import { VerifiedSeal } from './Verified';
 
 const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
-const INSET = 6;
-const COVER_H = 92;
-const FACE = 104, RING = 5;
-
-export interface ProfileStat { key: string; value: string; label: string; onPress?: () => void; accessibilityLabel?: string; testID?: string }
+const FACE = 64;
 
 /**
- * The top of your profile (S46, redesigned 24 Dec 2026 after the founder's references): a soft cover, your mascot
- * standing over it (tap it, hold and drag, or change it with the pencil), your nickname with the green tick once
- * verified, one quiet line of where and since when, the role and privacy chips, three numbers, and a single line
- * on what others can see. Nothing finer than the city is ever shown.
+ * The top of your profile (founder's pick, 24 Dec 2026: P2's card in the Q3 page): your character (tap it, hold and
+ * drag), your nickname with the green tick once verified, one line of city and since when, the role and privacy
+ * pills (privacy opens what others can see), and a pencil to change your character. Nothing else sits around it.
  */
-export const ProfileHero = memo(function ProfileHero({ mascot, name, verified, labels, meta, chips, nudge, stats, trust, onEditMascot, onVerifiedPress }: {
+export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, meta, pills, labels, onEdit, onVerifiedPress }: {
   mascot: MascotId;
   name: string;
   verified: boolean;
-  labels: { mascot: string; mascotHint: string; edit: string; verified: string };
+  /** "Bengaluru · Growing since Dec 2026" */
   meta: string;
-  chips?: ReactNode;
-  /** Shown under the chips until verified ("Add your email to get verified"). */
-  nudge?: ReactNode;
-  stats: ProfileStat[];
-  trust?: { text: string; label: string; onPress: () => void };
-  onEditMascot?: () => void;
+  pills: ReactNode;
+  labels: { mascot: string; mascotHint: string; edit: string; verified: string };
+  onEdit: () => void;
   onVerifiedPress?: () => void;
 }) {
   return (
     <View style={styles.card} testID="profile-hero">
       <SmoothFill {...CARD} />
-      <View style={styles.cover} pointerEvents="none">
-        <LinearGradient colors={[colors.accentSoft, colors.bgRaised]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <DotGrid height={COVER_H} gap={12} />
+      <View style={styles.face}>
+        <Mascot id={mascot} size={FACE} interactive label={labels.mascot} hint={labels.mascotHint} testID="profile-mascot" />
       </View>
-
-      <View style={styles.faceWrap}>
-        <View style={styles.ring}>
-          <View style={styles.frame}>
-            <Mascot id={mascot} size={FACE} interactive label={labels.mascot} hint={labels.mascotHint} testID="profile-mascot" />
-          </View>
-        </View>
-        {onEditMascot ? (
-          <Pressable onPress={onEditMascot} hitSlop={8} accessibilityRole="button" accessibilityLabel={labels.edit} testID="mascot-edit" style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
-            <Icon name="edit-outline" size={16} tone="text" />
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={styles.body}>
+      <View style={styles.text}>
         <View style={styles.nameRow}>
-          <Txt variant="h2" align="center" numberOfLines={2} accessibilityRole="header" style={styles.shrink}>{name}</Txt>
-          {verified ? <VerifiedSeal size={20} label={labels.verified} onPress={onVerifiedPress} testID="profile-verified" /> : null}
+          <Txt variant="h2" numberOfLines={1} accessibilityRole="header" style={styles.shrink}>{name}</Txt>
+          {verified ? <VerifiedSeal size={18} label={labels.verified} onPress={onVerifiedPress} testID="profile-verified" /> : null}
         </View>
-        <Txt variant="small" tone="textMuted" align="center" numberOfLines={2}>{meta}</Txt>
-        {chips ? <View style={styles.chips}>{chips}</View> : null}
-        {nudge}
+        <Txt variant="small" tone="textMuted" numberOfLines={1}>{meta}</Txt>
+        <View style={styles.pills}>{pills}</View>
       </View>
-
-      <DotRule />
-      <View style={styles.stats}>
-        {stats.map((s, i) => {
-          const inner = (
-            <>
-              <Txt variant="h2" align="center" fixed>{s.value}</Txt>
-              <Txt variant="caption" tone="textMuted" align="center" numberOfLines={1}>{s.label}</Txt>
-            </>
-          );
-          const a11y = s.accessibilityLabel ?? `${s.value} ${s.label}`;
-          return (
-            <View key={s.key} style={[styles.stat, i > 0 && styles.statSplit]}>
-              {s.onPress ? (
-                <Pressable onPress={s.onPress} accessibilityRole="button" accessibilityLabel={a11y} testID={s.testID} hitSlop={4} style={({ pressed }) => [styles.statIn, pressed && styles.pressed]}>{inner}</Pressable>
-              ) : (
-                <View style={styles.statIn} accessible accessibilityLabel={a11y} testID={s.testID}>{inner}</View>
-              )}
-            </View>
-          );
-        })}
-      </View>
-      {trust ? (
-        <>
-          <DotRule />
-          <Pressable onPress={trust.onPress} accessibilityRole="link" accessibilityLabel={trust.label} testID="profile-trust" style={({ pressed }) => [styles.trust, pressed && styles.pressed]}>
-            <Icon name="lock-closed-outline" size={14} tone="textFaint" />
-            <Txt variant="caption" tone="textMuted" style={styles.flex}>{trust.text}</Txt>
-            <Icon name="chevron-forward" size={14} tone="textFaint" />
-          </Pressable>
-        </>
-      ) : null}
+      <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button" accessibilityLabel={labels.edit} testID="mascot-edit" style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
+        <Icon name="edit-outline" size={18} tone="textMuted" />
+      </Pressable>
     </View>
   );
 });
 
-/** "Add your email to get verified": one quiet line under your name until both are confirmed. */
-export function VerifyNudge({ label, icon = 'verified-outline', onPress }: { label: string; icon?: IconName; onPress: () => void }) {
+/** A small pill in the profile card; with `onPress` it opens what it names (privacy). */
+export function ProfilePill({ label, icon, tone = 'neutral', onPress, accessibilityLabel, testID }: {
+  label: string; icon: 'seedling-outline' | 'eye-outline' | 'people-outline' | 'lock-closed-outline' | 'lock-closed'; tone?: 'accent' | 'neutral';
+  onPress?: () => void; accessibilityLabel?: string; testID?: string;
+}) {
+  const body = (
+    <>
+      <Icon name={icon} size={12} tone={tone === 'accent' ? 'accentText' : 'textMuted'} />
+      <Txt variant="caption" tone={tone === 'accent' ? 'accentText' : 'textMuted'} fixed numberOfLines={1}>{label}</Txt>
+    </>
+  );
+  const style = [styles.pill, tone === 'accent' ? styles.pillAccent : styles.pillNeutral];
+  if (!onPress) return <View style={style} accessible accessibilityLabel={accessibilityLabel ?? label} testID={testID}>{body}</View>;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID="verify-nudge" hitSlop={6} style={({ pressed }) => [styles.nudge, pressed && styles.pressed]}>
-      <Icon name={icon} size={14} tone="accentText" />
-      <Txt variant="smallStrong" tone="accentText" numberOfLines={2} style={styles.shrink}>{label}</Txt>
-      <Icon name="chevron-forward" size={14} tone="accentText" />
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} testID={testID} style={({ pressed }) => [style, pressed && styles.pressed]}>
+      {body}
     </Pressable>
   );
 }
@@ -126,29 +80,16 @@ export function DotRule() {
 }
 
 const styles = StyleSheet.create({
-  card: { ...smoothBox(CARD), ...shadow.card, paddingBottom: space.xs },
-  cover: { position: 'absolute', top: INSET, left: INSET, right: INSET, height: COVER_H, borderRadius: radius.lg - INSET, overflow: 'hidden' },
-  faceWrap: { alignSelf: 'center', marginTop: INSET + COVER_H - (FACE + RING * 2) / 2 },
-  ring: { width: FACE + RING * 2, height: FACE + RING * 2, borderRadius: (FACE + RING * 2) / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.raised },
-  frame: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: 'hidden', backgroundColor: colors.bg },
-  edit: {
-    position: 'absolute', right: -2, bottom: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', ...shadow.raised,
-  },
-  body: { alignItems: 'center', gap: space.xxs, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.md },
-  nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, maxWidth: '100%' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs, marginTop: space.xs },
-  nudge: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.xs, paddingHorizontal: space.sm, paddingVertical: 6, minHeight: 32,
-    borderRadius: radius.pill, backgroundColor: colors.accentSoft, maxWidth: '100%',
-  },
-  rule: { marginHorizontal: space.md, height: 2 },
-  stats: { flexDirection: 'row', paddingVertical: space.sm, paddingHorizontal: space.xs },
-  stat: { flex: 1, minWidth: 0 },
-  statSplit: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
-  statIn: { alignItems: 'center', gap: 2, paddingVertical: space.xxs, minHeight: 48, justifyContent: 'center' },
-  trust: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.xs, minHeight: 44 },
-  flex: { flex: 1, minWidth: 0 },
+  card: { ...smoothBox(CARD), ...shadow.card, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.sm },
+  face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: 'hidden', backgroundColor: colors.bg },
+  text: { flex: 1, minWidth: 0, gap: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   shrink: { flexShrink: 1 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 10, borderRadius: radius.pill },
+  pillAccent: { backgroundColor: colors.accentSoft },
+  pillNeutral: { backgroundColor: colors.surfaceMuted },
+  edit: { alignSelf: 'flex-start', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
+  rule: { marginHorizontal: space.md, height: 2 },
 });

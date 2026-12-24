@@ -94,3 +94,14 @@ export function weekdayHeader(locale: Locale): string[] {
     }
   });
 }
+
+/** "Dec 2026" for a "2026-12" month key, in the app language where the phone supports it. */
+export function monthShortYear(month: string, locale: Locale): string {
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m) return month;
+  try {
+    return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString(TAG[locale], { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  } catch {
+    return `${MONTHS[m - 1] ?? ''} ${y}`;
+  }
+}

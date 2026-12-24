@@ -996,9 +996,11 @@ try {
   }
   // The impact card moved to Profile.
   await openProfile();
-  await page.getByText('you helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Profile should show the impact card ("you helped")'));
-  await expectText('Your progress', 'the progress card on Profile (level, streaks, impact)');
-  await scrollShot('profile-impact', 1);
+  await tapTopSel('[data-testid="row-impact"]', 'the impact row');
+  await page.getByText('you helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the impact row should open your impact ("you helped")'));
+  await shot('profile-impact');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
   await page.goBack();
   await page.waitForTimeout(400);
   await openDev();
@@ -1247,17 +1249,23 @@ try {
   if (!(await page.getByRole('tab', { name: 'Ranks', exact: true }).count())) errors.push('the tab bar should have Ranks');
   await openProfile();
   await shot('profile');
-  // S46 hero (24 Dec 2026): the mascot, one line of where and since when, three numbers, the privacy line, and a
-  // nudge to verify. Change the mascot, then confirm an email to earn the green tick.
+  // S46 (founder's pick Q3 with P2's card, 24 Dec 2026): one card for you, then rows inside cards. Change the
+  // character, then confirm an email to earn the green tick.
   {
-    await page.locator('[data-testid="profile-hero"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Profile should open on the hero card'));
-    await page.getByText(/^Bengaluru · Growing since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should say the city and since when'));
-    await expectText('Others see only your nickname and city', 'the privacy line under the stats');
-    for (const s of ['followers', 'following', 'streak']) {
-      if (!(await page.locator(`[data-testid="stat-${s}"]:visible`).count())) errors.push(`the hero should show ${s}`);
+    await page.locator('[data-testid="profile-hero"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Profile should open on the profile card'));
+    await page.getByText(/^Bengaluru · Growing since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should say the city and since when'));
+    {
+      const trust = await page.locator('[data-testid="profile-trust"]').first().getAttribute('aria-label').catch(() => '');
+      if (!/Others see only your nickname and city/.test(trust ?? '')) errors.push(`the privacy pill should say what others see (${trust})`);
+    }
+    for (const r of ['follows', 'grower', 'watcher', 'level', 'badges', 'impact', 'verify']) {
+      if (!(await page.locator(`[data-testid="row-${r}"]`).count())) errors.push(`the profile should have the ${r} row`);
     }
     if (await page.locator('[data-testid="profile-verified"]:visible').count()) errors.push('no green tick before the email is confirmed');
-    await expectText('Add your email to get verified', 'the verify nudge while the email is missing');
+    {
+      const v = await page.locator('[data-testid="row-verify"]').first().getAttribute('aria-label').catch(() => '');
+      if (!/1 of 2 confirmed/.test(v ?? '')) errors.push(`Verification should say 1 of 2 confirmed (${v})`);
+    }
     // A boop and a quick run of boops (dizzy) must never break the screen.
     const face = page.locator('[data-testid="profile-mascot"]').first();
     for (let i = 0; i < 5; i++) { await face.click({ timeout: 4000 }).catch(() => undefined); await page.waitForTimeout(120); }
@@ -1276,8 +1284,13 @@ try {
     await tapRx('button', /^Done$/);
     await page.waitForTimeout(600);
     await page.getByLabel('Your character, Bunny').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should show the new mascot'));
-    await tapTopSel('[data-testid="verify-nudge"]', 'the verify nudge');
-    await page.getByText('Add your email', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the nudge should open the email step'));
+    {
+      const row = page.locator('[data-testid="row-verify"]').first();
+      await row.scrollIntoViewIfNeeded().catch(() => undefined);
+      await row.click({ timeout: 5000 }).catch(() => errors.push('could not open Verification'));
+    }
+    await tapTopSel('[data-testid="verify-email"]', 'the email row');
+    await page.getByText('Add your email', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the email row should open the email step'));
     await fill('Email address', 'taken@nel.in');
     await tap('Send code', 'button');
     await page.getByText('This is already used by another account.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('an email in use elsewhere should be refused'));
@@ -1290,8 +1303,10 @@ try {
     await expectText('4 tries left', 'a wrong code counts down');
     await fill('6-digit code', '123456');
     await page.waitForTimeout(1800);
+    await page.goBack();
+    await page.waitForTimeout(600);
+    await scrollTop();
     await page.locator('[data-testid="profile-verified"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the green tick should show once both are confirmed'));
-    if (await page.getByText('Add your email to get verified').locator(':visible').count()) errors.push('the nudge should go once verified');
     await shot('profile-verified');
     await tapTopSel('[data-testid="profile-verified"]', 'the green tick');
     await page.getByText("You’re verified", { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the tick should open Verification'));
@@ -1300,25 +1315,20 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  // S46 (clubbed 24 Dec 2026): level, both streaks and impact in one card; the badges as a strip, the whole book
-  // behind "See all", each badge opening how to earn it.
+  // The progress rows: both streaks, the level (its sheet says how far Level 2 is), the badge book behind its row.
   {
-    if (!(await page.locator('[data-testid="progress-card"]').count())) errors.push('Profile should show the progress card');
-    if (!(await page.locator('[data-testid="badge-strip-tile"]').count())) errors.push('the badge strip should show stickers'); 
     await expectText('Grower streak', 'the grower streak on Profile');
     await expectText('Watcher streak', 'the watcher streak on Profile');
-    await expectText('Level 1 · Seedling', 'the level on Profile');
-    await page.getByText(/^[0-9]+ XP to Level 2, Sprouter$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level card should say how far Level 2 is'));
-    await page.getByText(/^[0-9]+ of 12$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge shelf should count earned badges'));
-    const firstStrip = await page.locator('[data-testid="badge-strip-tile"]').first().getAttribute('aria-label');
-    if (!/, earned$/.test(firstStrip ?? '')) errors.push(`earned badges should lead the strip (first is "${firstStrip}")`);
+    await expectText('Level 1', 'the level on Profile');
+    await page.getByText(/^[0-9]+ of 12$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should count earned badges'));
     await scrollShot('profile', 3);
-    {
-      const all = page.locator('[data-testid="badges-all"]').first();
-      await all.scrollIntoViewIfNeeded().catch(() => undefined);
-      await page.waitForTimeout(300);
-      await all.click({ timeout: 5000 }).catch(() => errors.push('could not tap See all badges'));
-    }
+    await scrollTop();
+    await tapTopSel('[data-testid="row-level"]', 'the level row');
+    await page.getByText(/^[0-9]+ XP to Level 2, Sprouter$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say how far Level 2 is'));
+    await shot('profile-level');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await tapTopSel('[data-testid="row-badges"]', 'the badges row');
     await page.waitForTimeout(600);
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
     if (tiles !== 12) errors.push(`See all should show all 12 badges (saw ${tiles})`);

@@ -1819,3 +1819,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   already-growing plant is marked on the journey ("You are here · Day 6") and its row says the day.
 - Plants whose guide is still with the expert show one quiet line instead of the journey. Start stays pinned with
   the reminder time, or the full-slots line. Onboarding keeps its own guide layout.
+
+## Profile: Q3 rows with P2's card (founder's pick, 24 Dec 2026)
+
+- Replaces the clubbed progress card above. One card for you: your character (interactive), nickname with the green
+  tick, "Bengaluru · Growing since Dec 2026", the role and privacy pills (privacy opens Privacy and says what others
+  see), the pencil to change your character.
+- Then only cards of rows, nothing written between them: Followers and following, Grower streak, Watcher streak,
+  Level (XP pill), Badges (sticker stack and count), Your impact (three tiny counts); Sprout Credits, Leaderboards,
+  Verification; ideas, problems, log out, delete; the staging tools with the version inside their card. No row has
+  a second line (the longer words stay in screen-reader labels).
+- Streaks open their pages; Level, Badges and Impact open sheets (the level's progress, the sticker book and each
+  badge's how-to, the three numbers with the community line). The verify nudge is gone: the Verification row says
+  "1 of 2 confirmed" until done.
