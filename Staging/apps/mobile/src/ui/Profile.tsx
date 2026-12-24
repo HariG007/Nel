@@ -107,62 +107,6 @@ export function ProfileGate({ icon, title, body, children }: { icon: IconName; t
 }
 
 /**
- * One streak on your profile (S46): the count, the best so far (or "your best yet"), and one quiet line about today.
- * Two sit side by side; with Large text they stack. Tapping opens what keeps it going.
- */
-export function StreakCard({ icon, title, days, unit, note, noteAccent, foot, footIcon, onPress, accessibilityLabel }: {
-  icon: IconName; title: string; days: number; unit: string; note: string; noteAccent?: boolean; foot?: string; footIcon?: IconName;
-  onPress?: () => void; accessibilityLabel: string;
-}) {
-  const body = (
-    <>
-      <View style={styles.streakTop}>
-        <View style={[styles.streakIcon, days > 0 && styles.streakIconOn]}>
-          <Icon name={icon} size={18} tone={days > 0 ? 'textOnAccent' : 'textMuted'} />
-        </View>
-        <Txt variant="smallStrong" tone="textMuted" numberOfLines={2} style={styles.flex}>{title}</Txt>
-      </View>
-      <View style={styles.streakValue}>
-        <Txt variant="h1" fixed>{String(days)}</Txt>
-        <Txt variant="unit" tone="textMuted" numberOfLines={1} style={styles.shrink}>{unit}</Txt>
-      </View>
-      <Txt variant="small" tone={noteAccent ? 'accentText' : 'textMuted'}>{note}</Txt>
-      {foot ? (
-        <View style={styles.streakFoot}>
-          {footIcon ? <Icon name={footIcon} size={14} tone="textMuted" /> : null}
-          <Txt variant="caption" tone="textMuted" style={styles.shrink}>{foot}</Txt>
-        </View>
-      ) : null}
-    </>
-  );
-  if (!onPress) return <View style={styles.streakCard} accessible accessibilityLabel={accessibilityLabel}><SmoothFill {...CARD} />{body}</View>;
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [styles.streakCard, pressed && styles.pressed]}>
-      <SmoothFill {...CARD} />
-      {body}
-    </Pressable>
-  );
-}
-
-/** Level and XP (PRD 10.1) in one card: the level, the XP, and how far to the next. */
-export function LevelCard({ level, xp, line, progress, progressLabel }: { level: string; xp: string; line: string; progress: number; progressLabel: string }) {
-  const v = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
-  return (
-    <View style={styles.level}>
-      <SmoothFill {...CARD} />
-      <View style={styles.levelTop}>
-        <Txt variant="h3" style={styles.flex}>{level}</Txt>
-        <Txt variant="bodyStrong" tone="accentText">{xp}</Txt>
-      </View>
-      <View accessibilityRole="progressbar" accessibilityLabel={progressLabel} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} style={styles.track}>
-        <View style={[styles.trackFill, { width: `${v * 100}%` }]} />
-      </View>
-      <Txt variant="small" tone="textMuted">{line}</Txt>
-    </View>
-  );
-}
-
-/**
  * The badge shelf (S46): a sticker book, three across. Earned badges are die-cut vinyl stickers (rendered by
  * scripts/build-stickers.py), each stuck on at its own slight angle; the rest are their empty slots, the shape
  * pressed into the page with a thin bar for how close they are.
@@ -195,9 +139,11 @@ export function Sticker({ id, earned, size }: { id: string; earned: boolean; siz
  * "lands": it drops in large and tilted, squashes onto the page and settles at its angle (once; Lite mode and
  * Reduce Motion skip it).
  */
-export function BadgeTile({ id, name, earned, progress, caption, land = false, landDelay = 0, onLanded, accessibilityLabel, onPress }: {
+export function BadgeTile({ id, name, earned, progress, caption, land = false, landDelay = 0, onLanded, accessibilityLabel, onPress, compact = false }: {
   id: string; name: string; earned: boolean; progress: number; caption: string;
   land?: boolean; landDelay?: number; onLanded?: () => void; accessibilityLabel: string; onPress: () => void;
+  /** A smaller tile for the profile's badge strip (one line of name). */
+  compact?: boolean;
 }) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
@@ -224,8 +170,8 @@ export function BadgeTile({ id, name, earned, progress, caption, land = false, l
       onPressOut={() => press(0)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      testID="badge-tile"
-      style={styles.badge}
+      testID={compact ? 'badge-strip-tile' : 'badge-tile'}
+      style={compact ? styles.badgeCompact : styles.badge}
     >
       <Animated.View
         style={{
@@ -237,9 +183,9 @@ export function BadgeTile({ id, name, earned, progress, caption, land = false, l
           ],
         }}
       >
-        <Sticker id={id} earned={earned} size={68} />
+        <Sticker id={id} earned={earned} size={compact ? 52 : 68} />
       </Animated.View>
-      <Txt variant="smallStrong" align="center" numberOfLines={2} tone={earned ? 'text' : 'textMuted'}>{name}</Txt>
+      <Txt variant={compact ? 'caption' : 'smallStrong'} align="center" numberOfLines={compact ? 1 : 2} tone={earned ? 'text' : 'textMuted'}>{name}</Txt>
       {earned ? (
         <Txt variant="caption" tone="accentText" align="center" numberOfLines={1}>{caption}</Txt>
       ) : (
@@ -353,6 +299,7 @@ const styles = StyleSheet.create({
   trackFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
   badgeGrid: { ...smoothBox(CARD), flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md, padding: space.sm },
   badge: { width: '33.333%', alignItems: 'center', gap: 6, paddingHorizontal: space.xxs, paddingTop: space.xs, paddingBottom: space.xxs },
+  badgeCompact: { width: 84, alignItems: 'center', gap: 5, paddingTop: space.xs },
   badgeProgress: { alignSelf: 'stretch', alignItems: 'center', gap: 4, paddingHorizontal: space.sm },
   badgeTrack: { alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: colors.surfaceMuted, overflow: 'hidden' },
   badgeFill: { height: 4, borderRadius: 2, backgroundColor: colors.accent },

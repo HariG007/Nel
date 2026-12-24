@@ -1800,3 +1800,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   the day's cheers, and a watcher-streak day already earned stays earned (`cheerChange`, tested). A double-tap on a
   photo never takes a cheer back: once cheered it just celebrates it. Emoji now sit in boxes wider and taller than
   their glyphs, so Android no longer cuts their edges.
+
+## Profile progress, clubbed (founder, 24 Dec 2026)
+
+- Level and XP, both streaks and your impact are one "Your progress" card (`ProgressCard`): the level with its XP
+  pill and bar on top; the grower and watcher streaks side by side (each opens its page, as before); plants grown,
+  harvests and "you helped" as one row; the community line faint under the card. Same data, one card instead of four.
+- Badges are a strip in one card: earned first, then the closest to earning (six); "See all" opens the whole
+  sticker book in a sheet, and a badge from there comes back to the book. Fresh stickers still land in the strip.
+- "Your mascot" is now "Your character" (sheet title, pencil and labels).

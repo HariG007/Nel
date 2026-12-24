@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { istDayKey, levelFor, LEVELS, space, streakNote, type BadgeItem, type Me, type MessageKey, type Streak } from '@nel/shared';
 import { useBadges, useCheerState, useImpact } from '../../services';
@@ -8,108 +8,76 @@ import { shortDay } from '../../lib/dates';
 import { usePrefs } from '../../state/prefs';
 import { tapFeedback } from '../../lib/haptics';
 import { useWatchNav } from '../../state/watchNav';
-import {
-  BadgeGrid, BadgeTile, Button, ImpactStrip, LevelCard, Section, Sheet, StickerShowcase, StreakCard, Txt,
-} from '../../ui';
+import { BadgeGrid, BadgeStrip, BadgeTile, Button, ProgressCard, Section, Sheet, StickerShowcase, Txt } from '../../ui';
 
 const n = (v: number) => v.toLocaleString('en-IN');
 
 /**
- * Both streaks (PRD 5.2, 6.4): the grower streak with its Freezes, and the watcher streak with today's cheers.
- * The grower card opens Streak and freezes; the watcher card opens Watch, Today.
+ * Your progress (S46, clubbed 24 Dec 2026): level and XP, both streaks and your impact in one card, the same data
+ * as the four cards it replaces. The grower streak opens Streak and freezes; the watcher streak opens Watch, Today.
  */
-export function ProfileStreaks({ me }: { me: Me }) {
+export function ProfileProgress({ me }: { me: Me }) {
   const t = useT();
   const cheer = useCheerState();
+  const impact = useImpact();
   const openWatch = useWatchNav((s) => s.open);
   const unit = (d: number) => (d === 1 ? t('profile.unitDay') : t('profile.unitDays'));
   const noteFor = (s: Streak, start: string) => {
     const note = streakNote(s);
-    return note.kind === 'best_yet' ? { text: t('profile.bestYet'), accent: true }
-      : note.kind === 'best' ? { text: t('profile.best', { count: note.days }), accent: false }
-      : { text: start, accent: false };
+    return note.kind === 'best_yet' ? t('profile.bestYet') : note.kind === 'best' ? t('profile.best', { count: note.days }) : start;
   };
-  const grow = noteFor(me.streak, t('profile.startGrow'));
-  const watch = noteFor(me.watcherStreak, t('profile.startWatch'));
   const freezes = me.streak.freezes;
   const growFoot = freezes === 0 ? t('profile.freezeNone') : freezes === 1 ? t('profile.freezeOne') : t('profile.freezes', { count: freezes });
   const p = cheer.data?.progress;
-  const watchFoot = p ? (p.done ? t('profile.countedToday') : t('profile.cheersToday', { count: p.growers, target: p.target })) : undefined;
+  const watchFoot = p ? (p.done ? t('profile.countedToday') : t('profile.cheersToday', { count: p.growers, target: p.target })) : noteFor(me.watcherStreak, t('profile.startWatch'));
   const a11y = (title: string, d: number, note: string, foot?: string) => t('profile.streakA11y', { title, count: d, unit: unit(d), note, foot: foot ?? '' }).replace(/\. $/, '');
-  return (
-    <Section title={t('profile.streaks')}>
-      <View style={styles.pair}>
-        <StreakCard
-          icon="flame"
-          title={t('profile.growerStreak')}
-          days={me.streak.current}
-          unit={unit(me.streak.current)}
-          note={grow.text}
-          noteAccent={grow.accent}
-          foot={growFoot}
-          footIcon="snow-outline"
-          accessibilityLabel={a11y(t('profile.growerStreak'), me.streak.current, grow.text, growFoot)}
-          onPress={() => router.push('/streak')}
-        />
-        <StreakCard
-          icon="eye"
-          title={t('profile.watcherStreak')}
-          days={me.watcherStreak.current}
-          unit={unit(me.watcherStreak.current)}
-          note={watch.text}
-          noteAccent={watch.accent}
-          foot={watchFoot}
-          footIcon={p?.done ? 'checkmark-circle' : 'heart-outline'}
-          accessibilityLabel={a11y(t('profile.watcherStreak'), me.watcherStreak.current, watch.text, watchFoot)}
-          onPress={() => { openWatch('today'); router.navigate('/watch'); }}
-        />
-      </View>
-    </Section>
-  );
-}
 
-/** Level and XP (PRD 10.1): one card with the next level's name and how far it is. */
-export function ProfileLevel({ xp }: { xp: number }) {
-  const t = useT();
-  const lv = levelFor(xp);
+  const lv = levelFor(me.xp);
   const next = LEVELS.find((l) => l.n === lv.n + 1);
-  return (
-    <LevelCard
-      level={t('profile.level', { n: lv.n, name: lv.name })}
-      xp={t('profile.xp', { xp: n(Math.max(0, Math.floor(xp))) })}
-      progress={lv.progress}
-      progressLabel={next ? t('profile.levelA11y', { n: next.n }) : t('profile.topLevel')}
-      line={lv.nextAt !== null && next ? t('profile.toNext', { xp: n(lv.nextAt - Math.max(0, Math.floor(xp))), n: next.n, name: next.name }) : t('profile.topLevel')}
-    />
-  );
-}
-
-/**
- * Your impact (S46): what you grew and how your cheers helped, with the community's numbers as one quiet line.
- * Moved here from Watch, Today, where it competed with the feed.
- */
-export function ProfileImpact({ me }: { me: Me }) {
-  const t = useT();
-  const impact = useImpact();
+  const xp = Math.max(0, Math.floor(me.xp));
   const d = impact.data;
   const helped = d?.helped ?? 0;
   return (
-    <Section title={t('impact.title')}>
-      <ImpactStrip
-        inset={false}
-        label={t('profile.impact.a11y', { plants: n(me.plantsGrown), harvests: n(me.harvests), helped: n(helped) })}
-        items={[
-          { value: n(me.plantsGrown), label: t('profile.impact.plants'), icon: 'seedling-outline' },
-          { value: n(me.harvests), label: t('profile.impact.harvests'), icon: 'scissors-outline' },
-          { value: n(helped), label: t('impact.helped'), icon: 'heart-outline' },
+    <Section title={t('profile.progress')}>
+      <ProgressCard
+        level={t('profile.level', { n: lv.n, name: lv.name })}
+        xp={t('profile.xp', { xp: n(xp) })}
+        progress={lv.progress}
+        progressLabel={next ? t('profile.levelA11y', { n: next.n }) : t('profile.topLevel')}
+        line={lv.nextAt !== null && next ? t('profile.toNext', { xp: n(lv.nextAt - xp), n: next.n, name: next.name }) : t('profile.topLevel')}
+        streaks={[
+          {
+            key: 'grow', icon: 'flame', value: n(me.streak.current), unit: unit(me.streak.current), label: t('profile.growerStreak'),
+            foot: growFoot, footIcon: 'snow-outline', lit: me.streak.current > 0, testID: 'progress-grower',
+            accessibilityLabel: a11y(t('profile.growerStreak'), me.streak.current, noteFor(me.streak, t('profile.startGrow')), growFoot),
+            onPress: () => router.push('/streak'),
+          },
+          {
+            key: 'watch', icon: 'eye', value: n(me.watcherStreak.current), unit: unit(me.watcherStreak.current), label: t('profile.watcherStreak'),
+            foot: watchFoot, footIcon: p?.done ? 'checkmark-circle' : 'heart-outline', lit: me.watcherStreak.current > 0, testID: 'progress-watcher',
+            accessibilityLabel: a11y(t('profile.watcherStreak'), me.watcherStreak.current, noteFor(me.watcherStreak, t('profile.startWatch')), watchFoot),
+            onPress: () => { openWatch('today'); router.navigate('/watch'); },
+          },
         ]}
+        facts={[
+          { key: 'plants', icon: 'seedling-outline', value: n(me.plantsGrown), label: t('profile.impact.plants') },
+          { key: 'harvests', icon: 'scissors-outline', value: n(me.harvests), label: t('profile.impact.harvests') },
+          { key: 'helped', icon: 'heart-outline', value: n(helped), label: t('impact.helped') },
+        ]}
+        factsLabel={t('profile.impact.a11y', { plants: n(me.plantsGrown), harvests: n(me.harvests), helped: n(helped) })}
+        note={d ? t('profile.community', { growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) }) : undefined}
       />
-      {d ? <Txt variant="small" tone="textMuted">{t('profile.community', { growing: n(d.growingNow), harvests: n(d.harvestsThisMonth) })}</Txt> : null}
     </Section>
   );
 }
 
-/** The badge shelf (PRD 6.4, S46): earned first, then under way; each opens how to earn it. */
+/** How many badges the strip shows before "See all": the earned ones and the closest to earning. */
+const STRIP = 6;
+
+/**
+ * The badges (PRD 6.4, S46; a strip since 24 Dec 2026): earned first, then the closest to earning, sideways in one
+ * card; "See all" opens the whole sticker book in a sheet, and any badge opens how to earn it.
+ */
 export function ProfileBadges() {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -117,7 +85,9 @@ export function ProfileBadges() {
   const lite = usePrefs((s) => s.lite);
   const seen = usePrefs((s) => s.seenBadges);
   const markSeen = usePrefs((s) => s.markBadgesSeen);
-  const [open, setOpen] = useState<BadgeItem | null>(null);
+  // The sheet shows the whole book ('all') or one badge; `fromAll` brings Close back to the book.
+  const [view, setView] = useState<'all' | BadgeItem | null>(null);
+  const [fromAll, setFromAll] = useState(false);
   const d = shelf.data;
   // Stickers earned since you last looked land one after another; the first one gives a light tap.
   const [landing] = useState(() => new Set<string>());
@@ -127,30 +97,44 @@ export function ProfileBadges() {
   if (!d) return null; // the profile shows its own loading and error states; badges simply wait
   const name = (b: BadgeItem) => t(`badge.${b.id}` as MessageKey);
   const earnedLine = (b: BadgeItem) => (b.earnedAt ? t('profile.badgeEarnedOn', { date: shortDay(istDayKey(new Date(b.earnedAt)), locale) }) : t('profile.badgeEarned'));
+  const strip = [...d.items].sort((a, b) => Number(b.earned) - Number(a.earned) || b.progress - a.progress).slice(0, STRIP);
+  const tile = (b: BadgeItem, compact: boolean, onPress: () => void) => {
+    const order = [...landing].indexOf(b.id);
+    return (
+      <BadgeTile
+        key={b.id}
+        id={b.id}
+        name={name(b)}
+        earned={b.earned}
+        progress={b.progress}
+        caption={b.earned ? t('profile.badgeEarned') : t('profile.badgeProgress', { value: b.value, goal: b.goal })}
+        land={compact && order >= 0 && !seen[b.id]}
+        landDelay={250 + order * 180}
+        onLanded={() => landed(b.id, order === 0)}
+        accessibilityLabel={b.earned ? t('profile.badgeA11yEarned', { name: name(b) }) : t('profile.badgeA11y', { name: name(b), value: b.value, goal: b.goal })}
+        onPress={onPress}
+        compact={compact}
+      />
+    );
+  };
+  const open = view && view !== 'all' ? view : null;
+  const close = () => { if (open && fromAll) { setView('all'); return; } setView(null); setFromAll(false); };
   return (
-    <Section title={t('profile.badges')} action={<Txt variant="smallStrong" tone="textMuted">{t('profile.badgesCount', { earned: d.earned, total: d.total })}</Txt>}>
-      <BadgeGrid>
-        {d.items.map((b) => {
-          const order = [...landing].indexOf(b.id);
-          return (
-            <BadgeTile
-              key={b.id}
-              id={b.id}
-              name={name(b)}
-              earned={b.earned}
-              progress={b.progress}
-              caption={b.earned ? t('profile.badgeEarned') : t('profile.badgeProgress', { value: b.value, goal: b.goal })}
-              land={order >= 0 && !seen[b.id]}
-              landDelay={250 + order * 180}
-              onLanded={() => landed(b.id, order === 0)}
-              accessibilityLabel={b.earned ? t('profile.badgeA11yEarned', { name: name(b) }) : t('profile.badgeA11y', { name: name(b), value: b.value, goal: b.goal })}
-              onPress={() => setOpen(b)}
-            />
-          );
-        })}
-      </BadgeGrid>
-      <Sheet visible={!!open} onClose={() => setOpen(null)} title={open ? name(open) : ''}>
-        {open ? (
+    <>
+      <BadgeStrip
+        title={t('profile.badges')}
+        count={t('profile.badgesCount', { earned: d.earned, total: d.total })}
+        seeAll={t('profile.badgesAll')}
+        onSeeAll={() => { setFromAll(false); setView('all'); }}
+      >
+        {strip.map((b) => tile(b, true, () => { setFromAll(false); setView(b); }))}
+      </BadgeStrip>
+      <Sheet visible={view !== null} onClose={() => { setView(null); setFromAll(false); }} title={open ? name(open) : t('profile.badges')}>
+        {view === 'all' ? (
+          <ScrollView style={styles.book} showsVerticalScrollIndicator={false}>
+            <BadgeGrid>{d.items.map((b) => tile(b, false, () => { setFromAll(true); setView(b); }))}</BadgeGrid>
+          </ScrollView>
+        ) : open ? (
           <View style={styles.sheet}>
             <View style={styles.sheetTop}>
               <StickerShowcase key={open.id} id={open.id} earned={open.earned} />
@@ -162,16 +146,16 @@ export function ProfileBadges() {
               <Txt variant="caption" tone="textMuted">{open.group === 'grower' ? t('profile.badgeGrower') : t('profile.badgeWatcher')} · {t('profile.badgeHow')}</Txt>
               <Txt>{t(`badge.${open.id}.how` as MessageKey)}</Txt>
             </View>
-            <Button label={t('common.close')} variant="secondary" full onPress={() => setOpen(null)} />
+            <Button label={fromAll ? t('profile.badgesAll') : t('common.close')} variant="secondary" icon={fromAll ? 'arrow-back' : undefined} full onPress={close} />
           </View>
         ) : null}
       </Sheet>
-    </Section>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  book: { maxHeight: 520 },
   sheet: { gap: space.lg },
   sheetTop: { alignItems: 'center', gap: space.sm },
   how: { gap: space.xxs },

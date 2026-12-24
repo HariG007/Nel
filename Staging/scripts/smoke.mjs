@@ -980,7 +980,7 @@ try {
   // The impact card moved to Profile.
   await openProfile();
   await page.getByText('you helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Profile should show the impact card ("you helped")'));
-  await expectText('Your impact', 'the impact section on Profile');
+  await expectText('Your progress', 'the progress card on Profile (level, streaks, impact)');
   await scrollShot('profile-impact', 1);
   await page.goBack();
   await page.waitForTimeout(400);
@@ -1258,7 +1258,7 @@ try {
     await page.getByRole('tab', { name: 'Animals' }).first().click().catch(() => errors.push('the picker should go back to Animals'));
     await tapRx('button', /^Done$/);
     await page.waitForTimeout(600);
-    await page.getByLabel('Your mascot, Bunny').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should show the new mascot'));
+    await page.getByLabel('Your character, Bunny').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should show the new mascot'));
     await tapTopSel('[data-testid="verify-nudge"]', 'the verify nudge');
     await page.getByText('Add your email', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the nudge should open the email step'));
     await fill('Email address', 'taken@nel.in');
@@ -1283,22 +1283,33 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  // S46 (Part 24): both streaks, level and XP, impact, and the badge shelf with details.
+  // S46 (clubbed 24 Dec 2026): level, both streaks and impact in one card; the badges as a strip, the whole book
+  // behind "See all", each badge opening how to earn it.
   {
+    if (!(await page.locator('[data-testid="progress-card"]').count())) errors.push('Profile should show the progress card');
+    if (!(await page.locator('[data-testid="badge-strip-tile"]').count())) errors.push('the badge strip should show stickers'); 
     await expectText('Grower streak', 'the grower streak on Profile');
     await expectText('Watcher streak', 'the watcher streak on Profile');
     await expectText('Level 1 · Seedling', 'the level on Profile');
     await page.getByText(/^[0-9]+ XP to Level 2, Sprouter$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level card should say how far Level 2 is'));
     await page.getByText(/^[0-9]+ of 12$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge shelf should count earned badges'));
+    const firstStrip = await page.locator('[data-testid="badge-strip-tile"]').first().getAttribute('aria-label');
+    if (!/, earned$/.test(firstStrip ?? '')) errors.push(`earned badges should lead the strip (first is "${firstStrip}")`);
+    await scrollShot('profile', 3);
+    await tapTopSel('[data-testid="badges-all"]', 'See all badges');
+    await page.waitForTimeout(600);
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
-    if (tiles !== 12) errors.push(`the badge shelf should show 12 badges (saw ${tiles})`);
+    if (tiles !== 12) errors.push(`See all should show all 12 badges (saw ${tiles})`);
     const first = await page.locator('[data-testid="badge-tile"]:visible').first().getAttribute('aria-label');
     if (!/, earned$/.test(first ?? '')) errors.push(`earned badges should come first (first is "${first}")`);
-    await scrollShot('profile', 3);
+    await shot('profile-badges-all');
     await page.getByLabel(/^Garden Guardian, [0-6] of 7$/).first().click().catch(() => errors.push('Garden Guardian should show its progress toward 7'));
     await page.getByText('Keep your watcher streak for 7 days.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a badge should open how to earn it'));
     await page.getByText(/^[0-6] of 7 · [1-7] to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge sheet should show progress and what is left'));
     await shot('profile-badge-sheet');
+    await tapRx('button', /^See all$/);
+    await page.waitForTimeout(500);
+    if (!(await page.locator('[data-testid="badge-tile"]:visible').count())) errors.push('the badge page should go back to all badges');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
     await scrollTop();

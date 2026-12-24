@@ -9,7 +9,7 @@ import { monthLabel } from '../src/lib/dates';
 import { usePrefs } from '../src/state/prefs';
 import { LogoutSheet } from '../src/features/account/LogoutSheet';
 import { MascotSheet, mascotName } from '../src/features/profile/MascotSheet';
-import { ProfileBadges, ProfileImpact, ProfileLevel, ProfileStreaks } from '../src/features/profile/ProfileParts';
+import { ProfileBadges, ProfileProgress } from '../src/features/profile/ProfileParts';
 import { ErrorState, GroupRow, ListGroup, LoadingState, Pill, ProfileHero, Screen, Section, Txt, VerifyNudge, formatCredits, type IconName } from '../src/ui';
 
 const PRIVACY_ICON: Record<PrivacyMode, IconName> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
@@ -77,9 +77,7 @@ export default function ProfileScreen() {
       {d ? (
         <>
           {hero}
-          <ProfileStreaks me={d} />
-          <ProfileLevel xp={d.xp} />
-          <ProfileImpact me={d} />
+          <ProfileProgress me={d} />
           <ProfileBadges />
           <ListGroup>
             <GroupRow icon="verified-outline" label={t('vf.title')} value={isVerified(d.contact) ? t('vf.confirmedShort') : t('vf.progress', { n: verifiedCount(d.contact) })} onPress={() => router.push('/verify')} />
