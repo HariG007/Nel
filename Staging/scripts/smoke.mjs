@@ -813,10 +813,20 @@ try {
   await tapRx('button', /^Divya, Welcome Crew/);
   await page.getByText('Featured this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a suggestion should open the grower profile with the intro story'));
   await expectText('Why I grow', 'the 3-card intro story');
-  await expectText('Top cheerers: Karthik, Priya', 'opted-in top cheerers');
   await expectText('Coimbatore area', 'city label only');
+  await page.locator('[data-testid="grower-hero"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the grower profile should use the profile card'));
   await shot('grower');
   await scrollShot('grower', 2);
+  // Cheers received opens the Wall of cheers with the opted-in top cheerers; Badges opens them all.
+  await tapTopSel('[data-testid="grower-cheers"]', 'the cheers row');
+  await page.getByText('Top cheerers: Karthik, Priya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the cheers row should open the Wall of cheers with top cheerers'));
+  await shot('grower-wall');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await tapTopSel('[data-testid="grower-badges"]', 'the badges row');
+  await page.getByText('Sprout Scout').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should open the badges'));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
   await scrollTop();
   await tapTop('Follow');
   await page.getByText('You follow Divya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Follow should follow'));

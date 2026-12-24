@@ -552,7 +552,6 @@ export interface GrowerProfile {
   nickname: string;
   city: string | null; // null when the grower hides the area label
   band: DistanceBand | null;
-  bio: string;
   /** The grower intro story (PRD 7.9): three cards or a short video; null when they have not made one. */
   intro: IntroStory | null;
   privacy: PrivacyMode;

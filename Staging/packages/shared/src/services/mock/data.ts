@@ -159,7 +159,6 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   nickname: x.growerNickname,
   city: x.city,
   band: x.distanceBand,
-  bio: ['Balcony grower, early riser.', 'Terrace pots and filter coffee.', 'Kitchen-window microgreens.', 'Learning one plant at a time.', 'Two trays and a cat who watches them.', 'Weekend gardener, weekday watcher.', 'First crop ever.', 'Herbs for the whole building.', 'Sprouts before school runs.'][i] ?? '',
   intro: INTROS[x.growerNickname] ?? null,
   privacy: i === 3 ? 'followers' : 'public',
   follow: FOLLOWING.has(x.growerId) ? 'following' : 'none',

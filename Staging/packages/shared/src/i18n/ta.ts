@@ -1026,8 +1026,6 @@ export const ta: Messages = {
   'grower.featured': 'இந்த வாரச் சிறப்பு',
   'grower.plants': 'இப்போது வளர்கின்றன',
   'grower.noPlants': 'இப்போது எதுவும் வளரவில்லை.',
-  'grower.harvests': 'இதுவரை {count} அறுவடைகள்',
-  'grower.harvestOne': 'இதுவரை 1 அறுவடை',
   'grower.photosHidden': '{name} செடிப் படங்களைத் தனிப்பட்டதாக வைத்துள்ளார்.',
   'grower.badges': 'பதக்கங்கள்',
   'grower.wall': 'வாழ்த்துச் சுவர்',
@@ -2613,4 +2611,6 @@ export const ta: Messages = {
   'profile.edit.city': 'நகரம்',
   'profile.edit.cityNote': 'உங்கள் நகரம் மட்டுமே காட்டப்படும், உங்கள் பகுதி ஒருபோதும் இல்லை.',
   'profile.edit.saved': 'சுயவிவரம் சேமிக்கப்பட்டது',
+  'grower.streakValue': '{days} · சிறந்தது {best}',
+  'grower.stat.harvests': 'அறுவடைகள்',
 };

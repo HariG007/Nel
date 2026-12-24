@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   CHEER_EMOJI, followAction, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
-  type CheerReaction, type GrowerProfile, type MessageKey,
+  type CheerReaction, type GrowerProfile, type MessageKey, type PrivacyMode,
 } from '@nel/shared';
 import { failureOf, useBlock, useChatCandidates, useGarden, useGrower, useMute, useSetFollow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -13,15 +13,19 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { ReportSheet } from '../../src/features/profile/ReportSheet';
 import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import {
-  Button, CheerWall, EmptyState, ErrorState, FlowSection, Icon, IntroCards, ListRow, LoadingState, NavRows, Note, Pill,
-  ProfileGate, ProfileHeader, Screen, Sheet, StatTile, Txt, RoundButton,
+  Button, CheerWall, EmojiStack, EmptyState, ErrorState, GroupRow, IntroCards, ListGroup, ListRow, LoadingState, NavRows, Note, Pill,
+  ProfileCard, ProfileGate, ProfileHeader, ProfilePill, Screen, Sheet, Txt, RoundButton,
 } from '../../src/ui';
 
-type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report';
+type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report' | 'wall' | 'badges';
+
+const PRIVACY_ICON: Record<PrivacyMode, 'people-outline' | 'lock-closed-outline' | 'lock-closed'> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
 
 /**
- * S13 Grower profile (PRD 6.2, 6.3, 7.9, 16.6): nickname, area label (city and band only), bio, follow or request,
- * streaks, the intro story, plants, badges and the Wall of cheers. Followers-only growers show a gate until they
+ * S13 Grower profile (PRD 6.2, 6.3, 7.9, 16.6; founder's pick G1, 24 Dec 2026): the same card as your own profile
+ * (character, nickname with the tick, area label of city and band only, role and privacy pills) with Follow and
+ * Message under it; then the intro story, what they grow now, and one list of streak, followers, harvests, cheers
+ * received (opens the Wall of cheers) and badges (opens them all). No bio line. Followers-only growers show a gate until they
  * approve. Mute, block and report sit in the header menu; blocking hides both ways and keeps counted cheers.
  */
 export default function GrowerScreen() {
@@ -108,22 +112,37 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
     />
   );
 
-  const streakText = (n: number) => (n === 1 ? t('grower.dayOne') : t('grower.days', { count: n }));
+  const n = (v: number) => v.toLocaleString('en-IN');
+  const streakText = (d: number) => (d === 1 ? t('grower.dayOne') : t('grower.days', { count: d }));
   const wall = wallSummary(g.wallOfCheers);
   const cards = introCards(g.intro).map((c) => ({ title: t(`grower.intro.${c.key}` as MessageKey), text: c.text }));
   const top = shownCheerers(g.topCheerers, new Set());
+  const open = access === 'full';
+  const streakValue = g.streak.longest > g.streak.current
+    ? t('grower.streakValue', { days: streakText(g.streak.current), best: n(g.streak.longest) })
+    : streakText(g.streak.current);
+  const wallLine = t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) });
+  const stickers = wall.stickers.map((s) => ({ key: s.reaction, emoji: CHEER_EMOJI[s.reaction as CheerReaction], label: t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }));
+  const badgeName = (b: string) => t(`badge.${b}` as MessageKey);
+  const firstBadge = g.badges[0];
+  const value = (v: string) => <Txt variant="bodyStrong" fixed style={styles.count}>{v}</Txt>;
 
   return (
-    <>
-      <ProfileHeader
-        name={name}
-        place={place}
-        bio={g.bio}
+    <View style={styles.stack}>
+      <ProfileCard
+        testID="grower-hero"
         mascot={g.mascot}
-        mascotLabel={t('grower.mascotA11y', { name, mascot: t(`mascot.${g.mascot}` as MessageKey) })}
+        name={name}
         verified={g.verified}
-        verifiedLabel={t('grower.verifiedA11y', { name })}
+        meta={place}
+        labels={{ mascot: t('grower.mascotA11y', { name, mascot: t(`mascot.${g.mascot}` as MessageKey) }), verified: t('grower.verifiedA11y', { name }) }}
         onVerifiedPress={() => toast(t('grower.verifiedNote', { name }))}
+        pills={(
+          <>
+            <ProfilePill label={t('profile.role.grower')} icon="seedling-outline" tone="accent" />
+            <ProfilePill label={t(`profile.privacy.${g.privacy}`)} icon={PRIVACY_ICON[g.privacy]} />
+          </>
+        )}
       >
         {chatWith ? (
           <View style={styles.actions}>
@@ -140,14 +159,70 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
           </View>
         ) : followButton}
         {g.muted ? <Note icon="eye-outline">{t('grower.mutedNote', { name })}</Note> : null}
-      </ProfileHeader>
+      </ProfileCard>
 
-      <View style={styles.stats}>
-        <StatTile label={t('grower.stat.streak')} value={streakText(g.streak.current)} />
-        <StatTile label={t('grower.stat.best')} value={streakText(g.streak.longest)} />
-        <StatTile label={t('grower.stat.followers')} value={g.followers.toLocaleString('en-IN')} />
-        <StatTile label={t('grower.stat.cheers')} value={wall.total.toLocaleString('en-IN')} />
-      </View>
+      {open && cards.length ? (
+        <IntroCards cards={cards} featured={g.intro?.featured ? t('grower.featured') : undefined} label={t('grower.intro')} />
+      ) : null}
+
+      {open ? (
+        g.plants.length ? (
+          <View style={styles.stack} accessibilityLabel={t('grower.plants')}>
+            {g.plants.map((p) => (
+              <ListRow
+                key={p.id}
+                source={plantPhoto(p.plantId)}
+                art={plantArt(p.plantId, 'thumb')}
+                hidden={g.photosHidden}
+                heading={getPlant(p.plantId).name[locale]}
+                body={t('home.dayOf', { n: p.day, total: p.totalDays })}
+                onPress={() => router.push({ pathname: '/grow/[id]', params: { id: p.id } })}
+              />
+            ))}
+            {g.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name })}</Note> : null}
+          </View>
+        ) : (
+          <ListGroup>
+            <GroupRow icon="seedling-outline" label={t('grower.plants')} sub={t('grower.noPlants')} testID="grower-no-plants" />
+          </ListGroup>
+        )
+      ) : null}
+
+      <ListGroup>
+        <GroupRow icon="flame" label={t('grower.stat.streak')} extra={value(streakValue)} accessibilityLabel={`${t('grower.stat.streak')}: ${streakValue}`} testID="grower-streak" />
+        <GroupRow icon="people-outline" label={t('grower.stat.followers')} extra={value(n(g.followers))} accessibilityLabel={`${t('grower.stat.followers')}: ${n(g.followers)}`} />
+        {open ? (
+          <GroupRow icon="scissors-outline" label={t('grower.stat.harvests')} extra={value(n(g.harvests))} accessibilityLabel={`${t('grower.stat.harvests')}: ${n(g.harvests)}`} />
+        ) : null}
+        <GroupRow
+          icon="heart-outline"
+          label={t('grower.stat.cheers')}
+          extra={(
+            <View style={styles.extra}>
+              {open && wall.total ? <EmojiStack emojis={stickers.filter((s) => s.count > 0).map((s) => s.emoji)} /> : null}
+              {value(n(wall.total))}
+            </View>
+          )}
+          accessibilityLabel={open && wall.total ? `${t('grower.stat.cheers')}: ${n(wall.total)}. ${wallLine}` : `${t('grower.stat.cheers')}: ${n(wall.total)}`}
+          onPress={open ? () => setDialog('wall') : undefined}
+          testID="grower-cheers"
+        />
+        {open && firstBadge ? (
+          <GroupRow
+            icon="trophy-outline"
+            label={t('grower.badges')}
+            extra={(
+              <View style={styles.extra}>
+                <Pill label={badgeName(firstBadge)} tone="accent" />
+                {g.badges.length > 1 ? value(`+${g.badges.length - 1}`) : null}
+              </View>
+            )}
+            accessibilityLabel={`${t('grower.badges')}: ${g.badges.map(badgeName).join(', ')}`}
+            onPress={() => setDialog('badges')}
+            testID="grower-badges"
+          />
+        ) : null}
+      </ListGroup>
 
       {access === 'locked' ? (
         <ProfileGate
@@ -155,60 +230,27 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
           title={t('grower.lockedTitle', { name })}
           body={g.follow === 'requested' ? t('grower.lockedWaiting', { name }) : t('grower.lockedBody', { name })}
         />
-      ) : (
-        <>
-          {cards.length ? (
-            <FlowSection title={t('grower.intro')}>
-              <IntroCards cards={cards} featured={g.intro?.featured ? t('grower.featured') : undefined} label={t('grower.intro')} />
-            </FlowSection>
-          ) : null}
+      ) : null}
 
-          <FlowSection title={t('grower.plants')}>
-            {g.plants.length ? (
-              <View style={styles.list}>
-                {g.plants.map((p) => (
-                  <ListRow
-                    key={p.id}
-                    source={plantPhoto(p.plantId)}
-                    art={plantArt(p.plantId, 'thumb')}
-                    hidden={g.photosHidden}
-                    heading={getPlant(p.plantId).name[locale]}
-                    body={t('home.dayOf', { n: p.day, total: p.totalDays })}
-                    onPress={() => router.push({ pathname: '/grow/[id]', params: { id: p.id } })}
-                  />
-                ))}
-              </View>
-            ) : (
-              <Txt tone="textMuted">{t('grower.noPlants')}</Txt>
-            )}
-            <Txt variant="small" tone="textMuted">{g.harvests === 1 ? t('grower.harvestOne') : t('grower.harvests', { count: g.harvests })}</Txt>
-            {g.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name })}</Note> : null}
-          </FlowSection>
+      <Sheet visible={dialog === 'wall'} onClose={() => setDialog(null)} title={t('grower.wall')}>
+        <View style={styles.sheet}>
+          {wall.total ? (
+            <>
+              <CheerWall label={wallLine} stickers={stickers} />
+              <Txt variant="small" tone="textMuted" align="center">{wallLine}</Txt>
+              {top.length ? <Txt variant="small" tone="textMuted" align="center">{t('grower.topCheerers', { names: top.join(', ') })}</Txt> : null}
+            </>
+          ) : (
+            <Txt tone="textMuted">{t('grower.wallEmpty')}</Txt>
+          )}
+        </View>
+      </Sheet>
 
-          {g.badges.length ? (
-            <FlowSection title={t('grower.badges')}>
-              <View style={styles.badges}>
-                {g.badges.map((b) => <Pill key={b} label={t(`badge.${b}` as MessageKey)} icon="trophy" tone="accent" />)}
-              </View>
-            </FlowSection>
-          ) : null}
-
-          <FlowSection title={t('grower.wall')}>
-            {wall.total ? (
-              <>
-                <CheerWall
-                  label={t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) })}
-                  stickers={wall.stickers.map((s) => ({ key: s.reaction, emoji: CHEER_EMOJI[s.reaction as CheerReaction], label: t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }))}
-                />
-                <Txt variant="small" tone="textMuted">{t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) })}</Txt>
-                {top.length ? <Txt variant="small" tone="textMuted">{t('grower.topCheerers', { names: top.join(', ') })}</Txt> : null}
-              </>
-            ) : (
-              <Txt tone="textMuted">{t('grower.wallEmpty')}</Txt>
-            )}
-          </FlowSection>
-        </>
-      )}
+      <Sheet visible={dialog === 'badges'} onClose={() => setDialog(null)} title={t('grower.badges')}>
+        <View style={styles.badges}>
+          {g.badges.map((b) => <Pill key={b} label={badgeName(b)} icon="trophy" tone="accent" />)}
+        </View>
+      </Sheet>
 
       <Sheet visible={dialog === 'menu'} onClose={() => setDialog(null)} title={name}>
         <NavRows
@@ -238,7 +280,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
 
       {chatWith ? <AskGrowerSheet grow={chatWith.grow} visible={asking} preset={chatWith.c} onClose={() => setAsking(false)} /> : null}
       <ReportSheet visible={dialog === 'report'} target={{ id: g.id, name: g.nickname }} onClose={() => setDialog(null)} onBlock={() => setBlock(true)} />
-    </>
+    </View>
   );
 }
 
@@ -258,8 +300,9 @@ function useChatWith(g: GrowerProfile) {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row', gap: space.xs },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  list: { gap: space.xs },
+  stack: { gap: space.sm },
+  extra: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  count: { marginRight: 2 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   sheet: { gap: space.md },
 });

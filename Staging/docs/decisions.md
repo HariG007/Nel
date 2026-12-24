@@ -1883,3 +1883,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Edit profile (the pencil): your character as before, then your nickname (same rules as sign-up) and your city (one
   of the pilot cities only, the only place anyone sees). Done saves them together; a bad nickname says why.
   Service: `updateProfile`.
+
+## Grower profile, G1 (24 Dec 2026)
+
+- Another grower's page uses the same card as your own profile (founder's pick G1): character, nickname with the
+  tick, "{city} area · {band}", Grower and privacy pills, then Follow and Message below a hairline. No pencil.
+- No bio line: it is not in the PRD and growers cannot write one, so the field is gone from `GrowerProfile` too.
+- Below: the intro story, what they grow now (or one row saying nothing is growing), then one list: Streak (with
+  best when it is higher), Followers, Harvests, Cheers received (emoji stack; opens the Wall of cheers with top
+  cheerers) and Badges (first badge and +N; opens them all). Followers-only and not approved: Streak, Followers
+  and Cheers only, then the gate. Blocked: name, area and Unblock, as before.

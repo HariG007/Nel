@@ -1024,8 +1024,6 @@ export const en = {
   'grower.featured': 'Featured this week',
   'grower.plants': 'Growing now',
   'grower.noPlants': 'Nothing growing right now.',
-  'grower.harvests': '{count} harvests so far',
-  'grower.harvestOne': '1 harvest so far',
   'grower.photosHidden': '{name} keeps plant photos private.',
   'grower.badges': 'Badges',
   'grower.wall': 'Wall of cheers',
@@ -2614,6 +2612,8 @@ export const en = {
   'profile.edit.city': 'City',
   'profile.edit.cityNote': 'Only your city is ever shown, never your area.',
   'profile.edit.saved': 'Profile saved',
+  'grower.streakValue': '{days} · best {best}',
+  'grower.stat.harvests': 'Harvests',
 } as const;
 
 export type MessageKey = keyof typeof en;

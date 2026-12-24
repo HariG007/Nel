@@ -15,6 +15,8 @@ const FACE = 64;
  * The top of your profile (founder's pick, 24 Dec 2026: P2's card in the Q3 page): your character (tap it, hold and
  * drag), your nickname with the green tick once verified, one line of city and since when, the role and privacy
  * pills (privacy opens what others can see), and a pencil to change your character. Nothing else sits around it.
+ * Another grower's profile uses the same card (founder's pick G1, 24 Dec 2026): no pencil, and their Follow and
+ * Message buttons below a hairline (`children`).
  */
 export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, meta, pills, labels, onEdit, onVerifiedPress }: {
   mascot: MascotId;
@@ -23,13 +25,18 @@ export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, m
   /** "Bengaluru · Growing since Dec 2026" */
   meta: string;
   pills: ReactNode;
-  labels: { mascot: string; mascotHint: string; edit: string; verified: string };
-  onEdit: () => void;
+  labels: { mascot: string; mascotHint?: string; edit?: string; verified: string };
+  /** Your own profile: the pencil. */
+  onEdit?: () => void;
   onVerifiedPress?: () => void;
+  /** Below a hairline: another grower's Follow and Message buttons, and notes about them. */
+  children?: ReactNode;
+  testID?: string;
 }) {
   return (
-    <View style={styles.card} testID="profile-hero">
+    <View style={styles.card} testID={testID ?? 'profile-hero'}>
       <SmoothFill {...CARD} />
+      <View style={[styles.top, !onEdit && styles.topEven]}>
       <View style={styles.face}>
         <Mascot id={mascot} size={FACE} interactive label={labels.mascot} hint={labels.mascotHint} testID="profile-mascot" />
       </View>
@@ -41,9 +48,18 @@ export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, m
         <Txt variant="small" tone="textMuted" numberOfLines={1}>{meta}</Txt>
         <View style={styles.pills}>{pills}</View>
       </View>
-      <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button" accessibilityLabel={labels.edit} testID="mascot-edit" style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
-        <Icon name="edit-outline" size={18} tone="textMuted" />
-      </Pressable>
+      {onEdit ? (
+        <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button" accessibilityLabel={labels.edit ?? ''} testID="mascot-edit" style={({ pressed }) => [styles.edit, pressed && styles.pressed]}>
+          <Icon name="edit-outline" size={18} tone="textMuted" />
+        </Pressable>
+      ) : null}
+      </View>
+      {children ? (
+        <>
+          <View style={styles.hair} />
+          <View style={styles.foot}>{children}</View>
+        </>
+      ) : null}
     </View>
   );
 });
@@ -80,7 +96,11 @@ export function DotRule() {
 }
 
 const styles = StyleSheet.create({
-  card: { ...smoothBox(CARD), ...shadow.card, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, paddingRight: space.sm },
+  card: { ...smoothBox(CARD), ...shadow.card, padding: space.md, paddingRight: space.sm },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  topEven: { paddingRight: space.md - space.sm },
+  hair: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: space.md, marginRight: space.md - space.sm },
+  foot: { gap: space.sm, marginRight: space.md - space.sm },
   face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: 'hidden', backgroundColor: colors.bg },
   text: { flex: 1, minWidth: 0, gap: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

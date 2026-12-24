@@ -1026,8 +1026,6 @@ export const kn: Messages = {
   'grower.featured': 'ಈ ವಾರದ ವಿಶೇಷ',
   'grower.plants': 'ಈಗ ಬೆಳೆಯುತ್ತಿವೆ',
   'grower.noPlants': 'ಈಗ ಏನೂ ಬೆಳೆಯುತ್ತಿಲ್ಲ.',
-  'grower.harvests': 'ಇಲ್ಲಿಯವರೆಗೆ {count} ಕೊಯ್ಲುಗಳು',
-  'grower.harvestOne': 'ಇಲ್ಲಿಯವರೆಗೆ 1 ಕೊಯ್ಲು',
   'grower.photosHidden': '{name} ಗಿಡದ ಫೋಟೋಗಳನ್ನು ಖಾಸಗಿಯಾಗಿ ಇಟ್ಟಿದ್ದಾರೆ.',
   'grower.badges': 'ಬ್ಯಾಡ್ಜ್‌ಗಳು',
   'grower.wall': 'ಅಭಿನಂದನೆಗಳ ಗೋಡೆ',
@@ -2613,4 +2611,6 @@ export const kn: Messages = {
   'profile.edit.city': 'ನಗರ',
   'profile.edit.cityNote': 'ನಿಮ್ಮ ನಗರ ಮಾತ್ರ ತೋರುತ್ತದೆ, ನಿಮ್ಮ ಪ್ರದೇಶ ಎಂದಿಗೂ ಅಲ್ಲ.',
   'profile.edit.saved': 'ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ',
+  'grower.streakValue': '{days} · ಉತ್ತಮ {best}',
+  'grower.stat.harvests': 'ಕೊಯ್ಲುಗಳು',
 };

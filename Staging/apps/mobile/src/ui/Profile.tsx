@@ -22,11 +22,11 @@ const MASCOT = 72;
  */
 
 /**
- * Nickname, area label (never finer than city and band) and bio. With a mascot, it stands in for the photo (and
+ * Nickname and area label (never finer than city and band); shown on a blocked grower's page. With a mascot, it stands in for the photo (and
  * answers a tap); `verified` adds the green tick after the name.
  */
-export function ProfileHeader({ name, place, bio, mascot, mascotLabel, verified, verifiedLabel, onVerifiedPress, children }: {
-  name: string; place: string; bio?: string; mascot?: MascotId; mascotLabel?: string; verified?: boolean; verifiedLabel?: string; onVerifiedPress?: () => void; children?: ReactNode;
+export function ProfileHeader({ name, place, mascot, mascotLabel, verified, verifiedLabel, onVerifiedPress, children }: {
+  name: string; place: string; mascot?: MascotId; mascotLabel?: string; verified?: boolean; verifiedLabel?: string; onVerifiedPress?: () => void; children?: ReactNode;
 }) {
   return (
     <View style={styles.header}>
@@ -47,7 +47,6 @@ export function ProfileHeader({ name, place, bio, mascot, mascotLabel, verified,
           </View>
         </View>
       </View>
-      {bio ? <Txt>{bio}</Txt> : null}
       {children}
     </View>
   );
@@ -102,6 +101,19 @@ export function ProfileGate({ icon, title, body, children }: { icon: IconName; t
       <Txt variant="h3" align="center">{title}</Txt>
       <Txt tone="textMuted" align="center">{body}</Txt>
       {children}
+    </View>
+  );
+}
+
+/** Up to three cheer emojis overlapping, for a row's value (a grower's cheers received). Decorative. */
+export function EmojiStack({ emojis }: { emojis: string[] }) {
+  return (
+    <View style={styles.stack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {emojis.slice(0, 3).map((e, i) => (
+        <View key={e} style={[styles.stackDot, i > 0 && styles.stackOver]}>
+          <Text style={styles.stackEmoji} allowFontScaling={false}>{e}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -286,6 +298,10 @@ const styles = StyleSheet.create({
   stickerOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   stickerEmoji: { fontSize: 26, lineHeight: 32 },
   stickerEmojiOff: { opacity: 0.4 },
+  stack: { flexDirection: 'row', alignItems: 'center' },
+  stackDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accentSoft, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  stackOver: { marginLeft: -8 },
+  stackEmoji: { fontSize: 13, lineHeight: 16 },
   pressed: { opacity: 0.85 },
   streakCard: { ...smoothBox(CARD), flexGrow: 1, flexBasis: 150, gap: space.xxs, padding: space.md },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xxs },
