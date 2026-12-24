@@ -33,7 +33,7 @@ export { GlowUp, type GlowFrame } from './GlowUp';
 export { FilterBar, FilterButton } from './FilterBar';
 export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';
 export { StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
-export { ProfileHeader, IntroCards, CheerWall, EmojiStack, ProfileGate, BadgeGrid, BadgeTile, Sticker, StickerShowcase, stickerTilt } from './Profile';
+export { ProfileHeader, IntroPeek, IntroList, CheerWall, EmojiStack, ProfileGate, BadgeGrid, BadgeTile, Sticker, StickerShowcase, stickerTilt } from './Profile';
 export { Splash } from './Splash';
 export { Scene, type SceneKind } from './Scene';
 export { Pop, Reveal, Nudge, GlowOnce, PinDrop, useShake, useStill } from './Motion';

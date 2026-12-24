@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
   CHEER_EMOJI, followAction, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
-  type CheerReaction, type GrowerProfile, type MessageKey, type PrivacyMode,
+  type CheerReaction, type GrowerProfile, type IntroCard, type MessageKey, type PrivacyMode,
 } from '@nel/shared';
 import { failureOf, useBlock, useChatCandidates, useGarden, useGrower, useMute, useSetFollow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -13,18 +13,20 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { ReportSheet } from '../../src/features/profile/ReportSheet';
 import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import {
-  Button, CheerWall, EmojiStack, EmptyState, ErrorState, GroupRow, IntroCards, ListGroup, ListRow, LoadingState, NavRows, Note, Pill,
-  ProfileCard, ProfileGate, ProfileHeader, ProfilePill, Screen, Sheet, Txt, RoundButton,
+  Button, CheerWall, EmojiStack, EmptyState, ErrorState, GroupRow, IntroList, IntroPeek, ListGroup, ListRow, LoadingState, NavRows, Note, Pill,
+  ProfileCard, ProfileGate, ProfileHeader, ProfilePill, Screen, Sheet, Txt, RoundButton, type IconName,
 } from '../../src/ui';
 
-type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report' | 'wall' | 'badges';
+type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report' | 'wall' | 'badges' | 'story';
+
+const INTRO_ICON: Record<IntroCard, IconName> = { who: 'person', why: 'heart', what: 'seedling' };
 
 const PRIVACY_ICON: Record<PrivacyMode, 'people-outline' | 'lock-closed-outline' | 'lock-closed'> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
 
 /**
  * S13 Grower profile (PRD 6.2, 6.3, 7.9, 16.6; founder's pick G1, 24 Dec 2026): the same card as your own profile
  * (character, nickname with the tick, area label of city and band only, role and privacy pills) with Follow and
- * Message under it; then the intro story, what they grow now, and one list of streak, followers, harvests, cheers
+ * Message under it, and the intro story's first answer above them (pick I7; Read … story opens it all); then what they grow now, and one list of streak, followers, harvests, cheers
  * received (opens the Wall of cheers) and badges (opens them all). No bio line. Followers-only growers show a gate until they
  * approve. Mute, block and report sit in the header menu; blocking hides both ways and keeps counted cheers.
  */
@@ -115,7 +117,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
   const n = (v: number) => v.toLocaleString('en-IN');
   const streakText = (d: number) => (d === 1 ? t('grower.dayOne') : t('grower.days', { count: d }));
   const wall = wallSummary(g.wallOfCheers);
-  const cards = introCards(g.intro).map((c) => ({ title: t(`grower.intro.${c.key}` as MessageKey), text: c.text }));
+  const cards = introCards(g.intro).map((c) => ({ key: c.key, icon: INTRO_ICON[c.key], title: t(`grower.intro.${c.key}` as MessageKey), text: c.text }));
   const top = shownCheerers(g.topCheerers, new Set());
   const open = access === 'full';
   const streakValue = g.streak.longest > g.streak.current
@@ -139,11 +141,21 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
         onVerifiedPress={() => toast(t('grower.verifiedNote', { name }))}
         pills={(
           <>
+            {open && g.intro?.featured ? <ProfilePill label={t('grower.featuredShort')} icon="star" tone="accent" accessibilityLabel={t('grower.featured')} testID="grower-featured" /> : null}
             <ProfilePill label={t('profile.role.grower')} icon="seedling-outline" tone="accent" />
             <ProfilePill label={t(`profile.privacy.${g.privacy}`)} icon={PRIVACY_ICON[g.privacy]} />
           </>
         )}
       >
+        {open && cards[0] ? (
+          <IntroPeek
+            title={cards[0].title}
+            text={cards[0].text}
+            more={cards.length > 1 ? t('grower.readStory', { name }) : undefined}
+            onPress={cards.length > 1 ? () => setDialog('story') : undefined}
+            testID="grower-intro"
+          />
+        ) : null}
         {chatWith ? (
           <View style={styles.actions}>
             <View style={styles.flex}>{followButton}</View>
@@ -161,9 +173,6 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
         {g.muted ? <Note icon="eye-outline">{t('grower.mutedNote', { name })}</Note> : null}
       </ProfileCard>
 
-      {open && cards.length ? (
-        <IntroCards cards={cards} featured={g.intro?.featured ? t('grower.featured') : undefined} label={t('grower.intro')} />
-      ) : null}
 
       {open ? (
         g.plants.length ? (
@@ -249,6 +258,13 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
         </View>
       </Sheet>
 
+      <Sheet visible={dialog === 'story'} onClose={() => setDialog(null)} title={t('grower.storyTitle', { name })}>
+        <View style={styles.sheet}>
+          {g.intro?.featured ? <View style={styles.featured}><Pill label={t('grower.featured')} icon="star" tone="accent" /></View> : null}
+          <IntroList items={cards} />
+        </View>
+      </Sheet>
+
       <Sheet visible={dialog === 'badges'} onClose={() => setDialog(null)} title={t('grower.badges')}>
         <View style={styles.badges}>
           {g.badges.map((b) => <Pill key={b} label={badgeName(b)} icon="trophy" tone="accent" />)}
@@ -308,4 +324,5 @@ const styles = StyleSheet.create({
   count: { marginRight: 2 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   sheet: { gap: space.md },
+  featured: { flexDirection: 'row' },
 });

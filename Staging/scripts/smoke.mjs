@@ -811,8 +811,16 @@ try {
 
   // S13 Grower profile (PRD 6.2, 6.3, 7.9, 16.6): intro story, Wall of cheers, follow, mute, report, block.
   await tapRx('button', /^Divya, Welcome Crew/);
-  await page.getByText('Featured this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a suggestion should open the grower profile with the intro story'));
-  await expectText('Why I grow', 'the 3-card intro story');
+  await page.locator('[data-testid="grower-featured"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a suggestion should open the grower profile, marked Featured'));
+  // The intro story (pick I7): the first answer in her card; Read Divya's story opens all of it.
+  await expectText('Teacher in Coimbatore. My kitchen window is my farm.', 'the first answer of the intro story in her card');
+  if (await page.getByText('Why I grow', { exact: true }).count()) errors.push('the rest of the story waits in its sheet');
+  await tapTopSel('[data-testid="grower-intro"]', 'the intro story');
+  await page.getByText('Why I grow', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push("Read Divya's story should open the whole story"));
+  await expectText('Featured this week', 'the story sheet says it is featured');
+  await shot('grower-story');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
   await expectText('Coimbatore area', 'city label only');
   await page.locator('[data-testid="grower-hero"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the grower profile should use the profile card'));
   await shot('grower');
@@ -851,7 +859,7 @@ try {
   await page.getByText('You blocked Divya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('block should hide the profile'));
   await shot('grower-blocked');
   await tapTop('Unblock');
-  await page.getByText('Featured this week').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
+  await page.locator('[data-testid="grower-intro"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
   await page.goBack();
   await page.waitForTimeout(500);
   // A followers-only grower: request, then cancel.

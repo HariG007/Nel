@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { STICKER_ART, STICKER_BODY, STICKER_CANVAS } from './stickerArt';
@@ -52,25 +52,46 @@ export function ProfileHeader({ name, place, mascot, mascotLabel, verified, veri
   );
 }
 
-/** The 3-card intro story (PRD 7.9): who I am, why I grow, what I'm growing. Swipe sideways. */
-export function IntroCards({ cards, featured, label }: { cards: Array<{ title: string; text: string }>; featured?: string; label: string }) {
-  return (
-    <View style={styles.introWrap}>
-      {featured ? (
-        <View style={styles.featured}>
-          <Icon name="star" size={12} tone="textOnAccent" />
-          <Txt variant="caption" tone="textOnAccent" fixed>{featured}</Txt>
+/**
+ * The intro story's first answer inside a grower's own card (PRD 7.9; founder's pick I7, 24 Dec 2026): its label in
+ * green, the answer in full (up to 140 letters, never cut), and "Read {name}'s story" when there is more. Tapping it
+ * opens the whole story (`IntroList` in a sheet).
+ */
+export function IntroPeek({ title, text, more, onPress, testID }: { title: string; text: string; more?: string; onPress?: () => void; testID?: string }) {
+  const body = (
+    <>
+      <SmoothFill {...INTRO} />
+      <Txt variant="smallStrong" tone="accentText">{title}</Txt>
+      <Txt>{text}</Txt>
+      {more ? (
+        <View style={styles.peekMore}>
+          <Txt variant="smallStrong" tone="accentText">{more}</Txt>
+          <Icon name="chevron-forward" size={16} tone="accentText" />
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled accessibilityLabel={label} contentContainerStyle={styles.introRow} style={styles.bleed}>
-        {cards.map((c) => (
-          <View key={c.title} style={[styles.introCard, cards.length === 1 && styles.introOnly]} accessible accessibilityLabel={`${c.title}. ${c.text}`}>
-            <SmoothFill {...INTRO} />
+    </>
+  );
+  if (!onPress) return <View style={styles.peek} accessible accessibilityLabel={`${title}. ${text}`} testID={testID}>{body}</View>;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${text}. ${more ?? ''}`.replace(/\. $/, '')} testID={testID} style={({ pressed }) => [styles.peek, pressed && styles.peekPressed]}>
+      {body}
+    </Pressable>
+  );
+}
+
+/** The whole intro story: each answer with its icon and label, in the order they were written. */
+export function IntroList({ items }: { items: Array<{ key: string; icon: IconName; title: string; text: string }> }) {
+  return (
+    <View style={styles.introList}>
+      {items.map((c) => (
+        <View key={c.key} style={styles.introItem} accessible accessibilityLabel={`${c.title}. ${c.text}`}>
+          <View style={styles.introDot}><Icon name={c.icon} size={18} tone="accentText" /></View>
+          <View style={styles.flex}>
             <Txt variant="smallStrong" tone="accentText">{c.title}</Txt>
-            <Txt variant="bodyStrong">{c.text}</Txt>
+            <Txt>{c.text}</Txt>
           </View>
-        ))}
-      </ScrollView>
+        </View>
+      ))}
     </View>
   );
 }
@@ -283,15 +304,12 @@ const styles = StyleSheet.create({
   mascotFrame: { width: MASCOT, height: MASCOT, borderRadius: MASCOT / 2, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  introWrap: { gap: space.xs },
-  featured: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: colors.accent, borderRadius: radius.pill,
-    paddingHorizontal: space.xs, paddingVertical: 2,
-  },
-  bleed: { marginHorizontal: -space.gutter },
-  introRow: { paddingHorizontal: space.gutter, gap: space.xs },
-  introCard: { ...smoothBox(INTRO), width: 260, minHeight: 120, padding: space.md, gap: space.xs },
-  introOnly: { width: 340 },
+  peek: { ...smoothBox(INTRO), padding: space.sm, paddingHorizontal: space.md, gap: 4 },
+  peekPressed: { opacity: 0.8 },
+  peekMore: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 4 },
+  introList: { gap: space.md },
+  introItem: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  introDot: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   wall: { flexDirection: 'row', gap: space.xs },
   sticker: { flex: 1, alignItems: 'center', gap: 4 },
   stickerDot: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

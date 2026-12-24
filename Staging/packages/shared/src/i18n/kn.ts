@@ -2673,4 +2673,7 @@ export const kn: Messages = {
   'cert.notFoundBody': 'ಪ್ರಮಾಣಪತ್ರಗಳು ತಿಂಗಳ ಮೊದಲ 3 ಮಂದಿಗೆ. ನಿಮ್ಮದನ್ನು ನೋಡಲು ಕೀರ್ತಿ ಮಂದಿರ ತೆರೆಯಿರಿ.',
   'cert.nudge.grower': '{month} ತಿಂಗಳಲ್ಲಿ ಬೆಳೆಗಾರರಲ್ಲಿ {place} ಪಡೆದಿದ್ದೀರಿ. ನಿಮ್ಮ ಪ್ರಮಾಣಪತ್ರ ಸಿದ್ಧ, ಜೀವಮಾನ ಪೂರ್ತಿ ಮಾನ್ಯ.',
   'cert.nudge.watcher': '{month} ತಿಂಗಳಲ್ಲಿ ವೀಕ್ಷಕರಲ್ಲಿ {place} ಪಡೆದಿದ್ದೀರಿ. ನಿಮ್ಮ ಪ್ರಮಾಣಪತ್ರ ಸಿದ್ಧ, ಜೀವಮಾನ ಪೂರ್ತಿ ಮಾನ್ಯ.',
+  'grower.featuredShort': 'ವಿಶೇಷ',
+  'grower.readStory': '{name} ಅವರ ಕಥೆ ಓದಿ',
+  'grower.storyTitle': '{name} ಅವರ ಕಥೆ',
 };

@@ -2674,6 +2674,9 @@ export const en = {
   'cert.notFoundBody': 'Certificates are for the top 3 of a month. Open the Hall of Fame to see yours.',
   'cert.nudge.grower': 'You finished {place} among growers in {month}. Your certificate is ready to keep, valid for life.',
   'cert.nudge.watcher': 'You finished {place} among watchers in {month}. Your certificate is ready to keep, valid for life.',
+  'grower.featuredShort': 'Featured',
+  'grower.readStory': 'Read {name}\'s story',
+  'grower.storyTitle': '{name}\'s story',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -66,7 +66,7 @@ export const ProfileCard = memo(function ProfileCard({ mascot, name, verified, m
 
 /** A small pill in the profile card; with `onPress` it opens what it names (privacy). */
 export function ProfilePill({ label, icon, tone = 'neutral', onPress, accessibilityLabel, testID }: {
-  label: string; icon: 'seedling-outline' | 'eye-outline' | 'people-outline' | 'lock-closed-outline' | 'lock-closed'; tone?: 'accent' | 'neutral';
+  label: string; icon: 'seedling-outline' | 'eye-outline' | 'people-outline' | 'lock-closed-outline' | 'lock-closed' | 'star'; tone?: 'accent' | 'neutral';
   onPress?: () => void; accessibilityLabel?: string; testID?: string;
 }) {
   const body = (

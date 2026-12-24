@@ -1912,3 +1912,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Sample: you are 2nd among growers last month and 3rd among watchers the month before.
 - New packages (all in Expo Go, MIT): expo-print, expo-sharing, expo-file-system, expo-asset; fonts
   @expo-google-fonts/lora (OFL).
+
+## Grower intro story, I7 (24 Dec 2026)
+
+- The intro story's first answer sits inside the grower's own card, above Follow and Message, in a soft green box
+  with its label; "Read {name}'s story" opens all the answers in a sheet (icon, label, text). One answer only: no
+  link and nothing to open. The swiped half-cut cards and the loose "Featured this week" pill are gone.
+- Featured: a "Featured" pill joins the Grower and privacy pills (it wraps on narrow screens and Large text instead
+  of squeezing the name); the sheet says "Featured this week".
+- Hidden while the profile is locked (followers-only, not approved) or blocked, and when there is no story.
+- Video stories are not shown yet (no player in the app); they stay out of the card until one is added.
