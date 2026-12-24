@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   badge: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.iceGhost },
   badgeShine: { position: 'absolute', backgroundColor: colors.iceNumberLight, transform: [{ rotate: '-28deg' }] },
   floor: { position: 'absolute', left: 0, right: 0 },
-  frost: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', opacity: 0.4 },
+  frost: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.4 },
   ghost: { position: 'absolute', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.iceGhost },
   label: { position: 'absolute', height: LABEL, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   number: { position: 'absolute', textAlign: 'center', textShadowColor: colors.iceNumberLight, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
