@@ -414,7 +414,7 @@ try {
   await page.waitForTimeout(900);
   await shot('onb-welcome-2');
   await tap('Next', 'button');
-  await page.getByLabel('Neighbours cheer you on', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the third slide'));
+  await page.getByLabel('Your cheers add up', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the third slide'));
   await page.waitForTimeout(1000);
   await shot('onb-welcome-3');
   if (await page.locator('[data-testid="welcome-skip"]:visible').count()) errors.push('Skip goes once the last slide is reached');

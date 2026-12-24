@@ -1952,3 +1952,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   builds the intro story others see from two taps: who I am (+ the city) and why I grow; what I'm growing comes from
   the plants. A live preview shows it exactly as others will. Skip for now leaves the story empty. The words are
   written in the app language when first launch is sent; the server checks them like any story.
+
+## Welcome slide titles and slide 3 (25 Dec 2026)
+- Titles on all three welcome slides come into focus word by word (`src/ui/BlurText.tsx`): each word fades up and sharpens out of a soft glow of its own shape. Opacity and transforms only, on the native thread; Lite mode and Reduce Motion show the title still; screen readers hear it once as a heading. The words under it follow at 520 ms.
+- Slide 3 is the founder's pick L7: "Your cheers add up". A Watch post (Krishna, Chidambaram, Day 5) acts out the real cheer gestures (double-tap the photo, hold the cheer button, slide to Sunshine, let go); you join the row of cheerers and a card underneath counts one cheer closer to this month's top 3 watchers (the Hall of Fame). No podium.
+- How it runs: one timeline of parallel tracks built per play, native driver only, no state while it plays; changing words and the progress ring cross-fade between two prepared versions, so nothing is measured or redrawn per frame. It repeats every 8.6 s while the slide is in view, stops when the slide leaves or the screen unmounts, and starts from the top on return. Lite mode and Reduce Motion show the finished picture. Art text is fixed size (Large text applies to the slide's own words).

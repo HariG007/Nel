@@ -2683,8 +2683,8 @@ export const en = {
   'onb.w.1.body': 'Microgreens on your window or balcony. Nel shows each step, in your language.',
   'onb.w.2.title': 'Your day, planned for you',
   'onb.w.2.body': 'One snap a day keeps your streak. Nel reminds you when to snap, mist and move to light.',
-  'onb.w.3.title': 'Neighbours cheer you on',
-  'onb.w.3.body': 'Growers near you follow your plant and cheer every new leaf.',
+  'onb.w.3.title': 'Your cheers add up',
+  'onb.w.3.body': 'Each cheer you give counts toward this month’s top watchers. The top 3 make the Hall of Fame.',
   'onb.w.next': 'Next',
   'onb.w.start': 'Swipe to start',
   'onb.w.startHint': 'Swipe right to start',
@@ -2723,6 +2723,12 @@ export const en = {
   'onb.story.why.kids': 'Growing with my kids',
   'onb.story.why.learn': 'Learning something new',
   'onb.story.why.save': 'Saving money',
+  'onb.w.cheerName': 'Krishna',
+  'onb.w.cheerSub': 'Chidambaram · Day 5',
+  'onb.w.cheered': '{count} neighbours cheered',
+  'onb.w.cheeredYou': 'You and {count} others cheered',
+  'onb.w.goal': '{count} cheers to the top 3',
+  'onb.w.goalSub': 'Top watchers this month',
 } as const;
 
 export type MessageKey = keyof typeof en;
