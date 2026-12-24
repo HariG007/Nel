@@ -1732,3 +1732,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   Motion keep every step without the flying, popping and bursting.
 - Performance: native-driver animations only; the tray, the flyer and the bursts exist only while they play, and
   the post is memoised, so a long feed carries no extra views or running animations.
+- The Wall of cheers (profiles, harvest reveals) shows the same four emoji with their counts.
+- The finger's hit test over the tray is done in screen points from the button's place when the hold starts, and
+  the tray lets touches through while that finger is down, so the slide works the same on Android, iOS and the web.

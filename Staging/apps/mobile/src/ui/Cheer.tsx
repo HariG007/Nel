@@ -85,6 +85,11 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const pop = useRef(new Animated.Value(1)).current;
   const hotRef = useRef(-1);
   const openRef = useRef(false);
+  const [dragging, setDragging] = useState(false);       // the finger is still down from the hold: the tray lets it through
+  // The button's place on screen, taken from its unscaled wrapper when a hold starts (the post may have scrolled);
+  // the tray's place follows from it, as the tray sits a fixed gap above the button's left edge.
+  const wrapRef = useRef<View>(null);
+  const btnRect = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(idle.current); if (closeOpen === closeSelf.current) closeOpen = null; }, []);
@@ -140,12 +145,17 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
     setBurst({ emoji, id: Date.now() });
   };
 
-  // Where the finger is over the tray, from its place on the button: the tray sits above, its left edge on the button's.
+  // Where the finger is, in screen points: over an option (its index), on the button (-2), or elsewhere (-1).
+  // Measured on screen, so it is exact whatever the post's place, the text size or the platform.
   const indexAt = (x: number, y: number) => {
-    const top = -(GAP_UP + TRAY_H) - 36, bottom = BTN_H + 24;
-    if (y < top || y > bottom) return -1;
-    const i = Math.floor((x - PAD) / OPT);
-    return i >= 0 && i < reactions.length && y < -GAP_UP + 12 ? i : -2;   // -2: on the button row, not on an option
+    const b = btnRect.current;
+    const ty = b ? b.y - GAP_UP - TRAY_H : 0;
+    if (b && y >= ty - 36 && y <= ty + TRAY_H + 12) {
+      const i = Math.floor((x - b.x - PAD) / OPT);
+      if (i >= 0 && i < reactions.length) return i;
+    }
+    if (b && x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 8 && y <= b.y + b.h + 16) return -2;
+    return -1;
   };
 
   const gesture = useMemo(() => {
@@ -162,10 +172,16 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
     const hold = Gesture.Pan()
       .runOnJS(true)
       .activateAfterLongPress(HOLD_MS)
-      .onStart(() => { if (shown && !changeable) { onReact(shown); return; } if (canCheer && !canCheer()) return; openTray(); })
+      .onStart(() => {
+        if (shown && !changeable) { onReact(shown); return; }
+        if (canCheer && !canCheer()) return;
+        wrapRef.current?.measureInWindow((x, y, w, h) => { btnRect.current = { x, y, w, h }; });
+        setDragging(true);
+        openTray();
+      })
       .onUpdate((e) => {
         if (!openRef.current) return;
-        const i = indexAt(e.x, e.y);
+        const i = indexAt(e.absoluteX, e.absoluteY);
         const h = i >= 0 ? i : -1;
         if (h !== hotRef.current) { hotRef.current = h; setHot(h); if (h >= 0) selectFeedback(lite); }
         clearTimeout(idle.current);
@@ -173,12 +189,15 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
       })
       .onEnd((e) => {
         if (!openRef.current) return;
-        const i = indexAt(e.x, e.y);
+        const i = indexAt(e.absoluteX, e.absoluteY);
         if (i >= 0) send(i, true);
-        else if (i === -2 && e.y > -GAP_UP) { hotRef.current = -1; setHot(-1); }   // back on the button: stay open for a tap
+        else if (i === -2) { hotRef.current = -1; setHot(-1); }   // let go on the button: the tray stays for a tap
         else closeSelf.current();
       })
-      .onFinalize(() => Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start());
+      .onFinalize(() => {
+        setDragging(false);
+        Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start();
+      });
     return Gesture.Exclusive(hold, tap);
   }, [reactions, defaultIndex, shown, changeable, canCheer, onReact, openTray, send, lite, press]);
 
@@ -190,8 +209,13 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const camera = tone === 'camera';
   const on = !!current;
   return (
-    <View style={styles.wrap} testID={testID}>
-      {open ? <Tray reactions={reactions} hot={hot} still={still} camera={camera} onPick={(i) => send(i, true)} /> : null}
+    <View ref={wrapRef} collapsable={false} style={styles.wrap} testID={testID}>
+      {open ? (
+        <Tray
+          reactions={reactions} hot={hot} still={still} camera={camera} passThrough={dragging}
+          onPick={(i) => send(i, true)}
+        />
+      ) : null}
       {fly ? <Flyer key={fly.id} emoji={fly.emoji} from={fly.from} onDone={() => landed(fly.emoji)} /> : null}
       {burst ? <Burst key={burst.id} emoji={burst.emoji} x={space.md + EMOJI / 2} y={BTN_H / 2} size={16} count={6} reach={34} onDone={() => setBurst(null)} /> : null}
       <GestureDetector gesture={gesture}>
@@ -217,7 +241,12 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 });
 
 /** The four above the button: the tray grows from the button's corner, the stickers rise in one after another. */
-function Tray({ reactions, hot, still, camera, onPick }: { reactions: readonly Reaction[]; hot: number; still: boolean; camera: boolean; onPick: (i: number) => void }) {
+function Tray({ reactions, hot, still, camera, passThrough, onMeasure, onPick }: {
+  reactions: readonly Reaction[]; hot: number; still: boolean; camera: boolean;
+  /** While the finger that opened it is still down, touches pass through to the button's gesture. */
+  passThrough: boolean;
+  onPick: (i: number) => void;
+}) {
   const grow = useRef(new Animated.Value(still ? 1 : 0)).current;
   const rise = useRef(reactions.map(() => new Animated.Value(still ? 1 : 0))).current;
   useEffect(() => {
@@ -232,6 +261,7 @@ function Tray({ reactions, hot, still, camera, onPick }: { reactions: readonly R
   const width = reactions.length * OPT + PAD * 2;
   return (
     <Animated.View
+      pointerEvents={passThrough ? 'none' : 'auto'}
       style={[styles.tray, camera && styles.trayCamera, { width, opacity: grow, transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
       testID="cheer-tray"
     >
@@ -416,7 +446,7 @@ function useLatest<T>(v: T) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { zIndex: 4, elevation: 4 },
+  wrap: { zIndex: 4, elevation: 4, alignSelf: 'flex-start' },
   btn: { height: BTN_H, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start' },
   btnLight: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   btnOn: { backgroundColor: colors.accentSoft, borderColor: colors.cheerOnBorder },
