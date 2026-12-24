@@ -125,3 +125,11 @@ test('a paused account cannot open certificates; an empty one has none', async (
 test('escapeHtml covers the five characters', () => {
   assert.equal(escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
 });
+
+test('Tamil and Kannada pages keep their letters joined (no spaced capitals)', () => {
+  const ta = certificateHtml({ ...COPY, lang: 'ta' }, { rank: 1, fontCss: '', logoSvg: '<svg></svg>' });
+  assert.match(ta, /\.kicker\{[^}]*letter-spacing:normal/);
+  assert.match(ta, /letter-spacing="0\.3"/);
+  const en = certificateHtml(COPY, { rank: 1, fontCss: '', logoSvg: '<svg></svg>' });
+  assert.doesNotMatch(en, /\.kicker\{[^}]*letter-spacing:normal/);
+});

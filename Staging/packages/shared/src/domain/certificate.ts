@@ -182,6 +182,9 @@ export function certificateHtml(copy: CertificateCopy, o: CertificatePageOptions
   const e = escapeHtml;
   const g = sealGeometry(190);
   const rays = rayPaths(310, 310, 310).map((d) => `<path d="${d}"/>`).join('');
+  // Spaced capitals suit Latin only: spacing breaks Tamil and Kannada letters apart.
+  const latin = copy.lang === 'en';
+  const ls = latin ? 2.6 : 0.3;
   const line = e(copy.line).replace(e('{place}'), `<b>${e(copy.place)}</b>`);
   const seal = `<svg class="seal" viewBox="0 0 ${g.size} ${f(g.height)}" aria-hidden="true">
 <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.hi}"/><stop offset=".5" stop-color="${m.mid}"/><stop offset="1" stop-color="${m.lo}"/></linearGradient>
@@ -191,8 +194,8 @@ ${g.ribbons.map((r) => `<g transform="rotate(${r.rotate} ${f(r.cx)} ${f(r.cy)})"
 <path d="${g.rim}" fill="url(#sg)"/>
 <circle cx="${g.c}" cy="${g.c}" r="${f(g.disc)}" fill="url(#sd)" stroke="${m.hi}" stroke-width="1.2" stroke-opacity=".8"/>
 <circle cx="${g.c}" cy="${g.c}" r="${f(g.ring)}" fill="none" stroke="${m.ink}" stroke-opacity=".35" stroke-width="1"/>
-<text font-family="${SANS}" font-weight="700" font-size="12.9" letter-spacing="2.6" fill="${m.ink}" text-anchor="middle"><textPath href="#ta" startOffset="50%">${e(copy.sealTop)}</textPath></text>
-<text font-family="${SANS}" font-weight="700" font-size="11.8" letter-spacing="2.6" fill="${m.ink}" text-anchor="middle"><textPath href="#ba" startOffset="50%">${e(copy.sealBottom)}</textPath></text>
+<text font-family="${SANS}" font-weight="700" font-size="${latin ? 12.9 : 12}" letter-spacing="${ls}" fill="${m.ink}" text-anchor="middle"><textPath href="#ta" startOffset="50%">${e(copy.sealTop)}</textPath></text>
+<text font-family="${SANS}" font-weight="700" font-size="${latin ? 11.8 : 11}" letter-spacing="${ls}" fill="${m.ink}" text-anchor="middle"><textPath href="#ba" startOffset="50%">${e(copy.sealBottom)}</textPath></text>
 <text x="${g.c}" y="${f(g.c + 17)}" text-anchor="middle" font-family="${SERIF}" font-weight="600" font-size="57" fill="${m.ink}">${o.rank}<tspan font-size="${copy.ordinal.length > 2 ? 15 : 23}" dy="-25">${e(copy.ordinal)}</tspan></text>
 </svg>`;
   return `<!DOCTYPE html><html lang="${e(copy.lang)}" dir="ltr"><head><meta charset="utf-8">
@@ -210,8 +213,8 @@ body{--u:calc(100vw / 1000);overflow:hidden}
 .fade{position:absolute;left:${u(190)};top:${u(-110)};width:${u(620)};height:${u(620)};border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0) 0,rgba(255,255,255,0) 22%,${palette.white} 70%)}
 .body{position:absolute;left:${u(90)};right:${u(90)};top:${u(40)};display:flex;flex-direction:column;align-items:center;text-align:center}
 .seal{width:${u(190)};height:${u(250.8)};display:block}
-.kicker{margin-top:${u(14)};font:700 ${u(12)}/1.3 ${SANS};letter-spacing:${u(4.6)};text-transform:uppercase;color:${palette.grey600}}
-.name{margin-top:${u(8)};font-weight:700;letter-spacing:${u(-2)};line-height:1.04;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.kicker{margin-top:${u(14)};font:700 ${u(latin ? 12 : 13)}/1.3 ${SANS};letter-spacing:${latin ? u(4.6) : 'normal'};text-transform:uppercase;color:${palette.grey600}}
+.name{margin-top:${u(8)};font-weight:700;letter-spacing:${latin ? u(-2) : 'normal'};line-height:1.04;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .title{margin-top:${u(10)};font:600 ${u(24)}/1.25 ${SERIF}}
 .line{margin-top:${u(6)};font:400 ${u(16)}/1.45 ${SANS};color:${palette.grey700};max-width:${u(780)}}
 .line b{font-weight:700;color:${palette.black}}
