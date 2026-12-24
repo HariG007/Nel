@@ -736,14 +736,15 @@ try {
       await btn.click();
       await page.getByText('You cheered this plant today').first().waitFor({ timeout: 3000 }).catch(() => errors.push('a second cheer on the same plant should say so'));
     }
-    const photo = page.locator('[data-testid="cheer-photo"]').nth(1);
+    // The fourth post, so the sprouts player later still has fresh plants to cheer.
+    const photo = page.locator('[data-testid="cheer-photo"]').nth(3);
     await photo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
     await page.waitForTimeout(300);
     await photo.dblclick().catch(() => errors.push('could not double-tap a post photo'));
     await page.waitForTimeout(250);
     await shot('cheer-double-tap');
     await page.waitForTimeout(900);
-    const second = await page.locator('[data-testid="cheer-button"]').nth(1).getAttribute('aria-label').catch(() => '');
+    const second = await page.locator('[data-testid="cheer-button"]').nth(3).getAttribute('aria-label').catch(() => '');
     if (second !== 'Cheered: Sprout power') errors.push(`double-tapping a photo should send Sprout power (button: ${second})`);
   }
   // Guessing is gone from the product (23 Dec 2026): no Guess on posts.
