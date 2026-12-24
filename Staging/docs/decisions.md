@@ -1854,9 +1854,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
 ## Profile: the Level sheet as a soil jar (founder's pick, 24 Dec 2026)
 
-- A clear glass jar on its side, as wide as the sheet, resting on two teak cradles (`SoilTrough`, art from
-  `scripts/build-soil-trough.py`), filled with soil over its whole height up to your XP (no plants in it, founder's
-  note). Realistic materials, all procedural: soil with humus, coco fibres and perlite, lit with shade in the
+- A clear glass jar on its side, as wide as the sheet, with a soft shadow under it (`SoilTrough`, art from
+  `scripts/build-soil-trough.py`), filled with soil over its whole height up to your XP (no plants and no holder,
+  founder's notes). Realistic materials, all procedural: soil with humus, coco fibres and perlite, lit with shade in the
   crevices and a sloped face where it ends; the glass in three slices per layer (back tint, front shine, caustic
   and rim) so it fits any width.
 - Under the jar, one line each, edges aligned with the jar: this level and the next ("Seedling", "Sprouter · 500"),

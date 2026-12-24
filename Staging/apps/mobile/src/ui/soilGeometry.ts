@@ -6,10 +6,5 @@ export const SOIL = {
   "endWidth": 40,
   "endBlend": 8,
   "glassEnd": 46,
-  "glassMid": 8,
-  "cradle": {
-    "w": 46,
-    "h": 14,
-    "lip": 5
-  }
+  "glassMid": 8
 } as const;

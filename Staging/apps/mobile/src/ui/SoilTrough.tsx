@@ -6,9 +6,9 @@ import { SOIL } from './soilGeometry';
 
 /**
  * The Level sheet's soil trough (founder's pick, 24 Dec 2026): a clear glass jar on its side, as wide as the sheet,
- * resting on two teak cradles, filled with soil (its whole height) up to your XP. All of it is art from
+ * filled with soil (its whole height) up to your XP. All of it is art from
  * scripts/build-soil-trough.py: the jar's back and front glass in three slices each (the middle stretches), the soil
- * strip and its sloped end, the cradles and the shadow.
+ * strip and its sloped end, and the soft shadow under the jar.
  *
  * Motion, native driver only: when the sheet opens the soil slides in to its level, once. Lite mode and Reduce
  * Motion show it filled.
@@ -23,7 +23,6 @@ const IMG = {
   frontR: require('../../assets/level/glass-front-r.webp'),
   soil: require('../../assets/level/soil.webp'),
   end: require('../../assets/level/soil-end.webp'),
-  cradle: require('../../assets/level/cradle.webp'),
   shadow: require('../../assets/level/shadow.webp'),
 };
 const H = SOIL.jar;
@@ -31,8 +30,7 @@ const SOIL_TOP = H - SOIL.soilHeight;
 const END = SOIL.endWidth;
 const BLEND = SOIL.endBlend;
 const CAP = SOIL.glassEnd;
-const CR = SOIL.cradle;
-const TOTAL_H = H + CR.h - CR.lip;
+const TOTAL_H = H + 6;   // the jar and its shadow
 
 export function SoilTrough({ progress, accessibilityLabel }: { progress: number; accessibilityLabel: string }) {
   const lite = usePrefs((p) => p.lite);
@@ -89,8 +87,6 @@ export function SoilTrough({ progress, accessibilityLabel }: { progress: number;
             <Image source={IMG.frontM} style={[styles.mid, { width: mid }]} resizeMode="stretch" accessibilityIgnoresInvertColors />
             <Image source={IMG.frontR} style={styles.capR} accessibilityIgnoresInvertColors />
           </View>
-          <Image source={IMG.cradle} style={[styles.cradle, { left: w * 0.2 - CR.w / 2 }]} accessibilityIgnoresInvertColors />
-          <Image source={IMG.cradle} style={[styles.cradle, { left: w * 0.8 - CR.w / 2 }]} accessibilityIgnoresInvertColors />
         </>
       ) : null}
     </View>
@@ -98,7 +94,7 @@ export function SoilTrough({ progress, accessibilityLabel }: { progress: number;
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: TOTAL_H + 4, alignSelf: 'stretch' },
+  wrap: { height: TOTAL_H, alignSelf: 'stretch' },
   shadow: { position: 'absolute', top: TOTAL_H - 8, height: 12 },
   jar: { position: 'absolute', left: 0, right: 0, top: 0, height: H, borderRadius: H / 2, overflow: 'hidden' },
   capL: { position: 'absolute', left: 0, top: 0, width: CAP, height: H },
@@ -108,5 +104,4 @@ const styles = StyleSheet.create({
   strip: { position: 'absolute', left: 0, top: SOIL_TOP, height: SOIL.soilHeight, overflow: 'hidden' },
   stripImg: { position: 'absolute', top: 0, width: SOIL.stripWidth, height: SOIL.soilHeight },
   end: { position: 'absolute', top: SOIL_TOP, width: END + BLEND, height: SOIL.soilHeight },
-  cradle: { position: 'absolute', top: H - CR.lip, width: CR.w, height: CR.h },
 });

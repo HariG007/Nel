@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-The Level sheet's soil trough (founder's pick, 24 Dec 2026): a clear glass jar on its side, resting on two teak
-cradles, filled with soil from end to end of its height up to your XP.
+The Level sheet's soil trough (founder's pick, 24 Dec 2026): a clear glass jar on its side, filled with soil over
+its whole height up to your XP.
 
 Everything is procedural (no photos, no licences):
 - Soil: a height field of crumbs at three sizes, lit from the top left with shade in the crevices, a mix of dark
@@ -9,7 +9,7 @@ Everything is procedural (no photos, no licences):
 - Glass: the jar's back (a faint cool tint, darker at the bottom) and its front (a long bright shine along the top,
   a soft caustic along the bottom, the rim with a bright line inside and a faint refraction band), each cut into a
   left end, a middle that stretches and a right end, so the jar fits any width.
-- Cradles: teak saddles with grain, and the soft shadow under the jar.
+- The soft shadow under the jar.
 
     python3 scripts/build-soil-trough.py
 
@@ -29,7 +29,6 @@ S = 3                         # px per dp in the 3x output
 H = 92                        # the jar's height (dp)
 SOIL_H, STRIP_W, END_W, END_BLEND = 92, 440, 40, 8   # the soil fills the jar's whole height
 CAP, MID = 46, 8              # glass slices: end width, stretchable middle width
-CRADLE_W, CRADLE_H, CRADLE_LIP = 46, 14, 5   # the lip: how far the cradle rises over the jar's bottom
 LIGHT = np.array([-0.5, -0.65, 0.58]); LIGHT /= np.linalg.norm(LIGHT)
 rng = np.random.default_rng(11)
 
@@ -158,28 +157,7 @@ save('glass-front-l', rgb[:, :CAP * S], alpha[:, :CAP * S])
 save('glass-front-m', rgb[:, (W0 // 2 - MID // 2) * S:(W0 // 2 + MID // 2) * S], alpha[:, (W0 // 2 - MID // 2) * S:(W0 // 2 + MID // 2) * S])
 save('glass-front-r', rgb[:, (W0 - CAP) * S:], alpha[:, (W0 - CAP) * S:])
 
-# ── Cradles and shadow ────────────────────────────────────────────────────────────────────────────────────
-w, h = CRADLE_W * S, CRADLE_H * S
-yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-jr = H / 2 * S
-cyj = -(jr - CRADLE_LIP * S)                                      # the jar's centre, above the cradle
-saddle = cyj + np.sqrt(np.clip(jr ** 2 - (xx - w / 2) ** 2, 0, None))   # the jar's bottom curve
-m = np.clip(yy - saddle + .7, 0, 1) * np.clip((h - 3 * S) - yy + .7, 0, 1) * np.clip(np.minimum(xx, w - xx) - 1.5 * S + .7, 0, 1)
-grain = fbm(h, w, 10 * S) * .5 + noise(h, w * 1, 2 * S) * .15
-ring = .5 + .5 * np.sin((yy + grain * 6 * S) / (1.6 * S) + noise(h, w, 30 * S) * 3)
-teak = np.array([.74, .52, .32]) * (1 - .3 * ring[..., None]) + np.array([.48, .29, .15]) * .3 * ring[..., None]
-
-lit = np.clip(1.05 - (yy - saddle) / (h * 1.4) - np.abs(xx - w / 2) / (w * 1.6), .55, 1.1)
-c = teak * lit[..., None]
-lip = np.exp(-((yy - saddle - .8 * S) / (.8 * S)) ** 2) * m
-c = c + (1 - c) * lip[..., None] * .35                               # light along the saddle's edge
-foot = np.exp(-((yy - (h - 3 * S)) / (1.2 * S)) ** 2)
-c = c * (1 - .25 * foot[..., None])
-shadow = np.exp(-(((xx - w / 2) / (w * .46)) ** 2 + ((yy - (h - 1.6 * S)) / (1.4 * S)) ** 2)) * .35
-rgb = c * m[..., None]
-alpha = np.maximum(m, shadow * (1 - m))
-rgb = rgb + np.zeros_like(rgb) * 0
-save('cradle', np.where(m[..., None] > 0, c, 0.12), alpha)
+# ── The shadow under the jar ──────────────────────────────────────────────────────────────────────────
 w, h = 200 * S, 12 * S
 yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
 sh = np.exp(-(((xx - w / 2) / (w * .45)) ** 2 + ((yy - h / 2) / (h * .32)) ** 2)) * .22
@@ -189,6 +167,5 @@ with open(GEO, 'w') as fh:
     fh.write("// Written by scripts/build-soil-trough.py: the Level sheet's jar, in dp. Do not edit by hand.\n")
     fh.write('export const SOIL = ' + json.dumps({
         'jar': H, 'soilHeight': SOIL_H, 'stripWidth': STRIP_W, 'endWidth': END_W, 'endBlend': END_BLEND, 'glassEnd': CAP, 'glassMid': MID,
-        'cradle': {'w': CRADLE_W, 'h': CRADLE_H, 'lip': CRADLE_LIP},
     }, indent=2) + ' as const;\n')
-print('wrote the jar, soil and cradles')
+print('wrote the jar, soil and shadow')
