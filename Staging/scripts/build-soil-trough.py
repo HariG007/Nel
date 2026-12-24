@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
 The Level sheet's soil trough (founder's pick, 24 Dec 2026): a clear glass jar on its side, resting on two teak
-cradles, that holds soil up to your XP, with microgreen sprouts coming up along it.
+cradles, filled with soil from end to end of its height up to your XP.
 
 Everything is procedural (no photos, no licences):
 - Soil: a height field of crumbs at three sizes, lit from the top left with shade in the crevices, a mix of dark
   humus and reddish coco peat, coco fibres, perlite specks, darker and moister towards the bottom, a crumbly top.
-- Sprouts: four microgreens, each a tapered stem (pale pink at the foot, pale green at the top, lit from the
-  left) with two cotyledon leaves (a lighter midrib, a darker rim and a soft sheen).
 - Glass: the jar's back (a faint cool tint, darker at the bottom) and its front (a long bright shine along the top,
   a soft caustic along the bottom, the rim with a bright line inside and a faint refraction band), each cut into a
   left end, a middle that stretches and a right end, so the jar fits any width.
@@ -29,9 +27,8 @@ for f in os.listdir(OUT):
     os.remove(os.path.join(OUT, f))
 S = 3                         # px per dp in the 3x output
 H = 92                        # the jar's height (dp)
-SOIL_H, STRIP_W, END_W, END_BLEND = 50, 440, 34, 8
+SOIL_H, STRIP_W, END_W, END_BLEND = 92, 440, 40, 8   # the soil fills the jar's whole height
 CAP, MID = 46, 8              # glass slices: end width, stretchable middle width
-SPROUT_W, SPROUT_H, FOOT = 44, 64, (22, 61)
 CRADLE_W, CRADLE_H, CRADLE_LIP = 46, 14, 5   # the lip: how far the cradle rises over the jar's bottom
 LIGHT = np.array([-0.5, -0.65, 0.58]); LIGHT /= np.linalg.norm(LIGHT)
 rng = np.random.default_rng(11)
@@ -104,30 +101,19 @@ def soil(w, h):
         col[y0:y1, x0:x1] = patch * (1 - m[..., None]) + (np.array([.90, .89, .86]) * lit[..., None]) * m[..., None]
     return np.clip(col, 0, 1), hf
 
-def crumbly_top(w, hf):
-    """The soil's top surface, crumbly: px from the top, per column."""
-    base = 2.6 * S + noise(1, w, 18 * S)[0] * 1.0 * S + noise(1, w, 5 * S)[0] * .6 * S
-    return base - (hf[int(3 * S)] - .3) * 1.4 * S
-
 w, h = STRIP_W * S, SOIL_H * S
 col, hf = soil(w, h)
-yy = np.mgrid[0:h, 0:w][0].astype(np.float32)
-top = crumbly_top(w, hf)
-alpha = np.clip(yy - top[None, :] + .7, 0, 1)
-rim = np.exp(-np.clip(yy - top[None, :], 0, None) / (1.1 * S))[..., None]
-col = col + (np.array([.55, .40, .28]) - col) * rim * .35            # the top catches the light
-save('soil', col, alpha)
+save('soil', col, np.ones((h, w), np.float32))
 
 # The end overlaps the strip by END_BLEND and fades in over it, so the two never show a seam.
 w = (END_W + END_BLEND) * S
 col, hf = soil(w, h)
 yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
 u = np.clip((xx - END_BLEND * S) / (END_W * S), 0, 1)
-top = crumbly_top(w, hf)
-curve = np.maximum(top[None, :], 2.6 * S + (h - 2.6 * S) * (u ** 2.1))
+curve = (h + 2 * S) * (u ** 2.1) - 2 * S + noise(1, w, 4 * S)[0][None, :] * .5 * S   # the pile's face, top to bottom
 alpha = np.clip(yy - curve + .7, 0, 1) * np.clip(xx / (END_BLEND * S), 0, 1)
-rim = np.exp(-np.clip(yy - curve, 0, None) / (1.1 * S))[..., None]
-col = col + (np.array([.55, .40, .28]) - col) * rim * .35
+face = np.exp(-np.clip(yy - curve, 0, None) / (1.1 * S))[..., None] * (u[..., None] > 0)
+col = col + (np.array([.55, .40, .28]) - col) * face * .3
 col = col * (1 - u[..., None] * .28)                                 # the slope turns away from the light
 save('soil-end', col, alpha)
 
@@ -172,62 +158,6 @@ save('glass-front-l', rgb[:, :CAP * S], alpha[:, :CAP * S])
 save('glass-front-m', rgb[:, (W0 // 2 - MID // 2) * S:(W0 // 2 + MID // 2) * S], alpha[:, (W0 // 2 - MID // 2) * S:(W0 // 2 + MID // 2) * S])
 save('glass-front-r', rgb[:, (W0 - CAP) * S:], alpha[:, (W0 - CAP) * S:])
 
-# ── Sprouts ───────────────────────────────────────────────────────────────────────────────────────────────
-def bez(p0, p1, p2, t):
-    return (1 - t) ** 2 * np.array(p0) + 2 * (1 - t) * t * np.array(p1) + t ** 2 * np.array(p2)
-
-def sprout(seed, lean, height, spread, leaf_len):
-    q = 2 * S                                              # supersample on top of 3x
-    w, h = SPROUT_W * q, SPROUT_H * q
-    col = np.zeros((h, w, 3), np.float32); alpha = np.zeros((h, w), np.float32)
-    fx, fy = FOOT[0] * q, FOOT[1] * q
-    tip = (fx + lean * q, fy - height * q)
-    ctrl = (fx - lean * .4 * q, fy - height * .55 * q)
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    # Stem: a tapered tube, pale pink at the foot to pale green at the top, lit from the left.
-    for t in np.linspace(0, 1, 90):
-        p = bez((fx, fy), ctrl, tip, t)
-        wd = (1.35 - .45 * t) * q
-        c = np.array([.93, .84, .80]) * (1 - t) + np.array([.66, .82, .45]) * t
-        d = np.hypot(xx - p[0], yy - p[1])
-        m = np.clip(wd - d, 0, 1)
-        lit = np.clip(.78 + (p[0] - xx) / (wd * 2.2), .5, 1.15)
-        newc = c * lit[..., None]
-        col = col * (1 - m[..., None]) + newc * m[..., None]; alpha = np.maximum(alpha, m)
-    # Two cotyledons from the top, a V opening upward.
-    for side in (-1, 1):
-        ang = math.radians(-90 + side * spread)
-        L, Wd = leaf_len * q, leaf_len * .68 * q
-        cxl, cyl = tip[0] + math.cos(ang) * L * .5, tip[1] + math.sin(ang) * L * .5
-        ca, sa = math.cos(ang), math.sin(ang)
-        u = (xx - tip[0]) * ca + (yy - tip[1]) * sa          # along the leaf
-        vv = -(xx - tip[0]) * sa + (yy - tip[1]) * ca        # across it
-        uu = u / L
-        half = Wd / 2 * np.clip(np.sin(np.clip(uu, 0, 1) * math.pi), 0, 1) ** .75 * np.clip(1 * 1, 0, 1) * (1 - .18 * np.clip(uu - .85, 0, 1) * 6)
-        notch = np.clip(1 - np.abs(vv) / (Wd * .12), 0, 1) * np.clip((uu - .9) * 10, 0, 1)   # a small notch at the tip
-        m = np.clip((half - np.abs(vv)) / (.6 * q), 0, 1) * (uu >= 0) * (1 - notch)
-        across = np.clip(np.abs(vv) / np.maximum(half, 1e-3), 0, 1)
-        base = np.array([.30, .56, .17]) * (1 - np.clip(uu, 0, 1)[..., None]) + np.array([.48, .72, .26]) * np.clip(uu, 0, 1)[..., None]
-        lit = .82 + .32 * np.clip(-(vv * side) / Wd + .2, -.5, .6)[..., None] - .12 * across[..., None]
-        c = base * lit
-        rib = np.exp(-(vv / (.35 * q)) ** 2) * np.clip(uu, 0, .85)
-        c = c + (np.array([.70, .86, .52]) - c) * rib[..., None] * .55
-        rimd = np.clip((across - .82) / .18, 0, 1)
-        c = c * (1 - .28 * rimd[..., None])
-        sheen = np.exp(-(((uu - .38) / .22) ** 2 + ((vv * side + Wd * .12) / (Wd * .22)) ** 2)) * .22
-        c = c + (1 - c) * sheen[..., None]
-        col = col * (1 - m[..., None]) + c * m[..., None]; alpha = np.maximum(alpha, m)
-    # A soft shadow where the stem meets the soil.
-    sh = np.exp(-(((xx - fx) / (3.5 * q)) ** 2 + ((yy - fy) / (.9 * q)) ** 2)) * .35
-    col = col * (1 - (sh * (1 - alpha))[..., None]); alpha = np.maximum(alpha, sh)
-    col = cv2.resize(col, (SPROUT_W * S, SPROUT_H * S), interpolation=cv2.INTER_AREA)
-    alpha = cv2.resize(alpha, (SPROUT_W * S, SPROUT_H * S), interpolation=cv2.INTER_AREA)
-    return col, alpha
-
-for i, (lean, height, spread, leaf) in enumerate(((2.0, 30, 58, 12), (-2.5, 26, 64, 11), (3.5, 34, 54, 13), (-1.0, 22, 68, 10))):
-    c, al = sprout(i, lean, height, spread, leaf)
-    save(f'sprout-{i + 1}', c, al)
-
 # ── Cradles and shadow ────────────────────────────────────────────────────────────────────────────────────
 w, h = CRADLE_W * S, CRADLE_H * S
 yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -259,7 +189,6 @@ with open(GEO, 'w') as fh:
     fh.write("// Written by scripts/build-soil-trough.py: the Level sheet's jar, in dp. Do not edit by hand.\n")
     fh.write('export const SOIL = ' + json.dumps({
         'jar': H, 'soilHeight': SOIL_H, 'stripWidth': STRIP_W, 'endWidth': END_W, 'endBlend': END_BLEND, 'glassEnd': CAP, 'glassMid': MID,
-        'sprout': {'w': SPROUT_W, 'h': SPROUT_H, 'footX': FOOT[0], 'footY': FOOT[1]},
         'cradle': {'w': CRADLE_W, 'h': CRADLE_H, 'lip': CRADLE_LIP},
     }, indent=2) + ' as const;\n')
-print('wrote the jar, soil, sprouts and cradles')
+print('wrote the jar, soil and cradles')

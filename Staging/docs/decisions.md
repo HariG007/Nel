@@ -1855,13 +1855,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 ## Profile: the Level sheet as a soil jar (founder's pick, 24 Dec 2026)
 
 - A clear glass jar on its side, as wide as the sheet, resting on two teak cradles (`SoilTrough`, art from
-  `scripts/build-soil-trough.py`): it holds soil up to your XP, with microgreens coming up along it (about one for
-  every eighth of the way to the next level). Realistic materials, all procedural: crumbly soil with humus, coco
-  fibres and perlite, lit with shade in the crevices; four microgreens (pale pink stems, cotyledons with a midrib
-  and sheen); the glass in three slices per layer (back tint, front shine, caustic and rim) so it fits any width.
+  `scripts/build-soil-trough.py`), filled with soil over its whole height up to your XP (no plants in it, founder's
+  note). Realistic materials, all procedural: soil with humus, coco fibres and perlite, lit with shade in the
+  crevices and a sloped face where it ends; the glass in three slices per layer (back tint, front shine, caustic
+  and rim) so it fits any width.
 - Under the jar, one line each, edges aligned with the jar: this level and the next ("Seedling", "Sprouter · 500"),
   the XP ("240 / 500 XP") and what is left ("260 to go"), then what the next level opens ("Level 2 opens Tulsi and
   wheatgrass", leaving out tiers already open by harvests or credits and slots already given). At the top level:
   "You reached the top level".
-- Motion on open: the soil slides in and the sprouts pop up one by one, then sway on one shared native loop. Lite
-  mode and Reduce Motion show it filled and still. Rule in shared: `nextLevelOpens`, with tests.
+- Motion on open: the soil slides in once (native driver). Lite mode and Reduce Motion show it filled. Rule in
+  shared: `nextLevelOpens`, with tests.
