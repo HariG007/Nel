@@ -211,7 +211,8 @@ export function GroupLabel({ text }: { text: string }) {
  * One row of a ListGroup: icon, label, an optional muted line, then a value, a custom trailing part, or a
  * chevron when it opens something. A disabled row stays readable.
  */
-export function GroupRow({ icon, label, sub, value, trailing, onPress, disabled, tone = 'default', accessibilityLabel }: {
+export function GroupRow({ icon, label, sub, value, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID }: {
+  testID?: string;
   icon?: IconName;
   label: string;
   sub?: string;
@@ -241,10 +242,11 @@ export function GroupRow({ icon, label, sub, value, trailing, onPress, disabled,
     </>
   );
   if (!onPress) {
-    return <View style={styles.groupRow} accessible accessibilityLabel={accessibilityLabel ?? (sub ? `${label}. ${sub}` : label)}>{body}</View>;
+    return <View style={styles.groupRow} testID={testID} accessible accessibilityLabel={accessibilityLabel ?? (sub ? `${label}. ${sub}` : label)}>{body}</View>;
   }
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"

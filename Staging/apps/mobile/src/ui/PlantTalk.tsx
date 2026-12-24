@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { color as colors, radius, shadow, talkMaxWidth, talkPlace, talkSegments, talkWords, text as type, type TalkAnchor, type TalkSide } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
+import { useAppActive } from '../lib/live';
 import { Txt } from './Text';
 
 /**
@@ -38,15 +39,6 @@ const MIN_SIDE = 72;
 
 export interface TalkGeometry { stageW: number; stageH: number; artLeft: number; artTop: number; artW: number; artH: number }
 
-/** True while the app is in the foreground. */
-function useAppActive(): boolean {
-  const [on, setOn] = useState(AppState.currentState !== 'background');
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setOn(s !== 'background'));
-    return () => sub.remove();
-  }, []);
-  return on;
-}
 
 export const PlantTalk = memo(function PlantTalk({ lines, anchors, geometry, active, still, onTalking }: {
   /** The lines in the order they are said. */

@@ -106,6 +106,7 @@ export const ICON_GLYPHS = {
   'person': { cp: 0xf0d3, fill: true }, // person
   'person-add-outline': { cp: 0xea4d, fill: false }, // person_add
   'person-outline': { cp: 0xf0d3, fill: false }, // person
+  'phone-outline': { cp: 0xe7ba, fill: false }, // smartphone
   'photo-library-outline': { cp: 0xe413, fill: false }, // photo_library
   'plant': { cp: 0xf8aa, fill: true }, // potted_plant
   'plant-outline': { cp: 0xf8aa, fill: false }, // potted_plant
@@ -143,6 +144,7 @@ export const ICON_GLYPHS = {
   'trophy': { cp: 0xea23, fill: true }, // trophy
   'trophy-outline': { cp: 0xea23, fill: false }, // trophy
   'verified': { cp: 0xef76, fill: true }, // verified
+  'verified-outline': { cp: 0xef76, fill: false }, // verified
   'volume-high-outline': { cp: 0xe050, fill: false }, // volume_up
   'volume-off-outline': { cp: 0xe04f, fill: false }, // volume_off
   'wallet-outline': { cp: 0xe850, fill: false }, // account_balance_wallet
@@ -155,4 +157,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_4e6ba46a', fill: 'NelSymbolsFill_4e6ba46a' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_0e0e0728', fill: 'NelSymbolsFill_0e0e0728' } as const;

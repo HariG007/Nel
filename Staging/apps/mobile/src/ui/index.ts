@@ -71,3 +71,6 @@ export { FactCard } from './FactCard';
 export { PromoCarousel, type PromoSlide, type PromoTone } from './PromoCarousel';
 export { StreakNudge, type StreakNudgeProps } from './StreakNudge';
 export { SwipeButton } from './SwipeButton';
+export { Mascot, MascotFace } from './Mascot';
+export { VerifiedSeal } from './Verified';
+export { ProfileHero, VerifyNudge, DotRule, type HeroStat } from './ProfileHero';

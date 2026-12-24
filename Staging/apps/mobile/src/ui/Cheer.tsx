@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View, type AccessibilityActionEvent
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { selectFeedback, successFeedback, tapFeedback } from '../lib/haptics';
+import { useLatest } from '../lib/live';
 import { usePrefs } from '../state/prefs';
 import { useStill } from './Motion';
 import { Txt } from './Text';
@@ -444,13 +445,6 @@ function BigPop({ emoji, w, h, onDone }: { emoji: string; w: number; h: number; 
       </Animated.Text>
     </View>
   );
-}
-
-/** A ref that always holds the latest value, so an animation's end call never restarts it. */
-function useLatest<T>(v: T) {
-  const r = useRef(v);
-  r.current = v;
-  return r;
 }
 
 const styles = StyleSheet.create({

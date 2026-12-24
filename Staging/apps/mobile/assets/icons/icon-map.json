@@ -417,6 +417,10 @@
       "person",
       false
     ],
+    "phone-outline": [
+      "smartphone",
+      false
+    ],
     "photo-library-outline": [
       "photo_library",
       false
@@ -564,6 +568,10 @@
     "verified": [
       "verified",
       true
+    ],
+    "verified-outline": [
+      "verified",
+      false
     ],
     "volume-high-outline": [
       "volume_up",

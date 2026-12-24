@@ -1210,6 +1210,54 @@ try {
   if (!(await page.getByRole('tab', { name: 'Ranks', exact: true }).count())) errors.push('the tab bar should have Ranks');
   await openProfile();
   await shot('profile');
+  // S46 hero (24 Dec 2026): the mascot, one line of where and since when, three numbers, the privacy line, and a
+  // nudge to verify. Change the mascot, then confirm an email to earn the green tick.
+  {
+    await page.locator('[data-testid="profile-hero"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Profile should open on the hero card'));
+    await page.getByText(/^Bengaluru · Growing since /).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should say the city and since when'));
+    await expectText('Others see only your nickname and city', 'the privacy line under the stats');
+    for (const s of ['followers', 'following', 'streak']) {
+      if (!(await page.locator(`[data-testid="stat-${s}"]:visible`).count())) errors.push(`the hero should show ${s}`);
+    }
+    if (await page.locator('[data-testid="profile-verified"]:visible').count()) errors.push('no green tick before the email is confirmed');
+    await expectText('Add your email to get verified', 'the verify nudge while the email is missing');
+    // A boop and a quick run of boops (dizzy) must never break the screen.
+    const face = page.locator('[data-testid="profile-mascot"]').first();
+    for (let i = 0; i < 5; i++) { await face.click({ timeout: 4000 }).catch(() => undefined); await page.waitForTimeout(120); }
+    await shot('profile-mascot-boop');
+    await tapTopSel('[data-testid="mascot-edit"]', 'the pencil on the mascot');
+    await page.locator('[data-testid="mascot-bunny"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the pencil should open the three mascots'));
+    await page.locator('[data-testid="mascot-bunny"]').first().click().catch(() => errors.push('could not pick the bunny'));
+    await page.waitForTimeout(700);
+    if ((await page.locator('[data-testid="mascot-bunny"]').first().getAttribute('aria-checked')) !== 'true') errors.push('the picked mascot should be ringed');
+    await shot('profile-mascot-sheet');
+    await tapRx('button', /^Done$/);
+    await page.waitForTimeout(600);
+    await page.getByLabel('Your mascot, Bunny').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should show the new mascot'));
+    await tapTopSel('[data-testid="verify-nudge"]', 'the verify nudge');
+    await page.getByText('Add your email', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the nudge should open the email step'));
+    await fill('Email address', 'taken@nel.in');
+    await tap('Send code', 'button');
+    await page.getByText('This is already used by another account.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('an email in use elsewhere should be refused'));
+    await fill('Email address', 'Suresh.Grows@gmail.com');
+    await tap('Send code', 'button');
+    await page.getByText('Sent to s•••••s@gmail.com', { exact: false }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the code step should show only the masked email'));
+    await shot('verify-code');
+    await fill('6-digit code', '111111');
+    await page.waitForTimeout(900);
+    await expectText('4 tries left', 'a wrong code counts down');
+    await fill('6-digit code', '123456');
+    await page.waitForTimeout(1800);
+    await page.locator('[data-testid="profile-verified"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the green tick should show once both are confirmed'));
+    if (await page.getByText('Add your email to get verified').locator(':visible').count()) errors.push('the nudge should go once verified');
+    await shot('profile-verified');
+    await tapTopSel('[data-testid="profile-verified"]', 'the green tick');
+    await page.getByText("You’re verified", { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the tick should open Verification'));
+    await expectText('s•••••s@gmail.com', 'Verification shows the masked email');
+    await shot('verify-hub');
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
   // S46 (Part 24): both streaks, level and XP, impact, and the badge shelf with details.
   {
     await expectText('Grower streak', 'the grower streak on Profile');

@@ -25,6 +25,7 @@ import type { ExportRequest } from '../domain/privacy.ts';
 import type { AppStatus } from '../domain/appStatus.ts';
 import type { IdeaStatus, PollAudience, PollKind } from '../domain/polls.ts';
 import type { IntroStory } from '../domain/profile.ts';
+import type { Contact, ContactKind, MascotId } from '../domain/identity.ts';
 import type { ConsentKey, MidCycleStage } from '../domain/onboarding.ts';
 import type { MilestoneKey } from '../domain/checkin.ts';
 import type { CareTask } from '../domain/hub.ts';
@@ -84,7 +85,14 @@ export interface Me {
   pauseUsed: boolean; // the 3-day pause for the current crop cycle (PRD 2.4)
   /** The IST day of the latest harvest; with no plant growing, the streak rests 3 days after it (PRD 16.4). */
   lastHarvestOn?: string | null;
+  /** The mascot you appear as (no photos). */
+  mascot: MascotId;
+  /** Your number and email and whether each is confirmed; only on your own record, never on a public profile. */
+  contact: Contact;
 }
+
+/** A code sent to confirm a number or an email (only the masked value comes back). */
+export interface ContactCodeRequest { requestId: string; kind: ContactKind; masked: string; resendInSec: number; expiresInSec: number }
 
 export interface Consents { camera: boolean; location: boolean; notifications: boolean; storage: boolean; version: string; at: string | null }
 
@@ -563,6 +571,10 @@ export interface GrowerProfile {
   blocked: boolean;
   /** Muted: hidden from your feeds, still followed, and they are not told. */
   muted: boolean;
+  /** The mascot they appear as. */
+  mascot: MascotId;
+  /** Phone and email both confirmed: the green tick. Never the details themselves. */
+  verified: boolean;
 }
 
 export interface PlantPage {
@@ -805,6 +817,10 @@ export interface NelService {
   // Sign-in and onboarding (S01 to S08)
   requestOtp(phone: string): Promise<Result<OtpRequest>>;
   verifyOtp(requestId: string, code: string): Promise<Result<Session>>;
+  // Your profile (S46): the mascot, and adding or confirming a number or email for the green tick
+  setMascot(mascot: MascotId): Promise<Result<Me>>;
+  requestContactCode(kind: ContactKind, value: string): Promise<Result<ContactCodeRequest>>;
+  confirmContactCode(requestId: string, code: string): Promise<Result<Me>>;
   setArea(input: AreaInput): Promise<Result<AreaResult>>;
   completeOnboarding(input: OnboardingInput): Promise<Result<Me>>;
   getConsents(): Promise<Result<Consents>>;

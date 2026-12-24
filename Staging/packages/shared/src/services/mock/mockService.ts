@@ -13,6 +13,7 @@ import {
   normalizeIndianMobile, OTP,
 } from '../../domain/onboarding.ts';
 import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
+import { isMascot, maskContact, normalizeContact, VERIFY, type ContactKind } from '../../domain/identity.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
@@ -54,7 +55,7 @@ import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
-  ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
+  ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -148,6 +149,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let polls: PollSeed[], ideas: Idea[], pollPromptShown: Map<string, string>, interest: Set<string>, inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
+  let contactCodes: Map<string, { kind: ContactKind; value: string; at: number; tries: number }>, contactSends: { day: string; count: number };
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   /** The streak engine (domain/streak.ts) behind me.streak, and the account's counted days, for the splash's week. */
   let streakEng: StreakState, streakDone: Set<string>;
@@ -239,6 +241,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     requestsToday = { day: '', count: 0 };
     keys = new Map();
     otps = new Map();
+    contactCodes = new Map();
+    contactSends = { day: '', count: 0 };
     lastCheckInDay = null;
     // The sample grower snapped every day of the current streak, up to yesterday.
     streakDone = new Set(Array.from({ length: me.streak.current }, (_, i) => addDays(today(), -(i + 1))));
@@ -655,6 +659,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         return fail('validation', left > 0 ? `That code is not right. ${left} tries left.` : 'Too many tries. Ask for a new code.', left > 0 ? 'otp_wrong' : 'otp_locked');
       }
       otps.delete(requestId);
+      // The code proves the number: it is the account's confirmed phone from now on.
+      me.contact = { ...me.contact, phone: req.phone, phoneVerified: true };
       // Signing in during the grace days restores an account that was set to be deleted (PRD 16.1).
       if (deletion && deletion.status === 'pending' && deletion.kind === 'delete') {
         deletion.status = 'cancelled';
@@ -721,6 +727,52 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Me, settings, privacy ──────────────────────────────────────────────
+    // ── Your profile: the mascot, and confirming a number or an email (S46) ──
+    setMascot: (mascot) => run<Me>(() => {
+      if (!isMascot(mascot)) return fail('validation', 'Pick one of the three.', 'mascot_invalid');
+      me.mascot = mascot;
+      return me;
+    }),
+
+    /** Sample: 123456 confirms, 000000 is expired; taken@nel.in and +91 99999 99999 belong to someone else. */
+    requestContactCode: (kind, value) => run<ContactCodeRequest>(() => {
+      const v = normalizeContact(kind, value);
+      if (!v) return fail('validation', kind === 'phone' ? 'Enter a 10-digit Indian mobile number.' : 'Enter an email address like name@example.com.', kind === 'phone' ? 'phone_invalid' : 'email_invalid');
+      if ((kind === 'phone' && me.contact.phoneVerified && me.contact.phone === v) || (kind === 'email' && me.contact.emailVerified && me.contact.email === v)) {
+        return fail('validation', 'This one is already confirmed.', 'already_verified');
+      }
+      if (v === 'taken@nel.in' || v === '+919999999999') return fail('validation', 'This is already used by another account.', 'contact_taken');
+      const day = today();
+      if (contactSends.day !== day) contactSends = { day, count: 0 };
+      if (contactSends.count >= VERIFY.perDay) return fail('rate_limited', 'Too many codes today. Try again tomorrow.', 'code_daily_cap');
+      const prev = [...contactCodes.values()].filter((c) => c.kind === kind).pop();
+      const wait = prev ? VERIFY.resendSec - Math.floor((options.now().getTime() - prev.at) / 1000) : 0;
+      if (wait > 0) return fail('rate_limited', `You can ask for a new code in ${wait} s.`, 'resend_wait');
+      for (const [k, c] of contactCodes) if (c.kind === kind) contactCodes.delete(k);   // one live code per kind
+      const requestId = id('vc');
+      contactCodes.set(requestId, { kind, value: v, at: options.now().getTime(), tries: 0 });
+      contactSends.count += 1;
+      return { ok: true, data: { requestId, kind, masked: maskContact(kind, v), resendInSec: VERIFY.resendSec, expiresInSec: VERIFY.expirySec } };
+    }),
+
+    confirmContactCode: (requestId, code) => run<Me>(() => {
+      const req = contactCodes.get(requestId);
+      if (!req) return fail('not_found', 'This code has expired. Ask for a new one.', 'otp_expired');
+      if (!isOtpCode(code)) return fail('validation', 'Enter the 6-digit code.', 'otp_format');
+      if (req.tries >= VERIFY.maxAttempts) return fail('rate_limited', 'Too many tries. Ask for a new code.', 'otp_locked');
+      if (code === '000000' || options.now().getTime() - req.at > VERIFY.expirySec * 1000) return fail('validation', 'This code has expired. Ask for a new one.', 'otp_expired');
+      if (code !== '123456') {
+        req.tries += 1;
+        const left = VERIFY.maxAttempts - req.tries;
+        return fail('validation', left > 0 ? `That code is not right. ${left} tries left.` : 'Too many tries. Ask for a new code.', left > 0 ? 'otp_wrong' : 'otp_locked');
+      }
+      contactCodes.delete(requestId);
+      me.contact = req.kind === 'phone'
+        ? { ...me.contact, phone: req.value, phoneVerified: true }
+        : { ...me.contact, email: req.value, emailVerified: true };
+      return me;
+    }),
+
     getMe: () => run(() => {
       syncBadges();
       me.plantsGrown = grows.size;

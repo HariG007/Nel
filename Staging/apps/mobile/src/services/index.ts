@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -482,6 +482,41 @@ export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
 export function useRequestOtp() {
   const scenario = useScenario();
   return useMutation({ mutationFn: (phone: string) => call(scenario, () => service.requestOtp(phone)) });
+}
+
+/**
+ * Your mascot (S46). Shown at once (optimistic) and put back if the server says no; the drawer, the profile and
+ * every list that shows you read the same record.
+ */
+export function useSetMascot() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (m: MascotId) => call(scenario, () => service.setMascot(m)),
+    onMutate: (m) => {
+      const before = qc.getQueryData<Me>(['me', scenario]);
+      if (before) qc.setQueryData<Me>(['me', scenario], { ...before, mascot: m });
+      return { before };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(['me', scenario], ctx.before); },
+    onSuccess: (me) => qc.setQueryData(['me', scenario], me),
+  });
+}
+
+/** Send a code to a number or an email you are adding (S46b). Only the masked value comes back. */
+export function useRequestContactCode() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: (v: { kind: ContactKind; value: string }) => call(scenario, () => service.requestContactCode(v.kind, v.value)) });
+}
+
+/** Confirm it: the record comes back with the new contact marked confirmed (and the green tick when both are). */
+export function useConfirmContactCode() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { requestId: string; code: string }) => call(scenario, () => service.confirmContactCode(v.requestId, v.code)),
+    onSuccess: (me) => { qc.setQueryData(['me', scenario], me); qc.invalidateQueries({ queryKey: ['privacy'] }); },
+  });
 }
 
 export function useVerifyOtp() {

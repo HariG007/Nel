@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { color as colors, radius, shadow, space } from '@nel/shared';
+import { color as colors, radius, shadow, space, type MascotId } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
+import { MascotFace } from './Mascot';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 
 const PANEL: SmoothSpec = { radius: radius.lg, fill: colors.surface };
@@ -11,8 +12,17 @@ const TASK_ON: SmoothSpec = { radius: radius.lg, fill: colors.today };
 
 const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0 };
 
-/** Round initial avatar (no faces from the web are ever used). */
-export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+/**
+ * Round avatar: the person's mascot when we know it (no photos of people are ever used), else their initial.
+ */
+export function Avatar({ name, size = 44, mascot }: { name: string; size?: number; mascot?: MascotId }) {
+  if (mascot) {
+    return (
+      <View style={[styles.avatar, styles.mascot, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={name}>
+        <MascotFace id={mascot} size={size - 4} />
+      </View>
+    );
+  }
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={name}>
       {name.trim() ? <Txt variant="bodyStrong" tone="textOnPrimary">{name.trim().slice(0, 1).toUpperCase()}</Txt> : <Icon name="person" size={size / 2.4} tone="textOnPrimary" />}
@@ -100,6 +110,7 @@ export function Panel({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   avatar: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
+  mascot: { backgroundColor: colors.bg, overflow: 'hidden' },
   glass: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.photoGlass, borderColor: colors.photoGlassEdge, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 8, alignSelf: 'flex-start' },
   hero: { overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32, backgroundColor: colors.accentText },
   veil: { backgroundColor: colors.photoVeil },

@@ -115,7 +115,16 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
 
   return (
     <>
-      <ProfileHeader name={name} place={place} bio={g.bio}>
+      <ProfileHeader
+        name={name}
+        place={place}
+        bio={g.bio}
+        mascot={g.mascot}
+        mascotLabel={t('grower.mascotA11y', { name, mascot: t(`mascot.${g.mascot}` as MessageKey) })}
+        verified={g.verified}
+        verifiedLabel={t('grower.verifiedA11y', { name })}
+        onVerifiedPress={() => toast(t('grower.verifiedNote', { name }))}
+      >
         {chatWith ? (
           <View style={styles.actions}>
             <View style={styles.flex}>{followButton}</View>

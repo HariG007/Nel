@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, usePathname, type Href } from 'expo-router';
 import Constants from 'expo-constants';
-import { color as colors, hasSproutPlus, levelFor, radius, space, unreadCount } from '@nel/shared';
+import { color as colors, hasSproutPlus, isVerified, levelFor, radius, space, unreadCount } from '@nel/shared';
 import { useChats, useInbox, useMe } from '../../services';
 import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
-import { Avatar, formatCredits, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, type IconName } from '../../ui';
+import { Avatar, formatCredits, GroupLabel, GroupRow, Icon, ListGroup, Pill, RoundButton, SidePanel, Txt, VerifiedSeal, type IconName } from '../../ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
 
 const ME: SmoothSpec = { radius: radius.group, fill: colors.surface };
@@ -91,9 +91,12 @@ export function AppDrawer() {
         style={({ pressed }) => [styles.me, pressed && styles.pressed]}
       >
         <SmoothFill {...ME} />
-        <Avatar name={m?.nickname ?? ''} size={52} />
+        <Avatar name={m?.nickname ?? ''} size={52} mascot={m?.mascot} />
         <View style={styles.flex}>
-          <Txt variant="h3" numberOfLines={1}>{m?.nickname ?? t('drawer.profile')}</Txt>
+          <View style={styles.nameRow}>
+            <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{m?.nickname ?? t('drawer.profile')}</Txt>
+            {m && isVerified(m.contact) ? <VerifiedSeal size={16} label={t('profile.verifiedA11y')} /> : null}
+          </View>
           {m && lv ? (
             <>
               <Txt variant="small" tone="textMuted" numberOfLines={1}>{m.city}</Txt>
@@ -116,6 +119,8 @@ export function AppDrawer() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shrink: { flexShrink: 1 },
   head: { flexDirection: 'row', paddingHorizontal: space.xxs, paddingBottom: space.xs },
   me: { ...smoothBox(ME), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xs },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },

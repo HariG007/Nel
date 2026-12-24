@@ -3,8 +3,10 @@ import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View 
 import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { STICKER_ART, STICKER_BODY, STICKER_CANVAS } from './stickerArt';
-import { color as colors, radius, space } from '@nel/shared';
+import { color as colors, radius, space, type MascotId } from '@nel/shared';
 import { Avatar } from './Home';
+import { Mascot } from './Mascot';
+import { VerifiedSeal } from './Verified';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
@@ -12,20 +14,33 @@ import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 /** Profile cards, with smooth corners. */
 const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 const INTRO: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
+const MASCOT = 72;
 
 /**
  * Profile pieces (S13 grower profile, and S46 your own profile in Part 24): who, the intro story, the Wall of cheers.
  * Flat and calm: the avatar is the only solid shape; stickers carry the colour.
  */
 
-/** Nickname, area label (never finer than city and band) and bio. */
-export function ProfileHeader({ name, place, bio, children }: { name: string; place: string; bio?: string; children?: ReactNode }) {
+/**
+ * Nickname, area label (never finer than city and band) and bio. With a mascot, it stands in for the photo (and
+ * answers a tap); `verified` adds the green tick after the name.
+ */
+export function ProfileHeader({ name, place, bio, mascot, mascotLabel, verified, verifiedLabel, onVerifiedPress, children }: {
+  name: string; place: string; bio?: string; mascot?: MascotId; mascotLabel?: string; verified?: boolean; verifiedLabel?: string; onVerifiedPress?: () => void; children?: ReactNode;
+}) {
   return (
     <View style={styles.header}>
       <View style={styles.who}>
-        <Avatar name={name} size={64} />
+        {mascot ? (
+          <View style={styles.mascotFrame}>
+            <Mascot id={mascot} size={MASCOT} interactive label={mascotLabel ?? name} testID="grower-mascot" />
+          </View>
+        ) : <Avatar name={name} size={64} />}
         <View style={styles.flex}>
-          <Txt variant="h2" numberOfLines={2} accessibilityRole="header">{name}</Txt>
+          <View style={styles.nameRow}>
+            <Txt variant="h2" numberOfLines={2} accessibilityRole="header" style={styles.shrink}>{name}</Txt>
+            {verified ? <VerifiedSeal size={18} label={verifiedLabel ?? ''} onPress={onVerifiedPress} testID="grower-verified" /> : null}
+          </View>
           <View style={styles.place}>
             <Icon name="location-outline" size={14} tone="textMuted" />
             <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{place}</Txt>
@@ -307,6 +322,8 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   header: { gap: space.sm },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  mascotFrame: { width: MASCOT, height: MASCOT, borderRadius: MASCOT / 2, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   introWrap: { gap: space.xs },
   featured: {

@@ -6,6 +6,7 @@ import type { Symptom } from '../../domain/doctor.ts';
 import type { LedgerEntry } from '../../domain/credits.ts';
 import type { CheerReaction } from '../../domain/watch.ts';
 import { addDays, istDayKey } from '../../domain/time.ts';
+import { defaultMascot } from '../../domain/identity.ts';
 import type {
   Consents, DayEntry, FeedItem, Grow, GrowerProfile, Idea, InboxItem, Me, Settings, Stage, WeatherStake,
 } from '../types.ts';
@@ -40,6 +41,9 @@ export const sampleMe: Me = {
   badges: ['sprout_scout'],
   plantsGrown: 2,
   pauseUsed: false,
+  mascot: 'frog',
+  // Signed in with a number (confirmed by the code); no email yet, so no green tick until one is added.
+  contact: { phone: '+919876543210', phoneVerified: true, email: null, emailVerified: false },
 };
 
 export const sampleSettings: Settings = {
@@ -173,6 +177,9 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   photosHidden: x.growerNickname === 'Ravi',
   blocked: false,
   muted: false,
+  mascot: defaultMascot(x.growerId),
+  // Karthik, Divya and Priya confirmed both their number and email.
+  verified: ['Karthik', 'Divya', 'Priya'].includes(x.growerNickname),
 }));
 
 // ── Leaderboards (PRD 10.3) ─────────────────────────────────────────────────────────────────────────────────

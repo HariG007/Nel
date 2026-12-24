@@ -1735,3 +1735,32 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The Wall of cheers (profiles, harvest reveals) shows the same four emoji with their counts.
 - The finger's hit test over the tray is done in screen points from the button's place when the hold starts, and
   the tray lets touches through while that finger is down, so the slide works the same on Android, iOS and the web.
+
+## Your profile, redesigned: mascot, green tick, one line of trust (S46; founder, 24 Dec 2026)
+
+- **No photos of people, ever.** You appear as a mascot: frog, bunny or hedgehog, from page-mascot (Kamran Ahmed,
+  MIT; the licence and what we changed are in `assets/mascots/SOURCES.md`). Only three, so the choice is quick and
+  every one suits a garden. A new account gets one from its id (`defaultMascot`, the same every time); the pencil on
+  the hero changes it, saved at once and put back if the server says no.
+- **The mascot is alive, but cheap.** Each frame is a cell of a 3 × 3 sprite sheet moved behind a clipped circle, so
+  nothing decodes or re-lays-out per frame. It blinks and glances on its own, turns its head towards a finger (hold,
+  then drag; a mouse hovers), and a tap boops it (blink, then heart, sparkle or grin, with a squash); four quick
+  boops make it dizzy, and after 45 s untouched it dozes until touched. The idle loop runs only while the screen is
+  in front and the app is open; Lite mode and Reduce motion keep it still (a boop still answers). Sheets are 864 px
+  WebP (about 90 KB each, six in all) and a 144 px face for lists and the drawer.
+- **Hero, top to bottom:** soft cover (green to beige with the dot grid), the mascot over it with the pencil, the
+  nickname with the tick, "Bengaluru · Growing since December 2026", the role and privacy pills, the verify nudge
+  (only until verified), Followers · Following · Day streak (Following and the streak open their pages), and one
+  line: "Others see only your nickname and city. Your number and email stay private." It opens Privacy. Every
+  other section of the profile is unchanged; "Verification" joins Wallet and Leaderboards.
+- **The green tick means both a phone number and an email were confirmed with a code** (`isVerified`, which also
+  refuses a flag without its value). The sign-in code already confirms the number, so most people need only the
+  email; the nudge names what is missing. On a grower's profile the tick shows after the name and a tap explains it
+  in one line; the details themselves are never on any public record (`GrowerProfile.verified` is a boolean, and a
+  test checks no contact field leaks).
+- **Codes for a number or an email follow the sign-in rules** (6 digits, 5 minutes, a new one after 30 s, 5 tries)
+  plus at most 5 codes a day per account, so nobody can flood someone else's phone or inbox. A value already used
+  by another account is refused, and so is re-confirming the same one. Only the masked value ever comes back
+  ("s•••••s@gmail.com", "+91 98••• ••210"). The shine on the tick is a light band sweeping every few seconds,
+  native driver, off in Lite mode and with Reduce motion.
+- Shared hooks `useLatest` and `useAppActive` moved to `src/lib/live.ts` (Cheer, PlantTalk and the mascot use them).
