@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ComponentType } from 'react';
-import { Animated, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, BackHandler, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, LOCALES, radius, shadow, space, type Locale, type MessageKey } from '@nel/shared';
@@ -9,7 +9,7 @@ import { plantArt } from '../../src/lib/photos';
 import { usePrefs } from '../../src/state/prefs';
 import { useSession } from '../../src/state/session';
 import { ART_H, ART_W, CheerArt, GrowArt, PlanArt } from '../../src/features/onboarding/WelcomeArt';
-import { Button, ChoiceRow, FogBackground, Icon, Logo, Sheet, SwipeButton, Txt } from '../../src/ui';
+import { BlurText, Button, ChoiceRow, FogBackground, Icon, Logo, Sheet, SwipeButton, Txt } from '../../src/ui';
 import { useStill } from '../../src/ui/Motion';
 
 /** Language names in their own script, the English name under the other two. */
@@ -201,6 +201,15 @@ const Slide = memo(function Slide({ n, Art, active, x, i, width, height, top, bo
   const artShift = still ? 0 : x.interpolate({ inputRange: range, outputRange: [width * 0.28, 0, -width * 0.28], extrapolate: 'clamp' });
   const textShift = still ? 0 : x.interpolate({ inputRange: range, outputRange: [width * 0.1, 0, -width * 0.1], extrapolate: 'clamp' });
   const fade = still ? 1 : x.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' });
+  // The words under the title follow once it has come into focus.
+  const bodyIn = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) { bodyIn.setValue(1); return; }
+    if (!active) { bodyIn.setValue(0); return; }
+    const a = Animated.timing(bodyIn, { toValue: 1, duration: 560, delay: 520, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [active, still, bodyIn]);
   return (
     <View style={{ width, height, paddingTop: top, paddingBottom: bottom }}>
       <Animated.View style={[styles.art, { opacity: fade, transform: [{ translateX: artShift }] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -212,8 +221,10 @@ const Slide = memo(function Slide({ n, Art, active, x, i, width, height, top, bo
       </Animated.View>
       <Animated.View style={[styles.words, { opacity: fade, transform: [{ translateX: textShift }] }]}>
         <View style={styles.mark}><Logo height={26} /></View>
-        <Txt variant="h1" accessibilityRole="header">{t(`onb.w.${n}.title` as MessageKey)}</Txt>
-        <Txt tone="textMuted">{t(`onb.w.${n}.body` as MessageKey)}</Txt>
+        <BlurText text={t(`onb.w.${n}.title` as MessageKey)} active={active} delay={120} />
+        <Animated.View style={{ opacity: bodyIn, transform: [{ translateY: bodyIn.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+          <Txt tone="textMuted">{t(`onb.w.${n}.body` as MessageKey)}</Txt>
+        </Animated.View>
       </Animated.View>
     </View>
   );

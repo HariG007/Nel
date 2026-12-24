@@ -345,7 +345,8 @@ try {
   // First launch: Welcome (founder's pick C with B's "your day, planned", 25 Dec 2026), then phone number and code.
   await page.locator('[data-testid="welcome-pager"]').first().waitFor({ timeout: 10000 }).catch(() => errors.push('first launch should open on Welcome'));
   await page.locator('[data-testid="welcome-fog"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Welcome should sit on the green fog'));
-  await expectText('Grow your first greens in 7 days', 'the first welcome slide');
+  // Titles come into focus word by word; the whole title is one heading for screen readers.
+  await page.getByLabel('Grow your first greens in 7 days', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first welcome slide should say its title'));
   await page.waitForTimeout(900);
   await shot('onb-welcome-1');
   // The logo is drawn as vectors: the pill, "ne" and the green l with its leaf.
@@ -405,15 +406,15 @@ try {
       if (after && (Math.abs(after.width - box.width) > 0.5 || Math.abs(after.x - box.x) > 0.5)) errors.push('the hit area of a water button should not move');
       await page.waitForTimeout(400);
     }
-    if (!(await page.getByText('Your day, planned for you').first().isVisible().catch(() => false))) await tap('Next', 'button');
+    if (!(await page.getByLabel('Your day, planned for you', { exact: true }).first().isVisible().catch(() => false))) await tap('Next', 'button');
   }
   // Slide 2: today's snap, care and a tip slide up from the phone frame.
-  await page.getByText('Your day, planned for you').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the second slide'));
+  await page.getByLabel('Your day, planned for you', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the second slide'));
   await expectText('Mist twice today', 'the second slide shows the day planned');
   await page.waitForTimeout(900);
   await shot('onb-welcome-2');
   await tap('Next', 'button');
-  await page.getByText('Neighbours cheer you on').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the third slide'));
+  await page.getByLabel('Neighbours cheer you on', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the third slide'));
   await page.waitForTimeout(1000);
   await shot('onb-welcome-3');
   if (await page.locator('[data-testid="welcome-skip"]:visible').count()) errors.push('Skip goes once the last slide is reached');
