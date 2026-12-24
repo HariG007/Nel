@@ -84,8 +84,10 @@ export type StagePage =
  * - The podium is a soft glowing cloud, not a line; it breathes slowly while the page is in front.
  * - Lite mode and Reduce Motion: plain paging, no zoom, no sway and a still cloud.
  */
-export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, label, talk, testID }: {
+export function PlantStage({ pages, index, onIndex, art, artRatio = ART_RATIO, artLabel, onArtPress, label, talk, testID }: {
   pages: StagePage[]; index: number; onIndex: (i: number) => void; art: ImageSourcePropType; artLabel: string; onArtPress?: () => void;
+  /** Width over height of this plant's art (photos.ts plantArtRatio). */
+  artRatio?: number;
   label: string;
   /** What the plant says, in order, and where on its illustration it speaks from (PlantTalk). */
   talk?: { lines: readonly string[]; anchors: readonly TalkAnchor[] };
@@ -167,7 +169,7 @@ export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, l
           testID="stage-strip"
         >
           {pages.map((p, i) => (
-            <StagePageView key={p.key} page={p} i={i} w={w} x={x} still={still} active={i === index} art={art} artLabel={artLabel} onArtPress={onArtPress} talk={talk} />
+            <StagePageView key={p.key} page={p} i={i} w={w} x={x} still={still} active={i === index} art={art} artRatio={artRatio} artLabel={artLabel} onArtPress={onArtPress} talk={talk} />
           ))}
         </Animated.ScrollView>
       ) : null}
@@ -176,8 +178,8 @@ export function PlantStage({ pages, index, onIndex, art, artLabel, onArtPress, l
 }
 
 /** One page of the carousel, zooming with its distance from the middle. */
-const StagePageView = memo(function StagePageView({ page, i, w, x, still, active, art, artLabel, onArtPress, talk }: {
-  page: StagePage; i: number; w: number; x: Animated.Value; still: boolean; active: boolean; art: ImageSourcePropType; artLabel: string;
+const StagePageView = memo(function StagePageView({ page, i, w, x, still, active, art, artRatio, artLabel, onArtPress, talk }: {
+  page: StagePage; i: number; w: number; x: Animated.Value; still: boolean; active: boolean; art: ImageSourcePropType; artRatio: number; artLabel: string;
   onArtPress?: () => void; talk?: { lines: readonly string[]; anchors: readonly TalkAnchor[] };
 }) {
   const range = [(i - 1) * w, i * w, (i + 1) * w];
@@ -192,7 +194,7 @@ const StagePageView = memo(function StagePageView({ page, i, w, x, still, active
     <View style={[styles.page, { width: w }]}>
       <Animated.View style={[styles.pageInner, depth]}>
         {page.kind === 'art'
-          ? <StageArt art={art} artLabel={artLabel} active={active} onArtPress={onArtPress} w={w} talk={talk} />
+          ? <StageArt art={art} ratio={artRatio} artLabel={artLabel} active={active} onArtPress={onArtPress} w={w} talk={talk} />
           : <StagePhoto page={page} w={w} />}
       </Animated.View>
     </View>
@@ -203,8 +205,8 @@ const StagePageView = memo(function StagePageView({ page, i, w, x, still, active
  * The illustration, standing in its soil: it rises in once, sways gently while it is the page in front, wiggles on
  * a tap, and now and then says something (PlantTalk), holding still while it talks so the line stays on its leaf.
  */
-function StageArt({ art, artLabel, active, onArtPress, w, talk }: {
-  art: ImageSourcePropType; artLabel: string; active: boolean; onArtPress?: () => void; w: number;
+function StageArt({ art, ratio, artLabel, active, onArtPress, w, talk }: {
+  art: ImageSourcePropType; ratio: number; artLabel: string; active: boolean; onArtPress?: () => void; w: number;
   talk?: { lines: readonly string[]; anchors: readonly TalkAnchor[] };
 }) {
   const still = useStill();
@@ -217,7 +219,7 @@ function StageArt({ art, artLabel, active, onArtPress, w, talk }: {
   // Each tap shakes a few grains loose (a new burst replaces one still falling).
   const [spill, setSpill] = useState<number | null>(null);
   const spills = useRef(0);
-  const artW = Math.min(ART_H * ART_RATIO, w);
+  const artW = Math.min(ART_H * ratio, w);
   const geometry = useMemo(() => ({ stageW: w, stageH: STAGE_H, artLeft: (w - artW) / 2, artTop: STAGE_H - ART_BOTTOM - ART_H, artW, artH: ART_H }), [w, artW]);
 
   useEffect(() => {
@@ -271,7 +273,7 @@ function StageArt({ art, artLabel, active, onArtPress, w, talk }: {
     <View style={[styles.artStage, { width: w }]}>
       <Image source={SOIL.bed} style={[styles.soil, { left: bedLeft }]} resizeMode="stretch" fadeDuration={0} testID="stage-soil" accessibilityIgnoresInvertColors />
       <Pressable onPress={wiggle} accessibilityRole="image" accessibilityLabel={artLabel} style={styles.artHit} testID="stage-art">
-        <Animated.View style={[styles.artBox, artStyle]}>
+        <Animated.View style={[styles.artBox, { aspectRatio: ratio }, artStyle]}>
           <Image source={art} style={styles.art} resizeMode="contain" accessibilityIgnoresInvertColors />
         </Animated.View>
       </Pressable>

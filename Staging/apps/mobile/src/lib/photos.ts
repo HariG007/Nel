@@ -49,7 +49,11 @@ const ART = {
   sprout: require('../../assets/plants/sprout.webp') as ImageSourcePropType,
   sproutThumb: require('../../assets/plants/sprout-thumb.webp') as ImageSourcePropType,
 };
-const ART_BY_PLANT: Partial<Record<PlantId, { full: ImageSourcePropType; thumb: ImageSourcePropType }>> = {};
+/** Founder-supplied per-plant art (scripts/build-plant-art.py): both cuts and the drawing's width / height. */
+const ART_BY_PLANT: Partial<Record<PlantId, { full: ImageSourcePropType; thumb: ImageSourcePropType; ratio: number }>> = {
+  radish: { full: require('../../assets/plants/radish.webp'), thumb: require('../../assets/plants/radish-thumb.webp'), ratio: 1063 / 1217 },
+  coriander: { full: require('../../assets/plants/coriander.webp'), thumb: require('../../assets/plants/coriander-thumb.webp'), ratio: 1094 / 1205 },
+};
 /**
  * The soil bed the pot stands in, and the grains in front of the pot's foot (drawn over it), pre-rendered by
  * scripts/build-soil.py at 1x, 2x and 3x: one small image each, nothing drawn on the phone.
@@ -63,8 +67,13 @@ export const SOIL = {
   footY: 66,
 };
 
-/** Width over height of the art, so it is laid out without waiting for the file. */
+/** Width over height of the sprout art, so it is laid out without waiting for the file. */
 export const ART_ASPECT = 523 / 900;
+
+/** Width over height of a plant's own art (the sprout's until it has its own). */
+export function plantArtRatio(id: PlantId): number {
+  return ART_BY_PLANT[id]?.ratio ?? ART_ASPECT;
+}
 
 export function plantArt(id: PlantId, size: 'full' | 'thumb' = 'full'): ImageSourcePropType {
   const a = ART_BY_PLANT[id];
@@ -84,7 +93,10 @@ const ANCHORS_SPROUT: readonly TalkAnchor[] = [
   { x: 0.34, y: 0.05 }, // the top left leaf, towards its tip
   { x: 0.62, y: 0.075 }, // the top right leaf, near its base
 ];
-const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {};
+const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {
+  radish: [{ x: 0.42, y: 0.05 }, { x: 0.62, y: 0.08 }, { x: 0.3, y: 0.11 }, { x: 0.74, y: 0.09 }],
+  coriander: [{ x: 0.42, y: 0.055 }, { x: 0.62, y: 0.05 }, { x: 0.3, y: 0.125 }, { x: 0.74, y: 0.105 }],
+};
 
 export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
   return ANCHORS_BY_PLANT[id] ?? ANCHORS_SPROUT;
@@ -99,7 +111,9 @@ export const SPROUT_MARK = ART.sproutThumb;
  * width / height, the height it is drawn at, and how far it peeks past the card's corner.
  */
 export const BANNER_ART = {
-  camera: { source: require('../../assets/garden/banner-camera.webp') as ImageSourcePropType, ratio: 563 / 480, height: 118, right: -14, bottom: -14 },
-  bubbles: { source: require('../../assets/garden/banner-bubbles.webp') as ImageSourcePropType, ratio: 599 / 480, height: 112, right: -14, bottom: -10 },
-  podium: { source: require('../../assets/garden/banner-podium.webp') as ImageSourcePropType, ratio: 781 / 480, height: 96, right: -12, bottom: -8 },
+  // Smaller and tucked into the corner, cut by the card's foot, a touch see-through (founder, 24 Dec 2026): the
+  // words lead, the art is a quiet accent.
+  camera: { source: require('../../assets/garden/banner-camera.webp') as ImageSourcePropType, ratio: 563 / 480, height: 94, right: -12, bottom: -22, opacity: 0.9 },
+  bubbles: { source: require('../../assets/garden/banner-bubbles.webp') as ImageSourcePropType, ratio: 599 / 480, height: 88, right: -14, bottom: -18, opacity: 0.9 },
+  podium: { source: require('../../assets/garden/banner-podium.webp') as ImageSourcePropType, ratio: 781 / 480, height: 76, right: -10, bottom: -16, opacity: 0.92 },
 } as const;

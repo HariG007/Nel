@@ -223,10 +223,11 @@ test('cheers: one per plant per day, idempotent by key', async () => {
   const c1 = await s.cheer('pg_f_1', 'mist', 'x1');
   assert.ok(c1.ok && c1.data.total === 19);
   assert.deepEqual(await s.cheer('pg_f_1', 'mist', 'x1'), c1);
+  // A second pick the same day changes the cheer (like LinkedIn); it is not counted again.
   const c2 = await s.cheer('pg_f_1', 'crisp', 'x2');
-  assert.equal(!c2.ok && c2.error.code, 'already_today');
+  assert.ok(c2.ok && !c2.data.counted && c2.data.total === 19);
   const page = await s.getPlantPage('pg_f_1');
-  assert.ok(page.ok && page.data.myCheerToday === 'mist');
+  assert.ok(page.ok && page.data.myCheerToday === 'crisp');
   const bad = await s.cheer('pg_f_2', 'hearts' as never, 'x3');
   assert.equal(!bad.ok && bad.error.code, 'bad_reaction');
 });

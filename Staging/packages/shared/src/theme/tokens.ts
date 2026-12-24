@@ -183,6 +183,11 @@ export const color = {
   promoClay: '#5A2E14',
   promoClaySoft: '#F4CFAE', // 7:1 or more on clay
   promoClayMark: 'rgba(255,255,255,0.08)',
+  // Leaderboards' banner (founder, 24 Dec 2026): a calm dusty teal, lighter than Sprout+'s deep green so the two
+  // never read as one. White text 5.8:1, soft text 4.9:1.
+  promoDusk: '#4A6B73',
+  promoDuskSoft: '#E3EFEA',
+  promoDuskMark: 'rgba(255,255,255,0.08)',
 } as const;
 
 export type SemanticColor = keyof typeof color;

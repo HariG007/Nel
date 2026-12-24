@@ -5,12 +5,12 @@ import { typicalDays, type Catalog, type CatalogEntry, type Plant } from '@nel/s
 import { failureOf, useCatalog } from '../src/services';
 import { usePrefs } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
-import { ART_ASPECT, plantArt, plantPhoto } from '../src/lib/photos';
+import { plantArt, plantArtRatio, plantPhoto } from '../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../src/lib/plantCategory';
 import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
 import { unlockPath, unlockProgress } from '../src/features/unlock/text';
 import {
-  Banner, Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, Screen, SectionHeader, Txt, useCardWidth,
+  Banner, Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, QuietNote, Screen, SectionHeader, useCardWidth,
 } from '../src/ui';
 
 /** Open plants first by how they opened (launch, earned, Sprout+), then by speed. */
@@ -86,8 +86,6 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
 
   return (
     <>
-      <Inset><Txt tone="textMuted">{t('home.next.subtitle')}</Txt></Inset>
-
       <Inset>
         {full ? (
           <Banner tone="accent" icon="seedling-outline" title={t('next.fullTitle')} body={`${t('next.fullBody')} ${slotLine}`} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
@@ -116,7 +114,7 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
                   width={cardW}
                   photo={plantPhoto(p.id)}
                   art={plantArt(p.id)}
-                  artRatio={ART_ASPECT}
+                  artRatio={plantArtRatio(p.id)}
                   title={name}
                   sub={plus ? t('unlock.plusLine') : detail(p)}
                   chip={chip}
@@ -146,7 +144,7 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
                   width={cardW}
                   photo={plantPhoto(e.plant.id)}
                   art={plantArt(e.plant.id)}
-                  artRatio={ART_ASPECT}
+                  artRatio={plantArtRatio(e.plant.id)}
                   title={name}
                   sub={sub}
                   progress={u?.ratio ?? 0}
@@ -162,6 +160,8 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
           </Carousel>
         </View>
       ) : null}
+
+      <Inset><QuietNote icon="sunny-outline" text={t('home.next.subtitle')} /></Inset>
 
       <LockedPlantSheet
         entry={live}

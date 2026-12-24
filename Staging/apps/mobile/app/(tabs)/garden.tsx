@@ -8,7 +8,7 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { ART_ASPECT, BANNER_ART, plantArt, plantPhoto } from '../../src/lib/photos';
+import { ART_ASPECT, BANNER_ART, plantArt, plantArtRatio, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
@@ -46,7 +46,7 @@ export default function GardenScreen() {
       : []),
     { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
     { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), art: BANNER_ART.bubbles, onPress: () => router.push('/ask-farmer') },
-    { key: 'ranks', tone: 'green', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.podium, onPress: () => router.navigate('/leaderboards') },
+    { key: 'ranks', tone: 'dusk', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.podium, onPress: () => router.navigate('/leaderboards') },
   ];
 
   return (
@@ -233,7 +233,7 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
                 <GardenRow
                   key={g.id}
                   art={plantArt(g.plantId)}
-                  artRatio={ART_ASPECT}
+                  artRatio={plantArtRatio(g.plantId)}
                   title={r.name}
                   line={r.line}
                   lineTone={r.lineTone}

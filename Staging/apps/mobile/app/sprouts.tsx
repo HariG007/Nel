@@ -210,7 +210,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         picked={picks[item.growId]}
         reactions={reactions}
         onTogglePause={() => setPaused((p) => !p)}
-        onReact={(key) => cheer(item, key as CheerReaction)}
+        onReact={(key) => cheer(item, key as CheerReaction | null)}
         canCheer={() => guard(item)}
         onGrow={() => grow(item)}
       />
@@ -291,7 +291,7 @@ const REASON: Record<SproutReason, MessageKey> = {
 function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, canCheer, onGrow }: {
   sprout: Sprout; width: number; height: number; insets: { top: number; bottom: number }; reserve: number; active: boolean; playing: boolean; loop: boolean;
   paused: boolean; position: string; picked?: CheerReaction; reactions: ReturnType<typeof useReactions>;
-  onTogglePause: () => void; onReact: (key: string) => Promise<boolean>; canCheer: () => boolean; onGrow: () => void;
+  onTogglePause: () => void; onReact: (key: string | null) => Promise<boolean>; canCheer: () => boolean; onGrow: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((st) => st.locale);

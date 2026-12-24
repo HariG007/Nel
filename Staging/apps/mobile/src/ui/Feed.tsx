@@ -57,7 +57,7 @@ export interface FeedPostProps {
   reactions: readonly Reaction[];
   picked?: string;
   /** Send a cheer; resolve false when it did not count (the button goes back). */
-  onReact: (key: string) => void | boolean | Promise<boolean | void>;
+  onReact: (key: string | null) => void | boolean | Promise<boolean | void>;
   /** Quick checks before a cheer shows (own plant, already today, the cap). */
   canCheer?: () => boolean;
   cheerLabel: string;

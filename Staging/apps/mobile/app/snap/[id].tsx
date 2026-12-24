@@ -47,9 +47,9 @@ function Body({ id }: { id: string }) {
   const s = snap.data;
   if (!s) return null;
   const plant = getPlant(s.plantId).name[locale];
-  // A received snap's cheer can change or be taken back: the same one again takes it back.
-  const cheer = (k: string) => new Promise<boolean>((resolve) => {
-    const next = s.reaction === k ? null : (k as CheerReaction);
+  // A received snap's cheer can change or be taken back (null), like any cheer.
+  const cheer = (k: string | null) => new Promise<boolean>((resolve) => {
+    const next = k === null ? null : (k as CheerReaction);
     react.mutate(next, { onSuccess: () => resolve(true), onError: (err) => { resolve(false); useToast.getState().show(failureOf(err).message); } });
   });
   return (
@@ -73,7 +73,6 @@ function Body({ id }: { id: string }) {
           reactions={reactions}
           picked={s.reaction ?? undefined}
           onReact={cheer}
-          changeable
           label={t('watch.cheerBtn')}
           cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}
         />

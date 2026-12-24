@@ -28,6 +28,8 @@ const TILE: SmoothSpec = { radius: 18, fill: colors.accentSoft };
 const TILE_W = 64;
 const TILE_H = 72;
 const ACTION = 44;
+/** Room above the art inside its tile. */
+const ART_GAP = 10;
 
 export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, lineTone = 'textMuted', progress, progressLabel, action, onPress, a11yLabel, testID }: {
   art: ImageSourcePropType;
@@ -44,7 +46,9 @@ export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, l
   a11yLabel: string;
   testID?: string;
 }) {
-  const artH = TILE_H + 6;
+  // A clear gap above the leaves (founder, 24 Dec 2026): the pot still sinks into the tile's foot, the top breathes.
+  // Wide art (its own per-plant drawing) is scaled to the tile's width instead.
+  const artH = Math.min(TILE_H - ART_GAP + 6, (TILE_W - 2) / artRatio);
   const pct = `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` as `${number}%`;
   // Calm actions (founder, 24 Dec 2026): a soft green tint with a green line icon, never a solid fill.
   const ink = action.tone === 'accent' || action.tone === 'done' ? 'accentText' : action.tone === 'warn' ? 'warningText' : 'textMuted';

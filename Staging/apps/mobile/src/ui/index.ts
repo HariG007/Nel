@@ -15,7 +15,7 @@ export { Avatar, GlassPill, PhotoHero, TaskCard, MetaChip, PlantRow, Panel } fro
 export { SearchBar, SummaryCard, ListCard, ListRow, PhotoTile, AddTile, type Metric } from './Dashboard';
 export {
   CategoryTabs, CategoryPager, Inset, PageTitle, SectionHeader, Carousel, MediaCard, AddCard, MediaSkeleton,
-  InfoPill, ActionCard, ComingSoonCard, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
+  InfoPill, ActionCard, ComingSoonCard, QuietNote, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
 } from './Explore';
 export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, type SproutBubble, type FeedPostProps } from './Feed';
 export { CheerButton, DoubleTapCheer, Burst, closeCheerTray, type CheerControl, type Reaction } from './Cheer';
@@ -65,7 +65,7 @@ export { DotGrid } from './DotGrid';
 export { GardenRow, GardenAddRow, GardenRowSkeleton, type GardenAction, type GardenTone } from './GardenRow';
 export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
-export { LockedStage } from './LockedStage';
+export { LockedStage, LockBadge } from './LockedStage';
 export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, plantPhotoCardHeight } from './PlantPhotoCard';
 export { FactCard } from './FactCard';
 export { PromoCarousel, type PromoSlide, type PromoTone } from './PromoCarousel';
@@ -74,3 +74,4 @@ export { SwipeButton } from './SwipeButton';
 export { Mascot, MascotFace } from './Mascot';
 export { VerifiedSeal } from './Verified';
 export { ProfileHero, VerifyNudge, DotRule, type ProfileStat } from './ProfileHero';
+export { PlantIntro } from './PlantIntro';

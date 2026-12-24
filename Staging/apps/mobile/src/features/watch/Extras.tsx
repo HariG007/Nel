@@ -10,7 +10,7 @@ import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs, useToast } from '../../state/prefs';
 import { Divider, FactCard, GroupRow, InviteRow, ListGroup, StakeCard, Txt, type IconName } from '../../ui';
-import { ART_ASPECT, plantArt } from '../../lib/photos';
+import { plantArt, plantArtRatio } from '../../lib/photos';
 
 
 const WEATHER_ICON: Record<StakeWeather, IconName> = { heat: 'thermometer-outline', heavy_rain: 'rainy-outline', humid: 'water-outline' };
@@ -37,7 +37,7 @@ export function FactBlock({ divided }: { divided?: boolean }) {
   const text = f.text[locale];
   const plant = f.plants[0];
   const about = plant
-    ? { name: getPlant(plant).name[locale], art: { source: plantArt(plant), ratio: ART_ASPECT } }
+    ? { name: getPlant(plant).name[locale], art: { source: plantArt(plant), ratio: plantArtRatio(plant) } }
     : { name: t(KIND[f.kind].name), icon: KIND[f.kind].icon };
   return (
     <>

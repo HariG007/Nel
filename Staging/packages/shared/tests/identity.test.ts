@@ -1,12 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultMascot, isMascot, isVerified, verifiedCount, maskContact, maskEmail, MASCOTS, nextToVerify, normalizeContact, normalizeEmail, VERIFY } from '../src/domain/identity.ts';
+import { defaultMascot, isMascot, MASCOT_GROUPS, mascotGroup, isVerified, verifiedCount, maskContact, maskEmail, MASCOTS, nextToVerify, normalizeContact, normalizeEmail, VERIFY } from '../src/domain/identity.ts';
 
 test('mascots: a stable default for each account, spread over the three', () => {
   assert.equal(defaultMascot('u_me'), defaultMascot('u_me'));
   const seen = new Set(Array.from({ length: 60 }, (_, i) => defaultMascot(`u_${i}`)));
-  assert.equal(seen.size, MASCOTS.length);
+  // Defaults are animals only: the app never guesses a gender.
+  assert.deepEqual([...seen].sort(), [...MASCOT_GROUPS.animals].sort());
   for (const m of MASCOTS) assert.ok(isMascot(m));
+  assert.equal(MASCOTS.length, 9);
+  assert.equal(mascotGroup('woman-scarf'), 'women');
+  assert.equal(mascotGroup('man-cap'), 'men');
+  assert.equal(mascotGroup('frog'), 'animals');
   assert.ok(!isMascot('kamran'));
   assert.ok(!isMascot(undefined));
 });

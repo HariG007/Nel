@@ -1,15 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
-import { formatClock, PLANTS, space, typicalDays, type PlantId } from '@nel/shared';
+import { color as colors, formatClock, PLANTS, radius, space, typicalDays, type PlantId } from '@nel/shared';
 import { failureOf, useCatalog, useGarden, useGrower, useMe, useSettings, useStartPlant } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { ART_ASPECT, plantArt, plantPhoto } from '../../src/lib/photos';
+import { plantArt, plantArtRatio } from '../../src/lib/photos';
 import { PLANT_CATEGORY } from '../../src/lib/plantCategory';
 import { unlockPath } from '../../src/features/unlock/text';
 import { DEFAULT_CHOICE, PlantGuideBody, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
-import { Banner, Button, EmptyState, ErrorState, LoadingState, LockedStage, Note, PlantPhoto, Screen, Txt, LargeTitle } from '../../src/ui';
+import { Button, EmptyState, ErrorState, Icon, LoadingState, LockedStage, Note, PlantIntro, Screen, Txt } from '../../src/ui';
 
 const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) => p.id === v);
 
@@ -46,10 +46,10 @@ export default function StartPlant() {
   const name = plant.name[locale];
 
   if (entry.state === 'locked') {
-    // Behind its locked gate, with the way to open it (founder, 23 Dec 2026).
+    // Softly blurred with its lock, and the way to open it.
     return wrap(
       <View style={styles.locked}>
-        <LockedStage art={plantArt(plant.id)} artRatio={ART_ASPECT} label={t('start.locked', { plant: name })} testID="locked-stage" />
+        <LockedStage art={plantArt(plant.id)} artRatio={plantArtRatio(plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
         <Txt variant="h2" align="center">{t('start.locked', { plant: name })}</Txt>
         {entry.unlock ? <Txt tone="textMuted" align="center">{t('home.next.unlockAt', { path: unlockPath(t, entry.unlock.tier) })}</Txt> : null}
         <Button label={t('start.seeUnlock')} style={styles.lockedAction} onPress={() => router.replace({ pathname: '/grow-next', params: { plant: plant.id } })} />
@@ -86,38 +86,53 @@ export default function StartPlant() {
     });
   };
 
+  const facts = [
+    { icon: 'time-outline' as const, label: t('home.next.days', { count: typicalDays(plant) }) },
+    { icon: 'leaf-outline' as const, label: t(PLANT_CATEGORY[plant.id]) },
+    ...(plant.feeding === 'none' ? [{ icon: 'water-outline' as const, label: t('fert.none') }] : []),
+  ];
+
+  // The action stays in reach at the foot of the screen: Start, with the reminder time under it; with every slot in
+  // use, one line says so (tap for My Garden) over a resting button.
+  const footer = (
+    <View style={styles.footer}>
+      {full ? (
+        <Pressable onPress={() => router.navigate('/garden')} accessibilityRole="button" accessibilityLabel={`${t('start.fullShort')}. ${t('next.fullBody')}`} style={({ pressed }) => [styles.fullRow, pressed && styles.pressed]} testID="start-full">
+          <Icon name="seedling-outline" size={16} tone="warningText" />
+          <Txt variant="smallStrong" tone="warningText" style={styles.flex} numberOfLines={2}>{`${t('start.fullShort')} · ${t('next.myGarden')}`}</Txt>
+          <Icon name="chevron-forward" size={16} tone="warningText" />
+        </Pressable>
+      ) : null}
+      <Button label={t('start.cta', { plant: name })} icon="seedling" size="lg" full disabled={full} loading={start.isPending} onPress={submit} />
+      {reminder && !full ? <Txt variant="caption" tone="textMuted" align="center">{t('start.reminderShort', { time: formatClock(reminder) })}</Txt> : null}
+    </View>
+  );
+
   return (
     <>
       {header}
-      <Screen withTabBar={false} underHeader>
-        <PlantPhoto source={plantPhoto(plant.id)} height={180} label={name} />
-        <View style={styles.title}>
-          <LargeTitle text={name} />
-          <Txt tone="textMuted">{`${t('guide.about', { count: typicalDays(plant) })} · ${t(PLANT_CATEGORY[plant.id])}`}</Txt>
-        </View>
+      <Screen withTabBar={false} underHeader footer={footer} footerSolid>
+        <PlantIntro
+          art={plantArt(plant.id)}
+          artRatio={plantArtRatio(plant.id)}
+          kicker={entry.via === 'sprout_plus' ? t('unlock.plusLine') : t('start.kicker')}
+          name={name}
+          facts={facts}
+          testID="start-intro"
+        />
         {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}
         {entry.via === 'sprout_plus' ? <Note icon="sparkles-outline">{t('start.plusNote')}</Note> : null}
-        <PlantGuideBody plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} />
-        {reminder ? <Txt variant="small" tone="textMuted">{t('start.reminder', { time: formatClock(reminder) })}</Txt> : null}
-        {full ? (
-          <Banner icon="seedling-outline" title={t('next.fullTitle')} body={t('next.fullBody')} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
-        ) : null}
-        <Button
-          label={t('start.cta', { plant: name })}
-          icon="seedling"
-          size="lg"
-          full
-          disabled={full}
-          loading={start.isPending}
-          onPress={submit}
-        />
+        <PlantGuideBody plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} grouped />
       </Screen>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { gap: space.xs },
+  flex: { flex: 1, minWidth: 0 },
+  footer: { gap: space.xs, paddingTop: space.xs },
+  fullRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 40, paddingHorizontal: space.sm, borderRadius: radius.md, backgroundColor: colors.warningSoft },
+  pressed: { opacity: 0.8 },
   locked: { gap: space.sm, paddingTop: space.md },
   lockedAction: { alignSelf: 'center', marginTop: space.sm },
 });

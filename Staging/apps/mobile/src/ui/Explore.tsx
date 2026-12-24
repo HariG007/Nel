@@ -641,12 +641,29 @@ export function ActionCard({ icon, title, body, accent, action, onPress }: {
 }
 
 /** Centered footer card for things that are on the way. */
-export function ComingSoonCard({ icon, title, body }: { icon: IconName; title: string; body: string }) {
+/**
+ * A quiet card for what is on the way: a small icon in a soft disc, a title and one line. `note` adds one faint
+ * line under it with its own small icon (Care's "Keep your plants healthy and your streak safe").
+ */
+export function ComingSoonCard({ icon, title, body, note, noteIcon = 'seedling-outline' }: { icon: IconName; title: string; body: string; note?: string; noteIcon?: IconName }) {
   return (
-    <View style={styles.soon} accessible accessibilityLabel={`${title}. ${body}`}>
-      <Icon name={icon} size={32} tone="accentText" />
-      <Txt variant="h3" align="center">{title}</Txt>
-      <Txt variant="small" tone="textMuted" align="center">{body}</Txt>
+    <View style={styles.soonWrap}>
+      <View style={styles.soon} accessible accessibilityLabel={`${title}. ${body}`}>
+        <View style={styles.soonDisc}><Icon name={icon} size={20} tone="accentText" /></View>
+        <Txt variant="bodyStrong" align="center">{title}</Txt>
+        <Txt variant="small" tone="textMuted" align="center">{body}</Txt>
+      </View>
+      {note ? <QuietNote icon={noteIcon} text={note} /> : null}
+    </View>
+  );
+}
+
+/** One faint, centred line with a small icon: a page's gentle sign-off ("Easy plants for a balcony…"). */
+export function QuietNote({ icon = 'seedling-outline', text }: { icon?: IconName; text: string }) {
+  return (
+    <View style={styles.soonNote} accessible accessibilityLabel={text}>
+      <Icon name={icon} size={14} tone="textFaint" />
+      <Txt variant="caption" tone="textFaint" align="center" style={styles.shrink}>{text}</Txt>
     </View>
   );
 }
@@ -724,5 +741,9 @@ const styles = StyleSheet.create({
   actionDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   actionFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actionPill: { height: 32, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  soon: { ...card, alignItems: 'center', gap: 6, paddingVertical: space.lg, paddingHorizontal: space.lg, ...shadow.card },
+  soonWrap: { gap: space.sm },
+  shrink: { flexShrink: 1 },
+  soon: { ...card, alignItems: 'center', gap: 4, paddingVertical: space.md + 4, paddingHorizontal: space.lg, backgroundColor: colors.surfaceMuted },
+  soonDisc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft, marginBottom: 4 },
+  soonNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.md },
 });

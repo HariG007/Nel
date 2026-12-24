@@ -362,16 +362,21 @@ export function useCheer() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { growId: string; growerId: string; reaction: CheerReaction; key: string }) => call(scenario, () => service.cheer(v.growId, v.reaction, v.key)),
+    // reaction null takes today's cheer back; a different one changes it (only a new cheer uses one of the day's).
+    mutationFn: (v: { growId: string; growerId: string; reaction: CheerReaction | null; key: string }) => call(scenario, () => service.cheer(v.growId, v.reaction, v.key)),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: ['cheerState'] });
       const key = ['cheerState', scenario];
       const prev = qc.getQueryData<CheerState>(key);
       if (prev) {
-        const today = [...prev.today, { growId: v.growId, growerId: v.growerId, reaction: v.reaction }];
+        const had = prev.today.some((c) => c.growId === v.growId);
+        const reaction = v.reaction;
+        const today = reaction === null
+          ? prev.today.filter((c) => c.growId !== v.growId)
+          : had ? prev.today.map((c) => (c.growId === v.growId ? { ...c, reaction } : c)) : [...prev.today, { growId: v.growId, growerId: v.growerId, reaction }];
         const growers = new Set(today.map((c) => c.growerId)).size;
         qc.setQueryData<CheerState>(key, {
-          ...prev, today, remaining: Math.max(0, prev.remaining - 1),
+          ...prev, today, remaining: had || reaction === null ? prev.remaining : Math.max(0, prev.remaining - 1),
           progress: { ...prev.progress, growers: Math.min(growers, prev.progress.target), done: growers >= prev.progress.target },
         });
       }

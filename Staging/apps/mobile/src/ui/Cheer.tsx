@@ -52,20 +52,22 @@ type Tone = 'light' | 'camera';
 /** What a photo's double-tap uses to cheer through the button, so both share one pick, one pop and one burst. */
 export interface CheerControl { cheer: () => void }
 
-export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'sprout', tone = 'light', changeable = false, canCheer, control, testID = 'cheer' }: {
+export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'sprout', tone = 'light', canCheer, control, testID = 'cheer' }: {
   reactions: readonly Reaction[];
   /** Today's pick, from the service (or the caller's state). */
   picked?: string;
-  /** Send a cheer. Resolve false when it did not go through, so the button goes back. */
-  onReact: (key: string) => void | boolean | Promise<boolean | void>;
+  /**
+   * Send a cheer, change it (another key), or take it back (null), like LinkedIn: a tap cheers with the default or,
+   * once cheered, takes it back; holding opens the four to pick or change. Resolve false when it did not go
+   * through, so the button goes back.
+   */
+  onReact: (key: string | null) => void | boolean | Promise<boolean | void>;
   /** "Cheer" */
   label: string;
   /** "Cheered: {name}", for screen readers once picked. */
   cheeredLabel: (name: string) => string;
   defaultKey?: string;
   tone?: Tone;
-  /** A pick can be changed or taken back (a received snap), instead of one cheer a day. */
-  changeable?: boolean;
   /** Asked before a cheer shows; false (it says why) stops it, so a refused cheer never flashes in. */
   canCheer?: () => boolean;
   /** Filled with a `cheer()` for DoubleTapCheer. */
@@ -74,12 +76,13 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 }) {
   const lite = usePrefs((s) => s.lite);
   const still = useStill();
-  const [pending, setPending] = useState<string | null>(null);
+  // The optimistic pick: a key, null for "taken back", undefined for none (the service's answer then shows).
+  const [pending, setPending] = useState<string | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [hot, setHot] = useState(-1);
   const [fly, setFly] = useState<{ emoji: string; from: number; id: number } | null>(null);
   const [burst, setBurst] = useState<{ emoji: string; id: number } | null>(null);
-  const shown = pending ?? picked ?? undefined;   // a pick shows at once; the service's answer replaces it
+  const shown = pending !== undefined ? pending ?? undefined : picked;   // a pick shows at once; the service's answer replaces it
   const current = reactions.find((r) => r.key === shown);
   const fallback = reactions.find((r) => r.key === defaultKey) ?? reactions[0]!;
   const press = useRef(new Animated.Value(1)).current;
@@ -95,7 +98,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; clearTimeout(idle.current); if (closeOpen === closeSelf.current) closeOpen = null; }, []);
   // The service's answer replaces the optimistic one.
-  useEffect(() => { setPending(null); }, [picked]);
+  useEffect(() => { setPending(undefined); }, [picked]);
 
   const closeSelf = useRef(() => {});
   closeSelf.current = () => {
@@ -118,22 +121,46 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
     idle.current = setTimeout(() => closeSelf.current(), IDLE_MS);
   }, [lite]);
 
+  const settle = (p: ReturnType<typeof onReact>) => {
+    Promise.resolve(p).then((ok) => { if (ok === false && alive.current) setPending(undefined); }, () => { if (alive.current) setPending(undefined); });
+  };
+  /** Pick one of the four: a new cheer, or a change to today's. The same one again keeps it. */
   const send = useCallback((index: number, fromTray: boolean) => {
     const r = reactions[index];
     if (!r) return;
     closeSelf.current();
-    if (shown && (!changeable || r.key === shown)) { onReact(shown); return; }   // already cheered: the caller says so (or takes it back)
-    if (canCheer && !canCheer()) return;
+    if (shown === r.key) return;
+    if (!shown && canCheer && !canCheer()) return;
     setPending(r.key);
-    successFeedback(lite);
+    if (shown) selectFeedback(lite); else successFeedback(lite);
     if (!still) {
       if (fromTray) setFly({ emoji: r.emoji, from: index, id: Date.now() });
       else { popIn(); setBurst({ emoji: r.emoji, id: Date.now() }); }
     }
-    Promise.resolve(onReact(r.key)).then((ok) => { if (ok === false && alive.current) setPending(null); }, () => { if (alive.current) setPending(null); });
-  }, [reactions, shown, onReact, lite, still, changeable, canCheer]);
+    settle(onReact(r.key));
+  }, [reactions, shown, onReact, lite, still, canCheer]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Take today's cheer back (a tap on a cheered button). */
+  const takeBack = useCallback(() => {
+    closeSelf.current();
+    if (!shown) return;
+    setPending(null);
+    tapFeedback('light', lite);
+    if (!still) { pop.setValue(0.7); Animated.spring(pop, { toValue: 1, friction: 5, tension: 200, useNativeDriver: NATIVE }).start(); }
+    settle(onReact(null));
+  }, [shown, onReact, lite, still, pop]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** A tap: cheer with the default, or take it back once cheered. */
+  const tapIt = useCallback(() => {
+    if (shown) takeBack();
+    else send(Math.max(0, reactions.findIndex((r) => r.key === defaultKey)), false);
+  }, [shown, takeBack, send, reactions, defaultKey]);
   const defaultIndex = Math.max(0, reactions.findIndex((r) => r.key === defaultKey));
-  if (control) control.current = { cheer: () => send(defaultIndex, false) };
+  // A double-tap on the photo never takes a cheer back: once cheered it just celebrates the one you gave.
+  if (control) control.current = { cheer: () => {
+    const cur = reactions.find((r) => r.key === shown);
+    if (!cur) { send(defaultIndex, false); return; }
+    selectFeedback(lite);
+    if (!still) { popIn(); setBurst({ emoji: cur.emoji, id: Date.now() }); }
+  } };
 
   const popIn = () => {
     pop.setValue(0.4);
@@ -163,7 +190,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 
   // The gesture is built once; its handlers read the latest values here, so a re-render of the post (new handlers
   // from the feed, a toast, a clock) never rebuilds it and never drops a drag in progress.
-  const live = useLatest({ reactions, defaultIndex, shown, changeable, canCheer, onReact, openTray, send, lite, indexAt });
+  const live = useLatest({ reactions, defaultIndex, shown, canCheer, onReact, openTray, send, tapIt, lite, indexAt });
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
       .runOnJS(true)
@@ -173,14 +200,14 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
       .onEnd((_e, ok) => {
         if (!ok) return;
         if (openRef.current) { closeSelf.current(); return; }
-        live.current.send(live.current.shown && live.current.changeable ? Math.max(0, live.current.reactions.findIndex((r) => r.key === live.current.shown)) : live.current.defaultIndex, false);
+        live.current.tapIt();
       });
     const hold = Gesture.Pan()
       .runOnJS(true)
       .activateAfterLongPress(HOLD_MS)
       .onStart(() => {
-        if (live.current.shown && !live.current.changeable) { live.current.onReact(live.current.shown); return; }
-        if (live.current.canCheer && !live.current.canCheer()) return;
+        // Holding opens the four whether or not you have cheered: pick one, or change the one you gave.
+        if (!live.current.shown && live.current.canCheer && !live.current.canCheer()) return;
         wrapRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => { btnRect.current = { x, y, w, h }; });
         setDragging(true);
         live.current.openTray();
@@ -209,7 +236,8 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 
   const onAction = (e: AccessibilityActionEvent) => {
     const name = e.nativeEvent.actionName;
-    const i = name === 'activate' ? reactions.findIndex((r) => r.key === defaultKey) : reactions.findIndex((r) => r.key === name);
+    if (name === 'activate') { tapIt(); return; }
+    const i = reactions.findIndex((r) => r.key === name);
     if (i >= 0) send(i, false);
   };
   const camera = tone === 'camera';
@@ -362,7 +390,7 @@ export const Burst = memo(function Burst({ emoji, x, y, size, count, reach, onDo
         <Animated.Text
           key={i}
           allowFontScaling={false}
-          style={[styles.particle, { fontSize: size, lineHeight: size * 1.25, marginLeft: -size / 2, marginTop: -size * 0.62,
+          style={[styles.particle, { width: size * 1.7, fontSize: size, lineHeight: Math.round(size * 1.35), marginLeft: -size * 0.85, marginTop: -size * 0.68,
             opacity: t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }),
             transform: [
               { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
@@ -427,22 +455,24 @@ function BigPop({ emoji, w, h, onDone }: { emoji: string; w: number; h: number; 
     a.start(() => done.current());
     return () => a.stop();
   }, [t, done]);
+  // The sticker sits in a box well wider and taller than its glyph: Android draws emoji wider than their font size
+  // and with tall ascents, so a tight box cuts their edges (founder, 24 Dec 2026).
   const S = 96;
+  const BOX = Math.round(S * 1.6);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {burst ? <Burst emoji={emoji} x={w / 2} y={h / 2} size={22} count={8} reach={Math.min(90, w / 4)} onDone={() => setBurst(false)} /> : null}
-      <Animated.Text
-        allowFontScaling={false}
-        style={[styles.big, { left: w / 2 - S / 2, top: h / 2 - S * 0.6, fontSize: S, lineHeight: S * 1.2,
+      <Animated.View
+        style={[styles.big, { width: BOX, height: BOX, left: w / 2 - BOX / 2, top: h / 2 - BOX / 2,
           opacity: t.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),
           transform: [
             { translateY: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, -48] }) },
             { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['-12deg', '0deg'] }) },
-            { scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0.7] }) },
+            { scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0.2, 1, 0.7] }) },
           ] }]}
       >
-        {emoji}
-      </Animated.Text>
+        <Text allowFontScaling={false} style={[styles.bigEmoji, { fontSize: S, lineHeight: Math.round(S * 1.3) }]}>{emoji}</Text>
+      </Animated.View>
     </View>
   );
 }
@@ -454,7 +484,7 @@ const styles = StyleSheet.create({
   btnOn: { backgroundColor: colors.accentSoft, borderColor: colors.cheerOnBorder },
   btnCamera: { backgroundColor: colors.cameraControl },
   btnCameraOn: { backgroundColor: colors.accent },
-  btnEmoji: { fontSize: EMOJI, lineHeight: EMOJI * 1.25, width: EMOJI + 2, textAlign: 'center' },
+  btnEmoji: { fontSize: EMOJI, lineHeight: Math.round(EMOJI * 1.35), width: Math.round(EMOJI * 1.5), textAlign: 'center', includeFontPadding: false },
   catcher: { position: 'absolute', left: -12, top: -(GAP_UP + TRAY_H + 40), height: GAP_UP + TRAY_H + 40 + BTN_H + 24 },
   tray: {
     position: 'absolute', left: 0, bottom: BTN_H + GAP_UP, height: TRAY_H, padding: PAD, flexDirection: 'row',
@@ -462,11 +492,12 @@ const styles = StyleSheet.create({
   },
   trayCamera: { backgroundColor: colors.cheerTrayCamera },
   opt: { width: OPT, height: OPT, alignItems: 'center', justifyContent: 'center' },
-  optEmoji: { fontSize: 32, lineHeight: 40 },
+  optEmoji: { fontSize: 32, lineHeight: 42, textAlign: 'center', includeFontPadding: false },
   tip: { position: 'absolute', bottom: OPT + 2, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, backgroundColor: colors.primary, minWidth: 40, alignItems: 'center' },
   flyer: { position: 'absolute', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', zIndex: 7, elevation: 9 },
-  flyEmoji: { fontSize: 28, lineHeight: 35 },
+  flyEmoji: { fontSize: 28, lineHeight: 38, textAlign: 'center', includeFontPadding: false },
   burst: { position: 'absolute', width: 0, height: 0, zIndex: 7, elevation: 9 },
-  particle: { position: 'absolute', left: 0, top: 0 },
-  big: { position: 'absolute', textAlign: 'center', width: 96 },
+  particle: { position: 'absolute', left: 0, top: 0, textAlign: 'center', includeFontPadding: false },
+  big: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  bigEmoji: { textAlign: 'center', includeFontPadding: false },
 });

@@ -113,7 +113,7 @@ function Page({ p }: { p: PlantPage }) {
         <CheerButton
           reactions={reactions}
           picked={picked}
-          onReact={(k) => cheer({ growId: p.grow.id, growerId: g.id, growerNickname: g.nickname }, k as CheerReaction)}
+          onReact={(k) => cheer({ growId: p.grow.id, growerId: g.id, growerNickname: g.nickname }, k as CheerReaction | null)}
           canCheer={() => guard({ growId: p.grow.id, growerId: g.id })}
           label={t('watch.cheerBtn')}
           cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}

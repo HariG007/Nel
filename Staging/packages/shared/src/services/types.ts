@@ -946,7 +946,8 @@ export interface NelService {
   answerFollowRequest(id: string, approve: boolean): Promise<Result<{ followers: number }>>;
   getPlantPage(growId: string): Promise<Result<PlantPage>>;
   /** One counted cheer per plant per day; the first 3 distinct growers make the watcher-streak day. */
-  cheer(growId: string, reaction: CheerReaction, key: string): Promise<Result<{ counted: boolean; total: number; countsForStreak: boolean; streakDay: boolean; state: CheerState }>>;
+  /** Cheer a plant, or change today's cheer, or take it back with null (domain/watch cheerChange). */
+  cheer(growId: string, reaction: CheerReaction | null, key: string): Promise<Result<{ counted: boolean; total: number; countsForStreak: boolean; streakDay: boolean; state: CheerState }>>;
   getCheerState(): Promise<Result<CheerState>>;
   /** Feed extras (PRD 6.7, 6.9, 6.10). */
   getFactOfDay(): Promise<Result<FactOfDay | null>>;

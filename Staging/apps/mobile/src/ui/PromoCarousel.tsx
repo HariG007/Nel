@@ -22,7 +22,7 @@ import { Txt } from './Text';
  * - Each banner is one button: its words are its label.
  */
 
-export type PromoTone = 'green' | 'ink' | 'clay';
+export type PromoTone = 'green' | 'ink' | 'clay' | 'dusk';
 export interface PromoSlide {
   key: string;
   tone: PromoTone;
@@ -34,7 +34,7 @@ export interface PromoSlide {
    * An illustration peeking in from the bottom right (width / height as `ratio`), drawn `height` points tall and
    * nudged by `right` and `bottom` past the card's edge; or a large soft icon.
    */
-  art?: { source: ImageSourcePropType; ratio: number; height?: number; right?: number; bottom?: number };
+  art?: { source: ImageSourcePropType; ratio: number; height?: number; right?: number; bottom?: number; opacity?: number };
   icon?: IconName;
   onPress: () => void;
 }
@@ -54,6 +54,7 @@ const TONE: Record<PromoTone, { spec: SmoothSpec; soft: SemanticColor; mark: Sem
   green: { spec: { radius: radius.lg, fill: colors.promoGreen }, soft: 'promoGreenSoft', mark: 'promoGreenMark' },
   ink: { spec: { radius: radius.lg, fill: colors.promoInk }, soft: 'promoInkSoft', mark: 'promoInkMark' },
   clay: { spec: { radius: radius.lg, fill: colors.promoClay }, soft: 'promoClaySoft', mark: 'promoClayMark' },
+  dusk: { spec: { radius: radius.lg, fill: colors.promoDusk }, soft: 'promoDuskSoft', mark: 'promoDuskMark' },
 };
 
 export const PromoCarousel = memo(function PromoCarousel({ slides, label, testID }: { slides: readonly PromoSlide[]; label: string; testID?: string }) {
@@ -195,7 +196,7 @@ const Slide = memo(function Slide({ slide: s, width, copy }: { slide: PromoSlide
       {s.art ? (
         <Image
           source={s.art.source}
-          style={[styles.art, { height: s.art.height ?? 156, width: (s.art.height ?? 156) * s.art.ratio, right: s.art.right ?? -14, bottom: s.art.bottom ?? -30 }]}
+          style={[styles.art, { height: s.art.height ?? 156, width: (s.art.height ?? 156) * s.art.ratio, right: s.art.right ?? -14, bottom: s.art.bottom ?? -30, opacity: s.art.opacity ?? 1 }]}
           resizeMode="contain"
           fadeDuration={0}
           accessibilityIgnoresInvertColors

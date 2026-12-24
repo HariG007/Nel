@@ -1,12 +1,13 @@
 # Mascots
 
-The frog, bunny and hedgehog sprite sheets come from **page-mascot** by Kamran Ahmed
+The mascot sprite sheets come from **page-mascot** by Kamran Ahmed
 (https://github.com/nilbuild/page-mascot, npm `page-mascot` 0.1.0), released under the MIT License, which
-allows use, change and redistribution, commercial included, with this notice kept. Only these three characters
-are used.
+allows use, change and redistribution, commercial included, with this notice kept. Nine characters are used,
+renamed for Nel: frog, bunny, hedgehog; `man-beard` (beard), `man-turban` (sikh), `man-cap` (cap);
+`woman-glasses` (glasses), `woman-scarf` (hijabi), `woman-curls` (afro).
 
 What changed for Nel: each 1080 × 1080 sheet (3 × 3 cells: head directions, and expressions) was resized to
-864 × 864 and re-encoded as WebP (quality 80); `*-face.webp` is the centre cell of the directions sheet, cropped to
+720 × 720 and re-encoded as WebP (quality 78); `*-face.webp` is the centre cell of the directions sheet, cropped to
 the head and shoulders and resized to 144 × 144. The behaviour in `src/ui/Mascot.tsx` (looking around, following
 a finger, the boop, dizzy, dozing) was written for React Native after the library's web component.
 

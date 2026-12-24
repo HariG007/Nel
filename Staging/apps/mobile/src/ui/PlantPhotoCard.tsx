@@ -4,26 +4,22 @@ import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
+import { LockBadge } from './LockedStage';
 
 /**
  * A plant to start, as a photo card (founder's pick "G", 23 Dec 2026): the plant's photo fills the card and its
- * name sits on a frosted panel at the foot, with one round action. A locked plant (picks "P3" with "P5") stands
- * behind the wooden gate with its padlock, and its panel offers both ways in: credits now, or Sprout+.
+ * name sits on a frosted panel at the foot, with one round action. A locked plant shows its photo softly blurred
+ * with one lock over it (founder, 24 Dec 2026), and its panel offers both ways in: credits now, or Sprout+.
  *
  * The frost is real and cheap: the panel shows the same photo, blurred by the image itself (no live blur view), lined
  * up under the panel and veiled, so it costs one more image draw. Until the panel is measured it is simply veiled.
  * Lite mode shows the plant's illustration on a soft tint instead of a photo.
  */
 
-const GATE = {
-  src: require('../../assets/garden/gate.webp') as ImageSourcePropType,
-  width: 280,
-  height: 150,
-  ring: { x: 140, y: 95 },
-};
-const LOCK = { src: require('../../assets/garden/padlock.webp') as ImageSourcePropType, width: 44, height: 58, hang: 9 };
 const PAD = 10;          // the panel's inset from the card's edges
 const BLUR = 18;
+/** How soft a locked plant's photo is: recognisable, not open yet. */
+const LOCKED_BLUR = 10;
 const ACTION = 42;
 
 export function plantPhotoCardHeight(width: number): number {
@@ -46,10 +42,11 @@ interface Base {
 }
 
 /** The card's frame: photo (or art), what stands over it, and the frosted panel with its content. */
-function Frame({ width, photo, art, artRatio, chip, onPress, a11yLabel, testID, over, panel, dim }: Base & {
+function Frame({ width, photo, art, artRatio, chip, onPress, a11yLabel, testID, over, panel, soft }: Base & {
   over?: (panelH: number) => ReactNode;
   panel: ReactNode;
-  dim?: boolean;
+  /** Locked: the picture is drawn softly blurred. */
+  soft?: boolean;
 }) {
   const lite = usePrefs((s) => s.lite);
   const height = plantPhotoCardHeight(width);
@@ -69,10 +66,10 @@ function Frame({ width, photo, art, artRatio, chip, onPress, a11yLabel, testID, 
     >
       {lite ? (
         <View style={[styles.fill, styles.liteBg]}>
-          <Image source={art} style={[styles.liteArt, { height: artH, width: artH * artRatio, bottom: (panelBox?.h ?? 90) + PAD * 2 }]} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Image source={art} blurRadius={soft ? LOCKED_BLUR / 2 : 0} style={[styles.liteArt, soft && styles.softArt, { height: artH, width: Math.min(artH * artRatio, width - PAD * 2), bottom: (panelBox?.h ?? 90) + PAD * 2 }]} resizeMode="contain" accessibilityIgnoresInvertColors />
         </View>
       ) : (
-        <Image source={photo} style={[styles.fill, dim && styles.dim]} resizeMode="cover" accessibilityIgnoresInvertColors />
+        <Image source={photo} blurRadius={soft ? LOCKED_BLUR : 0} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
       )}
       {over ? over(panelBox?.h ?? 104) : null}
       {chip ? (
@@ -135,30 +132,19 @@ export const LockedPhotoCard = memo(function LockedPhotoCard(props: Base & {
   primary: { label: string; onPress: () => void };
   secondary: { label: string; onPress: () => void };
 }) {
-  const { width, title, sub, progress, progressLabel, primary, secondary } = props;
-  const gateW = width - PAD * 2;
-  const k = gateW / GATE.width;
-  const gateH = GATE.height * k;
+  const { title, sub, progress, progressLabel, primary, secondary } = props;
   const pct = `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` as `${number}%`;
   return (
     <Frame
       {...props}
-      dim
-      over={(panelH) => {
-        const gateBottom = PAD + panelH - 16 * k;      // its feet tuck behind the panel
-        return (
-          <View pointerEvents="none" style={styles.fill}>
-            <Image source={GATE.src} style={[styles.abs, { width: gateW, height: gateH, left: PAD, bottom: gateBottom }]} resizeMode="stretch" fadeDuration={0} testID="locked-card-gate" accessibilityIgnoresInvertColors />
-            <Image
-              source={LOCK.src}
-              style={[styles.abs, { width: LOCK.width * k, height: LOCK.height * k, left: PAD + GATE.ring.x * k - (LOCK.width * k) / 2, bottom: gateBottom + gateH - (GATE.ring.y - LOCK.hang) * k - LOCK.height * k }]}
-              resizeMode="stretch"
-              fadeDuration={0}
-              accessibilityIgnoresInvertColors
-            />
-          </View>
-        );
-      }}
+      soft
+      over={(panelH) => (
+        // The lock sits in the middle of the picture above the panel.
+        <View pointerEvents="none" style={[styles.lockArea, { bottom: panelH + PAD }]}>
+          <View style={styles.lockVeil} />
+          <LockBadge size={56} testID="locked-card-lock" />
+        </View>
+      )}
       panel={
         <View style={styles.lockedPanel}>
           <View>
@@ -193,7 +179,9 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.98 }] },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   abs: { position: 'absolute' },
-  dim: { opacity: 0.82 },
+  softArt: { opacity: 0.85 },
+  lockArea: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  lockVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: -200, backgroundColor: colors.photoGlass },
   liteBg: { backgroundColor: colors.accentSoft, alignItems: 'center' },
   liteArt: { position: 'absolute' },
   chip: { position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: radius.pill, maxWidth: '80%' },

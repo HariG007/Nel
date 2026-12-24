@@ -1,6 +1,8 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { selectFeedback } from '../lib/haptics';
 import { color as colors, space } from '@nel/shared';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
@@ -19,9 +21,11 @@ const GRASS = {
   height: 210,
   layers: [
     // root: the middle of the band the layer's blades grow from (dp above the foot); each layer bends from there.
-    { src: require('../../assets/garden/grass-back.webp'), sway: 0.9, ms: 3600, shift: 0, root: 91 },
-    { src: require('../../assets/garden/grass-mid.webp'), sway: 1.5, ms: 3000, shift: -17, root: 51 },
-    { src: require('../../assets/garden/grass-front.webp'), sway: 2.2, ms: 2500, shift: -33, root: 18 },
+    // sway: degrees of lean at full wind. stiffness and damping: each layer's own spring (the near blades are
+    // longer and softer, so they lean further and wobble longer). lag: how long the gust takes to reach it.
+    { src: require('../../assets/garden/grass-back.webp'), sway: 3.2, stiffness: 46, damping: 5.2, lag: 240, shift: 0, root: 91 },
+    { src: require('../../assets/garden/grass-mid.webp'), sway: 5.2, stiffness: 36, damping: 4.2, lag: 120, shift: -17, root: 51 },
+    { src: require('../../assets/garden/grass-front.webp'), sway: 7.6, stiffness: 28, damping: 3.4, lag: 0, shift: -33, root: 18 },
   ],
 } as const;
 
@@ -30,8 +34,10 @@ const GRASS = {
  * is, where it is made, and a small lawn growing at the very bottom.
  *
  * The lawn is three pre-rendered layers. Each one leans in the breeze from its roots (a skew anchored at the
- * bottom) on its own uneven rhythm, the near grass more than the far, so the wind seems to move through it. The
- * loops run on the native thread only while the screen is in front. It always shows (except in Lite mode); a slow
+ * bottom) as a spring pushed by gusts of uneven strength, so it overshoots, wobbles and settles like real blades, the
+ * near grass longer and softer than the far, and the far grass a beat later, so the wind seems to move through it.
+ * Brushing it sideways with a finger bends it and lets it swing back (founder, 24 Dec 2026). The springs run on the
+ * native thread and the wind only while the screen is in front. It always shows (except in Lite mode); a slow
  * phone, Reduce Motion or Android before 9 keep it still (see Lawn).
  * Decorative: screen readers read the words, not the lawn.
  *
@@ -115,7 +121,7 @@ function useSmooth(skip: boolean): boolean | null {
 function Lawn() {
   const lite = usePrefs((s) => s.lite);
   return (
-    <View style={styles.lawn} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="lawn">
+    <View style={styles.lawn} pointerEvents="box-none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="lawn">
       {lite ? null : <Grass />}
     </View>
   );
@@ -148,33 +154,76 @@ function Grass() {
   const onError = useCallback(() => setState('off'), []);
 
   const live = state === 'shown' && !still && !OLD_ANDROID && fast === true;
+  const lite = usePrefs((s) => s.lite);
+  // While a finger brushes the grass the wind waits; it picks up again a moment after the finger lets go.
+  const touching = useRef(false);
+  const windAt = useRef(0);
+  const lastPush = useRef(0);
+  const liveRef = useRef({ live, lite });
+  liveRef.current = { live, lite };
+
+  /** Each layer springs towards a lean (1 is a full gust from the left), the far grass a beat after the near. */
+  const lean = useCallback((to: number, velocity = 0, soft = 1) => {
+    sway.forEach((v, i) => {
+      const l = GRASS.layers[i]!;
+      const go = () => Animated.spring(v, { toValue: to, velocity, stiffness: l.stiffness * soft, damping: l.damping, mass: 1, useNativeDriver: NATIVE }).start();
+      if (l.lag) setTimeout(go, l.lag); else go();
+    });
+  }, [sway]);
+
+  // The wind: gusts of uneven strength and length, now and then a lull or a breath from the other side. Each gust is a
+  // spring target, so the grass overshoots, wobbles and settles like real blades; only the timer runs on the JS side.
   useFocusEffect(
     useCallback(() => {
-      if (!live) { sway.forEach((v) => v.setValue(0)); return undefined; }
-      // A breeze from the left: gusts push the grass over (a slow lean), it springs back a little past upright and
-      // settles; each gust a different strength and length, each layer on its own timing.
-      const loops = sway.map((v, i) => {
-        const ms = GRASS.layers[i]!.ms;
-        const push = (to: number, k: number) => Animated.timing(v, { toValue: to, duration: ms * k, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE });
-        const back = (to: number, k: number) => Animated.timing(v, { toValue: to, duration: ms * k, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE });
-        return Animated.loop(Animated.sequence([
-          push(1, 1), back(-0.22, 0.7), push(0.12, 0.45),
-          push(0.62, 0.9), back(-0.12, 0.6),
-          push(0.85, 1.1), back(-0.3, 0.75), push(0, 0.6),
-        ]));
-      });
-      // Staggered starts, so the three layers never lean in step; a timer that has not fired yet is cleared on blur.
-      const starts = loops.map((l, i) => setTimeout(() => l.start(), i * 260));
-      return () => {
-        starts.forEach(clearTimeout);
-        loops.forEach((l) => l.stop());
+      if (!live) { sway.forEach((v) => { v.stopAnimation(); v.setValue(0); }); return undefined; }
+      let timer: ReturnType<typeof setTimeout>;
+      const gust = () => {
+        if (!touching.current && Date.now() >= windAt.current) {
+          const r = Math.random();
+          const to = r < 0.62 ? 0.45 + Math.random() * 0.55 : r < 0.88 ? Math.random() * 0.18 : -(0.15 + Math.random() * 0.2);
+          lean(to, 0, 0.8 + Math.random() * 0.5);
+        }
+        timer = setTimeout(gust, 1300 + Math.random() * 1900);
       };
-    }, [live, sway]),
+      timer = setTimeout(gust, 400);
+      return () => {
+        clearTimeout(timer);
+        sway.forEach((v) => v.stopAnimation());
+      };
+    }, [live, sway, lean]),
   );
+
+  // A brush of the finger sideways bends the grass that way, and letting go flings it back with the finger's speed
+  // (it swings past upright and settles). Only a sideways move counts, so the page still scrolls up and down.
+  const brush = useMemo(() => Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-10, 10])
+    .failOffsetY([-14, 14])
+    .onStart(() => { touching.current = true; if (liveRef.current.live) selectFeedback(liveRef.current.lite); })
+    .onUpdate((e) => {
+      if (!liveRef.current.live) return;
+      const now = Date.now();
+      if (now - lastPush.current < 50) return;   // a new target 20 times a second is plenty
+      lastPush.current = now;
+      // Wind from the left is a positive lean; a finger moving right pushes the tips right.
+      const to = Math.max(-1.6, Math.min(1.6, e.translationX / 110));
+      sway.forEach((v, i) => Animated.spring(v, { toValue: to * (0.55 + i * 0.25), stiffness: 180, damping: 16, mass: 1, useNativeDriver: NATIVE }).start());
+    })
+    .onFinalize((e) => {
+      touching.current = false;
+      windAt.current = Date.now() + 1400;
+      if (!liveRef.current.live) return;
+      const fling = Math.max(-6, Math.min(6, (e.velocityX ?? 0) / 260));
+      sway.forEach((v, i) => {
+        const l = GRASS.layers[i]!;
+        Animated.spring(v, { toValue: 0, velocity: fling * (0.6 + i * 0.25), stiffness: l.stiffness * 1.4, damping: l.damping * 0.9, mass: 1, useNativeDriver: NATIVE }).start();
+      });
+    }), [sway]);
 
   if (state === 'off') return null;
   const w = Math.max(GRASS.width, width + 40);
   return (
+    <GestureDetector gesture={brush}>
     <Animated.View style={[styles.fill, { opacity: shown }]} testID={state === 'shown' ? 'lawn-grass' : undefined}>
       {GRASS.layers.map((l, i) => (
         <Animated.View
@@ -182,13 +231,14 @@ function Grass() {
           style={[
             styles.layer,
             { left: l.shift, width: w, transformOrigin: `50% ${((1 - l.root / GRASS.height) * 100).toFixed(1)}%` },
-            { transform: [{ skewX: sway[i]!.interpolate({ inputRange: [-1, 1], outputRange: [`${l.sway}deg`, `${-l.sway}deg`] }) }] },
+            { transform: [{ skewX: sway[i]!.interpolate({ inputRange: [-1.8, 1.8], outputRange: [`${l.sway * 1.8}deg`, `${-l.sway * 1.8}deg`], extrapolate: 'clamp' }) }] },
           ]}
         >
           <Image source={l.src} style={styles.grass} resizeMode="repeat" fadeDuration={0} onLoad={onLoad} onError={onError} accessibilityIgnoresInvertColors />
         </Animated.View>
       ))}
     </Animated.View>
+    </GestureDetector>
   );
 }
 

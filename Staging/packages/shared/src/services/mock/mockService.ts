@@ -52,7 +52,7 @@ import type { Problem, Symptom } from '../../domain/doctor.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { dailyVoice, plantVoice } from '../../domain/voice.ts';
-import { CHEER_REACTIONS, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
+import { CHEER_REACTIONS, cheerChange, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
@@ -148,7 +148,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let snapMinutes: Map<string, number>, plusCard: { shownOn: string | null; dismissedOn: string | null };
   let polls: PollSeed[], ideas: Idea[], pollPromptShown: Map<string, string>, interest: Set<string>, inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
-  let cheers: Array<Cheer & { growId: string; reaction: CheerReaction }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
+  let cheers: Array<Cheer & { growId: string; reaction: CheerReaction; removed?: boolean }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
   let contactCodes: Map<string, { kind: ContactKind; value: string; at: number; tries: number }>, contactSends: { day: string; count: number };
   let lastCheckInDay: string | null, deletion: DataRequest | null, seq: number, onboarded: boolean;
   /** The streak engine (domain/streak.ts) behind me.streak, and the account's counted days, for the splash's week. */
@@ -497,7 +497,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     const days = new Set<string>();
     for (const rec of history.values()) for (const [d, r] of Object.entries(rec)) if (d >= start && (r.outcome === 'pass' || r.outcome === 'soft_pass')) days.add(d);
     const types = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => g.plantId);
-    const cheered = new Set(cheers.filter((c) => istDayKey(c.at) >= start).map((c) => c.growerId));
+    const cheered = new Set(cheers.filter((c) => !c.removed && istDayKey(c.at) >= start).map((c) => c.growerId));
     const lastCheck = lastCheckInDay ? new Date(`${lastCheckInDay}T03:00:00.000Z`) : null;
     return {
       grower: { userId: me.id, harvests: me.harvests, validCheckInDays: Math.min(31, boardSeed.days + days.size), completedPlantTypes: types, trustAverage: boardSeed.trust, longestStreak: me.streak.longest, lastCheckInAt: lastCheck },
@@ -580,8 +580,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     const mine = cheers.filter((c) => istDayKey(c.at) === today());
     const available = new Set(feed.filter((x) => x.growerId !== me.id && !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted).map((x) => x.growerId)).size;
     return {
-      today: mine.map((c) => ({ growId: c.growId, growerId: c.growerId, reaction: c.reaction })),
-      progress: watcherProgress(cheers, now, available),
+      today: mine.filter((c) => !c.removed).map((c) => ({ growId: c.growId, growerId: c.growerId, reaction: c.reaction })),
+      // A cheer taken back leaves today's progress, but still uses one of the day's cheers (the cap below).
+      progress: watcherProgress(cheers.filter((c) => !c.removed), now, available),
       remaining: Math.max(0, LIMITS.cheersPerDay - mine.length),
       watcherStreak: { ...me.watcherStreak },
     };
@@ -1669,7 +1670,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       // Blocked either way: as if it did not exist (PRD 16.6).
       if (!item || !grower || grower.blocked) return fail('not_found', 'This plant is no longer shared.');
       if (grower.privacy !== 'public' && grower.follow !== 'following') return fail('forbidden', 'Only approved followers see this plant.', 'followers_only');
-      const mine = cheers.find((c) => c.growId === growId && istDayKey(c.at) === today());
+      const mine = cheers.find((c) => c.growId === growId && !c.removed && istDayKey(c.at) === today());
       const tally = zeroCheers();
       tally.mist = Math.ceil(item.cheers * 0.4); tally.crisp = Math.floor(item.cheers * 0.2); tally.sunshine = Math.floor(item.cheers * 0.25); tally.sprout = item.cheers - tally.mist - tally.crisp - tally.sunshine;
       const startedOn = addDays(today(), -(item.day - 1));
@@ -1759,7 +1760,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const seed = sampleImpactSeed(now);
       const fromFeed = feed.map((x) => ({ growId: x.growId, startedOn: addDays(today(), -(x.day - 1)), harvestedOn: null, failedOn: null }));
       const helped = cheersHelped(
-        [...seed.cheers, ...cheers.map((c) => ({ growId: c.growId, at: c.at.toISOString() }))],
+        [...seed.cheers, ...cheers.filter((c) => !c.removed).map((c) => ({ growId: c.growId, at: c.at.toISOString() }))],
         [...seed.plants, ...fromFeed],
         now,
       );
@@ -1773,8 +1774,18 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const g = item ? growers.get(item.growerId) : undefined;
       if (!item || !g || g.blocked) return fail('not_found', 'This plant is no longer shared.');
       if (item.growerId === me.id) return fail('validation', "Your own plants can't take your cheers.", 'own_plant');
-      if (!CHEER_REACTIONS.includes(reaction)) return fail('validation', 'Pick one of the four cheers.', 'bad_reaction');
+      if (reaction !== null && !CHEER_REACTIONS.includes(reaction)) return fail('validation', 'Pick one of the four cheers.', 'bad_reaction');
       const now = options.now();
+      // Today's cheer on this plant can be changed, taken back and given again (cheerChange); only a new one counts.
+      const had = cheers.find((c) => c.growId === growId && istDayKey(c.at) === today());
+      const change = cheerChange(had ? { reaction: had.reaction, removed: !!had.removed } : null, reaction);
+      if (change !== 'new') {
+        if (had && change === 'change' && reaction) { g.wallOfCheers[had.reaction] = Math.max(0, g.wallOfCheers[had.reaction] - 1); g.wallOfCheers[reaction] += 1; had.reaction = reaction; }
+        if (had && change === 'remove') { had.removed = true; item.cheers = Math.max(0, item.cheers - 1); g.wallOfCheers[had.reaction] = Math.max(0, g.wallOfCheers[had.reaction] - 1); }
+        if (had && change === 'restore' && reaction) { had.removed = false; had.reaction = reaction; item.cheers += 1; g.wallOfCheers[reaction] += 1; }
+        return { ok: true, data: { counted: false, total: item.cheers, countsForStreak: false, streakDay: false, state: cheerState() } };
+      }
+      if (!reaction) return fail('validation', 'Pick one of the four cheers.', 'bad_reaction');
       const check = checkCheer(cheers, { growerId: item.growerId, growId }, now);
       if (!check.ok) return fail('rate_limited', check.reason === 'daily_cap' ? `You have used all ${LIMITS.cheersPerDay} cheers today.` : 'You cheered this plant today.', check.reason);
       const before = cheerState().progress.done;

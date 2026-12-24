@@ -19,9 +19,10 @@ export function useCheersToday() {
 }
 
 /**
- * Cheer a plant (PRD 6.3, 6.4). Quick checks run first so the answer is instant; the service decides (one counted
- * cheer per plant a day, the daily cap, never your own). One haptic and one toast per cheer; the watcher-streak day
- * gets its own toast.
+ * Cheer a plant (PRD 6.3, 6.4), change today's cheer, or take it back with null (like LinkedIn, 24 Dec 2026). Quick
+ * checks run first so the answer is instant; the service decides (one counted cheer per plant a day, the daily cap,
+ * never your own). A new cheer gets one toast (the watcher-streak day its own); a change or taking it back is quiet:
+ * the button itself shows it.
  */
 export function useCheerAction() {
   const t = useT();
@@ -29,14 +30,15 @@ export function useCheerAction() {
   const state = useCheerState();
   const send = useCheer();
   // Resolves true when the cheer counted, false when it did not (the button then goes back).
-  return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction): Promise<boolean> => new Promise((resolve) => {
+  return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction | null): Promise<boolean> => new Promise((resolve) => {
     const toast = useToast.getState().show;
     if (me.data && isOwnPost(item.growerId, me.data.id)) { toast(t('watch.own')); resolve(false); return; }
-    if (state.data?.today.some((c) => c.growId === item.growId)) { toast(t('watch.already')); resolve(false); return; }
-    if (state.data && state.data.remaining <= 0) { toast(t('watch.cap')); resolve(false); return; }
+    const had = state.data?.today.some((c) => c.growId === item.growId) ?? false;
+    if (!had && reaction !== null && state.data && state.data.remaining <= 0) { toast(t('watch.cap')); resolve(false); return; }
     send.mutate({ growId: item.growId, growerId: item.growerId, reaction, key: `cheer:${item.growId}:${Date.now().toString(36)}` }, {
       onSuccess: (r) => {
         resolve(true);
+        if (!r.counted) return;
         if (r.streakDay) toast(r.state.watcherStreak.current === 1 ? t('watch.streakDayOne') : t('watch.streakDay', { count: r.state.watcherStreak.current }));
         else toast(t('watch.cheered', { name: item.growerNickname }));
       },
@@ -60,7 +62,8 @@ export function useCheerGuard() {
   return (item: { growId: string; growerId: string }): boolean => {
     const toast = useToast.getState().show;
     if (me.data && isOwnPost(item.growerId, me.data.id)) { toast(t('watch.own')); return false; }
-    if (state.data?.today.some((c) => c.growId === item.growId)) { toast(t('watch.already')); return false; }
+    // Changing or taking back today's cheer is always fine; only a new one needs a cheer left today.
+    if (state.data?.today.some((c) => c.growId === item.growId)) return true;
     if (state.data && state.data.remaining <= 0) { toast(t('watch.cap')); return false; }
     return true;
   };

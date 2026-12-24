@@ -1764,3 +1764,38 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   ("s•••••s@gmail.com", "+91 98••• ••210"). The shine on the tick is a light band sweeping every few seconds,
   native driver, off in Lite mode and with Reduce motion.
 - Shared hooks `useLatest` and `useAppActive` moved to `src/lib/live.ts` (Cheer, PlantTalk and the mascot use them).
+
+## Round of polish (founder, 24 Dec 2026, afternoon)
+
+- **Plant art:** the founder's radish and coriander illustrations are the first per-plant art (`scripts/build-plant-art.py`:
+  cropped to the drawing, 900 px and 240 px WebP at quality 90, visually the same as lossless at a quarter of the
+  size: 143 KB and 168 KB, thumbs about 21 KB). Each plant now carries its own width / height (`plantArtRatio`), so
+  the stage, cards, rows and sheets lay out wider art without waiting for the file. PlantTalk has anchors for both.
+- **Mascots: men and women too.** Nine in three groups (Animals, Men, Women; `MASCOT_GROUPS`), picked with a
+  segmented control that opens on your own group. Defaults stay animals: the app never guesses anyone's gender.
+  Names describe the drawing (Beard, Turban, Cap; Glasses, Headscarf, Curls). Sheets re-encoded at 720 px (all nine
+  about 1.2 MB).
+- **Garden banners:** the illustrations are smaller, tucked into the corner and cut by the card's foot, at 90%
+  opacity, so the words lead. Leaderboards has its own calm dusty teal (`promoDusk`, white 5.8:1), no longer Sprout+'s
+  deep green.
+- **The lawn moves like grass:** each layer is a spring pushed by gusts of uneven strength (overshoot, wobble,
+  settle), the near grass softer and leaning further (up to 7.6°), the far grass a beat later. A sideways brush of
+  the finger bends it and a flick swings it back with the finger's speed; vertical moves still scroll. Same art, same
+  rules for Lite mode, Reduce Motion and slow phones.
+- **Care:** the subtitle moved to a faint line with an icon under a quieter "More help is coming" card
+  (`ComingSoonCard` note, `QuietNote`). Grow next's "Easy plants for a balcony…" got the same treatment at the
+  page's end. Growing now rows leave room above the leaves.
+- **Locked plants:** no gate or padlock any more. The photo (or the art on its stage) is softly blurred with one
+  frosted lock disc over it, which wobbles as it appears and on a tap. The locked sheet is two panels (free path with
+  progress; early unlock with credits) and a quiet Sprout+ link; the confirm step shows the two plants it opens and
+  "120 → 20 credits", with one short line.
+- **Start a plant:** a single intro card (the plant's own art, its name and fact chips) replaces the photo strip;
+  the guide is grouped under headings ("How to grow it", feeding, what you need, when you started); Start stays
+  pinned at the foot with the reminder time under it, or, with every slot in use, one line that opens My Garden.
+  The draft-guide note is a faint last line. Onboarding's guide is unchanged.
+- **Cheers change like LinkedIn:** hold to change today's cheer to another of the four, tap a cheered button to take
+  it back, tap again to give it. Only a new cheer counts (cap, watcher streak, the plant's count); a change or
+  taking it back is quiet. A cheer taken back leaves the plant's count and today's progress but still uses one of
+  the day's cheers, and a watcher-streak day already earned stays earned (`cheerChange`, tested). A double-tap on a
+  photo never takes a cheer back: once cheered it just celebrates it. Emoji now sit in boxes wider and taller than
+  their glyphs, so Android no longer cuts their edges.

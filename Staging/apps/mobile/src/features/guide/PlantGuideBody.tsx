@@ -5,7 +5,7 @@ import {
 } from '@nel/shared';
 import { usePrefs } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
-import { Button, ChoiceRow, Chip, DetailRows, FlowSection, GlowOnce, Icon, Note, Segmented, Stepper, Txt, type IconName } from '../../ui';
+import { Button, ChoiceRow, Chip, DetailRows, FlowSection, GlowOnce, Icon, Note, QuietNote, Segmented, Stepper, Txt, type IconName } from '../../ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
 
 const NEEDS: SmoothSpec = { radius: radius.md, fill: colors.surface };
@@ -32,7 +32,11 @@ export function planOf(plant: Plant, c: GuideChoice) {
  * the feeding choice only where fertiliser helps (PRD 4.4); what you need (shareable); and whether it starts today or
  * is already growing (days ago or how it looks).
  */
-export function PlantGuideBody({ plant, value, onChange, city = null }: { plant: Plant; value: GuideChoice; onChange: (next: GuideChoice) => void; city?: string | null }) {
+export function PlantGuideBody({ plant, value, onChange, city = null, grouped = false }: {
+  plant: Plant; value: GuideChoice; onChange: (next: GuideChoice) => void; city?: string | null;
+  /** Start a plant (24 Dec 2026): every part under its own heading, and the draft note as one faint line at the end. */
+  grouped?: boolean;
+}) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const set = (patch: Partial<GuideChoice>) => onChange({ ...value, ...patch });
@@ -56,6 +60,8 @@ export function PlantGuideBody({ plant, value, onChange, city = null }: { plant:
   // Out of season (PRD 16.5): a calm note for a new start, never a block. Month by IST.
   const season = value.mode === 'today' ? seasonNote(plant.id, hubState(city), Number(istDayKey(new Date()).slice(5, 7))) : null;
 
+  const draft = locale === 'en' ? t('guide.draft') : `${t('guide.draft')} ${t('guide.englishOnly')}`;
+
   const shareList = () => {
     const lines = needs.map((k) => `• ${t(`need.${k}` as MessageKey)}`).join('\n');
     Share.share({ message: `${t('guide.shareTitle', { plant: name })}\n${lines}\n\nNel` }).catch(() => undefined);
@@ -63,11 +69,15 @@ export function PlantGuideBody({ plant, value, onChange, city = null }: { plant:
 
   return (
     <>
-      <Note icon="info-outline">{locale === 'en' ? t('guide.draft') : `${t('guide.draft')} ${t('guide.englishOnly')}`}</Note>
+      {grouped ? null : <Note icon="info-outline">{draft}</Note>}
 
       {season ? <Note icon={season === 'heat' ? 'sunny-outline' : 'rainy-outline'}>{t(`guide.season.${season}`, { plant: name })}</Note> : null}
 
-      {steps.length ? <GlowOnce radius={24}><DetailRows items={steps} /></GlowOnce> : null}
+      {steps.length ? (
+        grouped
+          ? <FlowSection title={t('guide.howTo')}><DetailRows items={steps} /></FlowSection>
+          : <GlowOnce radius={24}><DetailRows items={steps} /></GlowOnce>
+      ) : null}
 
       <FlowSection title={options.length ? t('fert.title') : note === 'expert' ? t('home.care.feed.title') : t('fert.none')}>
         {options.length ? (
@@ -126,6 +136,7 @@ export function PlantGuideBody({ plant, value, onChange, city = null }: { plant:
           </View>
         )}
       </FlowSection>
+      {grouped ? <QuietNote icon="info-outline" text={draft} /> : null}
     </>
   );
 }

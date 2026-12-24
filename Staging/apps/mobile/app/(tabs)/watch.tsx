@@ -114,7 +114,7 @@ export default function WatchScreen() {
 
 function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
-  onReact: (item: FeedItem, r: CheerReaction) => Promise<boolean>;
+  onReact: (item: FeedItem, r: CheerReaction | null) => Promise<boolean>;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -320,7 +320,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               cheersLabel={t('watch.cheers', { count: f.cheers })}
               reactions={reactions}
               picked={picked}
-              onReact={(key) => onReact(f, key as CheerReaction)}
+              onReact={(key) => onReact(f, key as CheerReaction | null)}
               canCheer={() => guard(f)}
               cheerLabel={t('watch.cheerBtn')}
               cheeredLabel={cheered}

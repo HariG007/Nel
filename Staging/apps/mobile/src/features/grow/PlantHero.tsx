@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { getPlant, hashSeed, recentSnaps, space, talkOrder, type DayEntry, type MessageKey, type PlantId } from '@nel/shared';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
-import { plantArt, plantArtAnchors, plantPhoto } from '../../lib/photos';
+import { plantArt, plantArtAnchors, plantArtRatio, plantPhoto } from '../../lib/photos';
 import { usePrefs } from '../../state/prefs';
 import { HeroStats, PlantHeading, PlantStage, StageThumbs, type HeroStat, type StagePage, type StageThumb } from '../../ui';
 
@@ -79,6 +79,7 @@ export function PlantHero({ plantId, growId, mood = null, title, subtitle, statu
         index={at}
         onIndex={go}
         art={plantArt(plantId)}
+        artRatio={plantArtRatio(plantId)}
         artLabel={t('hub.art', { plant: name })}
         label={t('hub.thumbs')}
         talk={talk}

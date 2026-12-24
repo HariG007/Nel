@@ -6,20 +6,36 @@ import { maskPhone, normalizeIndianMobile, OTP } from './onboarding.ts';
 
 /**
  * The mascots a grower can appear as, instead of a photo: drawn characters from page-mascot (MIT,
- * github.com/nilbuild/page-mascot), each a 3 × 3 sheet of head directions and one of expressions.
+ * github.com/nilbuild/page-mascot), each a 3 × 3 sheet of head directions and one of expressions. Three garden
+ * animals, three men and three women (founder, 24 Dec 2026), picked in three groups.
  */
-export const MASCOTS = ['frog', 'bunny', 'hedgehog'] as const;
+export const MASCOT_GROUPS = {
+  animals: ['frog', 'bunny', 'hedgehog'],
+  men: ['man-beard', 'man-turban', 'man-cap'],
+  women: ['woman-glasses', 'woman-scarf', 'woman-curls'],
+} as const;
+export type MascotGroup = keyof typeof MASCOT_GROUPS;
+export const MASCOTS = [...MASCOT_GROUPS.animals, ...MASCOT_GROUPS.men, ...MASCOT_GROUPS.women] as const;
 export type MascotId = (typeof MASCOTS)[number];
+
+/** The group a mascot belongs to (the picker opens on it). */
+export function mascotGroup(id: MascotId): MascotGroup {
+  return (Object.keys(MASCOT_GROUPS) as MascotGroup[]).find((g) => (MASCOT_GROUPS[g] as readonly string[]).includes(id)) ?? 'animals';
+}
 
 export function isMascot(v: unknown): v is MascotId {
   return typeof v === 'string' && (MASCOTS as readonly string[]).includes(v);
 }
 
-/** A new account's mascot, the same every time for the same account, spread evenly over the three. */
+/**
+ * A new account's mascot: always one of the animals (we never guess anyone's gender), the same every time for the
+ * same account, spread evenly over the three.
+ */
 export function defaultMascot(accountId: string): MascotId {
   let h = 2166136261;
   for (let i = 0; i < accountId.length; i++) { h ^= accountId.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return MASCOTS[(h >>> 0) % MASCOTS.length]!;
+  const animals = MASCOT_GROUPS.animals;
+  return animals[(h >>> 0) % animals.length]!;
 }
 
 /** Your own contact details: only you ever see them, and only masked (PRD 15). Never on a public profile. */

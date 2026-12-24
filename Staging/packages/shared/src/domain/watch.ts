@@ -36,3 +36,21 @@ export function formatIstClock(at: Date): string {
   const h = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h}:${String(m % 60).padStart(2, '0')} ${h24 < 12 ? 'am' : 'pm'}`;
 }
+
+/**
+ * Changing your cheer (founder, 24 Dec 2026, like LinkedIn): today's cheer on a plant can be swapped for another
+ * of the four, taken back with a tap, and given again. What a tap or a pick does, from what is on record today:
+ * - 'new': nothing today, so a fresh cheer (it counts towards the cap and the watcher streak);
+ * - 'change': a different one of the four (no new count);
+ * - 'remove': taken back (it leaves the plant's count and today's progress, but still uses one of the day's cheers,
+ *   and a watcher-streak day already earned stays earned);
+ * - 'restore': given again after taking it back (no new count);
+ * - 'same': nothing to do.
+ */
+export type CheerChange = 'new' | 'change' | 'remove' | 'restore' | 'same';
+export function cheerChange(current: { reaction: CheerReaction; removed: boolean } | null, next: CheerReaction | null): CheerChange {
+  if (!current) return next ? 'new' : 'same';
+  if (current.removed) return next ? 'restore' : 'same';
+  if (!next) return 'remove';
+  return next === current.reaction ? 'same' : 'change';
+}

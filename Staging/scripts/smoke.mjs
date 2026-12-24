@@ -733,8 +733,28 @@ try {
       if (label !== 'Cheered: Mist it') errors.push(`sliding to Mist it and letting go should send it (button: ${label})`);
       if (await page.locator('[data-testid="cheer-tray"]').count()) errors.push('the tray should close after a pick');
       await shot('watch-cheered');
+      // Like LinkedIn: hold again to change it; a tap takes it back; a tap then gives the default again.
+      const b2 = await btn.boundingBox();
+      if (b2) {
+        await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(650);
+        const c = await page.locator('[data-testid="cheer-opt-crisp"]').first().boundingBox();
+        if (c) await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 8 });
+        await page.waitForTimeout(250);
+        await page.mouse.up();
+        await page.waitForTimeout(1000);
+        const changed = await btn.getAttribute('aria-label').catch(() => '');
+        if (changed !== 'Cheered: Crisp') errors.push(`holding a cheered button should let you change it (button: ${changed})`);
+      }
       await btn.click();
-      await page.getByText('You cheered this plant today').first().waitFor({ timeout: 3000 }).catch(() => errors.push('a second cheer on the same plant should say so'));
+      await page.waitForTimeout(900);
+      const back = await btn.getAttribute('aria-label').catch(() => '');
+      if (back !== 'Cheer') errors.push(`a tap on a cheered button should take it back (button: ${back})`);
+      await btn.click();
+      await page.waitForTimeout(900);
+      const again = await btn.getAttribute('aria-label').catch(() => '');
+      if (again !== 'Cheered: Sprout power') errors.push(`a tap after taking it back should cheer again (button: ${again})`);
     }
     // The fourth post, so the sprouts player later still has fresh plants to cheer.
     const photo = page.locator('[data-testid="cheer-photo"]').nth(3);
@@ -1231,6 +1251,11 @@ try {
     await page.waitForTimeout(700);
     if ((await page.locator('[data-testid="mascot-bunny"]').first().getAttribute('aria-checked')) !== 'true') errors.push('the picked mascot should be ringed');
     await shot('profile-mascot-sheet');
+    // Men and women too, three of each.
+    await page.getByRole('tab', { name: 'Women' }).first().click().catch(() => errors.push('the picker should have a Women group'));
+    await page.locator('[data-testid="mascot-woman-scarf"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Women group should show its mascots'));
+    await shot('profile-mascot-women');
+    await page.getByRole('tab', { name: 'Animals' }).first().click().catch(() => errors.push('the picker should go back to Animals'));
     await tapRx('button', /^Done$/);
     await page.waitForTimeout(600);
     await page.getByLabel('Your mascot, Bunny').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the hero should show the new mascot'));
@@ -2008,10 +2033,10 @@ try {
     const label = await page.locator('[role="button"][aria-label^="Tulsi (holy basil)."]:visible').first().getAttribute('aria-label').catch(() => '');
     if (!label || /Locked$/.test(label)) errors.push(`tulsi should be open after the first harvest (${label})`);
   }
-  // Open plants are photo cards with a frosted panel; locked ones stand behind the gate and offer both ways in.
+  // Open plants are photo cards with a frosted panel; locked ones are softly blurred with a lock and offer both ways in.
   {
     if (!(await page.locator('[data-testid^="next-open-"]:visible').count())) errors.push('open plants should show as photo cards');
-    if (!(await page.locator('[data-testid^="next-locked-"] [data-testid="locked-card-gate"]').count())) errors.push('locked plants should stand behind the gate');
+    if (!(await page.locator('[data-testid^="next-locked-"] [data-testid="locked-card-lock"]').count())) errors.push('locked plants should show the lock');
     if (!(await page.getByRole('button', { name: 'Sprout+: Okra (bhendi)', exact: true }).count())) errors.push('a locked card should offer Sprout+');
     if (!(await page.getByRole('button', { name: /^\d[\d,]* credits: Okra \(bhendi\)$/ }).count())) errors.push('a locked card should offer the credits unlock');
     await page.locator('[data-testid^="next-locked-"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
@@ -2026,8 +2051,8 @@ try {
     const off = await page.getByRole('button', { name: 'Unlock for 500 credits', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
     if (off !== 'true') errors.push(`the credits unlock should wait for enough credits (aria-disabled=${off})`);
   }
-  // The locked plant stands behind a wooden gate with a padlock on it.
-  if (!(await page.locator('[data-testid="locked-stage"] [data-testid="locked-gate"]').count()) || !(await page.locator('[data-testid="locked-padlock"]').count())) errors.push('a locked plant should stand behind its gate and padlock');
+  // The locked plant is drawn soft, with the lock over it.
+  if (!(await page.locator('[data-testid="locked-stage"] [data-testid="locked-art"]').count()) || !(await page.locator('[data-testid="locked-lock"]').count())) errors.push('a locked plant should show blurred with its lock');
   await page.waitForTimeout(900);
   await shot('locked-sheet');
   await tap('Unlock with Sprout+', 'button');
@@ -2126,7 +2151,11 @@ try {
   await tapRx('button', /^Tulsi \(holy basil\)\./);
   await tap('Unlock for 100 credits', 'button');
   await page.getByText('Spend 100 credits?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('spending credits should ask first'));
-  await expectText('from 120 to 20', 'the balance before and after');
+  {
+    const bal = await page.locator('[data-testid="unlock-balance"]').first().getAttribute('aria-label').catch(() => null);
+    if (!/from 120 to 20/.test(bal ?? '')) errors.push(`the confirm step should show the balance before and after (${bal})`);
+    if (!(await page.getByText('Wheatgrass', { exact: true }).count())) errors.push('the confirm step should show both plants it opens');
+  }
   await shot('unlock-confirm');
   await tap('Unlock now', 'button');
   await page.getByText('Tulsi (holy basil) and Wheatgrass are open for good').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open the whole tier'));
@@ -2139,7 +2168,8 @@ try {
   await shot('grow-next-plus');
   await tapRx('button', /^Okra \(bhendi\)\./);
   await page.getByText('Opened by Sprout+.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('a Sprout+ plant should say it keeps growing if Sprout+ ends'));
-  await expectText('Harvest a plant to free a slot.', 'full slots on the guide');
+  if (!(await page.locator('[data-testid="start-full"]:visible').count())) errors.push('the guide should say every slot is in use, by the Start button');
+  await expectText('All plant slots are in use', 'full slots on the guide');
   {
     const off = await page.getByRole('button', { name: 'Start Okra (bhendi)', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
     if (off !== 'true') errors.push(`Start should wait for a free slot (aria-disabled=${off})`);
