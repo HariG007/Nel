@@ -1190,7 +1190,6 @@ export const en = {
   'profile.xp': '{xp} XP',
   'profile.toNext': '{xp} XP to Level {n}, {name}',
   'profile.topLevel': 'You reached the top level',
-  'profile.levelA11y': 'Progress to level {n}',
   'profile.impact.plants': 'plants grown',
   'profile.impact.harvests': 'harvests',
   'profile.impact.a11y': 'You have grown {plants} plants and harvested {harvests}. Your cheers helped {helped} plants this month.',
@@ -2602,6 +2601,17 @@ export const en = {
   'streak.rows.rulesN': '{n} rules',
   'streak.rows.rescue': 'Followers can save it',
   'streak.rule.label.rescue': 'Followers',
+  'profile.lv.ofXp': '/ {xp} XP',
+  'profile.lv.xp': 'XP',
+  'profile.lv.toGo': '{xp} to go',
+  'profile.lv.nextAt': '{name} · {xp}',
+  'profile.lv.opens': 'Level {n} opens {list}',
+  'profile.lv.reach': 'Next is Level {n}, {name}',
+  'profile.lv.and': 'and',
+  'profile.lv.slot3': 'a 3rd plant slot',
+  'profile.lv.slot4': 'a 4th plant slot',
+  'profile.lv.slot5': 'a 5th plant slot',
+  'profile.lv.a11y': '{xp} of {need} XP to {name}',
 } as const;
 
 export type MessageKey = keyof typeof en;

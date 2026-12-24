@@ -77,3 +77,4 @@ export { ProfileCard, ProfilePill, DotRule } from './ProfileHero';
 export { PlantIntro } from './PlantIntro';
 export { Journey, type JourneyStep, type JourneyTone } from './Journey';
 export { IcePodium, IceBadge, type IceSpot } from './IcePodium';
+export { SoilTrough } from './SoilTrough';

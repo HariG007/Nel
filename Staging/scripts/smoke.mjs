@@ -1324,7 +1324,9 @@ try {
     await scrollShot('profile', 3);
     await scrollTop();
     await tapTopSel('[data-testid="row-level"]', 'the level row');
-    await page.getByText(/^[0-9]+ XP to Level 2, Sprouter$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say how far Level 2 is'));
+    await page.getByRole('progressbar', { name: /^[0-9,]+ of 500 XP to Sprouter$/ }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should show the soil jar toward Sprouter'));
+    await page.getByText(/^[0-9,]+ to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say how far Level 2 is'));
+    await page.getByText(/^(Level 2 opens |Next is Level 2)/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say what Level 2 opens'));
     await shot('profile-level');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);

@@ -1,6 +1,7 @@
 /** Sprout+ subscription states and who may start which plant (PRD 4.3, 22.8). */
 
-import { getPlant, PLANTS, tierRule, type PlantId } from './plants.ts';
+import { getPlant, PLANTS, TIER_RULES, tierRule, type PlantId } from './plants.ts';
+import { LEVELS, levelFor, plantSlots } from './progression.ts';
 import { addDays, type DayKey } from './time.ts';
 
 export type SubState = 'free' | 'trial' | 'active' | 'grace' | 'hold' | 'expired' | 'pending' | 'refunded' | 'billing_unavailable';
@@ -143,4 +144,24 @@ export function plusOffer(plan: PlusPlanId, sub: SubState, today: DayKey): PlusO
     renewsOn: addDays(chargeOn, days),
     savePct: p.period === 'year' ? yearlySavePct() : 0,
   };
+}
+
+/**
+ * What the next level opens for this grower (the Level sheet): the plant tiers its XP reaches that are not open
+ * yet (by harvests or credits), and a new plant slot when its XP gives one. Null at the top level.
+ */
+export function nextLevelOpens(xp: number, harvests: number, permanent: readonly PlantId[] = []): { level: number; plants: PlantId[]; slot: number | null } | null {
+  const safe = Math.max(0, Math.floor(xp));
+  const now = levelFor(safe);
+  const next = LEVELS.find((l) => l.n === now.n + 1);
+  if (!next) return null;
+  const plants: PlantId[] = [];
+  for (const r of TIER_RULES) {
+    if (r.xp > now.minXp && r.xp <= next.minXp && !meetsTier(r.tier, safe, harvests)) {
+      for (const id of tierPlants(r.tier)) if (!permanent.includes(id)) plants.push(id);
+    }
+  }
+  const before = plantSlots(safe, harvests);
+  const after = plantSlots(next.minXp, harvests);
+  return { level: next.n, plants, slot: after > before ? after : null };
 }
