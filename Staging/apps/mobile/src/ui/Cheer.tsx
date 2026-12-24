@@ -147,17 +147,22 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 
   // Where the finger is, in screen points: over an option (its index), on the button (-2), or elsewhere (-1).
   // Measured on screen, so it is exact whatever the post's place, the text size or the platform.
-  const indexAt = (x: number, y: number) => {
-    const b = btnRect.current;
+  const indexAt = (ax: number, ay: number, rx: number, ry: number) => {
+    // Not measured yet (the first move can beat the measure): the same test from the finger's place on the button.
+    const b = btnRect.current ?? { x: 0, y: 0, w: 1e4, h: BTN_H };
+    const x = btnRect.current ? ax : rx, y = btnRect.current ? ay : ry;
     const ty = b ? b.y - GAP_UP - TRAY_H : 0;
-    if (b && y >= ty - 36 && y <= ty + TRAY_H + 12) {
+    if (y >= ty - 36 && y <= ty + TRAY_H + 12) {
       const i = Math.floor((x - b.x - PAD) / OPT);
       if (i >= 0 && i < reactions.length) return i;
     }
-    if (b && x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 8 && y <= b.y + b.h + 16) return -2;
+    if (x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 8 && y <= b.y + b.h + 16) return -2;
     return -1;
   };
 
+  // The gesture is built once; its handlers read the latest values here, so a re-render of the post (new handlers
+  // from the feed, a toast, a clock) never rebuilds it and never drops a drag in progress.
+  const live = useLatest({ reactions, defaultIndex, shown, changeable, canCheer, onReact, openTray, send, lite, indexAt });
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
       .runOnJS(true)
@@ -167,30 +172,30 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
       .onEnd((_e, ok) => {
         if (!ok) return;
         if (openRef.current) { closeSelf.current(); return; }
-        send(shown && changeable ? Math.max(0, reactions.findIndex((r) => r.key === shown)) : defaultIndex, false);
+        live.current.send(live.current.shown && live.current.changeable ? Math.max(0, live.current.reactions.findIndex((r) => r.key === live.current.shown)) : live.current.defaultIndex, false);
       });
     const hold = Gesture.Pan()
       .runOnJS(true)
       .activateAfterLongPress(HOLD_MS)
       .onStart(() => {
-        if (shown && !changeable) { onReact(shown); return; }
-        if (canCheer && !canCheer()) return;
+        if (live.current.shown && !live.current.changeable) { live.current.onReact(live.current.shown); return; }
+        if (live.current.canCheer && !live.current.canCheer()) return;
         wrapRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => { btnRect.current = { x, y, w, h }; });
         setDragging(true);
-        openTray();
+        live.current.openTray();
       })
       .onUpdate((e) => {
         if (!openRef.current) return;
-        const i = indexAt(e.absoluteX, e.absoluteY);
+        const i = live.current.indexAt(e.absoluteX, e.absoluteY, e.x, e.y);
         const h = i >= 0 ? i : -1;
-        if (h !== hotRef.current) { hotRef.current = h; setHot(h); if (h >= 0) selectFeedback(lite); }
+        if (h !== hotRef.current) { hotRef.current = h; setHot(h); if (h >= 0) selectFeedback(live.current.lite); }
         clearTimeout(idle.current);
         idle.current = setTimeout(() => closeSelf.current(), IDLE_MS);
       })
       .onEnd((e) => {
         if (!openRef.current) return;
-        const i = indexAt(e.absoluteX, e.absoluteY);
-        if (i >= 0) send(i, true);
+        const i = live.current.indexAt(e.absoluteX, e.absoluteY, e.x, e.y);
+        if (i >= 0) live.current.send(i, true);
         else if (i === -2) { hotRef.current = -1; setHot(-1); }   // let go on the button: the tray stays for a tap
         else closeSelf.current();
       })
@@ -199,7 +204,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
         Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start();
       });
     return Gesture.Exclusive(hold, tap);
-  }, [reactions, defaultIndex, shown, changeable, canCheer, onReact, openTray, send, lite, press]);
+  }, [press, live]);
 
   const onAction = (e: AccessibilityActionEvent) => {
     const name = e.nativeEvent.actionName;
