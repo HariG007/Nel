@@ -18,9 +18,9 @@ import { plantPhoto } from '../src/lib/photos';
 import { placeLabel } from '../src/lib/place';
 import { usePrefs } from '../src/state/prefs';
 import { useSeenSprouts } from '../src/state/sprouts';
-import { useCheerAction, useCheersToday, useReactions } from '../src/features/watch/cheer';
+import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../src/features/watch/cheer';
 import {
-  Button, CameraAction, CameraButton, CameraFade, CameraNote, CameraReactions, EmptyState, ErrorState, Icon, LoadingState,
+  Button, CameraAction, CameraButton, CameraFade, CameraNote, CheerButton, EmptyState, ErrorState, Icon, LoadingState,
   PlayerBadge, PlayerPage, SproutLoop, StoryBars, Txt, VitalityChip,
 } from '../src/ui';
 
@@ -100,6 +100,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   const markSeen = useSeenSprouts((s) => s.markSeen);
   const { picks, progress: served } = useCheersToday();
   const cheer = useCheerAction();
+  const guard = useCheerGuard();
   const reactions = useReactions();
 
   const n = queue.length;
@@ -210,6 +211,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         reactions={reactions}
         onTogglePause={() => setPaused((p) => !p)}
         onReact={(key) => cheer(item, key as CheerReaction)}
+        canCheer={() => guard(item)}
         onGrow={() => grow(item)}
       />
     );
@@ -286,10 +288,10 @@ const REASON: Record<SproutReason, MessageKey> = {
 };
 
 /** One sprout, full screen: its loop, who and where (city and band only), the plant, cheers and actions. */
-function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, onGrow }: {
+function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, canCheer, onGrow }: {
   sprout: Sprout; width: number; height: number; insets: { top: number; bottom: number }; reserve: number; active: boolean; playing: boolean; loop: boolean;
   paused: boolean; position: string; picked?: CheerReaction; reactions: ReturnType<typeof useReactions>;
-  onTogglePause: () => void; onReact: (key: string) => void; onGrow: () => void;
+  onTogglePause: () => void; onReact: (key: string) => Promise<boolean>; canCheer: () => boolean; onGrow: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((st) => st.locale);
@@ -344,9 +346,15 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
           </Pressable>
         </View>
         <View style={styles.actions} pointerEvents="box-none">
-          <CameraReactions reactions={reactions} picked={picked} onReact={onReact} />
-        </View>
-        <View style={styles.actions} pointerEvents="box-none">
+          <CheerButton
+            reactions={reactions}
+            picked={picked}
+            onReact={onReact}
+            canCheer={canCheer}
+            tone="camera"
+            label={t('watch.cheerBtn')}
+            cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}
+          />
           <CameraAction label={t('watch.grow')} icon="seedling-outline" onPress={onGrow} accessibilityLabel={`${t('watch.grow')}: ${name}`} />
         </View>
       </View>

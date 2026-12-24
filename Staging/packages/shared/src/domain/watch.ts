@@ -8,6 +8,10 @@ import { LIMITS, type Cheer } from './limits.ts';
 /** Preset sticker reactions. No free-text comments at launch. */
 export const CHEER_REACTIONS = ['mist', 'crisp', 'sunshine', 'sprout'] as const;
 export type CheerReaction = (typeof CHEER_REACTIONS)[number];
+/** Each cheer as an emoji, the phone's own (Noto on Android): Mist it, Crisp, Sunshine, Sprout power. */
+export const CHEER_EMOJI: Record<CheerReaction, string> = { mist: '\u{1F4A7}', crisp: '\u{1F96C}', sunshine: '\u2600\uFE0F', sprout: '\u{1F331}' };
+/** The cheer a plain tap or a double-tap sends. */
+export const DEFAULT_CHEER: CheerReaction = 'sprout';
 
 /**
  * Distinct growers cheered on the IST day of `now`, toward the watcher-streak day. On a quiet day the target scales

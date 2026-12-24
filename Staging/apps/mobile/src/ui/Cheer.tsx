@@ -1,0 +1,439 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { color as colors, radius, shadow, space } from '@nel/shared';
+import { selectFeedback, successFeedback, tapFeedback } from '../lib/haptics';
+import { usePrefs } from '../state/prefs';
+import { useStill } from './Motion';
+import { Txt } from './Text';
+
+/*
+ * Cheers (founder's pick A + B, 24 Dec 2026): one Cheer button and a double-tap on the photo, after LinkedIn and
+ * Instagram.
+ *
+ * - Tap Cheer: Sprout power (the default) flies in, the button turns green with it, a small burst.
+ * - Press and hold (320 ms): the four open in a tray above the button with a light tick, one by one. Slide across:
+ *   the one under the finger grows and shows its name (a tick on each change). Let go on one to send it; let go back
+ *   on the button and the tray stays open for a tap; let go anywhere else and it closes, nothing sent.
+ * - Double-tap the photo (DoubleTapCheer): a big Sprout power pops over it with a burst, and it is sent.
+ * - Already cheered today: the button shows your pick; a tap or a double-tap only says so (the rule lives in the
+ *   caller). A pick shows at once and goes back if the service says no.
+ * - One tray open at a time; it closes on a pick, a tap outside it (`closeCheerTray`, e.g. on scroll), after six quiet
+ *   seconds, or when the post leaves the screen.
+ * - Screen readers: the button is "Cheer" (or "Cheered: Sunshine") with an action for each of the four.
+ * - Lite mode and Reduce Motion: the same steps, without the flying, bursting and springing.
+ *
+ * Everything moves on the native thread; the tray, the flyer and the bursts exist only while they play, so a long
+ * feed holds no extra views or animations.
+ */
+
+/** A cheer sticker: its key, its name in the app language and its emoji. `splash` is kept for older callers. */
+export interface Reaction { key: string; label: string; emoji: string; splash?: boolean }
+
+const NATIVE = true;
+const HOLD_MS = 320;
+const IDLE_MS = 6000;
+const BTN_H = 44;
+const OPT = 52;
+const PAD = 6;
+const GAP_UP = 10;                    // between the tray and the button
+const TRAY_H = OPT + PAD * 2;
+const EMOJI = 20;                     // the emoji in the button
+const POP = Easing.bezier(0.34, 1.56, 0.64, 1);
+
+// Only one tray is open in the whole app; opening one (or a tap elsewhere) closes the last.
+let closeOpen: (() => void) | null = null;
+/** Close whichever cheer tray is open (call on scroll, or on a tap outside it). */
+export function closeCheerTray(): void { closeOpen?.(); }
+
+type Tone = 'light' | 'camera';
+
+/** What a photo's double-tap uses to cheer through the button, so both share one pick, one pop and one burst. */
+export interface CheerControl { cheer: () => void }
+
+export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'sprout', tone = 'light', changeable = false, canCheer, control, testID = 'cheer' }: {
+  reactions: readonly Reaction[];
+  /** Today's pick, from the service (or the caller's state). */
+  picked?: string;
+  /** Send a cheer. Resolve false when it did not go through, so the button goes back. */
+  onReact: (key: string) => void | boolean | Promise<boolean | void>;
+  /** "Cheer" */
+  label: string;
+  /** "Cheered: {name}", for screen readers once picked. */
+  cheeredLabel: (name: string) => string;
+  defaultKey?: string;
+  tone?: Tone;
+  /** A pick can be changed or taken back (a received snap), instead of one cheer a day. */
+  changeable?: boolean;
+  /** Asked before a cheer shows; false (it says why) stops it, so a refused cheer never flashes in. */
+  canCheer?: () => boolean;
+  /** Filled with a `cheer()` for DoubleTapCheer. */
+  control?: { current: CheerControl | null };
+  testID?: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const still = useStill();
+  const [pending, setPending] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [hot, setHot] = useState(-1);
+  const [fly, setFly] = useState<{ emoji: string; from: number; id: number } | null>(null);
+  const [burst, setBurst] = useState<{ emoji: string; id: number } | null>(null);
+  const shown = pending ?? picked ?? undefined;   // a pick shows at once; the service's answer replaces it
+  const current = reactions.find((r) => r.key === shown);
+  const fallback = reactions.find((r) => r.key === defaultKey) ?? reactions[0]!;
+  const press = useRef(new Animated.Value(1)).current;
+  const pop = useRef(new Animated.Value(1)).current;
+  const hotRef = useRef(-1);
+  const openRef = useRef(false);
+  const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; clearTimeout(idle.current); if (closeOpen === closeSelf.current) closeOpen = null; }, []);
+  // The service's answer replaces the optimistic one.
+  useEffect(() => { setPending(null); }, [picked]);
+
+  const closeSelf = useRef(() => {});
+  closeSelf.current = () => {
+    if (!openRef.current) return;
+    openRef.current = false;
+    clearTimeout(idle.current);
+    hotRef.current = -1;
+    setHot(-1);
+    setOpen(false);
+    if (closeOpen === closeSelf.current) closeOpen = null;
+  };
+  const openTray = useCallback(() => {
+    if (openRef.current) return;
+    closeOpen?.();
+    openRef.current = true;
+    closeOpen = closeSelf.current;
+    tapFeedback('light', lite);
+    setOpen(true);
+    clearTimeout(idle.current);
+    idle.current = setTimeout(() => closeSelf.current(), IDLE_MS);
+  }, [lite]);
+
+  const send = useCallback((index: number, fromTray: boolean) => {
+    const r = reactions[index];
+    if (!r) return;
+    closeSelf.current();
+    if (shown && (!changeable || r.key === shown)) { onReact(shown); return; }   // already cheered: the caller says so (or takes it back)
+    if (canCheer && !canCheer()) return;
+    setPending(r.key);
+    successFeedback(lite);
+    if (!still) {
+      if (fromTray) setFly({ emoji: r.emoji, from: index, id: Date.now() });
+      else { popIn(); setBurst({ emoji: r.emoji, id: Date.now() }); }
+    }
+    Promise.resolve(onReact(r.key)).then((ok) => { if (ok === false && alive.current) setPending(null); }, () => { if (alive.current) setPending(null); });
+  }, [reactions, shown, onReact, lite, still, changeable, canCheer]);
+  const defaultIndex = Math.max(0, reactions.findIndex((r) => r.key === defaultKey));
+  if (control) control.current = { cheer: () => send(defaultIndex, false) };
+
+  const popIn = () => {
+    pop.setValue(0.4);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 170, useNativeDriver: NATIVE }).start();
+  };
+  const landed = (emoji: string) => {
+    setFly(null);
+    if (!alive.current) return;
+    popIn();
+    setBurst({ emoji, id: Date.now() });
+  };
+
+  // Where the finger is over the tray, from its place on the button: the tray sits above, its left edge on the button's.
+  const indexAt = (x: number, y: number) => {
+    const top = -(GAP_UP + TRAY_H) - 36, bottom = BTN_H + 24;
+    if (y < top || y > bottom) return -1;
+    const i = Math.floor((x - PAD) / OPT);
+    return i >= 0 && i < reactions.length && y < -GAP_UP + 12 ? i : -2;   // -2: on the button row, not on an option
+  };
+
+  const gesture = useMemo(() => {
+    const tap = Gesture.Tap()
+      .runOnJS(true)
+      .maxDuration(HOLD_MS)
+      .onBegin(() => Animated.timing(press, { toValue: 0.95, duration: 90, useNativeDriver: NATIVE }).start())
+      .onFinalize(() => Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start())
+      .onEnd((_e, ok) => {
+        if (!ok) return;
+        if (openRef.current) { closeSelf.current(); return; }
+        send(shown && changeable ? Math.max(0, reactions.findIndex((r) => r.key === shown)) : defaultIndex, false);
+      });
+    const hold = Gesture.Pan()
+      .runOnJS(true)
+      .activateAfterLongPress(HOLD_MS)
+      .onStart(() => { if (shown && !changeable) { onReact(shown); return; } if (canCheer && !canCheer()) return; openTray(); })
+      .onUpdate((e) => {
+        if (!openRef.current) return;
+        const i = indexAt(e.x, e.y);
+        const h = i >= 0 ? i : -1;
+        if (h !== hotRef.current) { hotRef.current = h; setHot(h); if (h >= 0) selectFeedback(lite); }
+        clearTimeout(idle.current);
+        idle.current = setTimeout(() => closeSelf.current(), IDLE_MS);
+      })
+      .onEnd((e) => {
+        if (!openRef.current) return;
+        const i = indexAt(e.x, e.y);
+        if (i >= 0) send(i, true);
+        else if (i === -2 && e.y > -GAP_UP) { hotRef.current = -1; setHot(-1); }   // back on the button: stay open for a tap
+        else closeSelf.current();
+      })
+      .onFinalize(() => Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start());
+    return Gesture.Exclusive(hold, tap);
+  }, [reactions, defaultIndex, shown, changeable, canCheer, onReact, openTray, send, lite, press]);
+
+  const onAction = (e: AccessibilityActionEvent) => {
+    const name = e.nativeEvent.actionName;
+    const i = name === 'activate' ? reactions.findIndex((r) => r.key === defaultKey) : reactions.findIndex((r) => r.key === name);
+    if (i >= 0) send(i, false);
+  };
+  const camera = tone === 'camera';
+  const on = !!current;
+  return (
+    <View style={styles.wrap} testID={testID}>
+      {open ? <Tray reactions={reactions} hot={hot} still={still} camera={camera} onPick={(i) => send(i, true)} /> : null}
+      {fly ? <Flyer key={fly.id} emoji={fly.emoji} from={fly.from} onDone={() => landed(fly.emoji)} /> : null}
+      {burst ? <Burst key={burst.id} emoji={burst.emoji} x={space.md + EMOJI / 2} y={BTN_H / 2} size={16} count={6} reach={34} onDone={() => setBurst(null)} /> : null}
+      <GestureDetector gesture={gesture}>
+        <Animated.View
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={on ? cheeredLabel(current!.label) : label}
+          accessibilityState={{ selected: on }}
+          aria-selected={on}
+          accessibilityActions={[{ name: 'activate' }, ...reactions.map((r) => ({ name: r.key, label: r.label }))]}
+          onAccessibilityAction={onAction}
+          style={[styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn), { transform: [{ scale: press }] }]}
+          testID={`${testID}-button`}
+        >
+          <Animated.View style={{ transform: [{ scale: pop }] }}>
+            <Text style={styles.btnEmoji} allowFontScaling={false}>{(current ?? fallback).emoji}</Text>
+          </Animated.View>
+          <Txt variant="bodyStrong" tone={on ? (camera ? 'onCamera' : 'accentText') : camera ? 'onCamera' : 'text'} numberOfLines={1}>{on ? current!.label : label}</Txt>
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+});
+
+/** The four above the button: the tray grows from the button's corner, the stickers rise in one after another. */
+function Tray({ reactions, hot, still, camera, onPick }: { reactions: readonly Reaction[]; hot: number; still: boolean; camera: boolean; onPick: (i: number) => void }) {
+  const grow = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const rise = useRef(reactions.map(() => new Animated.Value(still ? 1 : 0))).current;
+  useEffect(() => {
+    if (still) return undefined;
+    const a = Animated.parallel([
+      Animated.spring(grow, { toValue: 1, friction: 6, tension: 160, useNativeDriver: NATIVE }),
+      Animated.stagger(40, rise.map((v) => Animated.spring(v, { toValue: 1, friction: 5, tension: 180, useNativeDriver: NATIVE }))),
+    ]);
+    a.start();
+    return () => a.stop();
+  }, [still, grow, rise]);
+  const width = reactions.length * OPT + PAD * 2;
+  return (
+    <Animated.View
+      style={[styles.tray, camera && styles.trayCamera, { width, opacity: grow, transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}
+      testID="cheer-tray"
+    >
+      {reactions.map((r, i) => (
+        <TrayOption key={r.key} r={r} on={hot === i} rise={rise[i]!} still={still} camera={camera} onPress={() => onPick(i)} />
+      ))}
+    </Animated.View>
+  );
+}
+
+function TrayOption({ r, on, rise, still, camera, onPress }: { r: Reaction; on: boolean; rise: Animated.Value; still: boolean; camera: boolean; onPress: () => void }) {
+  const lift = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (still) { lift.setValue(on ? 1 : 0); return undefined; }
+    const a = Animated.spring(lift, { toValue: on ? 1 : 0, friction: 5, tension: 220, useNativeDriver: NATIVE });
+    a.start();
+    return () => a.stop();
+  }, [on, still, lift]);
+  const tap = useMemo(() => Gesture.Tap().runOnJS(true).onEnd((_e, ok) => { if (ok) onPress(); }), [onPress]);
+  return (
+    <GestureDetector gesture={tap}>
+      <Animated.View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={r.label}
+        style={[styles.opt, {
+          opacity: rise,
+          transform: [
+            { translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }), lift.interpolate({ inputRange: [0, 1], outputRange: [0, -12] })) },
+            { scale: Animated.multiply(rise.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }), lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] })) },
+          ],
+        }]}
+        testID={`cheer-opt-${r.key}`}
+      >
+        <Animated.View pointerEvents="none" style={[styles.tip, { opacity: lift }]}>
+          <Txt variant="caption" tone="textOnPrimary" numberOfLines={1} fixed>{r.label}</Txt>
+        </Animated.View>
+        <Text style={styles.optEmoji} allowFontScaling={false}>{r.emoji}</Text>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+/** The picked sticker flies from its place in the tray down into the button, along a small arc. */
+function Flyer({ emoji, from, onDone }: { emoji: string; from: number; onDone: () => void }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const done = useLatest(onDone);
+  useEffect(() => {
+    const a = Animated.timing(t, { toValue: 1, duration: 420, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: NATIVE });
+    a.start(({ finished }) => { if (finished) done.current(); });
+    return () => a.stop();
+  }, [t, done]);
+  const x0 = PAD + from * OPT + OPT / 2, y0 = -(GAP_UP + TRAY_H / 2);
+  const x1 = space.md + EMOJI / 2, y1 = BTN_H / 2;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.flyer, {
+        left: x0 - 20, top: y0 - 20,
+        transform: [
+          { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, x1 - x0] }) },
+          { translateY: t.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, Math.min(0, y1 - y0) - 26, y1 - y0] }) },
+          { scale: t.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1.45, 1.25, 0.55] }) },
+        ],
+      }]}
+    >
+      <Text style={styles.flyEmoji} allowFontScaling={false}>{emoji}</Text>
+    </Animated.View>
+  );
+}
+
+/** A small ring of copies flung outward and fading, around (x, y) of its parent. */
+export const Burst = memo(function Burst({ emoji, x, y, size, count, reach, onDone }: { emoji: string; x: number; y: number; size: number; count: number; reach: number; onDone: () => void }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const spread = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const a = (Math.PI * 2 * i) / count + ((i * 37) % 10) / 20;   // even ring, a little uneven
+    const d = reach * (0.75 + ((i * 53) % 10) / 25);
+    return { dx: Math.cos(a) * d, dy: Math.sin(a) * d - reach * 0.35, s: 0.6 + ((i * 29) % 10) / 20 };
+  }), [count, reach]);
+  const done = useLatest(onDone);
+  useEffect(() => {
+    const a = Animated.timing(t, { toValue: 1, duration: 720, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: NATIVE });
+    a.start(() => done.current());
+    return () => a.stop();
+  }, [t, done]);
+  return (
+    <View pointerEvents="none" style={[styles.burst, { left: x, top: y }]}>
+      {spread.map((p, i) => (
+        <Animated.Text
+          key={i}
+          allowFontScaling={false}
+          style={[styles.particle, { fontSize: size, lineHeight: size * 1.25, marginLeft: -size / 2, marginTop: -size * 0.62,
+            opacity: t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }),
+            transform: [
+              { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
+              { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
+              { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.3, p.s] }) },
+            ] }]}
+        >
+          {emoji}
+        </Animated.Text>
+      ))}
+    </View>
+  );
+});
+
+/**
+ * A photo you can double-tap to cheer (Instagram's like): a big sticker pops in the middle with a burst, then lifts
+ * and fades. A single tap still opens the photo's page (after the short wait a double-tap needs). Pass the sticker to
+ * show: the default for a new cheer, or today's pick when already cheered (then `onCheer` only says so).
+ */
+export function DoubleTapCheer({ emoji, onCheer, onPress, children, testID = 'cheer-photo' }: {
+  emoji: string;
+  onCheer: () => void;
+  onPress?: () => void;
+  children: ReactNode;
+  testID?: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const still = useStill();
+  const [shot, setShot] = useState(0);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const gesture = useMemo(() => {
+    const two = Gesture.Tap().runOnJS(true).numberOfTaps(2).maxDelay(260).onEnd((_e, ok) => {
+      if (!ok) return;
+      closeCheerTray();
+      tapFeedback('medium', lite);
+      if (!still) setShot(Date.now());
+      onCheer();
+    });
+    const one = Gesture.Tap().runOnJS(true).onEnd((_e, ok) => { if (ok) { closeCheerTray(); onPress?.(); } });
+    return Gesture.Exclusive(two, one);
+  }, [onCheer, onPress, lite, still]);
+  return (
+    <GestureDetector gesture={gesture}>
+      <View collapsable={false} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID={testID}>
+        {children}
+        {shot ? <BigPop key={shot} emoji={emoji} w={box.w} h={box.h} onDone={() => setShot(0)} /> : null}
+      </View>
+    </GestureDetector>
+  );
+}
+
+function BigPop({ emoji, w, h, onDone }: { emoji: string; w: number; h: number; onDone: () => void }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const done = useLatest(onDone);
+  const [burst, setBurst] = useState(true);
+  useEffect(() => {
+    const a = Animated.sequence([
+      Animated.spring(t, { toValue: 1, friction: 4.2, tension: 150, useNativeDriver: NATIVE }),
+      Animated.delay(260),
+      Animated.timing(t, { toValue: 2, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: NATIVE }),
+    ]);
+    a.start(() => done.current());
+    return () => a.stop();
+  }, [t, done]);
+  const S = 96;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {burst ? <Burst emoji={emoji} x={w / 2} y={h / 2} size={22} count={8} reach={Math.min(90, w / 4)} onDone={() => setBurst(false)} /> : null}
+      <Animated.Text
+        allowFontScaling={false}
+        style={[styles.big, { left: w / 2 - S / 2, top: h / 2 - S * 0.6, fontSize: S, lineHeight: S * 1.2,
+          opacity: t.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { translateY: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, -48] }) },
+            { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['-12deg', '0deg'] }) },
+            { scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0.7] }) },
+          ] }]}
+      >
+        {emoji}
+      </Animated.Text>
+    </View>
+  );
+}
+
+/** A ref that always holds the latest value, so an animation's end call never restarts it. */
+function useLatest<T>(v: T) {
+  const r = useRef(v);
+  r.current = v;
+  return r;
+}
+
+const styles = StyleSheet.create({
+  wrap: { zIndex: 4, elevation: 4 },
+  btn: { height: BTN_H, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  btnLight: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  btnOn: { backgroundColor: colors.accentSoft, borderColor: colors.cheerOnBorder },
+  btnCamera: { backgroundColor: colors.cameraControl },
+  btnCameraOn: { backgroundColor: colors.accent },
+  btnEmoji: { fontSize: EMOJI, lineHeight: EMOJI * 1.25, width: EMOJI + 2, textAlign: 'center' },
+  tray: {
+    position: 'absolute', left: 0, bottom: BTN_H + GAP_UP, height: TRAY_H, padding: PAD, flexDirection: 'row',
+    borderRadius: TRAY_H / 2, backgroundColor: colors.surface, ...shadow.float, zIndex: 6, elevation: 8, transformOrigin: `${BTN_H / 2}px 100%`,
+  },
+  trayCamera: { backgroundColor: colors.cheerTrayCamera },
+  opt: { width: OPT, height: OPT, alignItems: 'center', justifyContent: 'center' },
+  optEmoji: { fontSize: 32, lineHeight: 40 },
+  tip: { position: 'absolute', bottom: OPT + 2, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, backgroundColor: colors.primary, minWidth: 40, alignItems: 'center' },
+  flyer: { position: 'absolute', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', zIndex: 7, elevation: 9 },
+  flyEmoji: { fontSize: 28, lineHeight: 35 },
+  burst: { position: 'absolute', width: 0, height: 0, zIndex: 7, elevation: 9 },
+  particle: { position: 'absolute', left: 0, top: 0 },
+  big: { position: 'absolute', textAlign: 'center', width: 96 },
+});

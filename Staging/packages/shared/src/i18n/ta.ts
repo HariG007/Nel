@@ -2498,4 +2498,6 @@ export const ta: Messages = {
   'plus.restore.body': 'இந்த Google கணக்கில் Sprout+ சந்தா உள்ளதா என Google Play இல் பார்ப்போம். கட்டணம் இல்லை.',
   'plus.restore.go': 'மீட்டெடு',
   'plus.restore.later': 'இப்போது வேண்டாம்',
+  'watch.cheerBtn': 'உற்சாகம்',
+  'watch.cheeredAs': 'உற்சாகப்படுத்தினீர்கள்: {name}',
 };

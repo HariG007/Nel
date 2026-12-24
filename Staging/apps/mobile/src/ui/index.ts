@@ -17,7 +17,8 @@ export {
   CategoryTabs, CategoryPager, Inset, PageTitle, SectionHeader, Carousel, MediaCard, AddCard, MediaSkeleton,
   InfoPill, ActionCard, ComingSoonCard, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
 } from './Explore';
-export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, ReactionBar, type SproutBubble, type Reaction, type FeedPostProps } from './Feed';
+export { SproutStrip, FeedPost, FeedPostSkeleton, Divider, GrowerSuggestion, type SproutBubble, type FeedPostProps } from './Feed';
+export { CheerButton, DoubleTapCheer, Burst, closeCheerTray, type CheerControl, type Reaction } from './Cheer';
 export { TextField, SearchField, OtpInput, ChoiceRow, OrDivider, Stepper, type TextFieldProps } from './Form';
 export { FlowScreen, BrandMark, Note, TipBanner, DetailRows, FlowSection, NavRows } from './Flow';
 export { Switch, SwitchRow } from './Switch';
@@ -30,7 +31,7 @@ export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
 export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } from './Insights';
 export { GlowUp, type GlowFrame } from './GlowUp';
 export { FilterBar, FilterButton } from './FilterBar';
-export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, CameraReactions, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';
+export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';
 export { StakeCard, ChoicePills, ImpactStrip, InviteRow, type StakeOption } from './FeedExtras';
 export { ProfileHeader, IntroCards, CheerWall, ProfileGate, StreakCard, LevelCard, BadgeGrid, BadgeTile, Sticker, StickerShowcase, stickerTilt } from './Profile';
 export { Splash } from './Splash';

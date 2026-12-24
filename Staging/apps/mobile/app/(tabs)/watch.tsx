@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -13,7 +13,7 @@ import { usePrefs } from '../../src/state/prefs';
 import { useDrawer } from '../../src/state/drawer';
 import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
-import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
+import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { FactBlock, InviteBlock, MedicTeaser, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -114,7 +114,7 @@ export default function WatchScreen() {
 
 function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
-  onReact: (item: FeedItem, r: CheerReaction) => void;
+  onReact: (item: FeedItem, r: CheerReaction) => Promise<boolean>;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -143,6 +143,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   // The first posts paint at once; the rest mount just after the tab settles (PRD 17.11).
   const visible = useProgressive(shown.length, `${tab}:${band}:${JSON.stringify(filter)}`);
   const reactions = useReactions();
+  const guard = useCheerGuard();
+  const cheered = useCallback((name: string) => t('watch.cheeredAs', { name }), [t]);
   const garden = useGarden();
   const seen = useSeenSprouts();
   // The strip plays in the same order as the player (PRD 6.1), so a tap opens the player at that sprout.
@@ -319,6 +321,9 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               reactions={reactions}
               picked={picked}
               onReact={(key) => onReact(f, key as CheerReaction)}
+              canCheer={() => guard(f)}
+              cheerLabel={t('watch.cheerBtn')}
+              cheeredLabel={cheered}
               growLabel={t('watch.grow')}
               onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId, inspiredBy: f.growerId } })}
               onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}

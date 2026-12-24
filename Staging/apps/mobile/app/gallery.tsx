@@ -152,8 +152,8 @@ export default function Gallery() {
           grower="Karthik" place="Bengaluru · Within 10 km" live="Live · 7:40 am" source={photos.micro1} photoLabel="Karthik's mustard"
           title="Mustard microgreens" dayLabel="Day 5 of 8" progress={5 / 8} progressLabel="3 days to harvest"
           cheersLabel="18 cheers"
-          reactions={[{ key: 'mist', label: 'Mist it', icon: 'water-outline', iconOn: 'water' }, { key: 'sun', label: 'Sunshine', icon: 'sunny-outline', iconOn: 'sunny' }]}
-          picked="mist" onReact={() => toast('Cheer')}
+          reactions={[{ key: 'mist', label: 'Mist it', emoji: '\u{1F4A7}' }, { key: 'sprout', label: 'Sprout power', emoji: '\u{1F331}' }]}
+          picked="mist" onReact={() => toast('Cheer')} cheerLabel="Cheer" cheeredLabel={(n) => `Cheered: ${n}`}
           growLabel="Grow this too" onGrow={() => toast('Grow')} onOpenGrower={() => toast('Grower')}
         />
       </Section>

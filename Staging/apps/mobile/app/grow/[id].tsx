@@ -7,11 +7,11 @@ import { failureOf, usePlantPage } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { placeLabel } from '../../src/lib/place';
 import { usePrefs } from '../../src/state/prefs';
-import { useCheerAction, useCheersToday, useReactions } from '../../src/features/watch/cheer';
+import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { PlantHero } from '../../src/features/grow/PlantHero';
 import {
-  Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Note, Pill, ProfileGate, ReactionBar, Screen, Txt, VitalityChip,
+  Avatar, Button, CheerButton, EmptyState, ErrorState, Icon, LoadingState, Note, Pill, ProfileGate, Screen, Txt, VitalityChip,
 } from '../../src/ui';
 
 /**
@@ -56,6 +56,7 @@ function Page({ p }: { p: PlantPage }) {
   const { picks } = useCheersToday();
   const cheer = useCheerAction();
   const reactions = useReactions();
+  const guard = useCheerGuard();
   const plant = getPlant(p.grow.plantId);
   const name = plant.name[locale];
   const g = p.grower;
@@ -109,7 +110,14 @@ function Page({ p }: { p: PlantPage }) {
       {p.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name: g.nickname })}</Note> : null}
 
       <View style={styles.cheers}>
-        <ReactionBar reactions={reactions} picked={picked} onReact={(k) => cheer({ growId: p.grow.id, growerId: g.id, growerNickname: g.nickname }, k as CheerReaction)} />
+        <CheerButton
+          reactions={reactions}
+          picked={picked}
+          onReact={(k) => cheer({ growId: p.grow.id, growerId: g.id, growerNickname: g.nickname }, k as CheerReaction)}
+          canCheer={() => guard({ growId: p.grow.id, growerId: g.id })}
+          label={t('watch.cheerBtn')}
+          cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}
+        />
         <Txt variant="small" tone="textMuted">{t('watch.cheers', { count: total })}</Txt>
       </View>
 

@@ -1,12 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Image, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { color as colors, radius, space } from '@nel/shared';
+import { memo, useRef } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { color as colors, DEFAULT_CHEER, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { Avatar } from './Home';
-import { Splash } from './Splash';
-import { useSystemFlag } from '../lib/a11y';
+import { CheerButton, DoubleTapCheer, type CheerControl, type Reaction } from './Cheer';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -43,8 +42,6 @@ export function SproutStrip({ items, label, onOpen }: { items: SproutBubble[]; l
   );
 }
 
-/** A cheer sticker. `splash`: plays the water splash when chosen (Mist It). */
-export interface Reaction { key: string; label: string; icon: IconName; iconOn: IconName; splash?: boolean }
 
 export interface FeedPostProps {
   grower: string;
@@ -57,9 +54,14 @@ export interface FeedPostProps {
   progress: number; // 0..1 of the crop cycle
   progressLabel: string;
   cheersLabel: string;
-  reactions: Reaction[];
+  reactions: readonly Reaction[];
   picked?: string;
-  onReact: (key: string) => void;
+  /** Send a cheer; resolve false when it did not count (the button goes back). */
+  onReact: (key: string) => void | boolean | Promise<boolean | void>;
+  /** Quick checks before a cheer shows (own plant, already today, the cap). */
+  canCheer?: () => boolean;
+  cheerLabel: string;
+  cheeredLabel: (name: string) => string;
   growLabel: string;
   onGrow: () => void;
   onOpenGrower: () => void;
@@ -67,9 +69,14 @@ export interface FeedPostProps {
   onOpenPlant?: () => void;
 }
 
-/** One flat post: grower row, photo, plant line, harvest progress, reactions. */
-export function FeedPost(p: FeedPostProps) {
+/**
+ * One flat post: grower row, photo, the Cheer button, plant line, harvest progress. Double-tap the photo to cheer
+ * (it cheers through the button, so both show the same pick); a single tap opens the plant page.
+ */
+export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
   const lite = usePrefs((s) => s.lite);
+  const control = useRef<CheerControl | null>(null);
+  const pick = p.reactions.find((r) => r.key === p.picked) ?? p.reactions.find((r) => r.key === DEFAULT_CHEER);
   return (
     <View style={styles.post}>
       <Pressable onPress={p.onOpenGrower} accessibilityRole="button" accessibilityLabel={`${p.grower}, ${p.place}`} style={styles.head}>
@@ -84,29 +91,35 @@ export function FeedPost(p: FeedPostProps) {
         </View>
       </Pressable>
 
-      <Pressable
-        onPress={p.onOpenPlant}
-        disabled={!p.onOpenPlant}
-        style={styles.photo}
-        accessible
-        accessibilityRole={p.onOpenPlant ? 'button' : 'image'}
-        accessibilityLabel={p.photoLabel}
-      >
-        {lite ? (
-          <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
-        ) : (
-          <Image source={p.source} style={FILL} resizeMode="cover" />
-        )}
-        <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
-      </Pressable>
+      <DoubleTapCheer emoji={pick?.emoji ?? ''} onCheer={() => control.current?.cheer()} onPress={p.onOpenPlant}>
+        <View
+          style={styles.photo}
+          accessible
+          accessibilityRole={p.onOpenPlant ? 'button' : 'image'}
+          accessibilityLabel={p.photoLabel}
+          accessibilityActions={p.onOpenPlant ? [{ name: 'activate' }] : undefined}
+          onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate') p.onOpenPlant?.(); }}
+        >
+          {lite ? (
+            <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
+          ) : (
+            <Image source={p.source} style={FILL} resizeMode="cover" />
+          )}
+          <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
+        </View>
+      </DoubleTapCheer>
 
       <View style={styles.body}>
         <View style={styles.actions}>
-          <View style={styles.reactions}>
-            {p.reactions.map((r) => (
-              <ReactionButton key={r.key} reaction={r} on={p.picked === r.key} dim={!!p.picked && p.picked !== r.key} onPress={() => p.onReact(r.key)} />
-            ))}
-          </View>
+          <CheerButton
+            reactions={p.reactions}
+            picked={p.picked}
+            onReact={p.onReact}
+            canCheer={p.canCheer}
+            label={p.cheerLabel}
+            cheeredLabel={p.cheeredLabel}
+            control={control}
+          />
         </View>
 
         <View style={styles.titleRow}>
@@ -128,49 +141,7 @@ export function FeedPost(p: FeedPostProps) {
       </View>
     </View>
   );
-}
-
-/** The four cheer stickers in a row, for a plant page or a post. The chosen one fills; the rest dim. */
-export function ReactionBar({ reactions, picked, onReact }: { reactions: Reaction[]; picked?: string; onReact: (key: string) => void }) {
-  return (
-    <View style={styles.reactions}>
-      {reactions.map((r) => (
-        <ReactionButton key={r.key} reaction={r} on={picked === r.key} dim={!!picked && picked !== r.key} onPress={() => onReact(r.key)} />
-      ))}
-    </View>
-  );
-}
-
-/** Round sticker button. A short spring when chosen; Lite mode skips the motion. */
-function ReactionButton({ reaction, on, dim, onPress }: { reaction: Reaction; on: boolean; dim: boolean; onPress: () => void }) {
-  const lite = usePrefs((s) => s.lite);
-  const reduceMotion = useSystemFlag('reduceMotion');
-  const scale = useRef(new Animated.Value(1)).current;
-  const was = useRef(on);
-  useEffect(() => {
-    if (on && !was.current && !lite) {
-      scale.setValue(0.8);
-      Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
-    }
-    was.current = on;
-  }, [on, lite, scale]);
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={reaction.label}
-      accessibilityState={{ selected: on }}
-      aria-selected={on}
-      hitSlop={4}
-      style={({ pressed }) => [styles.react, on && styles.reactOn, { opacity: dim ? 0.4 : pressed ? 0.7 : 1 }]}
-    >
-      {reaction.splash ? <Splash play={on} still={lite || reduceMotion} /> : null}
-      <Animated.View style={{ transform: [{ scale }] }}>
-        <Icon name={on ? reaction.iconOn : reaction.icon} size={22} tone={on ? 'textOnAccent' : 'text'} />
-      </Animated.View>
-    </Pressable>
-  );
-}
+});
 
 /** One suggested grower: avatar, nickname, city band, what they grow, and a Follow button (PRD 3.3). */
 export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFollow, onOpen }: {
@@ -251,9 +222,6 @@ const styles = StyleSheet.create({
   dayPill: { position: 'absolute', left: 12, bottom: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
   body: { paddingHorizontal: space.gutter, gap: space.xs + 2 },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: 2 },
-  reactions: { flexDirection: 'row', gap: 6 },
-  react: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  reactOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   progressRow: { gap: 6, marginTop: 4 },
   track: { height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },

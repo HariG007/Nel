@@ -6,9 +6,8 @@ import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { shortDay } from '../../src/lib/dates';
 import { plantPhoto } from '../../src/lib/photos';
-import { selectFeedback } from '../../src/lib/haptics';
 import { useReactions } from '../../src/features/watch/cheer';
-import { Avatar, Button, EmptyState, ErrorState, LoadingState, PlantPhoto, ReactionBar, Screen, Txt } from '../../src/ui';
+import { Avatar, Button, CheerButton, EmptyState, ErrorState, LoadingState, PlantPhoto, Screen, Txt } from '../../src/ui';
 
 /**
  * S62 A snap someone sent you (PRD 7.14): one large photo with the plant and Day N, who sent it and their note, a
@@ -42,18 +41,17 @@ export default function ReceivedSnapScreen() {
 function Body({ id }: { id: string }) {
   const t = useT();
   const locale = usePrefs((st) => st.locale);
-  const lite = usePrefs((st) => st.lite);
   const snap = useReceivedSnap(id);
   const react = useReactToSnap(id);
   const reactions = useReactions();
   const s = snap.data;
   if (!s) return null;
   const plant = getPlant(s.plantId).name[locale];
-  const cheer = (k: string) => {
-    selectFeedback(lite);
+  // A received snap's cheer can change or be taken back: the same one again takes it back.
+  const cheer = (k: string) => new Promise<boolean>((resolve) => {
     const next = s.reaction === k ? null : (k as CheerReaction);
-    react.mutate(next, { onError: (err) => useToast.getState().show(failureOf(err).message) });
-  };
+    react.mutate(next, { onSuccess: () => resolve(true), onError: (err) => { resolve(false); useToast.getState().show(failureOf(err).message); } });
+  });
   return (
     <>
       <PlantPhoto source={s.photoUrl ? { uri: s.photoUrl } : plantPhoto(s.plantId)} height={420} label={`${plant}, ${t('common.day', { n: s.day })}`} />
@@ -71,7 +69,14 @@ function Body({ id }: { id: string }) {
 
       <View style={styles.cheer}>
         <Txt variant="smallStrong" tone="textMuted">{s.reaction ? t('rs.cheered') : t('rs.cheer')}</Txt>
-        <ReactionBar reactions={reactions} picked={s.reaction ?? undefined} onReact={cheer} />
+        <CheerButton
+          reactions={reactions}
+          picked={s.reaction ?? undefined}
+          onReact={cheer}
+          changeable
+          label={t('watch.cheerBtn')}
+          cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}
+        />
       </View>
 
       <Button label={t('rs.garden', { name: s.from.nickname })} variant="secondary" onPress={() => router.push({ pathname: '/grower/[id]', params: { id: s.from.id } })} full />

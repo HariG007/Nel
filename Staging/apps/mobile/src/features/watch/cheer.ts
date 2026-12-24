@@ -1,28 +1,14 @@
 import { useMemo } from 'react';
-import { CHEER_REACTIONS, isOwnPost, type CheerReaction, type MessageKey } from '@nel/shared';
+import { CHEER_EMOJI, CHEER_REACTIONS, isOwnPost, type CheerReaction, type MessageKey } from '@nel/shared';
 import { failureOf, useCheer, useCheerState, useMe } from '../../services';
 import { useT } from '../../lib/i18n';
-import { tapFeedback } from '../../lib/haptics';
-import { usePrefs, useToast } from '../../state/prefs';
-import type { IconName, Reaction } from '../../ui';
+import { useToast } from '../../state/prefs';
+import type { Reaction } from '../../ui';
 
-export const REACTION_ICONS: Record<CheerReaction, [IconName, IconName]> = {
-  mist: ['water-outline', 'water'],
-  crisp: ['leaf-outline', 'leaf'],
-  sunshine: ['sunny-outline', 'sunny'],
-  sprout: ['seedling-outline', 'seedling'],
-};
-
-/** The four cheer stickers, in the app language. Mist It splashes (PRD 6.3, 8.4). */
+/** The four cheers, in the app language, each with its emoji (PRD 6.3, 8.4). */
 export function useReactions(): Reaction[] {
   const t = useT();
-  return CHEER_REACTIONS.map((key) => ({
-    key,
-    label: t(`watch.cheer.${key}` as MessageKey),
-    icon: REACTION_ICONS[key][0],
-    iconOn: REACTION_ICONS[key][1],
-    splash: key === 'mist',
-  }));
+  return useMemo(() => CHEER_REACTIONS.map((key) => ({ key, label: t(`watch.cheer.${key}` as MessageKey), emoji: CHEER_EMOJI[key] })), [t]);
 }
 
 /** Today's stickers by plant, and the watcher-streak progress, from the service. */
@@ -42,21 +28,40 @@ export function useCheerAction() {
   const me = useMe();
   const state = useCheerState();
   const send = useCheer();
-  return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction) => {
+  // Resolves true when the cheer counted, false when it did not (the button then goes back).
+  return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction): Promise<boolean> => new Promise((resolve) => {
     const toast = useToast.getState().show;
-    if (me.data && isOwnPost(item.growerId, me.data.id)) return toast(t('watch.own'));
-    if (state.data?.today.some((c) => c.growId === item.growId)) return toast(t('watch.already'));
-    if (state.data && state.data.remaining <= 0) return toast(t('watch.cap'));
-    tapFeedback('medium', usePrefs.getState().lite);
+    if (me.data && isOwnPost(item.growerId, me.data.id)) { toast(t('watch.own')); resolve(false); return; }
+    if (state.data?.today.some((c) => c.growId === item.growId)) { toast(t('watch.already')); resolve(false); return; }
+    if (state.data && state.data.remaining <= 0) { toast(t('watch.cap')); resolve(false); return; }
     send.mutate({ growId: item.growId, growerId: item.growerId, reaction, key: `cheer:${item.growId}:${Date.now().toString(36)}` }, {
       onSuccess: (r) => {
+        resolve(true);
         if (r.streakDay) toast(r.state.watcherStreak.current === 1 ? t('watch.streakDayOne') : t('watch.streakDay', { count: r.state.watcherStreak.current }));
         else toast(t('watch.cheered', { name: item.growerNickname }));
       },
       onError: (e) => {
+        resolve(false);
         const f = failureOf(e);
         toast(f.code === 'already_today' ? t('watch.already') : f.code === 'daily_cap' ? t('watch.cap') : f.code === 'own_plant' ? t('watch.own') : f.message);
       },
     });
+  });
+}
+
+/**
+ * The quick checks before a cheer shows (own plant, already cheered today, the daily cap): true when it may go,
+ * otherwise false with the toast that says why. The button asks this first, so a refused cheer never flashes in.
+ */
+export function useCheerGuard() {
+  const t = useT();
+  const me = useMe();
+  const state = useCheerState();
+  return (item: { growId: string; growerId: string }): boolean => {
+    const toast = useToast.getState().show;
+    if (me.data && isOwnPost(item.growerId, me.data.id)) { toast(t('watch.own')); return false; }
+    if (state.data?.today.some((c) => c.growId === item.growId)) { toast(t('watch.already')); return false; }
+    if (state.data && state.data.remaining <= 0) { toast(t('watch.cap')); return false; }
+    return true;
   };
 }

@@ -4,10 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { color as colors, radius, space } from '@nel/shared';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
-import type { Reaction } from './Feed';
-import { Splash } from './Splash';
-import { usePrefs } from '../state/prefs';
-import { useSystemFlag } from '../lib/a11y';
 
 /**
  * Pieces of the Today's Sprouts player (S09, PRD 6.1). Like the camera, it is a dark full-screen surface: the
@@ -112,35 +108,6 @@ export function CameraAction({ label, icon, onPress, accessibilityLabel }: { lab
   );
 }
 
-/** The four cheer stickers over the picture. The chosen one turns Magic Green; the rest dim. */
-export function CameraReactions({ reactions, picked, onReact }: { reactions: Reaction[]; picked?: string; onReact: (key: string) => void }) {
-  const lite = usePrefs((s) => s.lite);
-  const reduceMotion = useSystemFlag('reduceMotion');
-  const still = lite || reduceMotion;
-  return (
-    <View style={styles.reactions}>
-      {reactions.map((r) => {
-        const on = picked === r.key;
-        return (
-          <Pressable
-            key={r.key}
-            onPress={() => onReact(r.key)}
-            accessibilityRole="button"
-            accessibilityLabel={r.label}
-            accessibilityState={{ selected: on }}
-            aria-selected={on}
-            hitSlop={2}
-            style={({ pressed }) => [styles.react, on && styles.reactOn, { opacity: picked && !on ? 0.45 : pressed ? 0.7 : 1 }]}
-          >
-            {r.splash ? <Splash play={on} still={still} /> : null}
-            <Icon name={on ? r.iconOn : r.icon} size={22} tone={on ? 'textOnAccent' : 'onCamera'} />
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /** Centre badge for a paused player, or a still that waits for a swipe. */
 export function PlayerBadge({ icon, label }: { icon: IconName; label?: string }) {
   return (
@@ -181,9 +148,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cameraControl, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.onCameraMuted,
   },
   pressed: { opacity: 0.7 },
-  reactions: { flexDirection: 'row', gap: space.xs },
-  react: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cameraControl },
-  reactOn: { backgroundColor: colors.accent },
   badgeWrap: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.xl },
   badge: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cameraControl },
   badgeNote: { backgroundColor: colors.cameraControl, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.xs, maxWidth: 300 },

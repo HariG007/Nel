@@ -1711,3 +1711,24 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   grower came from; not found, a toast.
 - "Maybe later" is removed, a change to PRD 22.8 the founder chose: the header's back arrow is always there and is
   the way out, and one main step keeps the pinned bar calm.
+
+## Cheers: one button, hold for the four, double-tap the photo (founder's pick A + B, 24 Dec 2026)
+
+- The row of four round stickers is replaced everywhere (feed posts, the plant page, a received snap, the sprouts
+  player) by one Cheer button (`src/ui/Cheer.tsx`), after LinkedIn and Instagram. The stickers are now emoji, the
+  phone's own (Noto on Android): 💧 Mist it, 🥬 Crisp, ☀️ Sunshine, 🌱 Sprout power (`CHEER_EMOJI`).
+- Tap: Sprout power (`DEFAULT_CHEER`). Press and hold 320 ms: the four rise in a tray above the button (light tick,
+  one after another); slide across and the one under the finger grows and shows its name (a tick each change); let
+  go on one to send it, back on the button to keep the tray for a tap, anywhere else to cancel. The pick flies into
+  the button, which turns soft green with its emoji and name, pops, and bursts a small ring of copies.
+- Double-tap a post photo: a big Sprout power pops over it with a burst and is sent through the same button, so both
+  show one pick; a single tap still opens the plant page (after the short wait a double-tap needs). The sprouts
+  player keeps its taps for pause and play, so there it is the button only.
+- Edge cases: the quick checks (own plant, already cheered today, the daily cap) run before anything shows, so a
+  refused cheer never flashes in; a pick shows at once and goes back if the service says no; a second cheer, tap or
+  double-tap only says "You cheered this plant today"; a received snap's cheer can still change or be taken back;
+  one tray open in the app at a time, closed by a pick, a scroll, a tap on a photo, six quiet seconds, or leaving the
+  screen; screen readers get "Cheer" / "Cheered: Sunshine" with an action for each of the four; Lite mode and Reduce
+  Motion keep every step without the flying, popping and bursting.
+- Performance: native-driver animations only; the tray, the flyer and the bursts exist only while they play, and
+  the post is memoised, so a long feed carries no extra views or running animations.

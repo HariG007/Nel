@@ -709,12 +709,43 @@ try {
   await page.waitForTimeout(600);
   // Meena isn't followed by a new grower, so her Learning reveal isn't listed (reveals are for followers).
   if (await page.getByRole('button', { name: /^What Meena’s Sunflower microgreens taught\./ }).count()) errors.push('a reveal should be listed only for growers you follow');
-  await tap('Mist it', 'button');
+  // Cheers (founder's pick A + B, 24 Dec 2026): hold Cheer for the four, slide and let go; double-tap a photo for
+  // Sprout power; a second cheer on the same plant only says so.
   {
-    const sel = await page.getByRole('button', { name: 'Mist it', exact: true }).first().getAttribute('aria-selected').catch(() => null);
-    if (sel !== 'true') errors.push(`cheer "Mist it" should be selected after tapping, aria-selected=${sel}`);
+    const btn = page.locator('[data-testid="cheer-button"]').first();
+    await btn.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+    await page.waitForTimeout(300);
+    const b = await btn.boundingBox();
+    if (!b) errors.push('every post should have a Cheer button');
+    else {
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(650);
+      const tray = page.locator('[data-testid="cheer-tray"]').first();
+      if (!(await tray.count())) errors.push('holding Cheer should open the four');
+      await shot('cheer-tray');
+      const o = await page.locator('[data-testid="cheer-opt-mist"]').first().boundingBox();
+      if (o) await page.mouse.move(o.x + o.width / 2, o.y + o.height / 2, { steps: 8 });
+      await page.waitForTimeout(250);
+      await page.mouse.up();
+      await page.waitForTimeout(1000);
+      const label = await btn.getAttribute('aria-label').catch(() => '');
+      if (label !== 'Cheered: Mist it') errors.push(`sliding to Mist it and letting go should send it (button: ${label})`);
+      if (await page.locator('[data-testid="cheer-tray"]').count()) errors.push('the tray should close after a pick');
+      await shot('watch-cheered');
+      await btn.click();
+      await page.getByText('You cheered this plant today').first().waitFor({ timeout: 3000 }).catch(() => errors.push('a second cheer on the same plant should say so'));
+    }
+    const photo = page.locator('[data-testid="cheer-photo"]').nth(1);
+    await photo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+    await page.waitForTimeout(300);
+    await photo.dblclick().catch(() => errors.push('could not double-tap a post photo'));
+    await page.waitForTimeout(250);
+    await shot('cheer-double-tap');
+    await page.waitForTimeout(900);
+    const second = await page.locator('[data-testid="cheer-button"]').nth(1).getAttribute('aria-label').catch(() => '');
+    if (second !== 'Cheered: Sprout power') errors.push(`double-tapping a photo should send Sprout power (button: ${second})`);
   }
-  await shot('watch-cheered');
   // Guessing is gone from the product (23 Dec 2026): no Guess on posts.
   if (await page.getByRole('button', { name: 'Guess', exact: true }).count()) errors.push('posts should have no Guess button');
   await scrollTop();
@@ -960,7 +991,7 @@ try {
   if ((await sproutAt()) !== held) errors.push('a paused player should stay on its sprout');
   await shot('sprouts-paused');
   await tapTop('Play');
-  await tapTop('Sunshine');
+  await tapTop('Cheer');
   await page.getByText(/^You cheered /).first().waitFor({ timeout: 4000 }).catch(() => errors.push('cheering in the player should count'));
   {
     // Swipe while paused, so the 3-second clock cannot move the pager at the same moment.
@@ -2251,7 +2282,7 @@ try {
     await page.locator('text="Meena sent you a snap" >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a received snap should open'));
     await page.waitForTimeout(500);
     await shot('snap-received');
-    await tapRx('button', /^Sprout power$/);
+    await tapRx('button', /^Cheer$/);
     await page.locator('text="You cheered" >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('cheering back should show'));
     await shot('snap-cheered');
     await page.goBack();

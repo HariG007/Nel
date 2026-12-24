@@ -79,6 +79,8 @@ export const color = {
   cameraBg: palette.black,
   onCamera: palette.white,
   onCameraMuted: 'rgba(255,255,255,0.78)',
+  cheerOnBorder: 'rgba(45,190,108,0.28)', // the Cheer button's edge once you have cheered
+  cheerTrayCamera: 'rgba(17,17,17,0.84)', // the cheer tray over the live picture
   cameraControl: 'rgba(17,17,17,0.46)', // round buttons and pills over the live picture: dark, so white reads on bright leaves
   cameraScrim: 'rgba(17,17,17,0.56)', // behind text that sits on the picture
   cameraScrimStrong: 'rgba(17,17,17,0.72)', // the dark end of the fades at the top and bottom of a full-screen picture

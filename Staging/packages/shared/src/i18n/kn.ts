@@ -2498,4 +2498,6 @@ export const kn: Messages = {
   'plus.restore.body': 'ಈ Google ಖಾತೆಯಲ್ಲಿ Sprout+ ಚಂದಾ ಇದೆಯೇ ಎಂದು Google Play ನಲ್ಲಿ ನೋಡುತ್ತೇವೆ. ಶುಲ್ಕವಿಲ್ಲ.',
   'plus.restore.go': 'ಮರುಸ್ಥಾಪಿಸಿ',
   'plus.restore.later': 'ಈಗ ಬೇಡ',
+  'watch.cheerBtn': 'ಹುರಿದುಂಬಿಸಿ',
+  'watch.cheeredAs': 'ಹುರಿದುಂಬಿಸಿದಿರಿ: {name}',
 };

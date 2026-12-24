@@ -2499,6 +2499,8 @@ export const en = {
   'plus.restore.body': 'We check Google Play for a Sprout+ subscription on this Google account. Nothing is charged.',
   'plus.restore.go': 'Restore',
   'plus.restore.later': 'Not now',
+  'watch.cheerBtn': 'Cheer',
+  'watch.cheeredAs': 'Cheered: {name}',
 } as const;
 
 export type MessageKey = keyof typeof en;

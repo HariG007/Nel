@@ -8,6 +8,7 @@ import { useChrome } from '../state/chrome';
 import { useDrawer } from '../state/drawer';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
+import { closeCheerTray } from './Cheer';
 import { Banner, MaintenanceBanner, OfflineBanner } from './States';
 import { LeafRefresh } from './LeafRefresh';
 import { showUpdateNudge } from '@nel/shared';
@@ -97,6 +98,8 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
       }}
       contentContainerStyle={{ paddingTop: top, paddingBottom: (withTabBar ? TAB_BAR_ROOM : space.xl) + (footer ? footerH + space.xs : 0), flexGrow: grow ? 1 : undefined }}
       keyboardShouldPersistTaps="handled"
+      // A scroll closes an open cheer tray (it would otherwise ride along with its post).
+      onScrollBeginDrag={closeCheerTray}
       // A chat opens at its newest line without a visible jump, then glides to each new one.
       onContentSizeChange={stickToEnd ? () => scroller.current?.scrollToEnd({ animated: y.current > 0 }) : undefined}
       showsVerticalScrollIndicator={!barred}
