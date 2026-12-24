@@ -1296,7 +1296,12 @@ try {
     const firstStrip = await page.locator('[data-testid="badge-strip-tile"]').first().getAttribute('aria-label');
     if (!/, earned$/.test(firstStrip ?? '')) errors.push(`earned badges should lead the strip (first is "${firstStrip}")`);
     await scrollShot('profile', 3);
-    await tapTopSel('[data-testid="badges-all"]', 'See all badges');
+    {
+      const all = page.locator('[data-testid="badges-all"]').first();
+      await all.scrollIntoViewIfNeeded().catch(() => undefined);
+      await page.waitForTimeout(300);
+      await all.click({ timeout: 5000 }).catch(() => errors.push('could not tap See all badges'));
+    }
     await page.waitForTimeout(600);
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
     if (tiles !== 12) errors.push(`See all should show all 12 badges (saw ${tiles})`);
