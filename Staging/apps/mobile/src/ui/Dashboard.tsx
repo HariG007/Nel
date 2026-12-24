@@ -74,15 +74,17 @@ export function ListCard({ title, onOpen, children, footer }: { title: string; o
 
 /** One row in a ListCard: photo thumbnail, a bold time line, then two lines of text. */
 /** `hidden`: the owner keeps photos private, so the row shows a leaf instead of the picture. */
-export function ListRow({ source, heading, body, done, hidden, art, onPress }: {
+export function ListRow({ source, heading, body, done, hidden, art, onPress, inset }: {
   source: ImageSourcePropType; heading: string; body: string; done?: boolean; hidden?: boolean;
+  /** Inside a ListGroup card: padded, with a chevron when it opens something. */
+  inset?: boolean;
   /** The plant's illustration in place of the photo (local, so it shows in Lite mode and for hidden photos too). */
   art?: ImageSourcePropType;
   onPress?: () => void;
 }) {
   const lite = usePrefs((s) => s.lite);
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${heading}. ${body}`} style={({ pressed }) => [styles.listRow, { opacity: pressed ? 0.8 : 1 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${heading}. ${body}`} style={({ pressed }) => [styles.listRow, inset && styles.listRowInset, { opacity: pressed ? 0.8 : 1 }]}>
       <View style={styles.thumb}>
         {art ? <Image source={art} style={styles.thumbArt} resizeMode="contain" /> : lite || hidden ? <Icon name="leaf" size={24} tone="accentText" /> : <Image source={source} style={FILL} resizeMode="cover" />}
         {done ? <View style={styles.doneDot}><Icon name="checkmark" size={12} tone="textOnAccent" /></View> : null}
@@ -91,6 +93,7 @@ export function ListRow({ source, heading, body, done, hidden, art, onPress }: {
         <Txt variant="bodyStrong" numberOfLines={2}>{heading}</Txt>
         <Txt variant="small" tone="textMuted" numberOfLines={2}>{body}</Txt>
       </View>
+      {inset && onPress ? <Icon name="chevron-forward" size={20} tone="textFaint" /> : null}
     </Pressable>
   );
 }
@@ -143,6 +146,7 @@ const styles = StyleSheet.create({
   listHead: { flexDirection: 'row', alignItems: 'center' },
   listBody: { gap: 14 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  listRowInset: { padding: space.sm, paddingRight: space.md },
   thumb: { width: 84, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   thumbArt: { height: 62, width: 62 * (523 / 900) },
   doneDot: { position: 'absolute', right: 6, bottom: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },

@@ -167,18 +167,21 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
 
       {open ? (
         g.plants.length ? (
-          <View style={styles.stack} accessibilityLabel={t('grower.plants')}>
-            {g.plants.map((p) => (
-              <ListRow
-                key={p.id}
-                source={plantPhoto(p.plantId)}
-                art={plantArt(p.plantId, 'thumb')}
-                hidden={g.photosHidden}
-                heading={getPlant(p.plantId).name[locale]}
-                body={t('home.dayOf', { n: p.day, total: p.totalDays })}
-                onPress={() => router.push({ pathname: '/grow/[id]', params: { id: p.id } })}
-              />
-            ))}
+          <View style={styles.stack}>
+            <ListGroup label={t('grower.plants')}>
+              {g.plants.map((p) => (
+                <ListRow
+                  key={p.id}
+                  inset
+                  source={plantPhoto(p.plantId)}
+                  art={plantArt(p.plantId, 'thumb')}
+                  hidden={g.photosHidden}
+                  heading={getPlant(p.plantId).name[locale]}
+                  body={t('home.dayOf', { n: p.day, total: p.totalDays })}
+                  onPress={() => router.push({ pathname: '/grow/[id]', params: { id: p.id } })}
+                />
+              ))}
+            </ListGroup>
             {g.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name })}</Note> : null}
           </View>
         ) : (
