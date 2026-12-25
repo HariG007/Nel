@@ -79,7 +79,8 @@ export const FogBackground = memo(function FogBackground({ height, testID }: { h
       >
         <LinearGradient colors={[colors.fogClear, colors.fogSheen, colors.fogClear]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
       </Animated.View>
-      <Image source={GRAIN} resizeMode="repeat" style={StyleSheet.absoluteFill} fadeDuration={0} accessibilityIgnoresInvertColors />
+      {/* Sized explicitly: without a size, some renderers draw one tile instead of repeating it. */}
+      <Image source={GRAIN} resizeMode="repeat" style={[styles.grain, { width, height: h }]} fadeDuration={0} accessibilityIgnoresInvertColors />
       {/* Always end in the page colour, whatever the patches did. */}
       <LinearGradient colors={[colors.pageClear, colors.bg]} style={[styles.foot, { height: h * 0.28 }]} />
     </View>
@@ -106,4 +107,5 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
   sheen: { position: 'absolute', top: -40, left: 0 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  grain: { position: 'absolute', left: 0, top: 0 },
 });
