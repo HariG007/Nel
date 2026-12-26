@@ -66,9 +66,9 @@ export const GardenScreen = memo(function GardenScreen({ beat }: { beat: Beat })
               style={[styles.plant, { width: 140 * plantArtRatio('radish'), transform: [{ scale: beat.interpolate({ inputRange: [0, 0.1, 0.35, 0.55], outputRange: [0.95, 0.95, 1.03, 1], extrapolate: 'clamp' }) }] }]}
             />
           </View>
-          <View style={styles.rowBetween}>
-            <Txt variant="smallStrong" fixed style={styles.f12}>{plantName('radish', locale)}</Txt>
-            <Txt variant="caption" fixed tone="textMuted">{t('onb.m.dayOf', { n: 4, total: 7 })}</Txt>
+          <View style={[styles.rowBetween, styles.gap6]}>
+            <Txt variant="smallStrong" fixed numberOfLines={1} style={[styles.f12, styles.shrink]}>{plantName('radish', locale)}</Txt>
+            <Txt variant="caption" fixed tone="textMuted" numberOfLines={1}>{t('onb.m.dayOf', { n: 4, total: 7 })}</Txt>
           </View>
           <View style={styles.segs}>
             {Array.from({ length: 7 }, (_, k) => (
@@ -81,7 +81,7 @@ export const GardenScreen = memo(function GardenScreen({ beat }: { beat: Beat })
         <View style={styles.smallCard}>
           <View style={styles.thumb}><Image source={plantArt('mustard', 'thumb')} style={styles.thumbImg} resizeMode="contain" fadeDuration={0} /></View>
           <View>
-            <Txt variant="caption" fixed style={styles.bold}>{plantName('mustard', locale)}</Txt>
+            <Txt variant="caption" fixed numberOfLines={1} style={styles.bold}>{plantName('mustard', locale)}</Txt>
             <Txt variant="caption" fixed tone="textMuted">{t('onb.m.dayOf', { n: 2, total: 7 })}</Txt>
           </View>
         </View>
@@ -156,8 +156,8 @@ export const WatchScreen = memo(function WatchScreen({ beat }: { beat: Beat }) {
             {faces.map((id, k) => <View key={id} style={[styles.face20, k > 0 && styles.overlap]}><MascotFace id={id} size={18} /></View>)}
           </View>
           <View style={styles.flex}>
-            <Animated.View style={{ opacity: count.a }}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1}>{t('onb.w.cheered', { count: 19 })}</Txt></Animated.View>
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: count.b }]}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1}>{t('onb.w.cheeredYou', { count: 23 })}</Txt></Animated.View>
+            <Animated.View style={{ opacity: count.a }}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1} style={styles.f10}>{t('onb.w.cheered', { count: 19 })}</Txt></Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: count.b }]}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1} style={styles.f10}>{t('onb.w.cheeredYou', { count: 23 })}</Txt></Animated.View>
           </View>
         </View>
       </View>
@@ -222,6 +222,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, letterSpacing: -0.3 },
   bold: { fontWeight: '700' },
   f12: { fontSize: 12 },
+  f10: { fontSize: 10 },
+  shrink: { flexShrink: 1 },
+  gap6: { gap: 6 },
   f115: { fontSize: 11.5 },
   streakPill: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 22, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: colors.surface },
   card: { marginTop: 10, borderRadius: 20, backgroundColor: colors.surface, padding: 8, gap: 8 },

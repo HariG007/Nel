@@ -401,7 +401,8 @@ function Dots({ x, width, label }: { x: Animated.Value; width: number; label: st
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg },
+  // Clipped: pieces parked beside the screen for the next page must never widen it (the web would scroll sideways).
+  page: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
   abs: { position: 'absolute' },
   pager: { left: 0, right: 0, top: 0 },
   coverFill: { backgroundColor: colors.bg },

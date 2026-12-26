@@ -50,7 +50,7 @@ export const Watermark = memo(function Watermark({ word, height, testID }: { wor
   const rowsEl = (key: string) => (
     <View key={key}>
       {Array.from({ length: rows }, (_, r) => (
-        <Txt key={r} variant="h1" fixed numberOfLines={1} style={[styles.row, { lineHeight: lineH, height: lineH, marginLeft: r % 2 ? -SIZE * 0.7 : 0 }]}>
+        <Txt key={r} variant="h1" fixed numberOfLines={1} ellipsizeMode="clip" style={[styles.row, { lineHeight: lineH, height: lineH, marginLeft: r % 2 ? -SIZE * 0.7 : 0 }]}>
           {line}
         </Txt>
       ))}
