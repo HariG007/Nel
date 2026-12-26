@@ -32,7 +32,7 @@ type SheetScrollLink = {
   /** The scroller left (the sheet switched content): measure from scratch. */
   onDetach: () => void;
   /** Keeps a SheetFooter at the bottom you can see while the sheet sits at its start height. */
-  footerShift: Animated.AnimatedInterpolation<number> | Animated.AnimatedMultiplication<number>;
+  footerShift: Animated.AnimatedInterpolation<number> | Animated.AnimatedMultiplication;
 };
 const SheetScrollContext = createContext<SheetScrollLink | null>(null);
 
