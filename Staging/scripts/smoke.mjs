@@ -693,6 +693,11 @@ try {
   await expectBar('solid', 'garden back at the top');
   await expectBarTitle('My Garden', true, 'back at the top the title is still in the bar');
   if (await page.locator('[data-testid="page-frame"] [role="heading"]:visible', { hasText: /^My Garden$/ }).count()) errors.push('Garden should have no large title in the page any more');
+  // The page panel sits PANEL_GAP (8) under the 64 pt top bar (founder, 27 Dec 2026: a little more air).
+  {
+    const top = await page.evaluate(() => { const el = [...document.querySelectorAll('[data-testid="page-frame"]')].find((d) => d.getBoundingClientRect().width > 0); return el ? Math.round(el.getBoundingClientRect().top) : null; });
+    if (top === null || Math.abs(top - 72) > 2) errors.push(`the page panel should sit 8 pt under the top bar (top ${top}, want 72)`);
+  }
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));

@@ -142,19 +142,28 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   const live = useRef({ onClose, lite, delta, geo, panelH, lockScroll, expanded: false, dragNow: 0, scrollY: 0, base: 0 });
   Object.assign(live.current, { onClose, lite, delta, geo, panelH, lockScroll });
 
-  // ── Measuring: the panel, its scroller's window and its content, batched to one update per frame ──────────────────
-  const m = useRef({ panel: 0, viewport: 0, content: 0, margin: 0, raf: 0 });
-  m.current.margin = spare;
+  // ── Measuring ───────────────────────────────────────────────────────────────────────────────────────────────────
+  // The sheet's "chrome" (handle, title, padding, any pinned footer) is the panel minus its scroller's window, taken
+  // only from the plain layout (no fixed height, no spare), where the panel is never taller than the start limit. While
+  // the sheet can grow it is frozen, and the decision rests on chrome + content alone: the panel's own size never feeds
+  // back into it, so a late size report from the previous layout (Android sends them asynchronously) cannot start a
+  // flip-flop. Hysteresis on top: it starts growing at MIN_GROW of extra room and stops only below half of that.
+  const m = useRef({ panel: 0, viewport: 0, content: 0, chrome: 0, raf: 0 });
+  const geoNow = useRef(geo);
+  geoNow.current = geo;
   const measure = useRef(() => {});
   measure.current = () => {
     const { panel, viewport, content } = m.current;
-    if (!panel || !viewport || !content) { setGeo((g) => (g.grows ? FLAT : g)); return; }
-    // The panel minus its scroller's window (and the window's spare at the start height): handle, title, padding and
-    // any pinned footer. The same at either height.
-    const natural = Math.round(panel - viewport - m.current.margin + content);
+    if (!content || (!m.current.chrome && (!panel || !viewport))) { setGeo((g) => (g.grows ? FLAT : g)); return; }
+    if (!geoNow.current.grows && panel && viewport && panel <= maxStart + 1 && viewport < panel) m.current.chrome = panel - viewport;
+    const chrome = m.current.chrome;
+    if (!chrome) return;
+    const natural = Math.round(chrome + content);
     const start = Math.min(natural, maxStart);
     const full = Math.min(natural, maxFull);
-    const next = { start, full, grows: full - start >= MIN_GROW };
+    const room = full - start;
+    const grows = geoNow.current.grows ? room >= MIN_GROW / 2 : room >= MIN_GROW;
+    const next = { start, full, grows };
     setGeo((g) => (Math.abs(g.start - next.start) < 1 && Math.abs(g.full - next.full) < 1 && g.grows === next.grows ? g : next));
   };
   const schedule = useRef(() => {
@@ -301,7 +310,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   const reports = useRef({
     onViewport: (h: number) => { m.current.viewport = Math.round(h); schedule(); },
     onContent: (h: number) => { m.current.content = Math.round(h); schedule(); },
-    onDetach: () => { m.current.viewport = 0; m.current.content = 0; schedule(); },
+    onDetach: () => { m.current.viewport = 0; m.current.content = 0; m.current.chrome = 0; schedule(); },
   }).current;
 
   const link = useMemo<SheetScrollLink>(() => ({

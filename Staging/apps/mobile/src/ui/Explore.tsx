@@ -15,7 +15,7 @@ import { Icon, type IconName } from './Icon';
 import { OfflineBanner } from './States';
 import { GlassTarget } from './Glass';
 import { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
-import { BarRow, PanelCorners } from './Shell';
+import { BarRow, PANEL_GAP, PanelCorners } from './Shell';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 
 /** Explore's info and action cards and the add card, with smooth corners (media cards keep their photo's clip). */
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   header: { position: 'absolute', top: 0, left: 0, right: 0 },
   headerSolid: { backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  headerShell: { backgroundColor: colors.shell },
+  headerShell: { backgroundColor: colors.shell, paddingBottom: PANEL_GAP },
   lip: { marginHorizontal: -StyleSheet.hairlineWidth, paddingTop: space.md },
   lipSolid: { backgroundColor: colors.bg },
   // The line under the tabs: subtle, but it must read on the page colour and on glass.

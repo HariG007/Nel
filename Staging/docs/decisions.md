@@ -1992,3 +1992,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   height), never an animated height. Sheets with a pinned button use `SheetScrollView` and `SheetFooter`, which keeps the
   button at the bottom you can see at either height.
 - The badge book sheet (Profile) moved to SheetScrollView too, so all 47 sheets grow and close the same way; a test now refuses a vertical ScrollView or list in any file with a Sheet.
+- Sheets, measuring without feedback (27 Dec 2026, a shake on opening a long sheet on Android): the sheet's chrome is
+  measured only from its plain layout and frozen while it can grow, and the grow decision rests on chrome + content
+  alone, with hysteresis; a late size report from the previous layout can no longer start a flip-flop.
+- Top bar to page panel: `PANEL_GAP` (8 pt) of shell between them on every screen with the shell (Screen's panel and
+  Watch's header), one constant in Shell.tsx.

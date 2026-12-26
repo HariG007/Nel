@@ -16,6 +16,11 @@ import { Icon, type IconName } from './Icon';
 export const ROUND_BUTTON = 48;
 /** Height of the top bar below the status bar: a round button with 8 px above and below. */
 export const HEADER_BAR = ROUND_BUTTON + 2 * space.xs;
+/**
+ * Air between the top bar and the page panel under it (founder, 27 Dec 2026: a little more), on every screen with the
+ * shell: Screen's panel and Explore's (Watch) header both use it.
+ */
+export const PANEL_GAP = space.xs;
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 

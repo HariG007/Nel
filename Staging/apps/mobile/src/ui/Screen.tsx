@@ -17,7 +17,7 @@ import { tapFeedback } from '../lib/haptics';
 import { openStore } from '../lib/store';
 import { GlassTarget } from './Glass';
 import { GlassLayers, useGlassState } from './GlassChrome';
-import { HEADER_BAR, RoundButton, TopBar } from './Shell';
+import { HEADER_BAR, PANEL_GAP, RoundButton, TopBar } from './Shell';
 import { TAB_BAR_HEIGHT } from './TabBar';
 
 /** The room left under a tab screen's content, so its end scrolls clear of the floating tab bar. */
@@ -131,7 +131,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
         // The page panel (Claude-style shell): under the top bar the page sits on a panel with round top corners,
         // one subtle step lighter than the shell behind it, and scrolls inside it, so nothing ever slides under the
         // bar or its title. Its sides and bottom sit just off the screen, so only the curved top edge shows.
-        <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR, left: insets.left - EDGE, right: insets.right - EDGE }]}>
+        <GlassTarget path={path} style={[styles.frame, { top: insets.top + HEADER_BAR + PANEL_GAP, left: insets.left - EDGE, right: insets.right - EDGE }]}>
           <View testID="page-frame" style={styles.frameFill}>{scroll}</View>
           {footer ? (
             <View style={[styles.footer, footerPos, footerSolid && styles.footerSolid]} pointerEvents="box-none" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))}>
