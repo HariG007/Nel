@@ -1812,7 +1812,24 @@ try {
     await page.waitForTimeout(500);
   }
   await tap('Done', 'button');
-  await page.waitForTimeout(800);
+  // Done after the day's first counted snap goes back to the Garden: the first visit after the streak went up plays the moment once (founder, 27 Dec 2026): the pill turns ink
+  // with a warm halo while the flame lights and the number rolls, then settles back to the white pill.
+  {
+    const glow = () => page.evaluate(() => {
+      const el = [...document.querySelectorAll('[data-testid="garden-streak-glow"]')].find((d) => d.getBoundingClientRect().width > 0);
+      return el ? Number(getComputedStyle(el).opacity) : -1;
+    });
+    let peak = 0;
+    for (let i = 0; i < 30 && peak < 0.6; i++) { peak = Math.max(peak, await glow()); await page.waitForTimeout(100); }
+    if (peak < 0.6) errors.push(`the first Garden visit after a counted snap should play the streak moment (glow ${peak})`);
+    else await shot('garden-streak-moment');
+    let rest = 1;
+    for (let i = 0; i < 60 && rest > 0.02; i++) { await page.waitForTimeout(100); rest = await glow(); }
+    if (rest > 0.02) errors.push(`the streak pill should settle back to white after its moment (glow ${rest})`);
+    const label = (await page.locator('[data-testid="garden-streak"]:visible').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/^\d+ day streak\. Snapped today\.$/.test(label)) errors.push(`after the snap the pill should say it is snapped (${label})`);
+  }
+  await page.waitForTimeout(300);
 
   // Offline: the camera still opens (same-day session), the snap waits in the queue (S55) and sends when online.
   await openDev();
@@ -1849,23 +1866,6 @@ try {
   await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
   await page.goBack();
   await tap('Garden', 'tab');
-  // The first Garden visit online after the streak went up plays the moment once (founder, 27 Dec 2026): the pill turns ink
-  // with a warm halo while the flame lights and the number rolls, then settles back to the white pill.
-  {
-    const glow = () => page.evaluate(() => {
-      const el = [...document.querySelectorAll('[data-testid="garden-streak-glow"]')].find((d) => d.getBoundingClientRect().width > 0);
-      return el ? Number(getComputedStyle(el).opacity) : -1;
-    });
-    let peak = 0;
-    for (let i = 0; i < 30 && peak < 0.6; i++) { peak = Math.max(peak, await glow()); await page.waitForTimeout(100); }
-    if (peak < 0.6) errors.push(`the first Garden visit after a counted snap should play the streak moment (glow ${peak})`);
-    else await shot('garden-streak-moment');
-    let rest = 1;
-    for (let i = 0; i < 60 && rest > 0.02; i++) { await page.waitForTimeout(100); rest = await glow(); }
-    if (rest > 0.02) errors.push(`the streak pill should settle back to white after its moment (glow ${rest})`);
-    const label = (await page.locator('[data-testid="garden-streak"]:visible').first().getAttribute('aria-label').catch(() => '')) ?? '';
-    if (!/^\d+ day streak\. Snapped today\.$/.test(label)) errors.push(`after the snap the pill should say it is snapped (${label})`);
-  }
   await page.waitForTimeout(800);
   if (await page.getByText('1 snap waiting to send').count()) errors.push('garden banner should go once the queue is sent');
   await tapRx('button', /^Snap(,|$)/);
@@ -2324,7 +2324,12 @@ try {
   await tapTopSel('[data-testid="ice-1"]', 'an ice block');
   await page.waitForTimeout(600);
   await tap('Get a Freeze for 30 credits', 'button');
-  await page.getByText('1 of 2 Freezes').first().waitFor({ timeout: 8000 }).catch(() => errors.push('buying a Freeze should add one'));
+  await page.getByText('1 of 2 Freezes').first().waitFor({ timeout: 8000 }).catch(async () => {
+    const line = await page.locator('[data-testid="freeze-line"]').first().getAttribute('aria-label').catch(() => null);
+    const toast = await page.locator('[role="alert"]').first().textContent().catch(() => null);
+    errors.push(`buying a Freeze should add one (line: ${line}; toast: ${toast})`);
+    await shot('streak-buy-failed');
+  });
   await tapTopSel('[data-testid="freeze-line"]', 'the Freeze line');
   await expectText('Friends can gift you one Freeze every 30 days.', 'the Freeze sheet');
   await page.keyboard.press('Escape');
