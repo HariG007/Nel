@@ -9,6 +9,7 @@
 - Screens use only `src/ui` components and `@nel/shared` tokens: no raw colours, no new one-off components.
 - Every screen covers loading, empty, error, offline, paused account, Large text, Lite mode, Tamil and Kannada.
 - Never show location finer than city and distance band.
+- Every change meets the security, scale and reliability bar in `Staging/docs/security-scale.md` (PRD 14.9).
 - Push to `main` runs `.github/workflows/staging-preview.yml`, which publishes to Expo (branch `staging`)
   and writes the log to the `ci-status` branch.
 - Skills for this repo live in `.claude/skills` (Expo, Callstack and shadcn, MIT; see THIRD_PARTY.md). Use expo-design-system,

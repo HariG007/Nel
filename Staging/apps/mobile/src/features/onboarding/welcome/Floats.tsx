@@ -99,7 +99,7 @@ function Page2({ beat, P, box }: { beat: Beat; P: Place; box: PhoneBox }) {
         const pos = P(g.fx, g.fy);
         const from = 0.04 + k * 0.07;
         const enter = at(beat, from, from + 0.16);
-        const land = CHEER_LANDS[k];
+        const land = CHEER_LANDS[k] ?? 0.8;
         const fly = at(beat, land - 0.1, land);
         const dx = btn.x - (pos.left + TAG_EMOJI_X);
         const dy = btn.y - (pos.top + 17);

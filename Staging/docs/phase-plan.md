@@ -107,4 +107,5 @@ parts the same way.
 - [ ] Location never shown finer than city and distance band
 - [ ] Touch targets 44 dp or more, screen-reader labels on every control
 - [ ] Rules covered by tests; `npm test` and `npm run typecheck` pass
+- [ ] Meets the security, scale and reliability bar (`docs/security-scale.md`, PRD 14.9): server decides, validate twice, idempotent writes, nothing hangs, no secrets
 - [ ] Previewed on a real Android phone
