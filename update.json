@@ -1,0 +1,14 @@
+[
+  {
+    "id": "01a2b2eb-2115-7ab7-a2be-99045d8df692",
+    "createdAt": "2026-12-26T15:14:43.605Z",
+    "group": "f314e9b1-cd04-4045-ac0e-ef04b0d1b601",
+    "branch": "staging",
+    "message": "Launch splash: smaller logo (176 pt, native image to match), no hairline through the leaf's notch",
+    "runtimeVersion": "exposdk:58.0.0",
+    "platform": "android",
+    "manifestPermalink": "https://u.expo.dev/update/01a2b2eb-2115-7ab7-a2be-99045d8df692",
+    "isRollBackToEmbedded": false,
+    "gitCommitHash": "e47350d443939173507398c09b58db813cd85dae"
+  }
+]
