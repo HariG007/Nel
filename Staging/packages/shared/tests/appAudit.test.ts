@@ -82,3 +82,12 @@ test('every icon name written in a screen is in the icon map', () => {
   ].map((m) => m[1]!).filter((n) => !names.has(n)).map((n) => `${p}: ${n}`));
   assert.deepEqual([...new Set(bad)], []);
 });
+
+test('the launch splash draws the pill at the native launch image\'s width, so the hand-off is seamless', () => {
+  const config = JSON.parse(readFileSync(join(APP, 'app.json'), 'utf8')) as { expo: { plugins: unknown[] } };
+  const plugin = config.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, { imageWidth?: number; backgroundColor?: string }] | undefined;
+  const geo = readFileSync(join(APP, 'src/ui/splashGeometry.ts'), 'utf8');
+  const w = Number(/export const SPLASH_PILL_W = (\d+(?:\.\d+)?);/.exec(geo)?.[1]);
+  assert.ok(plugin, 'expo-splash-screen is configured');
+  assert.equal(plugin[1].imageWidth, w);
+});

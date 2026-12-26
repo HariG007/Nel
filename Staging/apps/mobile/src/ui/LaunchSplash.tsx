@@ -10,7 +10,7 @@ import { BAR_BOX, BASELINE, E_PATH, LEAF_STEM, NOTCH_PATH, N_PATH, RISE, SPLASH_
 
 /*
  * The opening moment, once per cold start (founder's pick "Rise", 26 Dec 2026). It starts on the native launch image
- * (the empty pill, same size, same place, same beige), so the hand-off from the system splash is invisible:
+ * (the empty pill at 176 pt, same place, same beige), so the hand-off from the system splash is invisible:
  *
  *   n, e and the l rise up through an invisible baseline one after another, like a shoot breaking the soil;
  *   the leaf opens from its stem with one soft overshoot; the tagline settles in under the pill;
@@ -37,8 +37,12 @@ const EXIT_GAP = 80, EXIT_MS = 380;
 const STILL_HOLD = 700;
 
 const BAR = { left: BAR_BOX.x * K, top: BAR_BOX.y * K, width: BAR_BOX.width * K, height: BAR_BOX.height * K };
-const GLINT_H = 30;
-const FLARE = 22;
+// The glint and flare keep their proportions to the logo at any size (designed at 220 pt).
+const S = SPLASH_PILL_W / 220;
+const GLINT_H = Math.round(30 * S);
+const FLARE = Math.round(22 * S);
+/** The notch patch's width in pill units: the bar plus the overhang past its right edge (NOTCH_PATH runs 20 past it). */
+const NOTCH_W = BAR_BOX.width + 20;
 
 export const LaunchSplash = memo(function LaunchSplash({ tagline, onDone }: { tagline: string; onDone: () => void }) {
   const still = useStill();
@@ -111,8 +115,11 @@ export const LaunchSplash = memo(function LaunchSplash({ tagline, onDone }: { ta
                 <Path d={E_PATH} fill={colors.logoInk} fillRule="evenodd" />
               </Svg>
             </Animated.View>
-            {/* The l: a green bar, the glint running up inside it, then the leaf's notch painted back over both. */}
-            <Animated.View style={[styles.bar, rise(v.l)]}>
+            {/* The l: a green bar with the glint running up inside it, then the leaf's notch painted back over both. The
+                patch sits outside the bar's clip and overhangs its right edge, so no sliver of green can show through
+                the notch however the bar's edge rounds to pixels. Both rise together. */}
+            <Animated.View style={[styles.l, rise(v.l)]}>
+              <View style={styles.bar}>
               <Animated.View style={[styles.glint, {
                 transform: [
                   { translateY: v.glint.interpolate({ inputRange: [0, 1], outputRange: [BAR.height + GLINT_H, -GLINT_H * 2] }) },
@@ -121,7 +128,8 @@ export const LaunchSplash = memo(function LaunchSplash({ tagline, onDone }: { ta
               }]}>
                 <LinearGradient colors={[colors.clear, colors.splashGlint, colors.clear]} style={styles.cover} />
               </Animated.View>
-              <Svg style={StyleSheet.absoluteFill} width={BAR.width} height={BAR.height} viewBox={`${BAR_BOX.x} ${BAR_BOX.y} ${BAR_BOX.width} ${BAR_BOX.height}`}>
+              </View>
+              <Svg style={styles.notch} width={NOTCH_W * K} height={BAR.height} viewBox={`${BAR_BOX.x} ${BAR_BOX.y} ${NOTCH_W} ${BAR_BOX.height}`}>
                 <Path d={NOTCH_PATH} fill={colors.logoPill} />
               </Svg>
             </Animated.View>
@@ -169,13 +177,15 @@ const styles = StyleSheet.create({
   window: { ...abs, width: SPLASH_PILL_W, height: BASELINE * K, overflow: 'hidden' },
   fill: { ...abs, width: SPLASH_PILL_W, height: SPLASH_PILL_H },
   cover: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 },
-  bar: { position: 'absolute', left: BAR.left, top: BAR.top, width: BAR.width, height: BAR.height, backgroundColor: colors.logoGreen, overflow: 'hidden' },
+  l: { position: 'absolute', left: BAR.left, top: BAR.top, width: BAR.width, height: BAR.height },
+  bar: { position: 'absolute', left: 0, top: 0, width: BAR.width, height: BAR.height, backgroundColor: colors.logoGreen, overflow: 'hidden' },
+  notch: { position: 'absolute', left: 0, top: 0 },
   glint: { position: 'absolute', left: -BAR.width, top: 0, width: BAR.width * 3, height: GLINT_H },
   leaf: { transformOrigin: `${(LEAF_STEM.x * K).toFixed(2)}px ${(LEAF_STEM.y * K).toFixed(2)}px` },
-  flare: { position: 'absolute', width: FLARE, height: FLARE, left: BAR.left + BAR.width / 2 - FLARE / 2, top: BAR.top + 3 - FLARE / 2, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: colors.splashGlint, opacity: 0.5 },
+  flare: { position: 'absolute', width: FLARE, height: FLARE, left: BAR.left + BAR.width / 2 - FLARE / 2, top: BAR.top + 3 * S - FLARE / 2, alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', width: Math.round(12 * S), height: Math.round(12 * S), borderRadius: Math.round(12 * S) / 2, backgroundColor: colors.splashGlint, opacity: 0.5 },
   ray: { position: 'absolute', width: 2, height: FLARE, borderRadius: 1, backgroundColor: colors.surface },
   rayX: { transform: [{ rotate: '90deg' }] },
-  core: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.surface },
-  tag: { position: 'absolute', top: SPLASH_PILL_H + 22 },
+  core: { width: Math.round(5 * S), height: Math.round(5 * S), borderRadius: Math.round(5 * S) / 2, backgroundColor: colors.surface },
+  tag: { position: 'absolute', top: SPLASH_PILL_H + 20 },
 });

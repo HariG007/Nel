@@ -1982,3 +1982,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   underneath cannot make it stutter. The glint runs inside a plain green rectangle with the leaf's notch painted back
   in the pill colour on top, so it never shows outside the l and needs no mask library. Lite mode and Reduce Motion: the
   finished logo and tagline for 0.7 s, then a fade. The native image shows from the next app build; Expo Go keeps its own.
+- Launch splash refinements (founder, 26 Dec 2026): the logo is 176 pt (was 220), with the native launch image's `imageWidth` to match (a test keeps them equal); the notch patch over the l now sits outside the bar's clip and overhangs its right edge, so no hairline of green shows through the notch at any pixel rounding.

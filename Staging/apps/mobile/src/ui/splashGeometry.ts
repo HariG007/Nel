@@ -5,8 +5,11 @@ import { BAR_PATH, INK_PATH, LOGO_BOX } from './logoGeometry';
  * regenerated logo keeps the splash in step. All in the pill's own box (768 x 410).
  */
 
-/** The native launch image's width (app.json, expo-splash-screen `imageWidth`): the splash draws the pill at exactly this. */
-export const SPLASH_PILL_W = 220;
+/**
+ * The native launch image's width (app.json, expo-splash-screen `imageWidth`): the splash draws the pill at exactly this.
+ * 176 pt (founder, 26 Dec 2026: a little smaller than 220). A test keeps the two equal.
+ */
+export const SPLASH_PILL_W = 176;
 export const SPLASH_PILL_H = (SPLASH_PILL_W * LOGO_BOX.height) / LOGO_BOX.width;
 
 // INK_PATH is "n" then the e's outline and its counter: three closed sub-paths.
