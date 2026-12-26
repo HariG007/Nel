@@ -272,15 +272,19 @@ async function tapTopSel(sel, why) {
   for (let i = 0; i < 12 && !at; i++) {
     if (i) await page.waitForTimeout(250);
     at = await page.evaluate((q) => {
-      for (const el of document.querySelectorAll(q)) {
+      const all = [...document.querySelectorAll(q)];
+      for (const el of all) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.left < 0 || r.right > innerWidth + 1) continue;
-        // Below or above the screen: scroll it to the middle first, as a person would, and look again.
-        if (r.top < 0 || r.bottom > innerHeight) { el.scrollIntoView({ block: 'center' }); continue; }
         const x = r.left + r.width / 2; const y = r.top + r.height / 2;
+        if (y < 0 || y > innerHeight) continue;
         const hit = document.elementFromPoint(x, y);
         if (hit && (el === hit || el.contains(hit))) return { x, y };
       }
+      // Nothing matching is on screen: scroll the first one on the page into the middle, as a person would, and look
+      // again (a match already in view always wins, so this never changes which one is tapped).
+      const off = all.find((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth + 1; });
+      if (off) off.scrollIntoView({ block: 'center' });
       return null;
     }, sel);
   }
