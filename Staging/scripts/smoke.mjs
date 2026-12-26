@@ -347,14 +347,14 @@ try {
   await page.locator('[data-testid="welcome-watermark-0"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Welcome should show its rising watermark'));
   await page.locator('[data-testid="welcome-phone"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Welcome should show the phone'));
   await expectText('Grow', 'the first page\'s watermark word');
-  // The phone hides exactly 15% of itself behind the card.
+  // The phone hides 18% of itself behind the card (founder, 26 Dec 2026: a little lower than the reference's 15%).
   {
     const fit = await page.evaluate(() => {
       const ph = document.querySelector('[data-testid="welcome-phone"]')?.getBoundingClientRect();
       const card = document.querySelector('[data-testid="welcome-card"]')?.getBoundingClientRect();
       return ph && card ? (ph.bottom - card.top) / ph.height : -1;
     });
-    if (Math.abs(fit - 0.15) > 0.03) errors.push(`the phone should hide 15% behind the card (${fit.toFixed(3)})`);
+    if (Math.abs(fit - 0.18) > 0.03) errors.push(`the phone should hide 18% behind the card (${fit.toFixed(3)})`);
   }
   // Titles come into focus word by word; the whole title is one heading for screen readers.
   await page.getByLabel('Grow food in 7 days', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first welcome slide should say its title'));

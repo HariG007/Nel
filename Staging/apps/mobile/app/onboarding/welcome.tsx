@@ -30,6 +30,8 @@ const LAST = PAGES.length - 1;
 const INSET = 8;
 const CARD_R = 36;
 const TILT = 10;
+/** The share of the phone tucked behind the card. */
+const HIDE = 0.18;
 const EO = Easing.bezier(0.22, 1, 0.36, 1);
 
 /**
@@ -70,14 +72,16 @@ export default function WelcomeScreen() {
   const float = useRef(new Animated.Value(0)).current;
 
   // The phone: 74% of the width (founder, 26 Dec 2026: a little bigger), smaller if the card leaves less room, and
-  // always 15% of it behind the card.
+  // always the same share of it behind the card.
   const box = useMemo<PhoneBox | null>(() => {
     if (!cardH) return null;
     const cardTop = H - INSET - cardH;
-    const room = cardTop - (insets.top + 52);
-    const w = Math.max(120, Math.min(W * 0.74, room / 0.85 / PHONE_RATIO));
+    // HIDE of it sits behind the card (founder, 26 Dec 2026: a little lower, more air under the top bar), and at least
+    // 68pt below the status bar on a short screen.
+    const room = cardTop - (insets.top + 68);
+    const w = Math.max(120, Math.min(W * 0.74, room / (1 - HIDE) / PHONE_RATIO));
     const h = Math.round(w * PHONE_RATIO);
-    return { left: Math.round((W - w) / 2), top: Math.round(cardTop + h * 0.15 - h), w: Math.round(w), h };
+    return { left: Math.round((W - w) / 2), top: Math.round(cardTop + h * HIDE - h), w: Math.round(w), h };
   }, [cardH, H, W, insets.top]);
 
   // ── Leaving: the card sinks, the phone grows until it is the app, then sign-in fades in ──────────────────────────
