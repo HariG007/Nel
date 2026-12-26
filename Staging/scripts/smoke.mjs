@@ -505,21 +505,6 @@ try {
   await tap('I accept the Terms and the Privacy Policy', 'checkbox');
   await tap('Read the short version', 'button');
   await shot('onb-terms-sheet');
-  // Every sheet (founder, 27 Dec 2026): a sheet whose content is longer than its start height (85% of the screen)
-  // grows to full height when its content is scrolled, and still closes.
-  {
-    const panel = page.locator('[data-testid="sheet-panel"]').last();
-    const vh = page.viewportSize()?.height ?? 844;
-    const box = await panel.boundingBox().catch(() => null);
-    if (box && box.y + box.height > vh - 2 && box.height >= vh * 0.84 - 2) {
-      await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, vh - box.y - 80));
-      await page.mouse.wheel(0, 260);
-      await page.waitForTimeout(700);
-      const after = await panel.boundingBox().catch(() => null);
-      if (!after || after.y > 72) errors.push(`scrolling a long sheet should grow it to full height (${JSON.stringify({ box, after })})`);
-      await shot('sheet-full');
-    }
-  }
   await tap('Done', 'button');
   await tap('Continue', 'button');
   await page.waitForTimeout(400);
@@ -1397,6 +1382,34 @@ try {
     await page.locator('[data-testid="mascot-woman-scarf"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Women group should show its mascots'));
     await shot('profile-mascot-women');
     await page.getByRole('tab', { name: 'Animals' }).first().click().catch(() => errors.push('the picker should go back to Animals'));
+    // Every sheet (founder, 27 Dec 2026): Edit profile is longer than its start height (85% of the screen), so scrolling
+    // its content grows it to full height, just under the status bar; a short pull on the handle takes it back.
+    {
+      const panel = page.locator('[data-testid="sheet-panel"]').last();
+      const vh = page.viewportSize()?.height ?? 844;
+      const box = await panel.boundingBox().catch(() => null);
+      if (!box || box.y < vh * 0.12) errors.push(`Edit profile should open at its start height (${JSON.stringify(box)})`);
+      else {
+        await page.mouse.move(box.x + box.width / 2, box.y + 220);
+        await page.mouse.wheel(0, 240);
+        await page.waitForTimeout(700);
+        const full = await panel.boundingBox().catch(() => null);
+        if (!full || full.y > 72) errors.push(`scrolling a long sheet should grow it to full height (${JSON.stringify({ box, full })})`);
+        await shot('sheet-full');
+        await page.mouse.wheel(0, -600);
+        await page.waitForTimeout(300);
+        if (full) {
+          await page.mouse.move(full.x + full.width / 2, full.y + 10);
+          await page.mouse.down();
+          for (let k = 1; k <= 8; k++) { await page.mouse.move(full.x + full.width / 2, full.y + 10 + k * 18); await page.waitForTimeout(16); }
+          await page.mouse.up();
+          await page.waitForTimeout(600);
+          const back = await panel.boundingBox().catch(() => null);
+          if (!back || Math.abs(back.y - box.y) > 24) errors.push(`a short pull on the handle should take a full sheet back to its start height (${JSON.stringify({ box, back })})`);
+          await shot('sheet-back');
+        }
+      }
+    }
     // Edit profile: the nickname and city too. A number for a name is refused; a good name and another city save.
     await fill('Nickname', '9876543210');
     await tapRx('button', /^Done$/);
