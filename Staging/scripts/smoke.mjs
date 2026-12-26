@@ -275,6 +275,8 @@ async function tapTopSel(sel, why) {
       for (const el of document.querySelectorAll(q)) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.left < 0 || r.right > innerWidth + 1) continue;
+        // Below or above the screen: scroll it to the middle first, as a person would, and look again.
+        if (r.top < 0 || r.bottom > innerHeight) { el.scrollIntoView({ block: 'center' }); continue; }
         const x = r.left + r.width / 2; const y = r.top + r.height / 2;
         const hit = document.elementFromPoint(x, y);
         if (hit && (el === hit || el.contains(hit))) return { x, y };
@@ -1837,7 +1839,17 @@ try {
   await page.goBack();
   await page.waitForTimeout(600);
   await tap('Garden', 'tab');
-  // The first Garden visit after the streak went up plays the moment once (founder, 27 Dec 2026): the pill turns ink
+  await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
+  await shot('garden-queued');
+  // Let the "still offline" toast go first: it sits over the bottom of the menu, where Preview controls is.
+  await page.getByText('You are still offline.', { exact: false }).first().waitFor({ state: 'hidden', timeout: 8000 }).catch(() => undefined);
+  await openDev();
+  await page.getByLabel('Normal', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Preview controls should open (Normal)'));
+  await tap('Normal');
+  await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
+  await page.goBack();
+  await tap('Garden', 'tab');
+  // The first Garden visit online after the streak went up plays the moment once (founder, 27 Dec 2026): the pill turns ink
   // with a warm halo while the flame lights and the number rolls, then settles back to the white pill.
   {
     const glow = () => page.evaluate(() => {
@@ -1854,15 +1866,14 @@ try {
     const label = (await page.locator('[data-testid="garden-streak"]:visible').first().getAttribute('aria-label').catch(() => '')) ?? '';
     if (!/^\d+ day streak\. Snapped today\.$/.test(label)) errors.push(`after the snap the pill should say it is snapped (${label})`);
   }
-  await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
-  await shot('garden-queued');
-  // Let the "still offline" toast go first: it sits over the bottom of the menu, where Preview controls is.
-  await page.getByText('You are still offline.', { exact: false }).first().waitFor({ state: 'hidden', timeout: 8000 }).catch(() => undefined);
-  await openDev();
-  await page.getByLabel('Normal', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Preview controls should open (Normal)'));
-  await tap('Normal');
-  await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
-  await page.goBack();
+  await page.waitForTimeout(800);
+  if (await page.getByText('1 snap waiting to send').count()) errors.push('garden banner should go once the queue is sent');
+  await tapRx('button', /^Snap(,|$)/);
+  await page.getByText('All snapped for today').first().waitFor({ timeout: 10000 }).catch(() => errors.push('camera should say all snapped for today'));
+  await shot('camera-all-done');
+  await tap('Done', 'button');
+
+  // S21 plant hub: mustard (no feeding), then coriander (natural, switch to artificial).
   await tap('Garden', 'tab');
   // Later visits show the white pill at rest: the moment never replays for the same streak.
   {
@@ -1876,15 +1887,6 @@ try {
     }
     if (peak > 0.02) errors.push(`the streak moment should not replay on a later visit (glow ${peak})`);
   }
-  await page.waitForTimeout(800);
-  if (await page.getByText('1 snap waiting to send').count()) errors.push('garden banner should go once the queue is sent');
-  await tapRx('button', /^Snap(,|$)/);
-  await page.getByText('All snapped for today').first().waitFor({ timeout: 10000 }).catch(() => errors.push('camera should say all snapped for today'));
-  await shot('camera-all-done');
-  await tap('Done', 'button');
-
-  // S21 plant hub: mustard (no feeding), then coriander (natural, switch to artificial).
-  await tap('Garden', 'tab');
   if (await page.getByRole('button', { name: 'Snap now: Mustard microgreens', exact: true }).count()) errors.push('a snapped plant should not offer Snap now on its card');
   await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard plant hub from the garden'));
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
