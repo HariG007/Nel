@@ -52,9 +52,13 @@ export const Watermark = memo(function Watermark({ word, height, testID }: { wor
   const rowsEl = (key: string) => (
     <View key={key}>
       {Array.from({ length: rows }, (_, r) => (
-        <Txt key={r} variant="h1" fixed numberOfLines={1} ellipsizeMode="clip" style={[styles.row, { lineHeight: lineH, height: lineH, width: rowW, marginLeft: -Math.round(width * 0.7) - (r % 2 ? SIZE * 1.1 : 0) }]}>
-          {line}
-        </Txt>
+        // The row's own box is as wide as the row: a one-line text is never wider than its parent (on web that cap
+        // put "…" at the screen's edge), so the cut falls far beyond the right edge, where nobody sees it.
+        <View key={r} style={{ width: rowW, height: lineH, overflow: 'hidden', marginLeft: -Math.round(width * 0.7) - (r % 2 ? SIZE * 1.1 : 0) }}>
+          <Txt variant="h1" fixed numberOfLines={1} ellipsizeMode="clip" style={[styles.row, { lineHeight: lineH, height: lineH, width: rowW }]}>
+            {line}
+          </Txt>
+        </View>
       ))}
     </View>
   );
