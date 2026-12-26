@@ -68,7 +68,7 @@ export const GardenScreen = memo(function GardenScreen({ beat }: { beat: Beat })
           </View>
           <View style={[styles.rowBetween, styles.gap6]}>
             <Txt variant="smallStrong" fixed numberOfLines={1} style={[styles.f12, styles.shrink]}>{plantName('radish', locale)}</Txt>
-            <Txt variant="caption" fixed tone="textMuted" numberOfLines={1}>{t('onb.m.dayOf', { n: 4, total: 7 })}</Txt>
+            <Txt variant="caption" fixed tone="textMuted" numberOfLines={1} style={styles.keep}>{t('onb.m.dayOf', { n: 4, total: 7 })}</Txt>
           </View>
           <View style={styles.segs}>
             {Array.from({ length: 7 }, (_, k) => (
@@ -224,6 +224,7 @@ const styles = StyleSheet.create({
   f12: { fontSize: 12 },
   f10: { fontSize: 10 },
   shrink: { flexShrink: 1 },
+  keep: { flexShrink: 0 },
   gap6: { gap: 6 },
   f115: { fontSize: 11.5 },
   streakPill: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 22, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: colors.surface },
