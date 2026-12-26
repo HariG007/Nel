@@ -360,13 +360,14 @@ try {
   await page.getByLabel('Grow food in 7 days', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first welcome slide should say its title'));
   await page.waitForTimeout(900);
   await shot('onb-welcome-1');
-  // The logo is drawn as vectors: the pill, "ne" and the green l with its leaf.
+  // The logo is drawn as vectors: "ne" and the green l with its leaf.
   {
     const logo = await page.evaluate(() => {
-      const svgs = [...document.querySelectorAll('svg')].filter((s) => s.querySelector('path[fill="#1CA144"]') && s.getBoundingClientRect().width > 40);
+      const svgs = [...document.querySelectorAll('svg')].filter((s) => s.querySelector('path[fill="#1CA144"]') && s.getBoundingClientRect().width > 30);
       return svgs.map((s) => ({ w: Math.round(s.getBoundingClientRect().width), h: Math.round(s.getBoundingClientRect().height), paths: s.querySelectorAll('path').length, pill: !!s.querySelector('rect') }));
     });
-    if (!logo.length || !logo[0].pill || logo[0].paths < 3 || Math.abs(logo[0].w / logo[0].h - 768 / 410) > 0.05) errors.push(`the first screen should show the pill logo (${JSON.stringify(logo)})`);
+    // The wordmark alone, no pill behind it (founder, 26 Dec 2026).
+    if (!logo.length || logo[0].pill || logo[0].paths < 3) errors.push(`the first screen should show the logo without its pill (${JSON.stringify(logo)})`);
   }
   // The first screen is quiet: the logo and the tagline, no plant and no greeting.
   {
@@ -440,6 +441,8 @@ try {
   await swipe('welcome-start', 1);
   await page.getByLabel('Mobile number', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('swiping to the end should open sign-in'));
   await shot('onb-phone');
+  // The watermark belongs to the four welcome pages only, never to sign-in or the steps after it.
+  if (await page.locator('[data-testid="flow-watermark"]').count()) errors.push('sign-in should have no watermark');
   await fill('Mobile number', '5845012210');
   await tap('Send code', 'button');
   await expectText('Enter a 10-digit Indian mobile number', 'invalid number is refused');

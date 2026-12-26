@@ -36,7 +36,6 @@ export default function RemindersScreen() {
 
   return (
     <FlowScreen
-      watermark={t('onb.wm.daily')}
       step={stepOf(t, 'reminders')}
       onBack={() => backTo('/onboarding/plants')}
       backLabel={t('onb.back')}

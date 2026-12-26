@@ -54,7 +54,6 @@ export default function PlantsScreen() {
 
   return (
     <FlowScreen
-      watermark={t('onb.wm.seeds')}
       step={stepOf(t, 'plants')}
       onBack={() => backTo('/onboarding/area')}
       backLabel={t('onb.back')}

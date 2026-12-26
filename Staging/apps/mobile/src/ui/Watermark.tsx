@@ -28,13 +28,15 @@ export const Watermark = memo(function Watermark({ word, height, testID }: { wor
   const lineH = locale === 'en' ? 70 : 88;
   const rows = Math.ceil(h / lineH) + 1;
   const block = rows * lineH;
-  // Enough copies of the word to cover the width with one to spare, whatever the script.
+  // Each row starts well beyond the left edge and runs well beyond the right, so the word fills both sides evenly
+  // (founder, 26 Dec 2026: no gap on the right). Enough copies to cover that span, whatever the script.
+  const rowW = Math.round(width * 2.4);
   const line = useMemo(() => {
     const clean = word.trim().slice(0, 24) || ' ';
-    const perWord = clean.length * SIZE * 0.56 + 24;
-    const n = Math.max(2, Math.ceil((width + 80) / perWord) + 1);
+    const perWord = clean.length * SIZE * 0.5 + 24;
+    const n = Math.max(3, Math.ceil(rowW / perWord) + 2);
     return Array.from({ length: n }, () => clean).join('   ');
-  }, [word, width]);
+  }, [word, rowW]);
   const y = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export const Watermark = memo(function Watermark({ word, height, testID }: { wor
   const rowsEl = (key: string) => (
     <View key={key}>
       {Array.from({ length: rows }, (_, r) => (
-        <Txt key={r} variant="h1" fixed numberOfLines={1} ellipsizeMode="clip" style={[styles.row, { lineHeight: lineH, height: lineH, marginLeft: r % 2 ? -SIZE * 0.7 : 0 }]}>
+        <Txt key={r} variant="h1" fixed numberOfLines={1} ellipsizeMode="clip" style={[styles.row, { lineHeight: lineH, height: lineH, width: rowW, marginLeft: -Math.round(width * 0.7) - (r % 2 ? SIZE * 1.1 : 0) }]}>
           {line}
         </Txt>
       ))}

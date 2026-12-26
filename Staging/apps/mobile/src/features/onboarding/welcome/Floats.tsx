@@ -77,11 +77,12 @@ function Page1({ beat, P }: { beat: Beat; P: Place }) {
   );
 }
 
-const TAGS: Array<{ id: MascotId; name: 'meena' | 'divya' | 'asha' | 'ravi'; cheer: CheerReaction; fx: number; fy: number; rot: number }> = [
-  { id: 'woman-scarf', name: 'meena', cheer: 'mist', fx: -0.24, fy: 0.32, rot: -5 },
-  { id: 'woman-curls', name: 'divya', cheer: 'sprout', fx: 0.69, fy: 0.27, rot: 4 },
-  { id: 'bunny', name: 'asha', cheer: 'crisp', fx: 0.69, fy: 0.47, rot: -3 },
-  { id: 'man-cap', name: 'ravi', cheer: 'sunshine', fx: -0.2, fy: 0.58, rot: 3 },
+// Three neighbours, not four (founder, 26 Dec 2026): two on the left and one on the right, staggered down the phone
+// so no two sit at the same height and none covers the post's photo.
+const TAGS: Array<{ id: MascotId; name: 'meena' | 'divya' | 'ravi'; cheer: CheerReaction; fx: number; fy: number; rot: number }> = [
+  { id: 'woman-scarf', name: 'meena', cheer: 'mist', fx: -0.22, fy: 0.27, rot: -5 },
+  { id: 'woman-curls', name: 'divya', cheer: 'sprout', fx: 0.67, fy: 0.42, rot: 4 },
+  { id: 'man-cap', name: 'ravi', cheer: 'sunshine', fx: -0.17, fy: 0.6, rot: 3 },
 ];
 /** The tag is about this wide; its cheer leaves from its right end. */
 const TAG_EMOJI_X = 84;
@@ -99,7 +100,7 @@ function Page2({ beat, P, box }: { beat: Beat; P: Place; box: PhoneBox }) {
         const pos = P(g.fx, g.fy);
         const from = 0.04 + k * 0.07;
         const enter = at(beat, from, from + 0.16);
-        const land = CHEER_LANDS[k] ?? 0.8;
+        const land = CHEER_LANDS[k] ?? 0.76;
         const fly = at(beat, land - 0.1, land);
         const dx = btn.x - (pos.left + TAG_EMOJI_X);
         const dy = btn.y - (pos.top + 17);

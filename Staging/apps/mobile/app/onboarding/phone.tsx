@@ -147,7 +147,6 @@ export default function SignInScreen() {
   if (codeStep && otp) {
     return (
       <FlowScreen
-        watermark={t('onb.wm.hello')}
         onBack={edit}
         backLabel={t('onb.otp.editA11y')}
         title={t('onb.otp.title')}
@@ -215,7 +214,6 @@ export default function SignInScreen() {
 
   return (
     <FlowScreen
-      watermark={t('onb.wm.hello')}
       onBack={() => backTo('/onboarding/welcome')}
       backLabel={t('onb.back')}
       title={t('onb.phone.title')}

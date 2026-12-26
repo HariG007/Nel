@@ -10,7 +10,6 @@ export default function TooYoungScreen() {
   const t = useT();
   return (
     <FlowScreen
-      watermark={t('onb.wm.soon')}
       onBack={() => backTo('/onboarding/about')}
       backLabel={t('onb.back')}
       top={<View style={styles.mark}><Icon name="seedling-outline" size={36} /></View>}

@@ -10,11 +10,7 @@ import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
 import { useStill } from './Motion';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
-import { Watermark } from './Watermark';
 import Svg, { Circle } from 'react-native-svg';
-
-/** How far the onboarding watermark reaches below the status bar before it fades into the page. */
-const MARK_H = 320;
 
 const TIP: SmoothSpec = { radius: radius.md, fill: colors.surface };
 const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
@@ -24,14 +20,9 @@ const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
  * on top, a big title, scrolling content, and the main action pinned at the bottom above the keyboard.
  * Flat: no cards or shadows on the page itself.
  */
-export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer, watermark }: {
+export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer }: {
   /** The step: number and total for the ring, `label` for screen readers ("Step 2 of 7"), `kicker` above the title. */
   step?: { n: number; total: number; label: string; kicker?: string };
-  /**
-   * Onboarding's look (founder's pick W3, 26 Dec 2026): this step's own word, big and faint, rising slowly behind the
-   * top of the page and fading into it; the content scrolls up over it. Every step has a different word.
-   */
-  watermark?: string;
   onBack?: () => void;
   backLabel?: string;
   title: string;
@@ -44,7 +35,6 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
   const offline = usePrefs((s) => s.scenario === 'offline');
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {watermark ? <Watermark word={watermark} height={insets.top + MARK_H} testID="flow-watermark" /> : null}
       <View style={[styles.head, { paddingTop: insets.top + space.xs }]}>
         {onBack ? (
           <RoundButton icon="arrow-back" label={backLabel ?? 'Back'} onPress={onBack} />

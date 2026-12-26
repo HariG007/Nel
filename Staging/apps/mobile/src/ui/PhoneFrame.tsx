@@ -8,7 +8,8 @@ import { useStill } from './Motion';
 /** The drawing's own proportions (a 6.1-inch Pro outline), and the size every screen inside is designed at. */
 export const PHONE_RATIO = 446 / 216;
 export const SCREEN_W = 200;
-export const SCREEN_H = 430;
+/** A touch taller than the drawing needs, so a dark screen never leaves a sliver at the bottom edge. */
+export const SCREEN_H = 436;
 
 /**
  * A continuous-curvature rounded rectangle (a superellipse corner, the way Apple draws its corners), as an SVG path.
@@ -71,8 +72,10 @@ export const PhoneFrame = memo(function PhoneFrame({ width, glint = 0, frame, ch
       W, H, k, sx, outer, inner, screen, line, edge,
       sw: W - 2 * sx,
       sh: H - 2 * sx,
-      // The screen view's own corner sits inside the frame's cut-out, so the frame always covers it.
-      sr: (R - sx) * 0.62,
+      // The screen view's corner must stay outside the frame's cut-out everywhere, so the bezel always covers it: a
+      // circle of 0.4 of the curve's size reaches less far into the corner than the superellipse (no light or dark
+      // sliver at the corners, founder 26 Dec 2026).
+      sr: (R - sx) * 0.4,
       buttons: [btn(0.175, 0.045, false), btn(0.255, 0.085, false), btn(0.36, 0.085, false), btn(0.29, 0.13, true)],
     };
   }, [width]);

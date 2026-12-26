@@ -124,7 +124,7 @@ export const CameraScreen = memo(function CameraScreen({ beat }: { beat: Beat })
 /** Where the cheer button sits on the Watch screen, in design points: the floating cheers fly to it. */
 export const CHEER_BUTTON = { x: 156, y: 258 };
 /** When each of the four cheers lands on the button (beat 0 → 1). */
-export const CHEER_LANDS = [0.5, 0.6, 0.7, 0.8] as const;
+export const CHEER_LANDS = [0.5, 0.63, 0.76] as const;
 
 // ── 3 · A neighbour's post: four cheers land on the button, the line counts up ─────────────────────────────────────
 export const WatchScreen = memo(function WatchScreen({ beat }: { beat: Beat }) {
@@ -156,7 +156,7 @@ export const WatchScreen = memo(function WatchScreen({ beat }: { beat: Beat }) {
             {faces.map((id, k) => <View key={id} style={[styles.face20, k > 0 && styles.overlap]}><MascotFace id={id} size={18} /></View>)}
           </View>
           <View style={styles.flex}>
-            <Animated.View style={{ opacity: count.a }}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1} style={styles.f10}>{t('onb.w.cheered', { count: 19 })}</Txt></Animated.View>
+            <Animated.View style={{ opacity: count.a }}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1} style={styles.f10}>{t('onb.w.cheered', { count: 20 })}</Txt></Animated.View>
             <Animated.View style={[StyleSheet.absoluteFill, { opacity: count.b }]}><Txt variant="caption" fixed tone="textMuted" numberOfLines={1} style={styles.f10}>{t('onb.w.cheeredYou', { count: 23 })}</Txt></Animated.View>
           </View>
         </View>
@@ -211,6 +211,11 @@ export const HallScreen = memo(function HallScreen({ beat }: { beat: Beat }) {
 });
 
 const styles = StyleSheet.create({
+  abs: { position: 'absolute' },
+  signin: { backgroundColor: colors.bg },
+  signBack: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  signField: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.text, overflow: 'hidden' },
+  signPrefix: { alignSelf: 'stretch', justifyContent: 'center', borderRightWidth: 1, borderRightColor: colors.border },
   fill: { flex: 1, backgroundColor: colors.surfaceMuted },
   dark: { backgroundColor: colors.primary },
   flex: { flex: 1 },
@@ -266,4 +271,52 @@ const styles = StyleSheet.create({
   medalN: { fontWeight: '800', fontSize: 9, color: colors.goldInk },
   rank: { width: 20, textAlign: 'center', fontWeight: '700' },
   face22: { width: 22, height: 22, borderRadius: 11, overflow: 'hidden', backgroundColor: colors.surfaceMuted },
+});
+
+// ── The hand-off: sign-in, drawn inside the phone exactly where the real sign-in will be ─────────────────────────────
+/**
+ * As the finale grows the phone to fill the screen, this layer fades in over its screen. `at(x, y)` turns a point
+ * on the real screen into the phone's design points, and `k` a real size into design points, so when the zoom ends
+ * every piece sits where the real sign-in draws it: the back button, the title, the line and the number field.
+ * The real screen then fades in over it and nothing moves (founder, 26 Dec 2026: the same transition as the
+ * prototype). Sizes follow sign-in's own layout (FlowScreen and TextField).
+ */
+export const SignInPreview = memo(function SignInPreview({ at: place, k, top, screenW }: {
+  at: (x: number, y: number) => { x: number; y: number };
+  /** The real screen's width. */
+  screenW: number;
+  /** Design points per real point. */
+  k: number;
+  /** The real screen's safe top inset. */
+  top: number;
+}) {
+  const t = useT();
+  const back = place(12, top + 8);
+  const title = place(16, top + 80);
+  const body = place(16, top + 122);
+  const label = place(16, top + 168);
+  const field = place(16, top + 192);
+  const fieldW = (screenW - 32) * k;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.signin]}>
+      <View style={[styles.abs, { left: back.x, top: back.y, width: 48 * k, height: 48 * k, borderRadius: 24 * k }, styles.signBack]}>
+        <Icon name="arrow-back" size={22 * k} tone="text" />
+      </View>
+      <View style={[styles.abs, { left: title.x, top: title.y, width: fieldW }]}>
+        <Txt variant="h1" fixed numberOfLines={1} style={{ fontSize: 30 * k, lineHeight: 36 * k, letterSpacing: -0.6 * k }}>{t('onb.phone.title')}</Txt>
+      </View>
+      <View style={[styles.abs, { left: body.x, top: body.y, width: fieldW }]}>
+        <Txt fixed tone="textMuted" numberOfLines={2} style={{ fontSize: 15 * k, lineHeight: 22 * k }}>{t('onb.phone.body')}</Txt>
+      </View>
+      <View style={[styles.abs, { left: label.x, top: label.y }]}>
+        <Txt variant="smallStrong" fixed style={{ fontSize: 13 * k, lineHeight: 18 * k }}>{t('onb.phone.label')}</Txt>
+      </View>
+      <View style={[styles.abs, styles.signField, { left: field.x, top: field.y, width: fieldW, height: 56 * k, borderRadius: 16 * k, borderWidth: Math.max(0.5, 1.5 * k) }]}>
+        <View style={[styles.signPrefix, { paddingHorizontal: 16 * k }]}>
+          <Txt variant="bodyStrong" fixed style={{ fontSize: 15 * k, lineHeight: 20 * k }}>+91</Txt>
+        </View>
+        <Txt fixed tone="textMuted" style={{ fontSize: 17 * k, lineHeight: 22 * k, paddingHorizontal: 16 * k }}>{t('onb.phone.placeholder')}</Txt>
+      </View>
+    </View>
+  );
 });
