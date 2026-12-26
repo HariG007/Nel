@@ -443,6 +443,18 @@ try {
   await shot('onb-phone');
   // The watermark belongs to the four welcome pages only, never to sign-in or the steps after it.
   if (await page.locator('[data-testid="flow-watermark"]').count()) errors.push('sign-in should have no watermark');
+  // Back from sign-in: the swipe is new again (founder, 26 Dec 2026), thumb at the start, and it works a second time.
+  await page.goBack();
+  await page.locator('[data-testid="welcome-start"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Back from sign-in should return to the last welcome page'));
+  await page.waitForTimeout(1400);
+  {
+    const track = await page.locator('[data-testid="welcome-start"]').first().boundingBox().catch(() => null);
+    const thumb = await page.locator('[data-testid="welcome-start-thumb"]').first().boundingBox().catch(() => null);
+    if (!track || !thumb || thumb.x - track.x > 12) errors.push(`after Back the swipe thumb should be home (${JSON.stringify({ track, thumb })})`);
+  }
+  await shot('onb-welcome-back');
+  await swipe('welcome-start', 1);
+  await page.getByLabel('Mobile number', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('a second swipe after Back should open sign-in'));
   await fill('Mobile number', '5845012210');
   await tap('Send code', 'button');
   await expectText('Enter a 10-digit Indian mobile number', 'invalid number is refused');

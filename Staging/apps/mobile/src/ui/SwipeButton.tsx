@@ -1,6 +1,7 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useFocusEffect } from 'expo-router';
 import { color as colors, radius } from '@nel/shared';
 import { useSystemFlag } from '../lib/a11y';
 import { selectFeedback, successFeedback } from '../lib/haptics';
@@ -18,7 +19,8 @@ import { Txt } from './Text';
  * - let go before half way and it springs back to the start, carrying the speed of the finger.
  * Crossing the half-way mark either way gives a light tick, so the finger feels the point of no return.
  *
- * The label fades and a green trail follows the thumb. A tap on the track only nudges the thumb (a hint). While the
+ * The label fades and, on the dark track, a green trail follows the thumb (the light track has none: founder, 26 Dec
+ * 2026, nothing but the thumb moves). A tap on the track only nudges the thumb (a hint). While the
  * action runs the thumb waits at the end with a spinner; if it fails (`loading` goes back to false without leaving
  * the screen) the thumb returns, ready to try again. With a screen reader on it is an ordinary button, and its
  * accessibility action "activate" works anyway. Lite mode and Reduce Motion: no nudge, no spring (it jumps).
@@ -51,6 +53,16 @@ export const SwipeButton = memo(function SwipeButton({ label, onComplete, loadin
   const start = useRef(0);       // where the thumb was when the finger came down
   const run = useRef(onComplete);
   run.current = onComplete;
+
+  // Coming back to the screen (Back from the next one): the button is new again, thumb home, label shown, ready
+  // for another swipe. Instant, so it never plays a spring-back on arrival. Every screen that uses it gets this.
+  useFocusEffect(useCallback(() => {
+    x.stopAnimation();
+    done.current = false;
+    passed.current = false;
+    at.current = 0;
+    x.setValue(0);
+  }, [x]));
 
   // A finished attempt that did not leave the screen (an error): bring the thumb home.
   const wasLoading = useRef(loading);
@@ -126,10 +138,10 @@ export const SwipeButton = memo(function SwipeButton({ label, onComplete, loadin
         testID={testID}
       >
         {/* The green trail behind the thumb: a full-width bar slid in from the left, clipped by the track. */}
-        <Animated.View
+        {tone === 'light' ? null : <Animated.View
           pointerEvents="none"
-          style={[styles.trail, tone === 'light' && styles.trailLight, { width: w, opacity: x.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
-        />
+          style={[styles.trail, { width: w, opacity: x.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
+        />}
         <Animated.View pointerEvents="none" style={[styles.labelWrap, { opacity: x.interpolate({ inputRange: [0, range * 0.55], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
           <Txt variant="bodyStrong" tone={tone === 'light' ? 'text' : 'textOnPrimary'} numberOfLines={1}>{label}</Txt>
           <View style={styles.chevrons}>
@@ -155,7 +167,6 @@ const styles = StyleSheet.create({
   labelWrap: { position: 'absolute', left: THUMB + PAD * 2, right: PAD * 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   chevrons: { opacity: 0.6 },
   trackLight: { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
-  trailLight: { backgroundColor: colors.accentSoft },
   thumbLight: { backgroundColor: colors.primary },
   thumb: { position: 'absolute', left: PAD, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });
