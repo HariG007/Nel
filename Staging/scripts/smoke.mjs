@@ -330,13 +330,15 @@ async function scenario(label) {
 }
 
 try {
-  await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   // The opening moment ("Rise"): the letters rise into the pill, the leaf opens, the tagline settles, a glint runs up
-  // the l; then it lifts away by itself.
+  // the l and flares at its tip; then it lifts away by itself. Watched from the moment it mounts: mid-rise, the leaf
+  // opening, the glint, the flare.
   {
     const splash = page.locator('[data-testid="launch-splash"]').first();
+    await splash.waitFor({ state: 'attached', timeout: 45000 }).catch(() => undefined);
     if (await splash.count()) {
-      for (const [i, ms] of [[1, 250], [2, 500], [3, 450], [4, 250]]) {
+      for (const [i, ms] of [[1, 380], [2, 520], [3, 260], [4, 220]]) {
         await page.waitForTimeout(ms);
         await page.screenshot({ path: `${OUT}/00-launch-splash-${i}.png` }).catch(() => undefined);
       }
