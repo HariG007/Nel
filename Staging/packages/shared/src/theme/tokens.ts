@@ -115,6 +115,7 @@ export const color = {
   phoneGlareEnd: 'rgba(255,255,255,0.05)',
   phoneGlint: 'rgba(255,255,255,0.24)',
   clear: 'rgba(255,255,255,0)',
+  splashGlint: 'rgba(255,255,255,0.72)', // the launch splash's glint up the l, and its flare's halo
   ring: 'rgba(255,255,255,0.85)',
   onDarkFaint: 'rgba(255,255,255,0.55)',
   onDarkVeil: 'rgba(255,255,255,0.14)',

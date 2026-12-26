@@ -331,11 +331,12 @@ async function scenario(label) {
 
 try {
   await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
-  // The opening moment: a seed drops, the sprout comes up, the logo fades in; then it lifts away by itself.
+  // The opening moment ("Rise"): the letters rise into the pill, the leaf opens, the tagline settles, a glint runs up
+  // the l; then it lifts away by itself.
   {
     const splash = page.locator('[data-testid="launch-splash"]').first();
     if (await splash.count()) {
-      for (const [i, ms] of [[1, 150], [2, 550], [3, 600]]) {
+      for (const [i, ms] of [[1, 250], [2, 500], [3, 450], [4, 250]]) {
         await page.waitForTimeout(ms);
         await page.screenshot({ path: `${OUT}/00-launch-splash-${i}.png` }).catch(() => undefined);
       }

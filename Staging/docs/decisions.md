@@ -1042,7 +1042,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - One source, every use: `assets/brand/nel-logo.svg` (pill) and `nel-wordmark.svg`, the app icon, the Android
   adaptive icon (wordmark inside the 66% safe circle on the pill colour), the native splash, the web favicon, and
   `src/ui/logoGeometry.ts` for the in-app `<Logo>` (react-native-svg, sharp at any size).
-- In the app: the launch moment (the logo fades in under the growing sprout, on the logo's own light ground), the
+- In the app: the launch moment (since 26 Dec 2026 "Rise", below; before that the logo faded in under a growing sprout), the
   first onboarding screen, and the credits card (the wordmark in one colour, the card's ink, since the card itself is
   green; muted with the card when the balance is negative).
 - On the beige page the pill takes `logoPillOnPage`, one step darker than the page, so the pill reads the way the
@@ -1974,3 +1974,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - My Garden banners: "Snap daily, see it grow" and "Stuck? A farmer answers" fit one line like the others.
 - Swipe button (founder, 26 Dec 2026): it resets whenever its screen comes back into focus (thumb home, label back, ready again), in the component itself, so every use gets it (Welcome, Nel Plus). The light track has no trail behind the thumb; the dark track keeps its green trail.
 - Welcome phone placement (founder, 26 Dec 2026): 18% of the phone behind the card (was 15%), so it sits lower with more air under the top bar; on short screens it keeps 68pt below the status bar.
+- Launch splash "Rise" (founder's pick 06 of 12, 26 Dec 2026, with the tagline and a glint): the native launch image
+  is now the empty pill (same 220 pt, same place, same beige), and the in-app moment starts from it: n, e and the l rise
+  through an invisible baseline one after another, the leaf opens from its stem with one overshoot, the tagline settles
+  under the pill, a single glint runs up the l and ends in a small four-point flare at its tip, then it eases away
+  (about 2.2 s; a tap skips it). All transforms and opacity on the native thread, started in one go, so the app mounting
+  underneath cannot make it stutter. The glint runs inside a plain green rectangle with the leaf's notch painted back
+  in the pill colour on top, so it never shows outside the l and needs no mask library. Lite mode and Reduce Motion: the
+  finished logo and tagline for 0.7 s, then a fade. The native image shows from the next app build; Expo Go keeps its own.
