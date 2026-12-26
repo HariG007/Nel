@@ -27,7 +27,7 @@ export default function PermissionsScreen() {
 
   return (
     <FlowScreen
-      fog
+      watermark={t('onb.wm.allow')}
       step={stepOf(t, 'permissions')}
       onBack={() => backTo('/onboarding/about')}
       backLabel={t('onb.back')}

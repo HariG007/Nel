@@ -23,8 +23,13 @@ import { Txt } from './Text';
  * the screen) the thumb returns, ready to try again. With a screen reader on it is an ordinary button, and its
  * accessibility action "activate" works anyway. Lite mode and Reduce Motion: no nudge, no spring (it jumps).
  */
-export const SwipeButton = memo(function SwipeButton({ label, onComplete, loading = false, disabled = false, hint, thumb, testID = 'swipe-button' }: {
+export const SwipeButton = memo(function SwipeButton({ label, onComplete, loading = false, disabled = false, hint, thumb, tone = 'dark', testID = 'swipe-button' }: {
   label: string;
+  /**
+   * `dark`: black track, white thumb (the default). `light` (Glass & Ink, founder's pick C6, 26 Dec 2026): a page-colour
+   * track with a hairline edge and a black thumb, for sitting inside a white card.
+   */
+  tone?: 'dark' | 'light';
   /** What the round thumb shows instead of the arrow (onboarding: the sprout). */
   thumb?: ReactNode;
   onComplete: () => void;
@@ -117,22 +122,22 @@ export const SwipeButton = memo(function SwipeButton({ label, onComplete, loadin
         accessibilityState={{ disabled, busy: loading }}
         accessibilityActions={[{ name: 'activate' }]}
         onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate' && !disabled && !done.current) { done.current = true; settle(max, 0); run.current(); } }}
-        style={[styles.track, disabled && styles.off]}
+        style={[styles.track, tone === 'light' && styles.trackLight, disabled && styles.off]}
         testID={testID}
       >
         {/* The green trail behind the thumb: a full-width bar slid in from the left, clipped by the track. */}
         <Animated.View
           pointerEvents="none"
-          style={[styles.trail, { width: w, opacity: x.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
+          style={[styles.trail, tone === 'light' && styles.trailLight, { width: w, opacity: x.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
         />
         <Animated.View pointerEvents="none" style={[styles.labelWrap, { opacity: x.interpolate({ inputRange: [0, range * 0.55], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
-          <Txt variant="bodyStrong" tone="textOnPrimary" numberOfLines={1}>{label}</Txt>
+          <Txt variant="bodyStrong" tone={tone === 'light' ? 'text' : 'textOnPrimary'} numberOfLines={1}>{label}</Txt>
           <View style={styles.chevrons}>
-            <Icon name="chevron-forward" size={16} tone="textOnPrimary" />
+            <Icon name="chevron-forward" size={16} tone={tone === 'light' ? 'accentText' : 'textOnPrimary'} />
           </View>
         </Animated.View>
-        <Animated.View pointerEvents="none" style={[styles.thumb, { transform: [{ translateX: x }] }]} testID={`${testID}-thumb`}>
-          {loading ? <ActivityIndicator size="small" color={colors.text} /> : thumb ?? <Icon name="arrow-forward" size={22} tone="text" />}
+        <Animated.View pointerEvents="none" style={[styles.thumb, tone === 'light' && styles.thumbLight, { transform: [{ translateX: x }] }]} testID={`${testID}-thumb`}>
+          {loading ? <ActivityIndicator size="small" color={tone === 'light' ? colors.surface : colors.text} /> : thumb ?? <Icon name="arrow-forward" size={22} tone={tone === 'light' ? 'textOnPrimary' : 'text'} />}
         </Animated.View>
       </Pressable>
     </GestureDetector>
@@ -149,5 +154,8 @@ const styles = StyleSheet.create({
   trail: { position: 'absolute', top: PAD, bottom: PAD, left: 0, borderRadius: radius.pill, backgroundColor: colors.accent },
   labelWrap: { position: 'absolute', left: THUMB + PAD * 2, right: PAD * 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   chevrons: { opacity: 0.6 },
+  trackLight: { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
+  trailLight: { backgroundColor: colors.accentSoft },
+  thumbLight: { backgroundColor: colors.primary },
   thumb: { position: 'absolute', left: PAD, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

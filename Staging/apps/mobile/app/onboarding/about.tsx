@@ -49,7 +49,7 @@ export default function AboutScreen() {
 
   return (
     <FlowScreen
-      fog
+      watermark={t('onb.wm.you')}
       step={stepOf(t, 'about')}
       title={t('onb.about.title')}
       body={t('onb.about.body')}

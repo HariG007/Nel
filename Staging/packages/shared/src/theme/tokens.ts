@@ -96,6 +96,28 @@ export const color = {
   // over the blur and is as thin as AA allows for black text over a black photo (checked in foundation.test.ts);
   // without a real blur (old Android, or no blur target yet) it is thicker so unblurred text never shows through.
   glassVeil: 'rgba(255,255,255,0.6)',
+  // Onboarding watermark (founder's pick W3, 26 Dec 2026): big words rising behind the page, ink at 6%.
+  watermark: 'rgba(17,17,17,0.06)',
+  // The phone frame on Welcome: natural titanium rim (light to shade), black bezel, the Dynamic Island's lens and the glass.
+  phoneRimHi: '#F2F0EC',
+  phoneRim: '#C9C6C0',
+  phoneRimMid: '#B9B6B0',
+  phoneRimLo: '#A7A49E',
+  phoneRimDeep: '#9A9792',
+  phoneButton: '#BDB9B3',
+  phoneBezel: '#0A0A0A',
+  phoneIsland: '#000000',
+  phoneLens: '#1B2236',
+  phoneLensGlow: 'rgba(160,190,255,0.55)',
+  phoneRimLine: 'rgba(255,255,255,0.75)',
+  phoneEdge: 'rgba(255,255,255,0.08)',
+  phoneGlare: 'rgba(255,255,255,0.16)',
+  phoneGlareEnd: 'rgba(255,255,255,0.05)',
+  phoneGlint: 'rgba(255,255,255,0.24)',
+  clear: 'rgba(255,255,255,0)',
+  ring: 'rgba(255,255,255,0.85)',
+  onDarkFaint: 'rgba(255,255,255,0.55)',
+  onDarkVeil: 'rgba(255,255,255,0.14)',
   pageVeil: 'rgba(241,239,234,0.72)', // the page colour over a local blur (a button fixed over scrolling chips)
   pageClear: 'rgba(241,239,234,0)', // the clear end of a fade into the page colour
   glassVeilNoBlur: 'rgba(255,255,255,0.92)',

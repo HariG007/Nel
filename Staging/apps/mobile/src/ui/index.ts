@@ -80,5 +80,6 @@ export { IcePodium, IceBadge, type IceSpot } from './IcePodium';
 export { SoilTrough } from './SoilTrough';
 export { CertificateView, CERT_ASPECT } from './CertificateView';
 export { MedalSeal } from './MedalSeal';
-export { FogBackground } from './Fog';
+export { Watermark } from './Watermark';
+export { PhoneFrame, PHONE_RATIO, SCREEN_W, SCREEN_H, squirclePath } from './PhoneFrame';
 export { BlurText } from './BlurText';

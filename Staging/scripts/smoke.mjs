@@ -342,11 +342,22 @@ try {
       await splash.waitFor({ state: 'detached', timeout: 6000 }).catch(() => errors.push('the opening splash should lift away by itself'));
     }
   }
-  // First launch: Welcome (founder's pick C with B's "your day, planned", 25 Dec 2026), then phone number and code.
+  // First launch: Welcome (founder's picks, 26 Dec 2026: the reference layout, W3 watermark, Glass & Ink swipe), then sign-in.
   await page.locator('[data-testid="welcome-pager"]').first().waitFor({ timeout: 10000 }).catch(() => errors.push('first launch should open on Welcome'));
-  await page.locator('[data-testid="welcome-fog"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Welcome should sit on the green fog'));
+  await page.locator('[data-testid="welcome-watermark-0"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Welcome should show its rising watermark'));
+  await page.locator('[data-testid="welcome-phone"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Welcome should show the phone'));
+  await expectText('Grow', 'the first page\'s watermark word');
+  // The phone hides exactly 15% of itself behind the card.
+  {
+    const fit = await page.evaluate(() => {
+      const ph = document.querySelector('[data-testid="welcome-phone"]')?.getBoundingClientRect();
+      const card = document.querySelector('[data-testid="welcome-card"]')?.getBoundingClientRect();
+      return ph && card ? (ph.bottom - card.top) / ph.height : -1;
+    });
+    if (Math.abs(fit - 0.15) > 0.03) errors.push(`the phone should hide 15% behind the card (${fit.toFixed(3)})`);
+  }
   // Titles come into focus word by word; the whole title is one heading for screen readers.
-  await page.getByLabel('Grow your first greens in 7 days', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first welcome slide should say its title'));
+  await page.getByLabel('Grow food in 7 days', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('the first welcome slide should say its title'));
   await page.waitForTimeout(900);
   await shot('onb-welcome-1');
   // The logo is drawn as vectors: the pill, "ne" and the green l with its leaf.
@@ -374,7 +385,7 @@ try {
   // Primary buttons press like water: the body squashes and tilts toward the finger and rings spread from the
   // touch; the hit area stays where it is. (Releasing here also moves on to the second slide.)
   {
-    const btn = page.getByRole('button', { name: 'Next', exact: true }).first();
+    const btn = page.getByRole('button', { name: 'Continue', exact: true }).first();
     const box = await btn.boundingBox();
     if (box) {
       await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.45);
@@ -406,17 +417,22 @@ try {
       if (after && (Math.abs(after.width - box.width) > 0.5 || Math.abs(after.x - box.x) > 0.5)) errors.push('the hit area of a water button should not move');
       await page.waitForTimeout(400);
     }
-    if (!(await page.getByLabel('Your day, planned for you', { exact: true }).first().isVisible().catch(() => false))) await tap('Next', 'button');
+    if (!(await page.getByLabel('One photo a day', { exact: true }).first().isVisible().catch(() => false))) await tap('Continue', 'button');
   }
-  // Slide 2: today's snap, care and a tip slide up from the phone frame.
-  await page.getByLabel('Your day, planned for you', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the second slide'));
-  await expectText('Mist twice today', 'the second slide shows the day planned');
+  // Page 2: the camera lines the plant up with yesterday's outline.
+  await page.getByLabel('One photo a day', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Continue should open the second page'));
+  await expectText('Snap', 'the second page has its own watermark word');
   await page.waitForTimeout(900);
   await shot('onb-welcome-2');
-  await tap('Next', 'button');
-  await page.getByLabel('Your cheers add up', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next should open the third slide'));
-  await page.waitForTimeout(1000);
+  await tap('Continue', 'button');
+  await page.getByLabel('Neighbours cheer you on', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Continue should open the third page'));
+  await page.waitForTimeout(2600);
   await shot('onb-welcome-3');
+  await tap('Continue', 'button');
+  await page.getByLabel('Make the Hall of Fame', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Continue should open the fourth page'));
+  await page.waitForTimeout(2200);
+  await shot('onb-welcome-4');
+  if (!(await page.locator('[data-testid="welcome-login"]').count())) errors.push('the last page offers Log in where Skip was');
   if (await page.locator('[data-testid="welcome-skip"]:visible').count()) errors.push('Skip goes once the last slide is reached');
   // The last slide starts with a swipe: half way is not enough, all the way is.
   await swipe('welcome-start', 0.3);

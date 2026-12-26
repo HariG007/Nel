@@ -50,7 +50,7 @@ export default function GuideScreen() {
 
   return (
     <FlowScreen
-      fog
+      watermark={t('onb.wm.learn')}
       step={stepOf(t, 'guide')}
       onBack={() => backTo('/onboarding/story')}
       backLabel={t('onb.back')}

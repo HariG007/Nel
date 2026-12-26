@@ -16,8 +16,8 @@ const EASE = Easing.bezier(0.22, 1, 0.36, 1);
  * the same on Android, iPhone and the web. `active` plays it (again each time it turns on). Lite mode and Reduce
  * Motion show the title as it is. Screen readers hear the whole title once, as a heading.
  */
-export const BlurText = memo(function BlurText({ text, variant = 'h1', active, delay = 0, stagger = 70 }: {
-  text: string; variant?: TextVariant; active: boolean; delay?: number; stagger?: number;
+export const BlurText = memo(function BlurText({ text, variant = 'h1', active, delay = 0, stagger = 70, align = 'left' }: {
+  text: string; variant?: TextVariant; active: boolean; delay?: number; stagger?: number; align?: 'left' | 'center';
 }) {
   const still = useStill();
   const large = usePrefs((s) => s.largeText);
@@ -39,7 +39,7 @@ export const BlurText = memo(function BlurText({ text, variant = 'h1', active, d
   const blur = Math.max(8, Math.round(size * 0.42));
 
   return (
-    <View style={styles.row} accessible accessibilityRole="header" accessibilityLabel={text}>
+    <View style={[styles.row, align === 'center' && styles.center]} accessible accessibilityRole="header" accessibilityLabel={text}>
       {words.map((w, i) => {
         const v = vals[i]!;
         return (
@@ -62,5 +62,6 @@ export const BlurText = memo(function BlurText({ text, variant = 'h1', active, d
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
+  center: { justifyContent: 'center' },
   ghost: { color: 'transparent', textShadowColor: colors.text, textShadowOffset: { width: 0, height: 0 } },
 });

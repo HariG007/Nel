@@ -10,11 +10,11 @@ import { OfflineBanner } from './States';
 import { GroupRow, ListGroup, ROUND_BUTTON, RoundButton, useOnSurface } from './Shell';
 import { useStill } from './Motion';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
-import { FogBackground } from './Fog';
+import { Watermark } from './Watermark';
 import Svg, { Circle } from 'react-native-svg';
 
-/** How far the onboarding fog reaches below the status bar. */
-const FOG_H = 260;
+/** How far the onboarding watermark reaches below the status bar before it fades into the page. */
+const MARK_H = 320;
 
 const TIP: SmoothSpec = { radius: radius.md, fill: colors.surface };
 const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
@@ -24,14 +24,14 @@ const NOTE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
  * on top, a big title, scrolling content, and the main action pinned at the bottom above the keyboard.
  * Flat: no cards or shadows on the page itself.
  */
-export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer, fog }: {
+export function FlowScreen({ step, onBack, backLabel, title, body, top, children, footer, watermark }: {
   /** The step: number and total for the ring, `label` for screen readers ("Step 2 of 7"), `kicker` above the title. */
   step?: { n: number; total: number; label: string; kicker?: string };
   /**
-   * Onboarding's look (founder's pick C, 25 Dec 2026): the living green fog behind the top of the page, and the
-   * content scrolls up over the fog.
+   * Onboarding's look (founder's pick W3, 26 Dec 2026): this step's own word, big and faint, rising slowly behind the
+   * top of the page and fading into it; the content scrolls up over it. Every step has a different word.
    */
-  fog?: boolean;
+  watermark?: string;
   onBack?: () => void;
   backLabel?: string;
   title: string;
@@ -44,7 +44,7 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
   const offline = usePrefs((s) => s.scenario === 'offline');
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {fog ? <FogBackground height={insets.top + FOG_H} testID="flow-fog" /> : null}
+      {watermark ? <Watermark word={watermark} height={insets.top + MARK_H} testID="flow-watermark" /> : null}
       <View style={[styles.head, { paddingTop: insets.top + space.xs }]}>
         {onBack ? (
           <RoundButton icon="arrow-back" label={backLabel ?? 'Back'} onPress={onBack} />
@@ -52,7 +52,7 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
           <View style={styles.back} />
         )}
         <View style={styles.flex} />
-        {step ? <StepRing n={step.n} total={step.total} label={step.label} onFog={fog} /> : null}
+        {step ? <StepRing n={step.n} total={step.total} label={step.label} /> : null}
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {offline ? <OfflineBanner /> : null}

@@ -74,7 +74,7 @@ export default function FinishScreen() {
   const error = complete.isError ? failureOf(complete.error) : null;
   return (
     <FlowScreen
-      fog
+      watermark={t('onb.wm.ready')}
       title={error ? t('err.generic') : t('onb.finish.title')}
       body={error ? (error.kind === 'offline' ? t('err.offline') : error.message) : t('onb.finish.body')}
       footer={error ? <Button label={t('common.retry')} size="lg" full onPress={run} /> : undefined}

@@ -1,15 +1,16 @@
-import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ComponentType } from 'react';
-import { Animated, BackHandler, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { router } from 'expo-router';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ComponentType } from 'react';
+import { Animated, BackHandler, Easing, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { color as colors, LOCALES, radius, shadow, space, type Locale, type MessageKey } from '@nel/shared';
 import { useT } from '../../src/lib/i18n';
 import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
-import { plantArt } from '../../src/lib/photos';
 import { usePrefs } from '../../src/state/prefs';
 import { useSession } from '../../src/state/session';
-import { ART_H, ART_W, CheerArt, GrowArt, PlanArt } from '../../src/features/onboarding/WelcomeArt';
-import { BlurText, Button, ChoiceRow, FogBackground, Icon, Logo, Sheet, SwipeButton, Txt } from '../../src/ui';
+import { CameraScreen, GardenScreen, HallScreen, WatchScreen } from '../../src/features/onboarding/welcome/PhoneScreens';
+import { Floats, type PhoneBox } from '../../src/features/onboarding/welcome/Floats';
+import { BlurText, Button, ChoiceRow, Icon, Logo, PHONE_RATIO, PhoneFrame, Sheet, SwipeButton, Txt, Watermark } from '../../src/ui';
 import { useStill } from '../../src/ui/Motion';
 
 /** Language names in their own script, the English name under the other two. */
@@ -18,26 +19,36 @@ const NAMES: Record<Locale, { label: string; sub?: string }> = {
   ta: { label: 'தமிழ்', sub: 'Tamil' },
   kn: { label: 'ಕನ್ನಡ', sub: 'Kannada' },
 };
-const SLIDES = [
-  { key: 1, Art: GrowArt },
-  { key: 2, Art: PlanArt },
-  { key: 3, Art: CheerArt },
-] as const;
-const LAST = SLIDES.length - 1;
+const PAGES: ReadonlyArray<{ n: number; word: MessageKey; Screen: ComponentType<{ beat: Animated.Value }>; ms: number }> = [
+  { n: 1, word: 'onb.wm.grow', Screen: GardenScreen, ms: 1700 },
+  { n: 2, word: 'onb.wm.snap', Screen: CameraScreen, ms: 2300 },
+  { n: 3, word: 'onb.wm.cheer', Screen: WatchScreen, ms: 2700 },
+  { n: 4, word: 'onb.wm.fame', Screen: HallScreen, ms: 1900 },
+];
+const LAST = PAGES.length - 1;
+/** The card sits 8 in from the screen's edges; its corners follow the screen's curve less that inset. */
+const INSET = 8;
+const CARD_R = 36;
+const TILT = 10;
+const EO = Easing.bezier(0.22, 1, 0.36, 1);
 
 /**
- * Welcome (founder's pick C with B's "your day, planned", 25 Dec 2026): three slides on a living green fog, real Nel
- * cards for art, a bold left-aligned title. The language sits top left from the first second, so Tamil and Kannada
- * people never have to read English first; Skip goes straight to sign-in.
+ * Welcome (founder's picks, 26 Dec 2026: the reference's layout, W3 watermark, Glass & Ink swipe). The app's own
+ * beige page; behind it, the page's word rising slowly (Grow, Snap, Cheer, Fame); a real-looking phone showing the
+ * real app, hiding exactly 15% of itself behind a white card; small chips floating in front. The card holds the
+ * dots, a two-line title, one line, and Continue; the last page ends in a swipe.
  *
- * Swipe between slides or tap Next; the art and the words move at different speeds as you drag (parallax) and each
- * slide's pieces arrive in a stagger. The last slide starts with a swipe, so it is never started by a stray tap.
- * Android Back steps back through the slides. Lite mode and Reduce Motion keep everything still and in place.
+ * One scene, never a slideshow: the phone stays and its screen changes. Dragging moves each layer at its own depth
+ * (the word slowest, the chips fastest) and turns the phone a little toward where you are going; each page then
+ * acts out its promise (`beat`). The swipe sends the card away and grows the phone until it is the app, then
+ * sign-in opens with a fade. Everything moves on the native thread (opacity and transforms); nothing re-renders while
+ * it plays. Lite mode and Reduce Motion keep the cross-fades and drop the movement. Screen readers get the card:
+ * title, line, and a plain Continue or Start button; the phone and chips are decoration.
  */
 export default function WelcomeScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   const lite = usePrefs((s) => s.lite);
   const locale = usePrefs((s) => s.locale);
   const setLocale = usePrefs((s) => s.setLocale);
@@ -48,27 +59,48 @@ export default function WelcomeScreen() {
   const [index, setIndex] = useState(0);
   const shown = useRef(0);
   const [lang, setLang] = useState(false);
-  // The pager's own height (the window less any system bars), so each page fills it exactly.
-  const [pageH, setPageH] = useState(height);
+  const [cardH, setCardH] = useState(0);
+  const [glint, setGlint] = useState(0);
   const leaving = useRef(false);
 
-  const go = useCallback((i: number) => {
-    const to = Math.max(0, Math.min(LAST, i));
-    pager.current?.scrollTo({ x: to * width, animated: !still });
-    shown.current = to;
-    setIndex(to);
-  }, [still, width]);
+  const beats = useRef(PAGES.map(() => new Animated.Value(0))).current;
+  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const fin = useRef(new Animated.Value(0)).current;
+  const float = useRef(new Animated.Value(0)).current;
 
+  // The phone: 65% of the width, smaller if the card leaves less room, and always 15% of it behind the card.
+  const box = useMemo<PhoneBox | null>(() => {
+    if (!cardH) return null;
+    const cardTop = H - INSET - cardH;
+    const room = cardTop - (insets.top + 64);
+    const w = Math.max(120, Math.min(W * 0.65, room / 0.85 / PHONE_RATIO));
+    const h = Math.round(w * PHONE_RATIO);
+    return { left: Math.round((W - w) / 2), top: Math.round(cardTop + h * 0.15 - h), w: Math.round(w), h };
+  }, [cardH, H, W, insets.top]);
+
+  // ── Leaving: the card sinks, the phone grows until it is the app, then sign-in fades in ──────────────────────────
   const start = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
     chooseLanguage();
-    router.push('/onboarding/phone');
-    // Coming back to this screen (Back from sign-in) lets it start again.
-    setTimeout(() => { leaving.current = false; }, 800);
-  }, [chooseLanguage]);
+    const go = () => router.push('/onboarding/phone');
+    if (still) { go(); return; }
+    Animated.timing(fin, { toValue: 1, duration: 1050, easing: Easing.bezier(0.6, 0, 0.2, 1), useNativeDriver: true }).start(({ finished }) => { if (finished) go(); });
+  }, [chooseLanguage, fin, still]);
 
-  // Android Back: one slide back before leaving the app.
+  // Back from sign-in: the scene is whole again and can be left again.
+  useFocusEffect(useCallback(() => {
+    fin.setValue(0);
+    leaving.current = false;
+  }, [fin]));
+
+  const go = useCallback((i: number) => {
+    const to = Math.max(0, Math.min(LAST, i));
+    pager.current?.scrollTo({ x: to * W, animated: !still });
+    if (to !== shown.current) { shown.current = to; setIndex(to); }
+  }, [still, W]);
+
+  // Android Back: one page back before leaving the app.
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -79,34 +111,168 @@ export default function WelcomeScreen() {
   }, [index, go]);
 
   const settleAt = useCallback((offset: number) => {
-    const i = Math.max(0, Math.min(LAST, Math.round(offset / Math.max(1, width))));
+    const i = Math.max(0, Math.min(LAST, Math.round(offset / Math.max(1, W))));
     if (i === shown.current) return;
     shown.current = i;
     selectFeedback(lite);
     setIndex(i);
-  }, [lite, width]);
+  }, [lite, W]);
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => settleAt(e.nativeEvent.contentOffset.x);
   // Some platforms (the web) never report the end of a fling: settle when the pager rests on a page.
   useEffect(() => {
     const id = x.addListener(({ value }) => {
-      const page = value / Math.max(1, width);
-      if (Math.abs(page - Math.round(page)) < 0.01) settleAt(value);
+      const p = value / Math.max(1, W);
+      if (Math.abs(p - Math.round(p)) < 0.01) settleAt(value);
     });
     return () => x.removeListener(id);
-  }, [x, width, settleAt]);
+  }, [x, W, settleAt]);
 
-  // The art fits the room left between the top bar and the words, never larger than drawn.
-  const top = insets.top + 64;
-  // Dots 8, gap 16, button 60, gap 16, log in 32, and 24 of air above the dots.
-  const bottomH = 156 + Math.max(insets.bottom, space.md);
-  const textH = 196;
-  const room = Math.max(160, pageH - top - bottomH - textH);
-  const scale = Math.min(1, room / ART_H, (width - space.lg * 2) / ART_W);
+  // ── Arriving: the phone rises into place, the glass catches the light, the card slides up under it ───────────────
+  const ready = !!box;
+  useEffect(() => {
+    if (!ready) return;
+    if (still) { enter.setValue(1); return; }
+    enter.setValue(0);
+    const a = Animated.timing(enter, { toValue: 1, duration: 1300, easing: EO, useNativeDriver: true });
+    a.start();
+    setGlint((g) => g + 1);
+    return () => a.stop();
+  }, [ready, still, enter]);
+
+  // The phone's slow float, so it never looks frozen.
+  useEffect(() => {
+    if (still) { float.setValue(0.5); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(float, { toValue: 1, duration: 3600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(float, { toValue: 0, duration: 3600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [still, float]);
+
+  // ── Each page acts out its promise once it settles; the others go back to their start ───────────────────────────
+  const firstBeat = useRef(true);
+  useEffect(() => {
+    if (!ready) return;
+    if (still) { beats.forEach((b) => b.setValue(1)); return; }
+    beats.forEach((b, i) => { if (i !== index) { b.stopAnimation(); b.setValue(0); } });
+    const b = beats[index]!;
+    b.setValue(0);
+    // The first page waits for the phone to arrive; later pages start as they settle, with a glint on the glass.
+    const delay = firstBeat.current ? 900 : 260;
+    if (!firstBeat.current) setGlint((g) => g + 1);
+    firstBeat.current = false;
+    const a = Animated.timing(b, { toValue: 1, duration: PAGES[index]!.ms, delay, easing: Easing.linear, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [index, ready, still, beats]);
+
+  // The phone turns a little toward where you are going while you drag, and is straight again on each page.
+  const tilt = useMemo(() => {
+    const input: number[] = [];
+    const output: string[] = [];
+    PAGES.forEach((_, i) => {
+      input.push(i * W);
+      output.push('0deg');
+      if (i < LAST) { input.push((i + 0.5) * W); output.push(`${-TILT}deg`); }
+    });
+    return x.interpolate({ inputRange: input, outputRange: output, extrapolate: 'clamp' });
+  }, [x, W]);
+
+  // The card is as tall as its tallest page, so it never jumps while you swipe. Each page reports its own height,
+  // so a new language or text size (shorter as well as longer) is picked up at once.
+  const heights = useRef<number[]>(PAGES.map(() => 0));
+  const [textH, setTextH] = useState(0);
+  const onText = useCallback((i: number, e: LayoutChangeEvent) => {
+    heights.current[i] = Math.ceil(e.nativeEvent.layout.height);
+    const max = Math.max(...heights.current);
+    setTextH((h) => (h === max ? h : max));
+  }, []);
+  const cardTop = box ? H - INSET - cardH : H;
+  const cover = box ? Math.max(W / box.w, H / box.h) * 1.04 : 1;
+  const toCentre = box ? H / 2 - (box.top + box.h / 2) : 0;
+  const cx = W / 2;
+  const cy = box ? box.top + box.h * 0.42 : H * 0.36;
+  const ringR = box ? box.w * 0.48 : 100;
 
   return (
     <View style={styles.page}>
-      <FogBackground height={Math.round(height * 0.62)} testID="welcome-fog" />
+      {/* The words, one per page, cross-fading and drifting slower than anything else as you drag. */}
+      {PAGES.map((p, i) => {
+        const r = [(i - 1) * W, i * W, (i + 1) * W];
+        return (
+          <Animated.View key={p.n} pointerEvents="none" style={[StyleSheet.absoluteFill, {
+            opacity: Animated.multiply(x.interpolate({ inputRange: r, outputRange: [0, 1, 0], extrapolate: 'clamp' }), fin.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: 'clamp' })),
+            transform: [{ translateX: x.interpolate({ inputRange: r, outputRange: [W * 0.18, 0, -W * 0.18], extrapolate: 'clamp' }) }],
+          }]}>
+            <Watermark word={t(p.word)} testID={`welcome-watermark-${i}`} />
+          </Animated.View>
+        );
+      })}
 
+      {/* Soft light and thin rings behind the phone. */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: Animated.multiply(enter, fin.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' })) }]}>
+        <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <RadialGradient id="lift" cx={cx} cy={cy} r={ringR * 2.1} gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={colors.surface} stopOpacity={0.85} />
+              <Stop offset="1" stopColor={colors.surface} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={cx} cy={cy} r={ringR * 2.1} fill="url(#lift)" />
+          {[1, 1.45, 1.9, 2.35, 2.8].map((k, i) => (
+            <Circle key={k} cx={cx} cy={cy} r={ringR * k} fill="none" stroke={colors.ring} strokeOpacity={0.9 - i * 0.15} strokeWidth={1} />
+          ))}
+        </Svg>
+      </Animated.View>
+
+      {box ? (
+        <Animated.View
+          pointerEvents="none"
+          accessible
+          accessibilityLabel={t('onb.w.phoneA11y')}
+          testID="welcome-phone"
+          style={[styles.abs, { left: box.left, top: box.top, width: box.w, height: box.h }, {
+            opacity: enter.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }),
+            transform: [
+              { translateY: Animated.add(enter.interpolate({ inputRange: [0, 0.7, 1], outputRange: [56, -4, 0] }), fin.interpolate({ inputRange: [0, 1], outputRange: [0, toCentre] })) },
+              { scale: Animated.multiply(enter.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.94, 1.005, 1] }), fin.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.06, cover] })) },
+            ],
+          }]}
+        >
+          <Animated.View style={{ transform: [{ perspective: 1100 }, { rotateY: still ? '0deg' : tilt }] }}>
+            <Animated.View style={{ transform: [
+              { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
+              { perspective: 1100 },
+              { rotateY: float.interpolate({ inputRange: [0, 1], outputRange: ['-2.5deg', '2.5deg'] }) },
+            ] }}>
+              <PhoneFrame width={box.w} glint={glint} frame={fin.interpolate({ inputRange: [0, 0.4, 0.8], outputRange: [1, 1, 0], extrapolate: 'clamp' })}>
+                {PAGES.map((p, i) => {
+                  const r = [(i - 1) * W, i * W, (i + 1) * W];
+                  return (
+                    <Animated.View key={p.n} style={[StyleSheet.absoluteFill, {
+                      opacity: x.interpolate({ inputRange: r, outputRange: [0, 1, 0], extrapolate: 'clamp' }),
+                      transform: [{ translateX: x.interpolate({ inputRange: r, outputRange: [22, 0, -22], extrapolate: 'clamp' }) }],
+                    }]}>
+                      <p.Screen beat={beats[i]!} />
+                    </Animated.View>
+                  );
+                })}
+                {/* The finale: the screen settles into the page colour, so sign-in can fade in over it. */}
+                <Animated.View style={[StyleSheet.absoluteFill, styles.coverFill, { opacity: fin.interpolate({ inputRange: [0.45, 0.9], outputRange: [0, 1], extrapolate: 'clamp' }) }]} />
+              </PhoneFrame>
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+
+      {box ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: Animated.multiply(enter.interpolate({ inputRange: [0.3, 0.7], outputRange: [0, 1], extrapolate: 'clamp' }), fin.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: 'clamp' })) }]}>
+          {PAGES.map((p, i) => <Floats key={p.n} page={i} beat={beats[i]!} x={x} width={W} box={box} />)}
+        </Animated.View>
+      ) : null}
+
+      {/* The pager: invisible pages over the scene, so a swipe anywhere above the card moves everything. */}
       <Animated.ScrollView
         ref={pager}
         horizontal
@@ -117,67 +283,63 @@ export default function WelcomeScreen() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
         onMomentumScrollEnd={onEnd}
-        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== pageH) setPageH(h); }}
+        style={[styles.abs, styles.pager, { height: Math.max(1, cardTop) }]}
         testID="welcome-pager"
       >
-        {SLIDES.map((item, i) => (
-          <Slide
-            key={item.key}
-            n={item.key}
-            Art={item.Art}
-            active={index === i}
-            x={x}
-            i={i}
-            width={width}
-            height={pageH}
-            top={top}
-            bottom={bottomH}
-            artH={Math.round(ART_H * scale)}
-            scale={scale}
-            still={still}
-          />
-        ))}
+        {PAGES.map((p) => <View key={p.n} style={{ width: W, height: Math.max(1, cardTop) }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />)}
       </Animated.ScrollView>
 
-      <View style={[styles.bar, { top: insets.top + space.xs }]}>
+      <Animated.View style={[styles.bar, { top: insets.top + space.xs, opacity: Animated.multiply(enter.interpolate({ inputRange: [0.4, 0.9], outputRange: [0, 1], extrapolate: 'clamp' }), fin.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' })) }]}>
         <Pressable
           onPress={() => { tapFeedback('light', lite); setLang(true); }}
           accessibilityRole="button"
           accessibilityLabel={t('onb.w.langA11y', { name: NAMES[locale].label })}
           hitSlop={8}
-          style={({ pressed }) => [styles.glass, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
           testID="welcome-lang"
         >
           <Icon name="language-outline" size={16} tone="text" />
           <Txt variant="smallStrong" fixed>{NAMES[locale].label}</Txt>
           <Icon name="chevron-down" size={16} tone="text" />
         </Pressable>
-        {index < LAST ? (
-          <Pressable onPress={start} accessibilityRole="button" accessibilityLabel={t('onb.w.skip')} hitSlop={8} style={({ pressed }) => [styles.glass, pressed && styles.pressed]} testID="welcome-skip">
-            <Txt variant="smallStrong" fixed>{t('onb.w.skip')}</Txt>
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
-        <Dots x={x} width={width} label={t('onb.w.slideA11y', { n: index + 1, total: SLIDES.length })} />
-        <View style={styles.cta}>
-          {index < LAST ? (
-            <Button label={t('onb.w.next')} size="lg" full onPress={() => go(index + 1)} />
-          ) : (
-            <SwipeButton
-              label={t('onb.w.start')}
-              hint={t('onb.w.startHint')}
-              onComplete={start}
-              thumb={<Image source={plantArt('mustard', 'thumb')} style={styles.knob} resizeMode="contain" fadeDuration={0} />}
-              testID="welcome-start"
-            />
-          )}
-        </View>
-        <Pressable onPress={start} accessibilityRole="button" accessibilityLabel={t('onb.w.login')} hitSlop={6} style={styles.login} testID="welcome-login">
-          <Txt variant="small" tone="textMuted" align="center">{t('onb.w.login')}</Txt>
+        <View style={styles.logo} pointerEvents="none"><Logo height={24} ground="page" /></View>
+        <Pressable
+          onPress={start}
+          accessibilityRole="button"
+          accessibilityLabel={index < LAST ? t('onb.w.skip') : t('onb.w.loginShort')}
+          hitSlop={8}
+          style={({ pressed }) => [styles.skip, pressed && styles.pressed]}
+          testID={index < LAST ? 'welcome-skip' : 'welcome-login'}
+        >
+          <Txt variant="smallStrong" tone="textMuted" fixed>{index < LAST ? t('onb.w.skip') : t('onb.w.loginShort')}</Txt>
         </Pressable>
-      </View>
+      </Animated.View>
+
+      <Animated.View
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== cardH) setCardH(h); }}
+        style={[styles.card, { paddingBottom: Math.max(insets.bottom, 22) }, {
+          transform: [{ translateY: Animated.add(
+            enter.interpolate({ inputRange: [0, 0.3, 0.85], outputRange: [cardH + 40, cardH + 40, 0], extrapolate: 'clamp' }),
+            fin.interpolate({ inputRange: [0, 0.5], outputRange: [0, cardH + 60], extrapolate: 'clamp' }),
+          ) }],
+        }]}
+        testID="welcome-card"
+      >
+        <Dots x={x} width={W} label={t('onb.w.slideA11y', { n: index + 1, total: PAGES.length })} />
+        <View style={[styles.texts, { height: textH || undefined }]}>
+          {PAGES.map((p, i) => (
+            <PageText key={p.n} n={p.n} i={i} x={x} width={W} active={ready && index === i} onLayout={onText} still={still} />
+          ))}
+        </View>
+        <View style={styles.cta}>
+          <Animated.View pointerEvents={index < LAST ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { opacity: x.interpolate({ inputRange: [(LAST - 1) * W, (LAST - 0.4) * W], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
+            <Button label={t('onb.w.next')} size="lg" full onPress={() => go(index + 1)} />
+          </Animated.View>
+          <Animated.View pointerEvents={index === LAST ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { opacity: x.interpolate({ inputRange: [(LAST - 0.6) * W, LAST * W], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
+            <SwipeButton tone="light" label={t('onb.w.start')} hint={t('onb.w.startHint')} onComplete={start} testID="welcome-start" />
+          </Animated.View>
+        </View>
+      </Animated.View>
 
       <Sheet visible={lang} onClose={() => setLang(false)} title={t('onb.lang.title')}>
         <View accessibilityRole="radiogroup" style={styles.langs}>
@@ -191,73 +353,71 @@ export default function WelcomeScreen() {
   );
 }
 
-/** One slide: its art (scaled to fit) and its words, each moving at its own speed as the pager is dragged. */
-const Slide = memo(function Slide({ n, Art, active, x, i, width, height, top, bottom, artH, scale, still }: {
-  n: number; Art: ComponentType<{ active: boolean }>; active: boolean; x: Animated.Value; i: number; width: number; height: number;
-  top: number; bottom: number; artH: number; scale: number; still: boolean;
+/** One page's title and line, centred, cross-fading with the drag; the title comes into focus when it settles. */
+const PageText = memo(function PageText({ n, i, x, width, active, onLayout, still }: {
+  n: number; i: number; x: Animated.Value; width: number; active: boolean; onLayout: (i: number, e: LayoutChangeEvent) => void; still: boolean;
 }) {
   const t = useT();
-  const range = [(i - 1) * width, i * width, (i + 1) * width];
-  const artShift = still ? 0 : x.interpolate({ inputRange: range, outputRange: [width * 0.28, 0, -width * 0.28], extrapolate: 'clamp' });
-  const textShift = still ? 0 : x.interpolate({ inputRange: range, outputRange: [width * 0.1, 0, -width * 0.1], extrapolate: 'clamp' });
-  const fade = still ? 1 : x.interpolate({ inputRange: range, outputRange: [0, 1, 0], extrapolate: 'clamp' });
-  // The words under the title follow once it has come into focus.
-  const bodyIn = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const r = [(i - 1) * width, i * width, (i + 1) * width];
+  const body = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
-    if (still) { bodyIn.setValue(1); return; }
-    if (!active) { bodyIn.setValue(0); return; }
-    const a = Animated.timing(bodyIn, { toValue: 1, duration: 560, delay: 520, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true });
+    if (still) { body.setValue(1); return; }
+    if (!active) { body.setValue(0); return; }
+    const a = Animated.timing(body, { toValue: 1, duration: 520, delay: 460, easing: EO, useNativeDriver: true });
     a.start();
     return () => a.stop();
-  }, [active, still, bodyIn]);
+  }, [active, still, body]);
   return (
-    <View style={{ width, height, paddingTop: top, paddingBottom: bottom }}>
-      <Animated.View style={[styles.art, { opacity: fade, transform: [{ translateX: artShift }] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={{ width: ART_W * scale, height: artH }}>
-          <View style={{ width: ART_W, height: ART_H, transform: [{ translateX: -(ART_W * (1 - scale)) / 2 }, { translateY: -(ART_H * (1 - scale)) / 2 }, { scale }] }}>
-            <Art active={active} />
-          </View>
-        </View>
+    <Animated.View
+      onLayout={(e) => onLayout(i, e)}
+      pointerEvents="none"
+      importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+      accessibilityElementsHidden={!active}
+      style={[styles.text, {
+        opacity: x.interpolate({ inputRange: r, outputRange: [0, 1, 0], extrapolate: 'clamp' }),
+        transform: [{ translateX: x.interpolate({ inputRange: r, outputRange: [24, 0, -24], extrapolate: 'clamp' }) }],
+      }]}
+    >
+      <BlurText text={t(`onb.w.${n}.title` as MessageKey)} variant="h2" align="center" active={active} delay={80} />
+      <Animated.View style={{ opacity: body, transform: [{ translateY: body.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+        <Txt tone="textMuted" align="center">{t(`onb.w.${n}.body` as MessageKey)}</Txt>
       </Animated.View>
-      <Animated.View style={[styles.words, { opacity: fade, transform: [{ translateX: textShift }] }]}>
-        <View style={styles.mark}><Logo height={26} /></View>
-        <BlurText text={t(`onb.w.${n}.title` as MessageKey)} active={active} delay={120} />
-        <Animated.View style={{ opacity: bodyIn, transform: [{ translateY: bodyIn.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-          <Txt tone="textMuted">{t(`onb.w.${n}.body` as MessageKey)}</Txt>
-        </Animated.View>
-      </Animated.View>
-    </View>
+    </Animated.View>
   );
 });
 
-/** Three dots with a black pill gliding over the current one as the pager moves (native driver). */
+/** The page dots: a black pill glides over the current one as the pager moves (native driver). */
 function Dots({ x, width, label }: { x: Animated.Value; width: number; label: string }) {
-  const slot = 22;
+  const slot = 18;
+  const gap = 4;
   return (
-    <View style={styles.dots} accessible accessibilityLabel={label}>
-      {SLIDES.map((s) => <View key={s.key} style={styles.dotSlot}><View style={styles.dot} /></View>)}
-      <Animated.View
-        style={[styles.dotOn, { transform: [{ translateX: x.interpolate({ inputRange: [0, LAST * width], outputRange: [0, LAST * (slot + 4)], extrapolate: 'clamp' }) }] }]}
-      />
+    <View style={styles.dotsWrap}>
+      <View style={styles.dots} accessible accessibilityLabel={label}>
+        {PAGES.map((p) => <View key={p.n} style={[styles.dotSlot, { width: slot }]}><View style={styles.dot} /></View>)}
+        <Animated.View style={[styles.dotOn, { width: slot, transform: [{ translateX: x.interpolate({ inputRange: [0, LAST * width], outputRange: [0, LAST * (slot + gap)], extrapolate: 'clamp' }) }] }]} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  bar: { position: 'absolute', left: space.lg - space.xxs, right: space.lg - space.xxs, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  glass: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.fogSheen, borderWidth: 1, borderColor: colors.fogLight },
-  pressed: { opacity: 0.75 },
-  art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  words: { paddingHorizontal: space.lg, gap: space.xs, justifyContent: 'flex-end' },
-  mark: { alignSelf: 'flex-start', marginBottom: space.xxs },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, gap: space.md },
-  cta: { minHeight: 60, justifyContent: 'center' },
-  knob: { width: 40, height: 44, marginTop: 6 },
-  login: { paddingVertical: space.xxs, minHeight: 32, justifyContent: 'center' },
-  dots: { flexDirection: 'row', gap: 4, height: 8, alignItems: 'center' },
-  dotSlot: { width: 22, alignItems: 'center' },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.borderStrong },
-  dotOn: { position: 'absolute', left: 0, width: 22, height: 7, borderRadius: 4, backgroundColor: colors.primary },
+  abs: { position: 'absolute' },
+  pager: { left: 0, right: 0, top: 0 },
+  coverFill: { backgroundColor: colors.bg },
+  bar: { position: 'absolute', left: space.md, right: space.md, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pill: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.surface, ...shadow.raised },
+  logo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  skip: { height: 36, paddingHorizontal: 10, justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
+  card: { position: 'absolute', left: INSET, right: INSET, bottom: INSET, borderRadius: CARD_R, backgroundColor: colors.surface, paddingTop: 16, paddingHorizontal: 22, ...shadow.card },
+  dotsWrap: { alignItems: 'center' },
+  dots: { flexDirection: 'row', gap: 4, height: 6, alignItems: 'center' },
+  dotSlot: { alignItems: 'center' },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
+  dotOn: { position: 'absolute', left: 0, height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  texts: { marginTop: 14 },
+  text: { position: 'absolute', left: 0, right: 0, top: 0, gap: 7 },
+  cta: { height: 60, marginTop: 18 },
   langs: { gap: 10, marginBottom: space.md },
 });

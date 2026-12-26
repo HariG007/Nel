@@ -38,7 +38,7 @@ export default function StoryScreen() {
 
   return (
     <FlowScreen
-      fog
+      watermark={t('onb.wm.story')}
       step={stepOf(t, 'story')}
       onBack={() => backTo('/onboarding/plants')}
       backLabel={t('onb.back')}

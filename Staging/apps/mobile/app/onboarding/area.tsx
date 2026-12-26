@@ -70,7 +70,7 @@ export default function AreaScreen() {
 
   return (
     <FlowScreen
-      fog
+      watermark={t('onb.wm.nearby')}
       step={stepOf(t, 'area')}
       onBack={() => backTo('/onboarding/permissions')}
       backLabel={t('onb.back')}
