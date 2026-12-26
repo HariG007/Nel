@@ -1991,3 +1991,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   heights are a translate on the native driver (the panel is laid out at full height and sits lower at the start
   height), never an animated height. Sheets with a pinned button use `SheetScrollView` and `SheetFooter`, which keeps the
   button at the bottom you can see at either height.
+- The badge book sheet (Profile) moved to SheetScrollView too, so all 47 sheets grow and close the same way; a test now refuses a vertical ScrollView or list in any file with a Sheet.

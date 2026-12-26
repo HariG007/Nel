@@ -91,3 +91,12 @@ test('the launch splash draws the pill at the native launch image\'s width, so t
   assert.ok(plugin, 'expo-splash-screen is configured');
   assert.equal(plugin[1].imageWidth, w);
 });
+
+test('a sheet scrolls only through SheetScrollView, so every sheet grows to full height and pulls down to close', () => {
+  // A horizontal strip inside a sheet is fine; a vertical ScrollView or list would scroll on its own, untied to the sheet.
+  const bad = SOURCES.filter(({ s }) => /<Sheet\b/.test(s)).flatMap(({ p, s }) =>
+    openTags(s, 'ScrollView').concat(openTags(s, 'FlatList'), openTags(s, 'FlashList'))
+      .filter((tag) => !/\bhorizontal\b/.test(tag.attrs))
+      .map((tag) => `${p}:${tag.line}`));
+  assert.deepEqual(bad, []);
+});

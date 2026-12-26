@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { color as colors, getPlant, istDayKey, levelFor, LEVELS, nextLevelOpens, radius, space, streakNote, type BadgeItem, type Locale, type Me, type MessageKey, type Streak } from '@nel/shared';
 import { useBadges, useCheerState, useImpact } from '../../services';
@@ -8,7 +8,7 @@ import { shortDay } from '../../lib/dates';
 import { usePrefs } from '../../state/prefs';
 import { tapFeedback } from '../../lib/haptics';
 import { useWatchNav } from '../../state/watchNav';
-import { BadgeGrid, BadgeTile, Button, GroupRow, Icon, ListGroup, Sheet, SoilTrough, Sticker, StickerShowcase, Txt } from '../../ui';
+import { BadgeGrid, BadgeTile, Button, GroupRow, Icon, ListGroup, Sheet, SheetScrollView, SoilTrough, Sticker, StickerShowcase, Txt } from '../../ui';
 
 const n = (v: number) => v.toLocaleString('en-IN');
 
@@ -142,7 +142,7 @@ export function ProfileRows({ me }: { me: Me }) {
             <Button label={t('common.close')} variant="secondary" full onPress={closeAll} />
           </View>
         ) : sheet === 'badges' && book ? (
-          <ScrollView style={styles.book} showsVerticalScrollIndicator={false}>
+          <SheetScrollView style={styles.book}>
             <BadgeGrid>
               {book.items.map((b) => {
                 const order = [...landing].indexOf(b.id);
@@ -163,7 +163,7 @@ export function ProfileRows({ me }: { me: Me }) {
                 );
               })}
             </BadgeGrid>
-          </ScrollView>
+          </SheetScrollView>
         ) : open ? (
           <View style={styles.sheet}>
             <View style={styles.sheetTop}>
@@ -237,7 +237,8 @@ function LevelSheet({ me, onClose }: { me: Me; onClose: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  book: { maxHeight: 520 },
+  // The badge book grows with its sheet (scroll it to go full height), like every sheet.
+  book: { flexGrow: 0, flexShrink: 1 },
   count: { minWidth: 20, textAlign: 'right' },
   xp: { height: 24, paddingHorizontal: 9, borderRadius: radius.pill, backgroundColor: colors.accentSoft, justifyContent: 'center' },
   stack: { flexDirection: 'row', alignItems: 'center' },
