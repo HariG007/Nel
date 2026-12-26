@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { color as colors, getPlant, radius, space, tierPlants, typicalDays, type CatalogEntry, type MessageKey } from '@nel/shared';
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { plantArt, plantArtLocked, plantArtRatio } from '../../lib/photos';
-import { Button, Icon, LockedStage, ProgressBar, Sheet, SmoothFill, Txt, smoothBox, type SmoothSpec } from '../../ui';
+import { Button, Icon, LockedStage, ProgressBar, Sheet, SheetScrollView, SmoothFill, Txt, smoothBox, type SmoothSpec } from '../../ui';
 import { tierNames, unlockPath, unlockProgress } from './text';
 
 /**
@@ -84,7 +84,7 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
             </View>
           </View>
         ) : (
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+          <SheetScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <LockedStage art={plantArtLocked(entry.plant.id)} artRatio={plantArtRatio(entry.plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
             <Txt variant="small" tone="textMuted" align="center">{`${t(`plant.line.${entry.plant.id}` as MessageKey)} · ${t('home.next.days', { count: typicalDays(entry.plant) })}`}</Txt>
 
@@ -125,7 +125,7 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
             </View>
 
             <Button label={t('plus.unlock')} variant="ghost" icon="sparkles-outline" full onPress={onPlus} />
-          </ScrollView>
+          </SheetScrollView>
         )
       ) : null}
     </Sheet>
@@ -136,7 +136,7 @@ const PANEL: SmoothSpec = { radius: radius.md, fill: colors.surfaceMuted };
 const TILE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   body: { gap: space.md },
   flex: { flex: 1, minWidth: 0 },
   option: { ...smoothBox(PANEL), padding: space.md, gap: space.sm },

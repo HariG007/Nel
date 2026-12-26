@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import {
   canAttachSnap, CHAT_MAX_CHARS, color as colors, getPlant, QUICK_QUESTIONS, radius, space, STRUGGLE_TAGS,
@@ -9,7 +9,7 @@ import { failureOf, useChatCandidates, useStartChat } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { selectFeedback } from '../../lib/haptics';
-import { Avatar, Button, Chip, LoadingState, NoteField, Sheet, SwitchRow, Txt } from '../../ui';
+import { Avatar, Button, Chip, LoadingState, NoteField, Sheet, SheetFooter, SheetScrollView, SwitchRow, Txt } from '../../ui';
 import { candidateLine } from './chatText';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
 
@@ -83,7 +83,7 @@ export function AskGrowerSheet({ grow, visible, onClose, preset, tag: presetTag 
         </View>
       ) : (
         <>
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <SheetScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={styles.block}>
               <Txt variant="smallStrong">{t('chat.askWhat')}</Txt>
               <View style={styles.wrap}>
@@ -103,10 +103,10 @@ export function AskGrowerSheet({ grow, visible, onClose, preset, tag: presetTag 
             </View>
             {snapOk ? <SwitchRow label={t('chat.attach')} value={snap} onChange={setSnap} /> : null}
             <Txt variant="small" tone="textMuted">{t('chat.askPrivacy', { n: grow.day })}</Txt>
-          </ScrollView>
-          <View style={styles.footer}>
+          </SheetScrollView>
+          <SheetFooter style={styles.footer}>
             <Button label={t('chat.askSend')} icon="send-outline" full disabled={!chip && !text.trim()} loading={start.isPending} onPress={send} />
-          </View>
+          </SheetFooter>
         </>
       )}
     </Sheet>

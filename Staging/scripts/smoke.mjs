@@ -505,6 +505,21 @@ try {
   await tap('I accept the Terms and the Privacy Policy', 'checkbox');
   await tap('Read the short version', 'button');
   await shot('onb-terms-sheet');
+  // Every sheet (founder, 27 Dec 2026): a sheet whose content is longer than its start height (85% of the screen)
+  // grows to full height when its content is scrolled, and still closes.
+  {
+    const panel = page.locator('[data-testid="sheet-panel"]').last();
+    const vh = page.viewportSize()?.height ?? 844;
+    const box = await panel.boundingBox().catch(() => null);
+    if (box && box.y + box.height > vh - 2 && box.height >= vh * 0.84 - 2) {
+      await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, vh - box.y - 80));
+      await page.mouse.wheel(0, 260);
+      await page.waitForTimeout(700);
+      const after = await panel.boundingBox().catch(() => null);
+      if (!after || after.y > 72) errors.push(`scrolling a long sheet should grow it to full height (${JSON.stringify({ box, after })})`);
+      await shot('sheet-full');
+    }
+  }
   await tap('Done', 'button');
   await tap('Continue', 'button');
   await page.waitForTimeout(400);

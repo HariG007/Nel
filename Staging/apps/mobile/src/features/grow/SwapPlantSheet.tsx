@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { formatIstClock, istDayKey, space, type GrowDetail, type MessageKey, type PlantId } from '@nel/shared';
 import { failureOf, useCatalog, useChangePlant } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
-import { Button, ChoiceRow, ErrorState, LoadingState, Sheet, Txt } from '../../ui';
+import { Button, ChoiceRow, ErrorState, LoadingState, Sheet, SheetFooter, SheetScrollView, Txt } from '../../ui';
 
 /**
  * Started the wrong plant (PRD 16.5): within 48 hours of starting, swap it once for another open plant. The day
@@ -51,21 +51,25 @@ export function SwapPlantSheet({ g, visible, onClose }: { g: GrowDetail; visible
         ) : options.length === 0 ? (
           <Txt tone="textMuted">{t('swap.none')}</Txt>
         ) : (
-          <ScrollView style={styles.list} contentContainerStyle={styles.listInner} accessibilityRole="radiogroup">
+          <SheetScrollView style={styles.list} contentContainerStyle={styles.listInner} accessibilityRole="radiogroup">
             {options.map((o) => (
               <ChoiceRow key={o.plant.id} label={o.plant.name[locale]} sub={t(`plant.line.${o.plant.id}` as MessageKey)} selected={pick === o.plant.id} onPress={() => setPick(o.plant.id)} />
             ))}
-          </ScrollView>
+          </SheetScrollView>
         )}
-        <Txt variant="caption" tone="textFaint">{t('swap.keeps')}</Txt>
-        <Button label={t('swap.confirm')} full disabled={!pick} loading={change.isPending} onPress={confirm} />
+        <SheetFooter style={styles.footer}>
+          <Txt variant="caption" tone="textFaint">{t('swap.keeps')}</Txt>
+          <Button label={t('swap.confirm')} full disabled={!pick} loading={change.isPending} onPress={confirm} />
+        </SheetFooter>
       </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: space.sm },
-  list: { maxHeight: 320 },
+  body: { gap: space.sm, flexShrink: 1 },
+  footer: { gap: space.sm },
+  // Grows with the sheet: at its start height the list scrolls; pulled up, the sheet goes full height.
+  list: { flexGrow: 0, flexShrink: 1 },
   listInner: { gap: space.xs },
 });

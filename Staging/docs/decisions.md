@@ -1983,3 +1983,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   in the pill colour on top, so it never shows outside the l and needs no mask library. Lite mode and Reduce Motion: the
   finished logo and tagline for 0.7 s, then a fade. The native image shows from the next app build; Expo Go keeps its own.
 - Launch splash refinements (founder, 26 Dec 2026): the logo is 176 pt (was 220), with the native launch image's `imageWidth` to match (a test keeps them equal); the notch patch over the l now sits outside the bar's clip and overhangs its right edge, so no hairline of green shows through the notch at any pixel rounding.
+- Bottom sheets grow to full height (founder, 27 Dec 2026), in `Sheet` itself so all 47 get it: a sheet opens at its
+  content's height (up to 85% of the screen); when the content is longer, swiping it up lifts the sheet with the finger
+  to full height (just under the status bar), and then the content scrolls. On the web and with a screen reader the
+  content scrolls at once and the first scroll grows the sheet. Closing: scrim, Back, the handle, or a pull down from the
+  content's top; from full height a short pull returns to the start height and a long pull or flick closes. The two
+  heights are a translate on the native driver (the panel is laid out at full height and sits lower at the start
+  height), never an animated height. Sheets with a pinned button use `SheetScrollView` and `SheetFooter`, which keeps the
+  button at the bottom you can see at either height.

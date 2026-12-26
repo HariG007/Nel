@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   DISCOVER_ALL, discoverFacets, discoverPosts, getPlant, LOCALE_LABEL, settleFilter, space,
   type DiscoverFilter, type ListedPost, type Locale, type MessageKey, type PlantId,
 } from '@nel/shared';
 import { useT } from '../../lib/i18n';
 import { usePrefs } from '../../state/prefs';
-import { Button, Chip, Sheet, Txt } from '../../ui';
+import { Button, Chip, Sheet, SheetFooter, SheetScrollView, Txt } from '../../ui';
 
 /** Growth order for the stage filter. */
 export const STAGE_ORDER = ['sown', 'sprouted', 'first_leaves', 'ready'];
@@ -51,7 +51,7 @@ export function DiscoverFilterSheet({ visible, onClose, items, value, onApply }:
   ];
   return (
     <Sheet visible={visible} onClose={onClose} title={t('discover.filters')} scroll={false}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <SheetScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {rows.map((r) => (
           <View key={r.facet} style={styles.group} accessibilityLabel={r.title}>
             <Txt variant="smallStrong" tone="textMuted" accessibilityRole="header">{r.title}</Txt>
@@ -63,8 +63,8 @@ export function DiscoverFilterSheet({ visible, onClose, items, value, onApply }:
             </View>
           </View>
         ))}
-      </ScrollView>
-      <View style={styles.footer}>
+      </SheetScrollView>
+      <SheetFooter style={styles.footer}>
         <Button label={t('discover.clearAll')} variant="secondary" onPress={() => setDraft(DISCOVER_ALL)} style={styles.clear} />
         <Button
           label={count === 1 ? t('discover.showOne') : t('discover.show', { count })}
@@ -74,7 +74,7 @@ export function DiscoverFilterSheet({ visible, onClose, items, value, onApply }:
           }}
           style={styles.flex}
         />
-      </View>
+      </SheetFooter>
     </Sheet>
   );
 }
