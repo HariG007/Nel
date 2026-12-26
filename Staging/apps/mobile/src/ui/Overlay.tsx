@@ -26,6 +26,8 @@ const MIN_GROW = 24;
 type SheetScrollLink = {
   gesture: ReturnType<typeof Gesture.Simultaneous>;
   scrollEnabled: boolean;
+  /** At the start height the scroller's window stops at the bottom you can see (the rest of the panel is below it). */
+  spare: number;
   onViewport: (h: number) => void;
   onContent: (h: number) => void;
   onScroll: (y: number) => void;
@@ -41,12 +43,12 @@ const SheetScrollContext = createContext<SheetScrollLink | null>(null);
  * under its list) uses it in place of ScrollView, so it grows to full height and pulls down to close like every other
  * sheet. Outside a sheet it is a plain ScrollView.
  */
-export function SheetScrollView({ children, onLayout, onContentSizeChange, onScroll, scrollEnabled, ...rest }: ScrollViewProps) {
+export function SheetScrollView({ children, onLayout, onContentSizeChange, onScroll, scrollEnabled, style, ...rest }: ScrollViewProps) {
   const link = useContext(SheetScrollContext);
   const detach = link?.onDetach;
   useEffect(() => () => detach?.(), [detach]);
   if (!link) {
-    return <ScrollView {...rest} onLayout={onLayout} onContentSizeChange={onContentSizeChange} onScroll={onScroll} scrollEnabled={scrollEnabled}>{children}</ScrollView>;
+    return <ScrollView {...rest} style={style} onLayout={onLayout} onContentSizeChange={onContentSizeChange} onScroll={onScroll} scrollEnabled={scrollEnabled}>{children}</ScrollView>;
   }
   return (
     <GestureDetector gesture={link.gesture}>
@@ -54,6 +56,7 @@ export function SheetScrollView({ children, onLayout, onContentSizeChange, onScr
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         {...rest}
+        style={[style, link.spare ? { marginBottom: link.spare } : null]}
         bounces={false}
         overScrollMode="never"
         scrollEventThrottle={16}
@@ -123,6 +126,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   const [panelH, setPanelH] = useState(0);
   const [geo, setGeo] = useState<Geo>(FLAT);
   const [expanded, setExpanded] = useState(false);
+  const [spare, setSpare] = useState(0);
   const scrim = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
@@ -139,13 +143,15 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   Object.assign(live.current, { onClose, lite, delta, geo, panelH, lockScroll });
 
   // ── Measuring: the panel, its scroller's window and its content, batched to one update per frame ──────────────────
-  const m = useRef({ panel: 0, viewport: 0, content: 0, raf: 0 });
+  const m = useRef({ panel: 0, viewport: 0, content: 0, margin: 0, raf: 0 });
+  m.current.margin = spare;
   const measure = useRef(() => {});
   measure.current = () => {
     const { panel, viewport, content } = m.current;
     if (!panel || !viewport || !content) { setGeo((g) => (g.grows ? FLAT : g)); return; }
-    // The panel minus its scroller's window: handle, title, padding and any pinned footer. The same at either height.
-    const natural = Math.round(panel - viewport + content);
+    // The panel minus its scroller's window (and the window's spare at the start height): handle, title, padding and
+    // any pinned footer. The same at either height.
+    const natural = Math.round(panel - viewport - m.current.margin + content);
     const start = Math.min(natural, maxStart);
     const full = Math.min(natural, maxFull);
     const next = { start, full, grows: full - start >= MIN_GROW };
@@ -159,14 +165,15 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   // A new screen size (rotation, split screen) or status bar: measure again.
   useEffect(() => schedule(), [maxStart, maxFull, schedule]);
 
-  // Content that shrank below the start height cannot stay grown.
+  // Content that shrank below the start height cannot stay grown; at the start height the window ends on screen.
   useEffect(() => {
     if (!geo.grows && live.current.expanded) {
       live.current.expanded = false;
       setExpanded(false);
       detent.setValue(1);
     }
-  }, [geo.grows, detent]);
+    setSpare(geo.grows && !live.current.expanded ? geo.full - geo.start : 0);
+  }, [geo, detent]);
 
   // ── Opening and closing ─────────────────────────────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -178,6 +185,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
     live.current.dragNow = 0;
     live.current.scrollY = 0;
     setExpanded(false);
+    setSpare(live.current.delta);
   }, [visible, drag, detent]);
 
   useEffect(() => {
@@ -208,11 +216,15 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
         L.expanded = full;
         L.dragNow = 0;
         setExpanded(full);
-        if (L.lite) { detent.setValue(full ? 0 : 1); drag.setValue(0); return; }
+        // Growing: the window takes the whole panel at once (the new part is still below the screen). Going back: it
+        // shrinks once the panel has settled, so nothing on screen moves.
+        if (full) setSpare(0);
+        const settled = () => { if (!live.current.expanded) setSpare(live.current.delta); };
+        if (L.lite) { detent.setValue(full ? 0 : 1); drag.setValue(0); if (!full) settled(); return; }
         Animated.parallel([
           Animated.timing(detent, { toValue: full ? 0 : 1, duration: DETENT_MS, easing: SHEET_EASE, useNativeDriver: true }),
           Animated.timing(drag, { toValue: 0, duration: DETENT_MS, easing: SHEET_EASE, useNativeDriver: true }),
-        ]).start();
+        ]).start(({ finished }) => { if (finished && !full) settled(); });
       },
       back: () => {
         const L = live.current;
@@ -296,6 +308,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
     gesture: contentGesture,
     footerShift,
     ...reports,
+    spare,
     scrollEnabled: !lockScroll,
     onScroll: (y) => {
       const L = live.current;
@@ -303,7 +316,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
       // On the web or with a screen reader the content scrolls straight away: the first scroll grows the sheet.
       if (y > 2 && L.geo.grows && !L.expanded) moves.to(true);
     },
-  }), [contentGesture, lockScroll, moves, footerShift, reports]);
+  }), [contentGesture, lockScroll, moves, footerShift, reports, spare]);
 
   // Until the panel is measured it waits a full screen below, so it never flashes in place. Off screen means the
   // height you can see: the start height, or all of it when grown.
