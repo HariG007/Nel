@@ -18,6 +18,7 @@ import { HUBS } from '../../domain/place.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
 import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, keepRun, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakRun, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
+import { STREAK_LOG_DAYS, type StreakLog } from '../../domain/streakCalendar.ts';
 import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
 import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
@@ -650,7 +651,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     streak: { ...me.streak }, credits: me.credits, freezeCap: FREEZE_CAP, freezePrice: CREDIT_PRICE.freeze,
     earnEvery: FREEZE_EARN_EVERY, frozenDays: [...streakEng.frozenDays].reverse().slice(0, 5), giftEveryDays: 30, pause: pauseState(),
     runs: runs.map((r) => ({ ...r })),
+    log: streakLog(),
   });
+  /**
+   * The calendar's day log: the current streak's snaps, the days of the streaks that ended (each ran up to the day
+   * before it ended), Freezes and pauses, within the last STREAK_LOG_DAYS days.
+   */
+  const streakLog = (): StreakLog => {
+    const floor = addDays(today(), -(STREAK_LOG_DAYS - 1));
+    const done = new Set(streakDone);
+    for (const r of runs) for (let k = 1; k <= r.days; k++) done.add(addDays(r.endedOn, -k));
+    const keep = (ds: Iterable<string>) => [...new Set(ds)].filter((d) => d >= floor && d <= today()).sort();
+    const doneDays = keep(done);
+    return { done: doneDays, frozen: keep(streakEng.frozenDays), paused: keep([...pausedDays, ...weatherDays()]), since: doneDays[0] ?? null };
+  };
 
   /** Preview only: move a plant to Day `day`, keeping today's snap and filling the days before as counted. */
   const devSetDay = (growId: string, day: number) => {

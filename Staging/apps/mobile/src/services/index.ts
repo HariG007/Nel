@@ -912,6 +912,8 @@ export function useCheckInMutation() {
       if (out.kind === 'queued') return;
       qc.invalidateQueries({ queryKey: ['garden'] });
       qc.invalidateQueries({ queryKey: ['me'] });
+      // The streak calendar's day log and the Garden pill's state change with a counted snap.
+      qc.invalidateQueries({ queryKey: ['streakInfo'] });
       qc.invalidateQueries({ queryKey: ['badges'] });
       qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['grow'] });

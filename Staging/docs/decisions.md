@@ -1997,3 +1997,19 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   alone, with hysteresis; a late size report from the previous layout can no longer start a flip-flop.
 - Top bar to page panel: `PANEL_GAP` (8 pt) of shell between them on every screen with the shell (Screen's panel and
   Watch's header), one constant in Shell.tsx.
+- Garden streak pill and calendar (founder, 27 Dec 2026; the Cult reference; pick "Glow" for the moment only):
+  - Care left the Garden header for the side panel (next to Streak and freezes): it is used now and then, the streak
+    every day. The header carries the streak pill instead.
+  - The pill at rest is the header's white pill: a living icon, the number, and "day streak" (number alone with Large
+    text or under 360 pt). The icon tells today: lit fire (snapped), embers (waiting for today's snap), an ice flame
+    (a Freeze covers today), a water drop with a ripple (a pause, weather pause or post-harvest rest), cold ash (no
+    streak yet). Natural fire gradients, three layers breathing at their own pace; all native-driver transforms.
+  - The moment: the first time the Garden is in view after the streak went up, the pill turns ink with a warm halo, the
+    embers light into fire with three sparks, the number rolls up, and after about 3 s it settles back to white. The
+    streak shown is kept (`streakSeen`), so it never replays, an existing streak never plays from zero, and a fall is
+    recorded quietly. Lite mode and Reduce Motion show the result at once.
+  - The pill opens the streak page: the streak big with its live icon, what today needs, this week; the month calendar
+    (snap: lit flame in a warm ring; Freeze: ice flame; pause: drop; missed: date on grey; today: black ring; bands join
+    streak days); arrows back to the first snap's month (never past this month, never before the server's 400-day log);
+    a tap on a day says how it went; totals of snaps, Freezes, pauses and misses. "Snap today" waits at the bottom while
+    today needs a snap. Rules in `domain/streakCalendar.ts` (tested); the day log comes with StreakInfo (`log`).

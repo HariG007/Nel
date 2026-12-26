@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { activeWeatherPause, deviceOnIst, hasSproutPlus, PLUS_TRIAL_DAYS, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
 import { useAppStatus, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
+import { GardenStreak } from '../../src/features/garden/GardenStreak';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
@@ -12,7 +13,7 @@ import { ART_ASPECT, BANNER_ART, plantArt, plantArtRatio, plantPhoto } from '../
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  BarPill, Banner, Card, DotGrid,
+  Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
   PromoCarousel, Screen, SearchBar, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
@@ -23,8 +24,8 @@ const growNext = () => router.push('/grow-next');
 
 /**
  * Home (My Garden). One scrolling page on a soft dot-grid header: search, the plants growing now (the section
- * opens the Grow next page), today's streak nudge, past crops and the fact of the day. Care (feeding, freezes,
- * pause, privacy, Sprout+) opens from the header's Care button.
+ * opens the Grow next page), today's streak nudge, past crops and the fact of the day. The header carries the streak
+ * (its pill opens the streak calendar); Care (feeding, freezes, pause, privacy, Sprout+) lives in the side panel.
  */
 export default function GardenScreen() {
   const t = useT();
@@ -54,7 +55,7 @@ export default function GardenScreen() {
       flush
       nav="menu"
       title={t('tab.garden')}
-      actions={<BarPill icon="water-outline" label={t('home.cat.care')} onPress={() => router.push('/care')} testID="garden-care" />}
+      actions={<GardenStreak />}
       onRefresh={refresh}
       refreshing={garden.isRefetching}
       grow

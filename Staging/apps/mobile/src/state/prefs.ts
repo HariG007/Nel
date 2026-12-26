@@ -49,6 +49,12 @@ interface PrefsState {
   markCert: (id: string, state: 'nudged' | 'saved') => void;
   /** Android: the folder picked last time for certificates, so the next save goes there without asking. */
   certDir: string | null;
+  /**
+   * The streak the Garden's pill last showed (founder, 27 Dec 2026): the glow moment plays only when the streak has
+   * gone up since. Null until the pill first shows, so an existing streak never replays from zero.
+   */
+  streakSeen: number | null;
+  setStreakSeen: (n: number) => void;
   setCertDir: (uri: string | null) => void;
 }
 
@@ -84,11 +90,13 @@ export const usePrefs = create<PrefsState>()(
       markCert: (id, state) => set((st) => (st.certs[id] === 'saved' || st.certs[id] === state ? st : { certs: { ...st.certs, [id]: state } })),
       certDir: null,
       setCertDir: (certDir) => set({ certDir }),
+      streakSeen: null,
+      setStreakSeen: (n) => set({ streakSeen: Number.isFinite(n) && n >= 0 ? Math.floor(n) : null }),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir, streakSeen: s.streakSeen }),
     },
   ),
 );

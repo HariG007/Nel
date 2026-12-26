@@ -1,4 +1,5 @@
 import type { StreakRun } from '../domain/streak.ts';
+import type { StreakLog } from '../domain/streakCalendar.ts';
 import type { CertRank } from '../domain/certificate.ts';
 /**
  * The service contract every screen talks to (PRD 17.6 to 17.8).
@@ -1122,4 +1123,6 @@ export interface StreakInfo {
   pause: PauseState;
   /** Streaks that ended, newest first (at most RUNS_KEPT), for the streak podium. */
   runs: StreakRun[];
+  /** The day log behind the streak calendar, the last STREAK_LOG_DAYS days at most (founder, 27 Dec 2026). */
+  log: StreakLog;
 }

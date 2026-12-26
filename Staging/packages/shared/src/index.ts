@@ -41,6 +41,7 @@ export * from './domain/chat.ts';
 export * from './domain/certificate.ts';
 export * from './domain/learn.ts';
 export * from './domain/celebrate.ts';
+export * from './domain/streakCalendar.ts';
 export * from './domain/stage.ts';
 export * from './domain/badges.ts';
 export * from './domain/boards.ts';

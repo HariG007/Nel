@@ -69,6 +69,7 @@ export function QueueSync() {
           useToast.getState().show(s.sent === 1 ? translate(locale, 'queue.sentOne') : translate(locale, 'queue.sentMany', { n: s.sent }));
           qc.invalidateQueries({ queryKey: ['garden'] });
           qc.invalidateQueries({ queryKey: ['me'] });
+          qc.invalidateQueries({ queryKey: ['streakInfo'] });
         }
       }).catch(() => undefined);
     };

@@ -294,6 +294,13 @@ async function openMenu() {
   await page.waitForTimeout(350);
 }
 
+/** Care lives in the side drawer (founder, 27 Dec 2026: it moved there from the Garden header). */
+async function openCare() {
+  await openMenu();
+  await page.getByRole('button', { name: 'Care', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('the drawer should open Care'));
+  await page.waitForTimeout(500);
+}
+
 /** Profile lives in the side drawer (the card at its top). Back returns to the tab. */
 async function openProfile() {
   await openMenu();
@@ -745,11 +752,46 @@ try {
   await page.goBack();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-tabbar-solid.png`, clip: { x: 0, y: 700, width: 390, height: 144 } });
-  // Care opens from the Garden header (no Garden / Care toggle any more); Growing near you is gone from the Garden.
+  // No Garden / Care toggle any more; Growing near you is gone from the Garden.
   if (await page.getByRole('tab', { name: 'My garden', exact: true }).count()) errors.push('the Garden / Care toggle should be gone');
   if (await page.getByText('Growing near you').count()) errors.push('Growing near you should be gone from the Garden');
-  await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
-  await page.getByText('Feeding plan', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Care should open from the Garden header'));
+  // The Garden header carries the streak now (founder, 27 Dec 2026): no Care button; the pill names the streak and
+  // what today needs, and opens the streak calendar.
+  if (await page.locator('[data-testid="garden-care"]').count()) errors.push('Care should be gone from the Garden header');
+  {
+    const pill = page.locator('[data-testid="garden-streak"]:visible').first();
+    await pill.waitFor({ timeout: 8000 }).catch(() => errors.push('the Garden header should show the streak pill'));
+    const label = (await pill.getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/(\d+ day streak\. (Snapped today|Snap today to keep it|A Freeze covers today)\.|\d+ day streak, resting today\.|No streak yet\.)/.test(label)) errors.push(`the streak pill should say the streak and today (${label})`);
+    const icons = await page.locator('[data-testid^="garden-streak-icon-"]').count();
+    if (!icons) errors.push('the streak pill should show its icon');
+    await shot('garden-streak-pill');
+    await pill.click({ timeout: 5000 }).catch(() => errors.push('could not tap the streak pill'));
+    await page.locator('[data-testid="streak-calendar"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak pill should open the streak calendar'));
+    const month = (await page.locator('[data-testid="streak-month"]:visible').first().textContent().catch(() => '')) ?? '';
+    if (!/^[A-Z][a-z]+ \d{4}$/.test(month.trim())) errors.push(`the calendar should be titled with the month (${month})`);
+    if (!(await page.locator('[data-testid="streak-week"]:visible').count())) errors.push('the streak hero should show this week');
+    for (const k of ['done', 'frozen', 'paused', 'missed']) if (!(await page.locator(`[data-testid="streak-total-${k}"]:visible`).count())) errors.push(`the calendar should total ${k}`);
+    // A tap on a past day says how it went.
+    const first = page.locator('[data-testid^="streak-day-"]:visible').first();
+    await first.click({ timeout: 4000 }).catch(() => errors.push('a calendar day should be tappable'));
+    await page.getByText(/ · (Snapped|A Freeze covered it|Paused, the streak was safe|Missed|Not snapped yet|Before your first snap)$/).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a tapped day should say how it went'));
+    // The next month is never in reach from this month.
+    if ((await page.locator('[data-testid="streak-next"]:visible').first().getAttribute('aria-disabled').catch(() => null)) !== 'true') errors.push('the calendar should not go past this month');
+    const prev = page.locator('[data-testid="streak-prev"]:visible').first();
+    if ((await prev.getAttribute('aria-disabled').catch(() => 'true')) !== 'true') {
+      await prev.click({ timeout: 4000 }).catch(() => errors.push('could not go to the previous month'));
+      await page.waitForTimeout(300);
+      const before = (await page.locator('[data-testid="streak-month"]:visible').first().textContent().catch(() => '')) ?? '';
+      if (before.trim() === month.trim()) errors.push('the previous month arrow should change the month');
+      await page.locator('[data-testid="streak-next"]:visible').first().click({ timeout: 4000 }).catch(() => undefined);
+    }
+    await shot('streak-calendar');
+    await page.goBack();
+    await page.waitForTimeout(500);
+  }
+  await openCare();
+  await page.getByText('Feeding plan', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Care should open from the side panel'));
   await expectBarTitle('Care', true, 'the Care page');
   await shot('home-care');
   await scrollShot('home-care', 1);
@@ -1795,6 +1837,23 @@ try {
   await page.goBack();
   await page.waitForTimeout(600);
   await tap('Garden', 'tab');
+  // The first Garden visit after the streak went up plays the moment once (founder, 27 Dec 2026): the pill turns ink
+  // with a warm halo while the flame lights and the number rolls, then settles back to the white pill.
+  {
+    const glow = () => page.evaluate(() => {
+      const el = [...document.querySelectorAll('[data-testid="garden-streak-glow"]')].find((d) => d.getBoundingClientRect().width > 0);
+      return el ? Number(getComputedStyle(el).opacity) : -1;
+    });
+    let peak = 0;
+    for (let i = 0; i < 30 && peak < 0.6; i++) { peak = Math.max(peak, await glow()); await page.waitForTimeout(100); }
+    if (peak < 0.6) errors.push(`the first Garden visit after a counted snap should play the streak moment (glow ${peak})`);
+    else await shot('garden-streak-moment');
+    let rest = 1;
+    for (let i = 0; i < 60 && rest > 0.02; i++) { await page.waitForTimeout(100); rest = await glow(); }
+    if (rest > 0.02) errors.push(`the streak pill should settle back to white after its moment (glow ${rest})`);
+    const label = (await page.locator('[data-testid="garden-streak"]:visible').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/^\d+ day streak\. Snapped today\.$/.test(label)) errors.push(`after the snap the pill should say it is snapped (${label})`);
+  }
   await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
   await shot('garden-queued');
   // Let the "still offline" toast go first: it sits over the bottom of the menu, where Preview controls is.
@@ -1805,6 +1864,18 @@ try {
   await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
   await page.goBack();
   await tap('Garden', 'tab');
+  // Later visits show the white pill at rest: the moment never replays for the same streak.
+  {
+    let peak = 0;
+    for (let k = 0; k < 12; k++) {
+      peak = Math.max(peak, await page.evaluate(() => {
+        const el = [...document.querySelectorAll('[data-testid="garden-streak-glow"]')].find((d) => d.getBoundingClientRect().width > 0);
+        return el ? Number(getComputedStyle(el).opacity) : 0;
+      }));
+      await page.waitForTimeout(100);
+    }
+    if (peak > 0.02) errors.push(`the streak moment should not replay on a later visit (glow ${peak})`);
+  }
   await page.waitForTimeout(800);
   if (await page.getByText('1 snap waiting to send').count()) errors.push('garden banner should go once the queue is sent');
   await tapRx('button', /^Snap(,|$)/);
@@ -2241,7 +2312,7 @@ try {
 
   // S26 Streak and freezes (PRD 2.4, 5.2), the ice podium: the runs on ice, buy a Freeze, the rules sheet, pause the
   // garden from its sheet and end the pause early.
-  await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
+  await openCare();
   await tapRx('button', /^Pause for travel/);
   await page.locator('[data-testid="ice-podium"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care with the ice podium'));
   await expectText('0 of 2 Freezes', 'no Freeze yet for a new grower');
@@ -2382,6 +2453,12 @@ try {
   await expectText('Optional today', 'coriander is a slow crop snapped yesterday');
   await expectText('Snap before 11:59 pm IST.', 'banner says when the day ends');
   await shot('garden-at-risk');
+  // The streak pill waits for today's snap: low embers, and the words say so.
+  {
+    const label = (await page.locator('[data-testid="garden-streak"]:visible').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (label !== '4 day streak. Snap today to keep it.') errors.push(`the evening pill should ask for today's snap (${label})`);
+    if (!(await page.locator('[data-testid="garden-streak-icon-waiting"]').count())) errors.push('the evening pill should show the embers');
+  }
   await page.getByRole('button', { name: /^Your 4-day streak is at risk/ }).first().click({ timeout: 5000 }).catch(() => errors.push('could not tap the at-risk banner'));
   await page.getByRole('button', { name: /^Plant to snap: Mustard/ }).first().waitFor({ timeout: 10000 }).catch(() => errors.push('the at-risk banner should open the camera on mustard'));
   await shot('camera-from-banner');
@@ -2435,7 +2512,7 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await tapTopSel('[data-testid="garden-care"]', 'Care in the Garden header');
+  await openCare();
   await tapRx('button', /^Sprout\+\./);
   await page.getByText('Free trial on').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ should show the trial state'));
   await shot('plus-trial');

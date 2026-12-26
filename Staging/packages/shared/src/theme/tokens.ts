@@ -116,6 +116,29 @@ export const color = {
   phoneGlint: 'rgba(255,255,255,0.24)',
   clear: 'rgba(255,255,255,0)',
   splashGlint: 'rgba(255,255,255,0.72)', // the launch splash's glint up the l, and its flare's halo
+  // The streak flame (founder, 27 Dec 2026): natural fire, deep red at the rim to a pale core; ash while it waits.
+  fireRim: '#E8431C',
+  fireOuter: '#FF6A1A',
+  fireMid: '#FF9A1F',
+  fireInner: '#FFC93C',
+  fireCore: '#FFF1B8',
+  fireGlow: 'rgba(255,122,26,0.22)',
+  fireGlowEdge: 'rgba(255,122,26,0)',
+  fireRing: 'rgba(255,138,40,0.55)',
+  fireSoft: '#FFF1E4',
+  ashOuter: '#BDB7AC',
+  ashInner: '#D8D3C9',
+  ashCore: '#ECE8E1',
+  emberBed: '#A3300F', // the glowing coals under a flame that waits for today's snap
+  fireBand: '#FFE6D0', // the calendar's band joining days that kept the streak
+  iceDeep: '#4E9BE0', // a Freeze-covered day: the flame turned to ice
+  iceMid: '#9CCFF7',
+  iceLight: '#E6F5FF',
+  iceSoft: '#EAF3FB',
+  iceText: '#2E6DA4',
+  dropTop: '#BFE6FF', // a paused day: a drop of water, the garden resting
+  dropBottom: '#3E9BEA',
+  dropRipple: 'rgba(62,155,234,0.45)',
   ring: 'rgba(255,255,255,0.85)',
   onDarkFaint: 'rgba(255,255,255,0.55)',
   onDarkVeil: 'rgba(255,255,255,0.14)',
@@ -332,6 +355,7 @@ export const shadow = {
   // The credits card: a soft green-tinted lift, like a real card lying on the page.
   sun: { boxShadow: '0 0 18px rgba(245,166,35,0.55)' }, // the sun on the reminder arc
   glow: { boxShadow: '0 0 14px rgba(45,190,108,0.45)' }, // a one-time highlight around a key tip
+  ember: { boxShadow: '0 0 0 1.5px rgba(255,138,40,0.62), 0 0 18px 2px rgba(255,110,26,0.38)' }, // the streak pill's halo in its moment
   cardLift: { boxShadow: '0 16px 28px -8px rgba(19,120,64,0.38), 0 2px 6px rgba(17,17,17,0.10)' },
   photo: { boxShadow: '0 16px 30px -12px rgba(17,17,17,0.32), 0 2px 8px rgba(17,17,17,0.08)' }, // a snap standing on the plant's podium
 } as const;
