@@ -66,7 +66,7 @@ function Body({ s }: { s: StreakInfo }) {
     <Screen
       withTabBar={false}
       underHeader
-      footer={needsSnap ? <Button label={t('streak.snapCta')} icon="camera" size="lg" full onPress={() => router.navigate('/snap')} testID="streak-snap" /> : undefined}
+      footer={needsSnap ? <Button label={t('streak.snapCta')} icon="camera" size="lg" full onPress={() => router.navigate('/snap')} /> : undefined}
     >
       <View style={styles.card} testID="streak-hero">
         <SmoothFill {...CARD} />
