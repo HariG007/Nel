@@ -2324,9 +2324,10 @@ try {
   await tapTopSel('[data-testid="ice-1"]', 'an ice block');
   await page.waitForTimeout(600);
   await tap('Get a Freeze for 30 credits', 'button');
+  const buyToast = await page.locator('[role="alert"]').first().textContent({ timeout: 1500 }).catch(() => null);
   await page.getByText('1 of 2 Freezes').first().waitFor({ timeout: 8000 }).catch(async () => {
     const line = await page.locator('[data-testid="freeze-line"]').first().getAttribute('aria-label').catch(() => null);
-    const toast = await page.locator('[role="alert"]').first().textContent().catch(() => null);
+    const toast = `${buyToast} / ${await page.locator('[role="alert"]').first().textContent().catch(() => null)}`;
     errors.push(`buying a Freeze should add one (line: ${line}; toast: ${toast})`);
     await shot('streak-buy-failed');
   });
