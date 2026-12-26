@@ -62,7 +62,7 @@ async function mainScrollTop() {
     return el ? Math.round(el.scrollTop) : -1;
   });
 }
-/** The page panel under a top bar: starts at the bar's bottom, full width, 36 px round top corners, one subtle step
+/** The page panel under a top bar: starts 8 pt (PANEL_GAP) under the bar, full width, 36 px round top corners, one subtle step
  * lighter than the shell behind it, content clipped inside it. */
 async function expectFrame(why) {
   const f = await page.evaluate(() => {
@@ -74,7 +74,7 @@ async function expectFrame(why) {
     return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(innerWidth - r.right), radius: cs.borderTopLeftRadius, overflow: cs.overflow, panel: cs.backgroundColor, shell: getComputedStyle(box.parentElement).backgroundColor };
   });
   if (!f) { errors.push(`expected the page panel (${why})`); return; }
-  const ok = f.top === 64 && f.left <= 0 && f.right <= 0 && f.radius === '36px' && f.overflow === 'hidden'
+  const ok = f.top === 72 && f.left <= 0 && f.right <= 0 && f.radius === '36px' && f.overflow === 'hidden'
     && f.panel === 'rgb(241, 239, 234)' && f.shell === 'rgb(231, 227, 218)';
   if (!ok) errors.push(`the page panel should start under the bar, full width, 36 px round top corners, on the shell colour (${why}): ${JSON.stringify(f)}`);
 }
