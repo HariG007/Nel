@@ -340,13 +340,14 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
         }]}>
           <Svg width={size} height={size} viewBox="0 0 64 64">
             <Defs>
-              <RadialGradient id={`glow${id}`} cx="0.5" cy="0.6" r="0.5">
+              <RadialGradient id={`glow${id}`} cx="0.5" cy="0.62" r="0.5">
                 <Stop offset="0" stopColor={colors.fireMid} stopOpacity={0.42} />
                 <Stop offset="0.55" stopColor={colors.fireOuter} stopOpacity={0.16} />
                 <Stop offset="1" stopColor={colors.fireOuter} stopOpacity={0} />
               </RadialGradient>
             </Defs>
-            <Ellipse cx={32} cy={40} rx={32} ry={30} fill={`url(#glow${id})`} />
+            {/* Inside its box on every side, so the glow fades to nothing before any edge. */}
+            <Ellipse cx={32} cy={36} rx={31} ry={27.5} fill={`url(#glow${id})`} />
           </Svg>
         </Animated.View>
       ) : null}
