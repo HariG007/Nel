@@ -778,6 +778,31 @@ try {
     await page.locator('[data-testid="streak-calendar"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak pill should open the streak calendar'));
     const month = (await page.locator('[data-testid="streak-month"]:visible').first().textContent().catch(() => '')) ?? '';
     if (!/^[A-Z][a-z]+ \d{4}$/.test(month.trim())) errors.push(`the calendar should be titled with the month (${month})`);
+    // The fire is a real flame now (founder, 27 Dec 2026): a sprite sheet stepped on the native thread. When it burns or
+    // waits, its sheet decodes and its frames move on by themselves.
+    {
+      const hero = page.locator('[data-testid^="streak-hero-"]:visible').first();
+      const id = (await hero.getAttribute('data-testid').catch(() => '')) ?? '';
+      if (/-(lit|waiting)$/.test(id)) {
+        const probe = () => page.evaluate((tid) => {
+          const root = document.querySelector(`[data-testid="${tid}"]`);
+          if (!root) return null;
+          const imgs = [...root.querySelectorAll('img')].filter((i) => /\/(lit|low)-[sl]\b[^/]*\.webp/.test(i.src));
+          const moving = [...root.querySelectorAll('div')].map((d) => getComputedStyle(d).transform).filter((t) => t && t !== 'none');
+          return { sheets: imgs.length, decoded: imgs.every((i) => i.complete && i.naturalWidth > 0), moves: moving.join('|') };
+        }, id);
+        await page.waitForTimeout(400);
+        const a = await probe();
+        await page.waitForTimeout(370);
+        const b = await probe();
+        if (!a || !a.sheets) errors.push(`the streak fire should draw its flame from a sprite sheet (${id})`);
+        else {
+          if (!a.decoded) errors.push('the flame sheet should decode');
+          if (a.moves === b?.moves) errors.push('the flame should move on frame by frame');
+        }
+        await clipShot('streak-hero-fire', 0, 260);
+      }
+    }
     // The hero is simpler (founder, 27 Dec 2026): no week strip.
     if (await page.locator('[data-testid="streak-week"]').count()) errors.push('the streak hero should have no week strip');
     for (const k of ['done', 'frozen', 'paused', 'missed']) if (!(await page.locator(`[data-testid="streak-total-${k}"]:visible`).count())) errors.push(`the calendar should total ${k}`);

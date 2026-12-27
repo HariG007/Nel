@@ -2040,3 +2040,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   tap says the whole sentence; a screen reader hears it straight away.
 - Methi and moong have their own art (founder, 27 Dec 2026), bundled as lossless WebP (every pixel kept; an SVG of a
   raster would only wrap the same pixels, larger), with locked cuts and speech anchors like radish and coriander.
+- The streak fire is a real flame (founder, 27 Dec 2026: "don't just stretch the fire shapes up and down"; sparks and
+  embers around it). `scripts/fire/fire.c` renders it offline: a teardrop of hot gas warped and eaten away by fractal
+  noise that rises (buoyancy) and evolves, periodic in both, so 48 frames loop in 2 s with no seam; temperature maps
+  through the fire tokens; sparks are particles on the same clock (born in the tips, rising on the draught, twinkling,
+  cooling white-yellow to red, a short motion streak). `scripts/build-fire.py` packs sprite sheets (84 px and 132 px
+  frames; the small one for anything up to 120 device px) and still frames without sparks. The app steps the sheet by
+  moving one image inside a clipped window on the native thread: no JS per frame, one texture, ~150 KB for the pill.
+  The waiting fire has its own low flame (1 s loop). Two or three embers float free on 3.1 to 4.3 s clocks so the fire
+  never visibly repeats. Logs, coals, glow and smoke stay as they were. Lite mode, Reduce Motion and calendar cells
+  show one still frame.
