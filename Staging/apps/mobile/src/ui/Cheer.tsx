@@ -416,7 +416,7 @@ function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: 
   const recent = usePrefs((s) => s.recentEmoji);
   const [text, setText] = useState('');
   const [bad, setBad] = useState(false);
-  const input = useRef<TextInput | null>(null);
+  const input = useRef<ComponentRef<typeof TextInput> | null>(null);
   // Fresh each time it opens; the keyboard comes up once the sheet has risen (autoFocus alone is unreliable in an
   // Android modal), and goes down with it.
   useEffect(() => {

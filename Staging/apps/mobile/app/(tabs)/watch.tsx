@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  bandCounts, color as colors, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
+  bandCounts, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
   nearbyPosts, settleFilter, space, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
@@ -15,12 +15,13 @@ import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { FactBlock, InviteBlock, MedicTeaser, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
+import { CheerGoal } from '../../src/features/watch/CheerGoal';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
 import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
 import {
-  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, Icon, InfoPill, Inset, SproutStrip, Txt,
+  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
 
@@ -29,7 +30,8 @@ type Tab = 'today' | 'nearby' | 'discover';
 const TABS: Tab[] = ['today', 'nearby', 'discover'];
 
 /**
- * Watch (PRD 6.1 to 6.4): flat and minimal. A title with today's watcher-streak progress, text tabs with a
+ * Watch (PRD 6.1 to 6.4): flat and minimal. The title in the bar like every tab, today's cheer goal beside it
+ * (founder, 27 Dec 2026), text tabs with a
  * sliding underline over swipeable pages (Today, Following, Nearby, Discover), and flat posts separated
  * by hairlines. No cards and no shadows; the plant photos carry the colour.
  */
@@ -75,6 +77,7 @@ export default function WatchScreen() {
         leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />,
         actions: (
           <>
+            <CheerGoal growers={progress.growers} target={progress.target} done={progress.done} />
             <RoundButton icon="search-outline" label={t('search.title')} onPress={() => router.push('/search')} testID="watch-search" />
             <RoundButton
               icon="people-outline"
@@ -85,23 +88,6 @@ export default function WatchScreen() {
           </>
         ),
       }}
-      sub={
-        <View style={styles.lead}>
-          <Txt variant="h1" accessibilityRole="header">{t('tab.watch')}</Txt>
-          {/* The watcher-streak nudge (PRD 6.4): one quiet line; the full sentence is for screen readers. */}
-          <View style={styles.streak} accessible accessibilityLabel={progress.done ? t('watch.streakDone') : t('watch.streak', { count: progress.growers, target: progress.target })}>
-            <Icon name={progress.done ? 'flame' : 'flame-outline'} size={14} tone={progress.done ? 'accentText' : 'textMuted'} />
-            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.flex}>
-              {progress.done ? t('watch.streakDone') : t('watch.streakShort', { target: progress.target })}
-            </Txt>
-            <View style={styles.dots}>
-              {Array.from({ length: progress.target }, (_, i) => (
-                <View key={i} style={[styles.dot, i < progress.growers && styles.dotOn]} />
-              ))}
-            </View>
-          </View>
-        </View>
-      }
       items={items}
       onRefresh={refresh}
       refreshing={refreshing}
@@ -349,12 +335,6 @@ function ChipRow({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  lead: { gap: space.xxs },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 20 },
-  dots: { flexDirection: 'row', gap: 3 },
-  dot: { width: 12, height: 3, borderRadius: 2, backgroundColor: colors.border },
-  dotOn: { backgroundColor: colors.accentText },
   feed: { gap: 0 },
   sprouts: { gap: space.sm, paddingBottom: space.md },
   head: { gap: space.sm, paddingBottom: space.sm },

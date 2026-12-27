@@ -196,13 +196,6 @@ function istDay() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 }
 
-/** Height of the Watch nudge line (0 when tucked away). */
-async function nudgeHeight() {
-  return page.evaluate(() => {
-    const el = [...document.querySelectorAll('[data-testid="pager-sub"]')].find((d) => d.getBoundingClientRect().width > 0);
-    return el ? Math.round(el.getBoundingClientRect().height) : -1;
-  });
-}
 /** Scroll the main visible scroll view by dy pixels. */
 async function scrollMain(dy) {
   await page.evaluate((d) => {
@@ -722,6 +715,15 @@ try {
   if (!(await page.locator('[data-testid="drawer-profile"]:visible').count())) errors.push('the drawer should open your profile from its top card');
   await page.waitForTimeout(400);
   {
+    // You come first (founder, 27 Dec 2026): the profile card sits right under the close button, above Inbox, and
+    // scrolls with the list (nothing pinned at the bottom).
+    const me = await page.locator('[data-testid="drawer-profile"]:visible').first().boundingBox();
+    const inboxRow = await page.getByRole('button', { name: /^Inbox/ }).first().boundingBox();
+    if (me && inboxRow && !(me.y + me.height <= inboxRow.y + 1)) errors.push(`the profile card should be the first item, above Inbox (${Math.round(me.y)} vs ${Math.round(inboxRow.y)})`);
+    if (me && me.y > 200) errors.push(`the profile card should sit at the top of the drawer (y ${Math.round(me.y)})`);
+    await clipShot('drawer-top', 0, 420);
+  }
+  {
     // Behind the open drawer the app scene zooms out and slides right with round corners.
     const scene = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="app-scene"]');
@@ -821,10 +823,25 @@ try {
   await shot('home-back');
   await tap('Watch', 'tab');
   await expectChrome('pager-header', 'solid', 'Watch at the top');
-  await expectBarTitle('Watch', false, 'Watch shows its large title at the top');
+  // The title stays in the bar like every tab (founder, 27 Dec 2026); today's cheer goal sits beside it.
+  await expectBarTitle('Watch', true, 'Watch keeps its title in the header at the top');
   await page.waitForTimeout(300);
-  if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should show at the top of the feed');
-  await expectText('Cheer 3 growers today', 'the short watcher-streak nudge');
+  if (await page.locator('[data-testid="pager-sub"]').count()) errors.push('Watch should have no line under the header any more');
+  {
+    const goal = page.locator('[data-testid="watch-goal"]:visible').first();
+    if (!(await goal.count())) errors.push('the cheer goal should sit in the Watch header');
+    else {
+      const gl = await goal.getAttribute('aria-label');
+      if (!/^Cheer 3 growers today to keep your watcher streak · 0\/3$/.test(gl ?? '')) errors.push(`the cheer goal should say the whole sentence (${gl})`);
+      if (!(await page.locator('[data-testid="watch-goal-0-of-3"]').count())) errors.push('the cheer goal should start with no dots filled');
+      const gb = await goal.boundingBox();
+      const bar = await page.locator('[data-testid="menu-button"]:visible').first().boundingBox();
+      if (gb && bar && Math.abs((gb.y + gb.height / 2) - (bar.y + bar.height / 2)) > 2) errors.push('the cheer goal should sit in the header row');
+      await goal.click();
+      await page.getByText('Cheer 3 growers today to keep your watcher streak', { exact: false }).first().waitFor({ timeout: 3000 }).catch(() => errors.push('a tap on the cheer goal should say what it means'));
+      await clipShot('watch-header-goal', 0, 160);
+    }
+  }
   await page.getByText('Growers to follow').first().waitFor({ timeout: 6000 }).catch(async () => {
     const txt = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1500);
     errors.push(`expected "Growers to follow" (cold-start suggestions). Page text: ${txt}`);
@@ -951,21 +968,17 @@ try {
   await page.waitForTimeout(300);
   await scrollShot('watch', 2);
   await expectChrome('pager-header', 'glass', 'Watch tabs turn to glass once posts scroll under them');
-  await expectBarTitle('Watch', true, 'the Watch title tucks into the bar while scrolling down');
+  await expectBarTitle('Watch', true, 'the Watch title stays in the bar while scrolling down');
   await expectBar('glass', 'Watch scrolled under the tab bar');
   await clipShot('watch-header-panel', 0, 220);
   await clipShot('watch-tabbar-glass', 700, 144);
-  // The watcher-streak nudge: hidden while scrolling down, peeks for 2 s on scroll up, shown again at the top.
-  if ((await nudgeHeight()) > 1) errors.push(`the Watch nudge should tuck away while scrolling down (height ${await nudgeHeight()})`);
-  await scrollMain(-200);
-  await page.waitForTimeout(450);
-  if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should peek back when scrolling up');
-  await clipShot('watch-nudge-peek', 0, 220);
-  await page.waitForTimeout(2400);
-  if ((await nudgeHeight()) > 1) errors.push('the Watch nudge should tuck away 2 s after scrolling up');
+  // After the cheers above, the goal counts them (growers cheered today, up to 3).
+  {
+    const gl = await page.locator('[data-testid="watch-goal"]:visible').first().getAttribute('aria-label').catch(() => '');
+    if (!/^(Watcher streak kept for today|Cheer 3 growers today to keep your watcher streak · [12]\/3)$/.test(gl ?? '')) errors.push(`the cheer goal should count today's cheers (${gl})`);
+  }
   await scrollTop();
   await page.waitForTimeout(450);
-  if ((await nudgeHeight()) < 10) errors.push('the Watch nudge should show at the top');
   // Feed extras (PRD 6.1 cold start, 6.7, 6.9, 6.10).
   await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
   await expectText('Invite a friend to grow', 'the cold-start invite');
@@ -2357,6 +2370,14 @@ try {
   }
   await tap('Garden', 'tab');
   await page.getByText(/learning log/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the failed crop should be a learning log under Past crops'));
+  {
+    // Methi's own art (founder, 27 Dec 2026), bundled: on the Garden at once, decoded, no stand-in sprout.
+    await page.waitForTimeout(600);
+    const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /\/methi(-thumb)?\b[^/]*\.webp/.test(i.src)).map((i) => i.complete && i.naturalWidth > 0));
+    if (!art.length) errors.push('the restarted methi should show its own art on the Garden');
+    else if (art.some((ok) => !ok)) errors.push('methi art should decode at once');
+    await shot('garden-methi');
+  }
 
   // S26 Streak and freezes (PRD 2.4, 5.2), the ice podium: the runs on ice, buy a Freeze, the rules sheet, pause the
   // garden from its sheet and end the pause early.

@@ -2032,3 +2032,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - A custom cheer is stored as `e:<emoji>` and must be exactly one emoji (`isSingleEmoji`, in `@nel/shared`); the service
   checks it again, so nothing else can be sent. It counts like any cheer (one a plant a day, the daily cap).
 - Old cheers map over: Sprout power → Love, Mist it → Adore, Sunshine → Amazing, Crisp → Bravo.
+- The side panel's profile card is first again (founder, 27 Dec 2026), right under the close button, and scrolls with
+  the list; nothing is pinned at the bottom. The version line ends the list.
+- Watch keeps its title in the bar at all times, like the other tabs (founder, 27 Dec 2026). The large title and the
+  nudge line under it are gone; today's cheer goal is a small chip in the header beside Search (as the Garden carries its
+  streak): a flame and one dot per grower to cheer, a pop as a dot fills, the flame lit green once the goal is met. A
+  tap says the whole sentence; a screen reader hears it straight away.
+- Methi and moong have their own art (founder, 27 Dec 2026), bundled as lossless WebP (every pixel kept; an SVG of a
+  raster would only wrap the same pixels, larger), with locked cuts and speech anchors like radish and coriander.

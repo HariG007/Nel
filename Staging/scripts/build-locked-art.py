@@ -6,7 +6,7 @@ locked plant costs one small image and no blur on the phone.
 
     python3 scripts/build-locked-art.py
 
-Reads apps/mobile/assets/plants/{sprout,radish,coriander}.webp, writes *-locked.webp (360 px of art height). Keep
+Reads apps/mobile/assets/plants/{sprout,radish,coriander,methi,moong}.webp, writes *-locked.webp (360 px of art height). Keep
 LOCKED_PAD in src/lib/photos.ts in step with PAD.
 """
 import os
@@ -18,7 +18,7 @@ H = 360
 BLUR = 7
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apps', 'mobile', 'assets', 'plants')
 
-for key in ('sprout', 'radish', 'coriander'):
+for key in ('sprout', 'radish', 'coriander', 'methi', 'moong'):
     im = Image.open(os.path.join(DIR, f'{key}.webp')).convert('RGBA')
     im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS)
     p = round(H * PAD)

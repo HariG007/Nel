@@ -14,7 +14,7 @@ const ME: SmoothSpec = { radius: radius.group, fill: colors.surface };
 interface Item { key: string; icon: IconName; label: string; to?: Href; value?: string }
 
 /**
- * The side drawer behind the menu button on the tab screens (PRD extras that do not earn a tab): who you are,
+ * The side drawer behind the menu button on the tab screens (PRD extras that do not earn a tab): who you are, first
  * (the card opens your profile), then Inbox and Sprout Credits; Sprout+, streak tools and Care; Settings and Help; and in staging the
  * preview controls. Places not built yet are listed, disabled, with "Soon". Only the city is ever shown.
  */
@@ -80,41 +80,38 @@ export function AppDrawer() {
       closeLabel={t('nav.closeMenu')}
       progress={drawerProgress}
       onShownChange={setShown}
-      footer={(
-        <>
-          {/* You, pinned at the bottom: opens your profile (S46). Shown even before your details load. */}
-          <Pressable
-            onPress={() => go('/profile')}
-            accessibilityRole="button"
-            accessibilityLabel={m && lv ? t('drawer.profileA11y', { name: m.nickname, level: t('drawer.level', { n: lv.n, xp: m.xp }) }) : t('drawer.profile')}
-            testID="drawer-profile"
-            style={({ pressed }) => [styles.me, pressed && styles.pressed]}
-          >
-            <SmoothFill {...ME} />
-            <Avatar name={m?.nickname ?? ''} size={52} mascot={m?.mascot} />
-            <View style={styles.flex}>
-              <View style={styles.nameRow}>
-                <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{m?.nickname ?? t('drawer.profile')}</Txt>
-                {m && isVerified(m.contact) ? <VerifiedSeal size={16} label={t('profile.verifiedA11y')} /> : null}
-              </View>
-              {m && lv ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{t('drawer.level', { n: lv.n, xp: m.xp })}</Txt> : null}
-              <Txt variant="smallStrong" tone="accentText" numberOfLines={1}>{t('drawer.profile')}</Txt>
-            </View>
-            <Icon name="chevron-forward" size={20} tone="textMuted" />
-          </Pressable>
-          <Txt variant="caption" tone="textFaint">Nel staging {Constants.expoConfig?.version ?? ''}</Txt>
-        </>
-      )}
     >
       <View style={styles.head}>
         <RoundButton icon="close" label={t('nav.closeMenu')} onPress={hide} />
       </View>
+      {/* You, first in the list (founder, 27 Dec 2026: scrolls with the rest, not pinned at the bottom): opens your
+          profile (S46). Shown even before your details load. */}
+      <Pressable
+        onPress={() => go('/profile')}
+        accessibilityRole="button"
+        accessibilityLabel={m && lv ? t('drawer.profileA11y', { name: m.nickname, level: t('drawer.level', { n: lv.n, xp: m.xp }) }) : t('drawer.profile')}
+        testID="drawer-profile"
+        style={({ pressed }) => [styles.me, pressed && styles.pressed]}
+      >
+        <SmoothFill {...ME} />
+        <Avatar name={m?.nickname ?? ''} size={52} mascot={m?.mascot} />
+        <View style={styles.flex}>
+          <View style={styles.nameRow}>
+            <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{m?.nickname ?? t('drawer.profile')}</Txt>
+            {m && isVerified(m.contact) ? <VerifiedSeal size={16} label={t('profile.verifiedA11y')} /> : null}
+          </View>
+          {m && lv ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{t('drawer.level', { n: lv.n, xp: m.xp })}</Txt> : null}
+          <Txt variant="smallStrong" tone="accentText" numberOfLines={1}>{t('drawer.profile')}</Txt>
+        </View>
+        <Icon name="chevron-forward" size={20} tone="textMuted" />
+      </Pressable>
       {groups.map((g, i) => <ListGroup key={i}>{g.map(row)}</ListGroup>)}
       <GroupLabel text={t('drawer.staging')} />
       <ListGroup>
         {row({ key: 'dev', icon: 'options-outline', label: t('drawer.preview'), to: '/dev' })}
         {row({ key: 'gallery', icon: 'color-palette-outline', label: t('drawer.gallery'), to: '/gallery' })}
       </ListGroup>
+      <Txt variant="caption" tone="textFaint" style={styles.version}>Nel staging {Constants.expoConfig?.version ?? ''}</Txt>
     </SidePanel>
   );
 }
@@ -124,6 +121,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   shrink: { flexShrink: 1 },
   head: { flexDirection: 'row', paddingHorizontal: space.xxs, paddingBottom: space.xs },
-  me: { ...smoothBox(ME), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginBottom: space.xxs },
+  me: { ...smoothBox(ME), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
+  version: { paddingHorizontal: space.xs, paddingTop: space.xs },
   pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 });

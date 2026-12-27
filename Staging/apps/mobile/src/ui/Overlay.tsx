@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -130,14 +130,14 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   // The keyboard (a field in the sheet): the panel lifts by exactly what the keyboard would hide, measured on screen,
   // so it is right whether or not the phone already resized the window for it.
   const [lift_, setLift] = useState(0);
-  const panelRef = useRef<View | null>(null);
+  const panelRef = useRef<ComponentRef<typeof View> | null>(null);
   useEffect(() => {
     if (!mounted) return;
     const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
     const show = Keyboard.addListener(showEv, (e) => {
       const top = e.endCoordinates.screenY;
-      panelRef.current?.measureInWindow((_x, y, _w, h) => {
+      panelRef.current?.measureInWindow((_x: number, y: number, _w: number, h: number) => {
         const hidden = Math.round(y + h - top);
         setLift((was) => Math.max(0, hidden + was));
       });

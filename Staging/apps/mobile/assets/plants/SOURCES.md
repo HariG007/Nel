@@ -10,3 +10,4 @@
 - `../garden/banner-{camera,bubbles,podium}.webp`: the Garden banners' 3D clay illustrations, supplied by the founder (Dec 2026, from SVGs wrapping a PNG) and tuned by `scripts/build-banner-art.py`. Keep `BANNER_ART` in `src/lib/photos.ts` in step with its sizes.
 - `radish*.webp`, `coriander*.webp`: 3D clay illustrations supplied by the founder (24 Dec 2026), cut by `scripts/build-plant-art.py` (900 px and 240 px tall, WebP quality 90).
 - `*-locked.webp`: each illustration pre-blurred on a padded canvas for locked plants, by `scripts/build-locked-art.py`.
+- `methi*.webp`, `moong*.webp`: 3D clay illustrations supplied by the founder (27 Dec 2026), cut by `scripts/build-plant-art.py --lossless` (900 px and 240 px tall, lossless WebP: every pixel kept). PNG art cannot become a true lossless SVG (an SVG would only wrap the same pixels, larger), so lossless WebP is the smallest exact copy.

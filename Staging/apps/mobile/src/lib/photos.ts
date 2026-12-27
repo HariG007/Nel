@@ -53,6 +53,10 @@ const ART = {
 const ART_BY_PLANT: Partial<Record<PlantId, { full: ImageSourcePropType; thumb: ImageSourcePropType; ratio: number }>> = {
   radish: { full: require('../../assets/plants/radish.webp'), thumb: require('../../assets/plants/radish-thumb.webp'), ratio: 1063 / 1217 },
   coriander: { full: require('../../assets/plants/coriander.webp'), thumb: require('../../assets/plants/coriander-thumb.webp'), ratio: 1094 / 1205 },
+  // Lossless WebP (founder, 27 Dec 2026): every pixel of the supplied art, bundled, so it shows at once with no network.
+  // When the backend serves plant art, a remote source can replace these per plant.
+  methi: { full: require('../../assets/plants/methi.webp'), thumb: require('../../assets/plants/methi-thumb.webp'), ratio: 1132 / 1252 },
+  moong: { full: require('../../assets/plants/moong.webp'), thumb: require('../../assets/plants/moong-thumb.webp'), ratio: 966 / 1253 },
 };
 /**
  * The soil bed the pot stands in, and the grains in front of the pot's foot (drawn over it), pre-rendered by
@@ -78,6 +82,8 @@ export const LOCKED_PAD = 0.12;
 const LOCKED_ART: Partial<Record<PlantId, ImageSourcePropType>> = {
   radish: require('../../assets/plants/radish-locked.webp'),
   coriander: require('../../assets/plants/coriander-locked.webp'),
+  methi: require('../../assets/plants/methi-locked.webp'),
+  moong: require('../../assets/plants/moong-locked.webp'),
 };
 const SPROUT_LOCKED = require('../../assets/plants/sprout-locked.webp') as ImageSourcePropType;
 export function plantArtLocked(id: PlantId): ImageSourcePropType {
@@ -110,6 +116,8 @@ const ANCHORS_SPROUT: readonly TalkAnchor[] = [
 const ANCHORS_BY_PLANT: Partial<Record<PlantId, readonly TalkAnchor[]>> = {
   radish: [{ x: 0.42, y: 0.05 }, { x: 0.62, y: 0.08 }, { x: 0.3, y: 0.11 }, { x: 0.74, y: 0.09 }],
   coriander: [{ x: 0.42, y: 0.055 }, { x: 0.62, y: 0.05 }, { x: 0.3, y: 0.125 }, { x: 0.74, y: 0.105 }],
+  methi: [{ x: 0.42, y: 0.042 }, { x: 0.62, y: 0.08 }, { x: 0.3, y: 0.07 }, { x: 0.74, y: 0.12 }],
+  moong: [{ x: 0.55, y: 0.022 }, { x: 0.7, y: 0.152 }, { x: 0.25, y: 0.138 }, { x: 0.42, y: 0.046 }],
 };
 
 export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
