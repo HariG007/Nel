@@ -2022,3 +2022,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   week strip; the streak (campfire, number, "day streak", what today needs) heads the calendar card. Calendar days are
   not tappable and show no text; a screen reader still hears each day. Snap today, the Freezes card, Pause for travel,
   how it works and followers saving it stay as they were.
+- The rescue switch is renamed (founder, 27 Dec 2026: "Followers can save it" read as unrelated): "Let followers gift you a Freeze", with a line saying when (a streak at risk late in the evening).

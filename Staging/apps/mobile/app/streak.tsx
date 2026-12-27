@@ -269,6 +269,7 @@ function RescueSwitch() {
     <SwitchRow
       icon="people-outline"
       label={t('streak.rows.rescue')}
+      body={t('streak.rows.rescueBody')}
       value={settings.data?.rescueOptIn ?? false}
       disabled={!settings.data || update.isPending}
       onChange={(v) => update.mutate({ rescueOptIn: v }, { onError: (e) => useToast.getState().show(failureOf(e).message) })}
