@@ -416,6 +416,7 @@ function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: 
   const recent = usePrefs((s) => s.recentEmoji);
   const [text, setText] = useState('');
   const [bad, setBad] = useState(false);
+  const [focused, setFocused] = useState(false);
   const input = useRef<ComponentRef<typeof TextInput> | null>(null);
   // Fresh each time it opens; the keyboard comes up once the sheet has risen (autoFocus alone is unreliable in an
   // Android modal), and goes down with it.
@@ -441,7 +442,7 @@ function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: 
             onPress={() => onPick(e)}
             accessibilityRole="button"
             accessibilityLabel={t('cheer.any.send', { emoji: e })}
-            hitSlop={2}
+            hitSlop={3}
             style={({ pressed }) => [styles.pickItem, pressed && styles.pickItemPressed]}
             testID={`cheer-any-${id}-${e}`}
           >
@@ -464,7 +465,10 @@ function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: 
           autoCapitalize="none"
           spellCheck={false}
           maxLength={24}
-          style={styles.pickInput}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          // The app's fields: a hairline, black when focused, red for a refusal (Form.tsx).
+          style={[styles.pickInput, { borderColor: bad ? colors.danger : focused ? colors.text : colors.border, borderWidth: focused || bad ? 1.5 : 1 }]}
           accessibilityLabel={t('cheer.any.input')}
           accessibilityHint={t('cheer.any.hint')}
           testID="cheer-any-input"
@@ -639,12 +643,13 @@ const styles = StyleSheet.create({
   more: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
   moreCamera: { backgroundColor: colors.cameraControl },
   pick: { gap: space.md, paddingBottom: space.sm },
-  pickInput: { height: 72, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, color: colors.text, fontSize: 40, textAlign: 'center', paddingVertical: 0, includeFontPadding: false },
+  pickInput: { height: 72, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, color: colors.text, fontSize: 40, textAlign: 'center', paddingVertical: 0, includeFontPadding: false, outlineWidth: 0 },
   pickRow: { gap: space.xs },
-  pickItems: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  pickItem: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
+  // One even row: up to eight round cells share the width (at most 52 each), so nothing wraps unevenly.
+  pickItems: { flexDirection: 'row', gap: 6 },
+  pickItem: { flex: 1, maxWidth: 52, aspectRatio: 1, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
   pickItemPressed: { transform: [{ scale: 0.92 }], backgroundColor: colors.accentSoft },
-  pickEmoji: { fontSize: 26, lineHeight: 34, textAlign: 'center', includeFontPadding: false },
+  pickEmoji: { fontSize: 22, lineHeight: 30, textAlign: 'center', includeFontPadding: false },
   tip: { position: 'absolute', bottom: OPT + 2, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, backgroundColor: colors.primary, minWidth: 40, alignItems: 'center' },
   flyer: { position: 'absolute', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', zIndex: 7, elevation: 9 },
   flyEmoji: { fontSize: 28, lineHeight: 38, textAlign: 'center', includeFontPadding: false },
