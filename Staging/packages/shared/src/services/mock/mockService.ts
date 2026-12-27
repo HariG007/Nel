@@ -55,7 +55,7 @@ import type { Problem, Symptom } from '../../domain/doctor.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { dailyVoice, plantVoice } from '../../domain/voice.ts';
-import { CHEER_REACTIONS, cheerChange, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
+import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
@@ -93,7 +93,7 @@ function rankWithout(rows: ReadonlyArray<{ userId: string; score: number; rank: 
   return left.map((r, i) => ({ ...r, rank: i > 0 && left[i - 1]!.rank === r.rank ? 0 : i + 1 })).map((r, i, all) => ({ ...r, rank: r.rank === 0 ? all.slice(0, i).reverse().find((x) => x.rank !== 0)!.rank : r.rank }));
 }
 const fail = <T>(kind: ServiceErrorKind, message: string, code?: string): Result<T> => ({ ok: false, error: { kind, message, retryable: kind === 'network' || kind === 'server', code } });
-const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, sunshine: 0, sprout: 0 });
+const zeroCheers = (): Record<CheerReaction, number> => ({ heart: 0, adore: 0, amazing: 0, bravo: 0, aww: 0 });
 
 /** The one tip a soft pass shows, for its biggest trust gap. */
 const SOFT_HINT: Record<TrustReason, string> = {
@@ -127,7 +127,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
       choice: g.fertiliser, lastFedOn: g.fertiliser === 'natural' || g.fertiliser === 'artificial' ? addDays(today, -3) : null, nextOn: null,
       options: fertiliserOptions(plant, plant.feeding !== 'later'), potted: plant.feeding !== 'later',
     },
-    cheers: { mist: 5, crisp: 3, sunshine: 4, sprout: 2 },
+    cheers: { heart: 2, adore: 5, amazing: 4, bravo: 3, aww: 1 },
     watchers: 7,
     careToday: [],
   };
@@ -982,6 +982,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     reactToSnap: (rid, reaction) => run<ReceivedSnap>(() => {
       const r = receivedSnaps.find((x) => x.id === rid);
       if (!r || r.expiresOn < today() || growers.get(r.from.id)?.blocked) return fail('not_found', 'This snap is no longer available.');
+      if (reaction !== null && !isCheerReaction(reaction)) return fail('validation', 'A cheer is one emoji.', 'bad_reaction');
       r.reaction = reaction;
       return { ok: true, data: { ...r } };
     }),
@@ -1764,7 +1765,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (grower.privacy !== 'public' && grower.follow !== 'following') return fail('forbidden', 'Only approved followers see this plant.', 'followers_only');
       const mine = cheers.find((c) => c.growId === growId && !c.removed && istDayKey(c.at) === today());
       const tally = zeroCheers();
-      tally.mist = Math.ceil(item.cheers * 0.4); tally.crisp = Math.floor(item.cheers * 0.2); tally.sunshine = Math.floor(item.cheers * 0.25); tally.sprout = item.cheers - tally.mist - tally.crisp - tally.sunshine;
+      tally.adore = Math.ceil(item.cheers * 0.3); tally.bravo = Math.floor(item.cheers * 0.15); tally.amazing = Math.floor(item.cheers * 0.2); tally.aww = Math.floor(item.cheers * 0.05); tally.heart = item.cheers - tally.adore - tally.bravo - tally.amazing - tally.aww;
       const startedOn = addDays(today(), -(item.day - 1));
       // Arjun missed Day 4 and used a Freeze on Day 6 (sample variety).
       const extra = grower.nickname === 'Arjun' ? { missed: [4], frozen: [6] } : {};
@@ -1866,18 +1867,18 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const g = item ? growers.get(item.growerId) : undefined;
       if (!item || !g || g.blocked) return fail('not_found', 'This plant is no longer shared.');
       if (item.growerId === me.id) return fail('validation', "Your own plants can't take your cheers.", 'own_plant');
-      if (reaction !== null && !CHEER_REACTIONS.includes(reaction)) return fail('validation', 'Pick one of the four cheers.', 'bad_reaction');
+      if (reaction !== null && !isCheerReaction(reaction)) return fail('validation', 'A cheer is one emoji.', 'bad_reaction');
       const now = options.now();
       // Today's cheer on this plant can be changed, taken back and given again (cheerChange); only a new one counts.
       const had = cheers.find((c) => c.growId === growId && istDayKey(c.at) === today());
       const change = cheerChange(had ? { reaction: had.reaction, removed: !!had.removed } : null, reaction);
       if (change !== 'new') {
-        if (had && change === 'change' && reaction) { g.wallOfCheers[had.reaction] = Math.max(0, g.wallOfCheers[had.reaction] - 1); g.wallOfCheers[reaction] += 1; had.reaction = reaction; }
-        if (had && change === 'remove') { had.removed = true; item.cheers = Math.max(0, item.cheers - 1); g.wallOfCheers[had.reaction] = Math.max(0, g.wallOfCheers[had.reaction] - 1); }
-        if (had && change === 'restore' && reaction) { had.removed = false; had.reaction = reaction; item.cheers += 1; g.wallOfCheers[reaction] += 1; }
+        if (had && change === 'change' && reaction) { g.wallOfCheers[had.reaction] = Math.max(0, (g.wallOfCheers[had.reaction] ?? 0) - 1); g.wallOfCheers[reaction] = (g.wallOfCheers[reaction] ?? 0) + 1; had.reaction = reaction; }
+        if (had && change === 'remove') { had.removed = true; item.cheers = Math.max(0, item.cheers - 1); g.wallOfCheers[had.reaction] = Math.max(0, (g.wallOfCheers[had.reaction] ?? 0) - 1); }
+        if (had && change === 'restore' && reaction) { had.removed = false; had.reaction = reaction; item.cheers += 1; g.wallOfCheers[reaction] = (g.wallOfCheers[reaction] ?? 0) + 1; }
         return { ok: true, data: { counted: false, total: item.cheers, countsForStreak: false, streakDay: false, state: cheerState() } };
       }
-      if (!reaction) return fail('validation', 'Pick one of the four cheers.', 'bad_reaction');
+      if (!reaction) return fail('validation', 'A cheer is one emoji.', 'bad_reaction');
       const check = checkCheer(cheers, { growerId: item.growerId, growId }, now);
       if (!check.ok) return fail('rate_limited', check.reason === 'daily_cap' ? `You have used all ${LIMITS.cheersPerDay} cheers today.` : 'You cheered this plant today.', check.reason);
       const before = cheerState().progress.done;

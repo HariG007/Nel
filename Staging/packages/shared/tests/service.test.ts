@@ -220,14 +220,14 @@ test('stage tap: only after today\'s snap, can be changed the same day', async (
 
 test('cheers: one per plant per day, idempotent by key', async () => {
   const s = svc();
-  const c1 = await s.cheer('pg_f_1', 'mist', 'x1');
+  const c1 = await s.cheer('pg_f_1', 'adore', 'x1');
   assert.ok(c1.ok && c1.data.total === 19);
-  assert.deepEqual(await s.cheer('pg_f_1', 'mist', 'x1'), c1);
+  assert.deepEqual(await s.cheer('pg_f_1', 'adore', 'x1'), c1);
   // A second pick the same day changes the cheer (like LinkedIn); it is not counted again.
-  const c2 = await s.cheer('pg_f_1', 'crisp', 'x2');
+  const c2 = await s.cheer('pg_f_1', 'bravo', 'x2');
   assert.ok(c2.ok && !c2.data.counted && c2.data.total === 19);
   const page = await s.getPlantPage('pg_f_1');
-  assert.ok(page.ok && page.data.myCheerToday === 'crisp');
+  assert.ok(page.ok && page.data.myCheerToday === 'bravo');
   const bad = await s.cheer('pg_f_2', 'hearts' as never, 'x3');
   assert.equal(!bad.ok && bad.error.code, 'bad_reaction');
 });
@@ -237,15 +237,15 @@ test('cheers: three growers make the watcher-streak day, once; Wall of cheers gr
   const before = await s.getCheerState();
   assert.ok(before.ok && before.data.progress.growers === 0 && before.data.progress.target === 3);
   const start = before.ok ? before.data.watcherStreak.current : 0;
-  const a = await s.cheer('pg_f_1', 'mist', 'a');
-  const b = await s.cheer('pg_f_2', 'sunshine', 'b');
+  const a = await s.cheer('pg_f_1', 'adore', 'a');
+  const b = await s.cheer('pg_f_2', 'amazing', 'b');
   assert.ok(a.ok && a.data.countsForStreak && !a.data.streakDay && b.ok && !b.data.streakDay);
-  const c = await s.cheer('pg_f_3', 'sprout', 'c');
+  const c = await s.cheer('pg_f_3', 'heart', 'c');
   assert.ok(c.ok && c.data.streakDay && c.data.state.progress.done && c.data.state.watcherStreak.current === start + 1);
-  const d = await s.cheer('pg_f_5', 'crisp', 'd');
+  const d = await s.cheer('pg_f_5', 'bravo', 'd');
   assert.ok(d.ok && !d.data.streakDay && !d.data.countsForStreak && d.data.state.watcherStreak.current === start + 1);
   const wall = await s.getGrower('u_divya');
-  assert.ok(wall.ok && wall.data.wallOfCheers.sprout === 2 + 8 + 1);
+  assert.ok(wall.ok && wall.data.wallOfCheers.heart === 2 + 8 + 1);
 });
 
 test('polls: vote once, results after voting', async () => {

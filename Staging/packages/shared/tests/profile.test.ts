@@ -38,9 +38,10 @@ test('intro story: cards in order, empty ones skipped; no contact details; video
 });
 
 test('Wall of cheers: total and stickers, most first; top cheerers only when opted in', () => {
-  const w = wallSummary({ mist: 6, crisp: 4, sunshine: 9, sprout: 4 });
-  assert.equal(w.total, 23);
-  assert.deepEqual(w.stickers.map((x) => x.reaction), ['sunshine', 'mist', 'crisp', 'sprout']);
+  const w = wallSummary({ heart: 4, adore: 6, amazing: 9, bravo: 4, aww: 1, 'e:🌱': 3 });
+  assert.equal(w.total, 27);
+  // Most first; a tie keeps the presets' order; an emoji from "+" counts too.
+  assert.deepEqual(w.stickers.map((x) => x.reaction), ['amazing', 'adore', 'heart', 'bravo', 'e:🌱', 'aww']);
   assert.deepEqual(shownCheerers(null, new Set()), []);
   assert.deepEqual(shownCheerers(['Divya', 'Arjun', 'Meena', 'Lakshmi'], new Set(['Arjun'])), ['Divya', 'Meena', 'Lakshmi']);
 });

@@ -4,13 +4,13 @@ import { cheerChange } from '../src/domain/watch.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
 test('cheer changes: new, change, remove, restore, same', () => {
-  assert.equal(cheerChange(null, 'mist'), 'new');
+  assert.equal(cheerChange(null, 'adore'), 'new');
   assert.equal(cheerChange(null, null), 'same');
-  assert.equal(cheerChange({ reaction: 'mist', removed: false }, 'crisp'), 'change');
-  assert.equal(cheerChange({ reaction: 'mist', removed: false }, 'mist'), 'same');
-  assert.equal(cheerChange({ reaction: 'mist', removed: false }, null), 'remove');
-  assert.equal(cheerChange({ reaction: 'mist', removed: true }, 'sprout'), 'restore');
-  assert.equal(cheerChange({ reaction: 'mist', removed: true }, null), 'same');
+  assert.equal(cheerChange({ reaction: 'adore', removed: false }, 'bravo'), 'change');
+  assert.equal(cheerChange({ reaction: 'adore', removed: false }, 'adore'), 'same');
+  assert.equal(cheerChange({ reaction: 'adore', removed: false }, null), 'remove');
+  assert.equal(cheerChange({ reaction: 'adore', removed: true }, 'heart'), 'restore');
+  assert.equal(cheerChange({ reaction: 'adore', removed: true }, null), 'same');
 });
 
 test('service: a cheer can be changed, taken back and given again, counted once', async () => {
@@ -23,20 +23,20 @@ test('service: a cheer can be changed, taken back and given again, counted once'
   const st0 = await s.getCheerState();
   assert.ok(st0.ok);
   if (!st0.ok) return;
-  const a = await s.cheer(item.growId, 'mist', 'k1');
+  const a = await s.cheer(item.growId, 'adore', 'k1');
   assert.ok(a.ok && a.data.counted);
   if (!a.ok) return;
   const total = a.data.total;
   const left = a.data.state.remaining;
-  const b = await s.cheer(item.growId, 'crisp', 'k2');
+  const b = await s.cheer(item.growId, 'bravo', 'k2');
   assert.ok(b.ok && !b.data.counted && b.data.total === total);
-  assert.equal(b.ok && b.data.state.today.find((c) => c.growId === item.growId)?.reaction, 'crisp');
+  assert.equal(b.ok && b.data.state.today.find((c) => c.growId === item.growId)?.reaction, 'bravo');
   const c = await s.cheer(item.growId, null, 'k3');
   assert.ok(c.ok && c.data.total === total - 1);
   assert.ok(c.ok && !c.data.state.today.some((x) => x.growId === item.growId));
   // Taking it back still uses the day's cheer: the cap does not refill.
   assert.equal(c.ok && c.data.state.remaining, left);
-  const d = await s.cheer(item.growId, 'sunshine', 'k4');
+  const d = await s.cheer(item.growId, 'amazing', 'k4');
   assert.ok(d.ok && !d.data.counted && d.data.total === total);
   assert.equal(d.ok && d.data.state.remaining, left);
   // Removing nothing is fine and changes nothing.

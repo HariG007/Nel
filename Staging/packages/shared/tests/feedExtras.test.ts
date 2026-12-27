@@ -143,8 +143,8 @@ test('service: impact counts sample cheers and new ones', async () => {
   if (!before.ok) return;
   // Sample: one harvested on the 9th, one reached Day 7 on the 8th, one failed on Day 4.
   assert.equal(before.data.helped, 2);
-  await s.cheer('pg_f_3', 'mist', 'c1'); // Divya's methi: Day 6 today, started on the 8th, so no Day 7 yet
-  await s.cheer('pg_f_6', 'mist', 'c2'); // Farhan's coriander: Day 11, reached Day 7 on the 9th
+  await s.cheer('pg_f_3', 'adore', 'c1'); // Divya's methi: Day 6 today, started on the 8th, so no Day 7 yet
+  await s.cheer('pg_f_6', 'adore', 'c2'); // Farhan's coriander: Day 11, reached Day 7 on the 9th
   const after = await s.getImpact();
   assert.ok(after.ok && after.data.helped === 3 && after.data.growingNow > 0);
 });

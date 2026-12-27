@@ -2,7 +2,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  CHEER_EMOJI, CHEER_REACTIONS, color as colors, getPlant, radius, space,
+  CHEER_EMOJI, CHEER_REACTIONS, cheerTotal, color as colors, getPlant, radius, space,
   type HarvestReveal, type MessageKey,
 } from '@nel/shared';
 import { failureOf, useRecordInterest, useReveal } from '../../src/services';
@@ -61,7 +61,7 @@ function Reveal({ r }: { r: HarvestReveal }) {
     source: d.photoUrl ? { uri: d.photoUrl } : plantPhoto(r.plantId),
     real: !!d.photoUrl,
   }));
-  const totalCheers = CHEER_REACTIONS.reduce((n, k) => n + r.cheers[k], 0);
+  const totalCheers = cheerTotal(r.cheers);
   const share = async () => {
     try {
       await Share.share({ message: `${t('reveal.shareText', { name: g.nickname, plant, n: r.days })} ${createURL(`/reveal/${r.growId}`)}` });

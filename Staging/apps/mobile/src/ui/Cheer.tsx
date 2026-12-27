@@ -1,10 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import { Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInput, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { color as colors, radius, shadow, space } from '@nel/shared';
+import { color as colors, firstEmoji, isSingleEmoji, radius, shadow, space, SUGGESTED_EMOJI } from '@nel/shared';
 import { selectFeedback, successFeedback, tapFeedback } from '../lib/haptics';
 import { useLatest } from '../lib/live';
 import { usePrefs } from '../state/prefs';
+import { useT } from '../lib/i18n';
+import { Icon } from './Icon';
+import { Sheet } from './Overlay';
 import { useStill } from './Motion';
 import { Txt } from './Text';
 
@@ -12,11 +15,13 @@ import { Txt } from './Text';
  * Cheers (founder's pick A + B, 24 Dec 2026): one Cheer button and a double-tap on the photo, after LinkedIn and
  * Instagram.
  *
- * - Tap Cheer: Sprout power (the default) flies in, the button turns green with it, a small burst.
- * - Press and hold (320 ms): the four open in a tray above the button with a light tick, one by one. Slide across:
+ * - Tap Cheer: the green heart (the default) flies in, the button turns green with it, a small burst.
+ * - Press and hold (320 ms): the five and "+" open in a tray above the button with a light tick, one by one. Slide across:
  *   the one under the finger grows and shows its name (a tick on each change). Let go on one to send it; let go back
  *   on the button and the tray stays open for a tap; let go anywhere else and it closes, nothing sent.
- * - Double-tap the photo (DoubleTapCheer): a big Sprout power pops over it with a burst, and it is sent.
+ * - "+" (founder, 27 Dec 2026, like WhatsApp): a sheet with the keyboard up; the first emoji typed, a recent one or a
+ *   suggestion is sent (one emoji only, checked again by the service), with the same pop and burst.
+ * - Double-tap the photo (DoubleTapCheer): a big green heart pops over it with a burst, and it is sent.
  * - Already cheered today: the button shows your pick; a tap or a double-tap only says so (the rule lives in the
  *   caller). A pick shows at once and goes back if the service says no.
  * - One tray open at a time; it closes on a pick, a tap outside it (`closeCheerTray`, e.g. on scroll), after six quiet
@@ -35,7 +40,9 @@ const NATIVE = true;
 const HOLD_MS = 320;
 const IDLE_MS = 6000;
 const BTN_H = 44;
-const OPT = 52;
+const OPT = 48;
+/** The tray's last option: any emoji, through the keyboard (founder, 27 Dec 2026, like WhatsApp's "+"). */
+const MORE = '__more';
 const PAD = 6;
 const GAP_UP = 10;                    // between the tray and the button
 const TRAY_H = OPT + PAD * 2;
@@ -52,7 +59,7 @@ type Tone = 'light' | 'camera';
 /** What a photo's double-tap uses to cheer through the button, so both share one pick, one pop and one burst. */
 export interface CheerControl { cheer: () => void }
 
-export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'sprout', tone = 'light', glass = false, canCheer, control, testID = 'cheer' }: {
+export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'heart', tone = 'light', glass = false, canCheer, control, testID = 'cheer' }: {
   reactions: readonly Reaction[];
   /** Today's pick, from the service (or the caller's state). */
   picked?: string;
@@ -80,7 +87,21 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   testID?: string;
 }) {
   const lite = usePrefs((s) => s.lite);
+  const addRecent = usePrefs((s) => s.addRecentEmoji);
   const still = useStill();
+  const t = useT();
+  // The tray: the presets, then "+" for any emoji.
+  const opts = useMemo<Reaction[]>(() => [...reactions, { key: MORE, label: t('cheer.more'), emoji: '' }], [reactions, t]);
+  // A cheer from "+" shows its own emoji, and its name is the emoji.
+  const resolve = (k: string | undefined): Reaction | undefined => {
+    if (k === undefined) return undefined;
+    const preset = reactions.find((r) => r.key === k);
+    if (preset) return preset;
+    const e = k.startsWith('e:') ? k.slice(2) : '';
+    return isSingleEmoji(e) ? { key: k, label: e, emoji: e } : undefined;
+  };
+  const [picker, setPicker] = useState(false);
+  const [pickerUsed, setPickerUsed] = useState(false);
   // The optimistic pick: a key, null for "taken back", undefined for none (the service's answer then shows).
   const [pending, setPending] = useState<string | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
@@ -88,7 +109,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const [fly, setFly] = useState<{ emoji: string; from: number; id: number } | null>(null);
   const [burst, setBurst] = useState<{ emoji: string; id: number } | null>(null);
   const shown = pending !== undefined ? pending ?? undefined : picked;   // a pick shows at once; the service's answer replaces it
-  const current = reactions.find((r) => r.key === shown);
+  const current = resolve(shown);
   const fallback = reactions.find((r) => r.key === defaultKey) ?? reactions[0]!;
   const press = useRef(new Animated.Value(1)).current;
   const pop = useRef(new Animated.Value(1)).current;
@@ -131,9 +152,17 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   };
   /** Pick one of the four: a new cheer, or a change to today's. The same one again keeps it. */
   const send = useCallback((index: number, fromTray: boolean) => {
-    const r = reactions[index];
+    const r = opts[index];
     if (!r) return;
     closeSelf.current();
+    // "+": the emoji picker, with the keyboard up.
+    if (r.key === MORE) {
+      if (!shown && canCheer && !canCheer()) return;
+      tapFeedback('light', lite);
+      setPickerUsed(true);
+      setPicker(true);
+      return;
+    }
     if (shown === r.key) return;
     if (!shown && canCheer && !canCheer()) return;
     setPending(r.key);
@@ -143,7 +172,20 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
       else { popIn(); setBurst({ emoji: r.emoji, id: Date.now() }); }
     }
     settle(onReact(r.key));
-  }, [reactions, shown, onReact, lite, still, canCheer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [opts, shown, onReact, lite, still, canCheer]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Any one emoji from the picker: a new cheer, or a change to today's. The same one again keeps it. */
+  const sendEmoji = (emoji: string) => {
+    setPicker(false);
+    if (!isSingleEmoji(emoji)) return;
+    const key = `e:${emoji}`;
+    addRecent(emoji);
+    if (shown === key) return;
+    if (!shown && canCheer && !canCheer()) return;
+    setPending(key);
+    if (shown) selectFeedback(lite); else successFeedback(lite);
+    if (!still) { popIn(); setBurst({ emoji, id: Date.now() }); }
+    settle(onReact(key));
+  };
   /** Take today's cheer back (a tap on a cheered button). */
   const takeBack = useCallback(() => {
     closeSelf.current();
@@ -161,7 +203,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const defaultIndex = Math.max(0, reactions.findIndex((r) => r.key === defaultKey));
   // A double-tap on the photo never takes a cheer back: once cheered it just celebrates the one you gave.
   if (control) control.current = { cheer: () => {
-    const cur = reactions.find((r) => r.key === shown);
+    const cur = resolve(shown);
     if (!cur) { send(defaultIndex, false); return; }
     selectFeedback(lite);
     if (!still) { popIn(); setBurst({ emoji: cur.emoji, id: Date.now() }); }
@@ -180,7 +222,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
 
   // Where the finger is, in screen points: over an option (its index), on the button (-2), or elsewhere (-1).
   // Measured on screen, so it is exact whatever the post's place, the text size or the platform.
-  const trayW = reactions.length * OPT + PAD * 2;
+  const trayW = opts.length * OPT + PAD * 2;
   const indexAt = (ax: number, ay: number, rx: number, ry: number) => {
     // Not measured yet (the first move can beat the measure): the same test from the finger's place on the button.
     const b = btnRect.current ?? { x: 0, y: 0, w: 1e4, h: BTN_H };
@@ -189,7 +231,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
     const left = glass ? b.x + b.w - trayW : b.x;   // a glass button's tray ends at the button's right edge
     if (y >= ty - 36 && y <= ty + TRAY_H + 12) {
       const i = Math.floor((x - left - PAD) / OPT);
-      if (i >= 0 && i < reactions.length) return i;
+      if (i >= 0 && i < opts.length) return i;
     }
     if (x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 8 && y <= b.y + b.h + 16) return -2;
     return -1;
@@ -244,7 +286,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const onAction = (e: AccessibilityActionEvent) => {
     const name = e.nativeEvent.actionName;
     if (name === 'activate') { tapIt(); return; }
-    const i = reactions.findIndex((r) => r.key === name);
+    const i = opts.findIndex((r) => r.key === name);
     if (i >= 0) send(i, false);
   };
   const camera = tone === 'camera';
@@ -255,12 +297,14 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
     <View ref={wrapRef} collapsable={false} style={[styles.wrap, glass && styles.wrapGlass]} testID={testID}>
       {open ? (
         <Tray
-          reactions={reactions} hot={hot} still={still} camera={camera} passThrough={dragging} right={glass}
+          reactions={opts} hot={hot} still={still} camera={camera} passThrough={dragging} right={glass}
           onPick={(i) => send(i, true)}
         />
       ) : null}
       {fly ? <Flyer key={fly.id} emoji={fly.emoji} from={fly.from} trayLeft={glass ? BTN_H - trayW : 0} to={mark} onDone={() => landed(fly.emoji)} /> : null}
       {burst ? <Burst key={burst.id} emoji={burst.emoji} x={mark} y={BTN_H / 2} size={16} count={6} reach={34} onDone={() => setBurst(null)} /> : null}
+      {/* The emoji picker exists only once "+" has been used on this button, so a long feed holds no extra sheets. */}
+      {pickerUsed ? <EmojiPicker visible={picker} onClose={() => setPicker(false)} onPick={sendEmoji} /> : null}
       <GestureDetector gesture={gesture}>
         <Animated.View
           accessible
@@ -268,7 +312,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
           accessibilityLabel={on ? cheeredLabel(current!.label) : label}
           accessibilityState={{ selected: on }}
           aria-selected={on}
-          accessibilityActions={[{ name: 'activate' }, ...reactions.map((r) => ({ name: r.key, label: r.label }))]}
+          accessibilityActions={[{ name: 'activate' }, ...opts.map((r) => ({ name: r.key, label: r.label }))]}
           onAccessibilityAction={onAction}
           style={[
             glass ? [styles.glass, on && styles.glassOn] : [styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn)],
@@ -352,9 +396,84 @@ function TrayOption({ r, on, rise, still, camera, onPress }: { r: Reaction; on: 
         <Animated.View pointerEvents="none" style={[styles.tip, { opacity: lift }]}>
           <Txt variant="caption" tone="textOnPrimary" numberOfLines={1} fixed>{r.label}</Txt>
         </Animated.View>
-        <Text style={styles.optEmoji} allowFontScaling={false}>{r.emoji}</Text>
+        {r.key === MORE ? (
+          <View style={[styles.more, camera && styles.moreCamera]}><Icon name="add" size={22} tone={camera ? 'onCamera' : 'text'} /></View>
+        ) : (
+          <Text style={styles.optEmoji} allowFontScaling={false}>{r.emoji}</Text>
+        )}
       </Animated.View>
     </GestureDetector>
+  );
+}
+
+/**
+ * Any emoji (founder, 27 Dec 2026): a sheet with the keyboard up, so the phone's own emoji key is one tap away. The
+ * first emoji typed is sent at once; text is refused with a word why. Your recent ones and a few garden favourites are
+ * one tap each, so it works without the keyboard too.
+ */
+function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (emoji: string) => void }) {
+  const t = useT();
+  const recent = usePrefs((s) => s.recentEmoji);
+  const [text, setText] = useState('');
+  const [bad, setBad] = useState(false);
+  const input = useRef<TextInput | null>(null);
+  // Fresh each time it opens; the keyboard comes up once the sheet has risen (autoFocus alone is unreliable in an
+  // Android modal), and goes down with it.
+  useEffect(() => {
+    if (!visible) { Keyboard.dismiss(); return undefined; }
+    setText(''); setBad(false);
+    const id = setTimeout(() => input.current?.focus(), 320);
+    return () => clearTimeout(id);
+  }, [visible]);
+  const typed = (v: string) => {
+    const e = firstEmoji(v);
+    if (e) { setText(''); setBad(false); onPick(e); return; }
+    setText(v);
+    setBad(v.trim().length > 0);
+  };
+  const row = (title: string, items: readonly string[], id: string) => (
+    <View style={styles.pickRow}>
+      <Txt variant="smallStrong" tone="textMuted">{title}</Txt>
+      <View style={styles.pickItems}>
+        {items.map((e) => (
+          <Pressable
+            key={e}
+            onPress={() => onPick(e)}
+            accessibilityRole="button"
+            accessibilityLabel={t('cheer.any.send', { emoji: e })}
+            hitSlop={2}
+            style={({ pressed }) => [styles.pickItem, pressed && styles.pickItemPressed]}
+            testID={`cheer-any-${id}-${e}`}
+          >
+            <Text style={styles.pickEmoji} allowFontScaling={false}>{e}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t('cheer.any.title')}>
+      <View style={styles.pick}>
+        <TextInput
+          ref={input}
+          value={text}
+          onChangeText={typed}
+          placeholder={t('cheer.any.placeholder')}
+          placeholderTextColor={colors.textFaint}
+          autoCorrect={false}
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={24}
+          style={styles.pickInput}
+          accessibilityLabel={t('cheer.any.input')}
+          accessibilityHint={t('cheer.any.hint')}
+          testID="cheer-any-input"
+        />
+        <Txt variant="small" tone={bad ? 'danger' : 'textMuted'} align="center" accessibilityLiveRegion="polite">{bad ? t('cheer.any.notEmoji') : t('cheer.any.hint')}</Txt>
+        {recent.length ? row(t('cheer.any.recent'), recent, 'recent') : null}
+        {row(t('cheer.any.suggested'), SUGGESTED_EMOJI, 'suggested')}
+      </View>
+    </Sheet>
   );
 }
 
@@ -516,7 +635,16 @@ const styles = StyleSheet.create({
   trayLeft: { left: 0, transformOrigin: `${BTN_H / 2}px 100%` },
   trayRight: { right: 0, transformOrigin: '100% 100%' },
   opt: { width: OPT, height: OPT, alignItems: 'center', justifyContent: 'center' },
-  optEmoji: { fontSize: 32, lineHeight: 42, textAlign: 'center', includeFontPadding: false },
+  optEmoji: { fontSize: 30, lineHeight: 40, textAlign: 'center', includeFontPadding: false },
+  more: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
+  moreCamera: { backgroundColor: colors.cameraControl },
+  pick: { gap: space.md, paddingBottom: space.sm },
+  pickInput: { height: 72, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, color: colors.text, fontSize: 40, textAlign: 'center', paddingVertical: 0, includeFontPadding: false },
+  pickRow: { gap: space.xs },
+  pickItems: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  pickItem: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
+  pickItemPressed: { transform: [{ scale: 0.92 }], backgroundColor: colors.accentSoft },
+  pickEmoji: { fontSize: 26, lineHeight: 34, textAlign: 'center', includeFontPadding: false },
   tip: { position: 'absolute', bottom: OPT + 2, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, backgroundColor: colors.primary, minWidth: 40, alignItems: 'center' },
   flyer: { position: 'absolute', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', zIndex: 7, elevation: 9 },
   flyEmoji: { fontSize: 28, lineHeight: 38, textAlign: 'center', includeFontPadding: false },

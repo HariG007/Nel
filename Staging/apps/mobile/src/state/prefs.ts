@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Locale, Scenario } from '@nel/shared';
+import { isSingleEmoji, type Locale, type Scenario } from '@nel/shared';
 import { appStorage } from './storage';
 
 /**
@@ -55,6 +55,9 @@ interface PrefsState {
    */
   streakSeen: number | null;
   setStreakSeen: (n: number) => void;
+  /** The emojis last cheered with through "+", newest first (at most 8, each one real emoji). */
+  recentEmoji: string[];
+  addRecentEmoji: (e: string) => void;
   setCertDir: (uri: string | null) => void;
 }
 
@@ -92,11 +95,13 @@ export const usePrefs = create<PrefsState>()(
       setCertDir: (certDir) => set({ certDir }),
       streakSeen: null,
       setStreakSeen: (n) => set({ streakSeen: Number.isFinite(n) && n >= 0 ? Math.floor(n) : null }),
+      recentEmoji: [],
+      addRecentEmoji: (e) => set((st) => (isSingleEmoji(e) ? { recentEmoji: [e, ...st.recentEmoji.filter((x) => x !== e && isSingleEmoji(x))].slice(0, 8) } : {})),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir, streakSeen: s.streakSeen }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir, streakSeen: s.streakSeen, recentEmoji: s.recentEmoji }),
     },
   ),
 );

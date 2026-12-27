@@ -230,6 +230,7 @@ export const color = {
   chartHatch: 'rgba(17,17,17,0.07)',
   chartEmpty: palette.beige100,
   chartDeep: palette.green900,
+  chartMid: palette.green700,
     // Primary buttons as a small pool of water (WaterButton): the lit side, the sheen and the rings that spread from a touch.
   waterLit: '#242422', // the black button's top-left, a step lighter so it reads as lit from above
   waterRing: 'rgba(255,255,255,0.5)',

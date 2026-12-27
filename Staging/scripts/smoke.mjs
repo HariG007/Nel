@@ -849,8 +849,8 @@ try {
   await page.waitForTimeout(600);
   // Meena isn't followed by a new grower, so her Learning reveal isn't listed (reveals are for followers).
   if (await page.getByRole('button', { name: /^What Meena’s Sunflower microgreens taught\./ }).count()) errors.push('a reveal should be listed only for growers you follow');
-  // Cheers (founder's pick A + B, 24 Dec 2026): hold Cheer for the four, slide and let go; double-tap a photo for
-  // Sprout power; a second cheer on the same plant only says so.
+  // Cheers (founder's pick A + B, 24 Dec 2026; the five and "+" 27 Dec): hold Cheer for the tray, slide and let go;
+  // "+" takes any one emoji; double-tap a photo for the green heart; a second cheer on the same plant only says so.
   {
     const btn = page.locator('[data-testid="cheer-button"]').first();
     await btn.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
@@ -862,15 +862,16 @@ try {
       await page.mouse.down();
       await page.waitForTimeout(650);
       const tray = page.locator('[data-testid="cheer-tray"]').first();
-      if (!(await tray.count())) errors.push('holding Cheer should open the four');
+      if (!(await tray.count())) errors.push('holding Cheer should open the tray');
+      for (const k of ['heart', 'adore', 'amazing', 'bravo', 'aww', '__more']) if (!(await page.locator(`[data-testid="cheer-opt-${k}"]`).count())) errors.push(`the tray should offer ${k}`);
       await shot('cheer-tray');
-      const o = await page.locator('[data-testid="cheer-opt-mist"]').first().boundingBox();
+      const o = await page.locator('[data-testid="cheer-opt-adore"]').first().boundingBox();
       if (o) await page.mouse.move(o.x + o.width / 2, o.y + o.height / 2, { steps: 8 });
       await page.waitForTimeout(250);
       await page.mouse.up();
       await page.waitForTimeout(1000);
       const label = await btn.getAttribute('aria-label').catch(() => '');
-      if (label !== 'Cheered: Mist it') errors.push(`sliding to Mist it and letting go should send it (button: ${label})`);
+      if (label !== 'Cheered: Adore') errors.push(`sliding to Adore and letting go should send it (button: ${label})`);
       if (await page.locator('[data-testid="cheer-tray"]').count()) errors.push('the tray should close after a pick');
       await shot('watch-cheered');
       // Like LinkedIn: hold again to change it; a tap takes it back; a tap then gives the default again.
@@ -879,13 +880,50 @@ try {
         await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
         await page.mouse.down();
         await page.waitForTimeout(650);
-        const c = await page.locator('[data-testid="cheer-opt-crisp"]').first().boundingBox();
+        const c = await page.locator('[data-testid="cheer-opt-bravo"]').first().boundingBox();
         if (c) await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2, { steps: 8 });
         await page.waitForTimeout(250);
         await page.mouse.up();
         await page.waitForTimeout(1000);
         const changed = await btn.getAttribute('aria-label').catch(() => '');
-        if (changed !== 'Cheered: Crisp') errors.push(`holding a cheered button should let you change it (button: ${changed})`);
+        if (changed !== 'Cheered: Bravo') errors.push(`holding a cheered button should let you change it (button: ${changed})`);
+      }
+      // "+": hold, slide to it, let go: the emoji sheet. Words are refused; one emoji is sent at once.
+      const holdTo = async (key) => {
+        const bb = await btn.boundingBox();
+        if (!bb) return false;
+        await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(650);
+        const m = await page.locator(`[data-testid="cheer-opt-${key}"]`).first().boundingBox();
+        if (m) await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2, { steps: 8 });
+        await page.waitForTimeout(250);
+        await page.mouse.up();
+        await page.waitForTimeout(700);
+        return !!m;
+      };
+      if (!(await holdTo('__more'))) errors.push('the tray should end with "+"');
+      const any = page.locator('[data-testid="cheer-any-input"]');
+      if (!(await any.count())) errors.push('"+" should open the emoji sheet');
+      else {
+        await shot('cheer-any');
+        await any.fill('nice');
+        await page.waitForTimeout(200);
+        if (!(await page.getByText('Only one emoji, no words').count())) errors.push('the emoji sheet should refuse words');
+        if ((await btn.getAttribute('aria-label').catch(() => '')) !== 'Cheered: Bravo') errors.push('words should not change the cheer');
+        await any.fill('\u{1F33B}');
+        await page.waitForTimeout(900);
+        const sun = await btn.getAttribute('aria-label').catch(() => '');
+        if (sun !== 'Cheered: \u{1F33B}') errors.push(`typing one emoji should send it (button: ${sun})`);
+        if (await page.locator('[data-testid="cheer-any-input"]').count()) errors.push('the emoji sheet should close once an emoji is sent');
+        await shot('cheer-any-sent');
+        // Again: the last one waits under Recent; a garden favourite is one tap.
+        await holdTo('__more');
+        if (!(await page.locator('[data-testid="cheer-any-recent-\u{1F33B}"]').count())) errors.push('the emoji sheet should list your recent emoji');
+        await page.locator('[data-testid="cheer-any-suggested-\u{1F331}"]').first().click().catch(() => errors.push('could not tap a suggested emoji'));
+        await page.waitForTimeout(900);
+        const seed = await btn.getAttribute('aria-label').catch(() => '');
+        if (seed !== 'Cheered: \u{1F331}') errors.push(`a suggested emoji should send it (button: ${seed})`);
       }
       await btn.click();
       await page.waitForTimeout(900);
@@ -894,7 +932,7 @@ try {
       await btn.click();
       await page.waitForTimeout(900);
       const again = await btn.getAttribute('aria-label').catch(() => '');
-      if (again !== 'Cheered: Sprout power') errors.push(`a tap after taking it back should cheer again (button: ${again})`);
+      if (again !== 'Cheered: Love') errors.push(`a tap after taking it back should cheer the green heart (button: ${again})`);
     }
     // The fourth post, so the sprouts player later still has fresh plants to cheer.
     const photo = page.locator('[data-testid="cheer-photo"]').nth(3);
@@ -905,7 +943,7 @@ try {
     await shot('cheer-double-tap');
     await page.waitForTimeout(900);
     const second = await page.locator('[data-testid="cheer-button"]').nth(3).getAttribute('aria-label').catch(() => '');
-    if (second !== 'Cheered: Sprout power') errors.push(`double-tapping a photo should send Sprout power (button: ${second})`);
+    if (second !== 'Cheered: Love') errors.push(`double-tapping a photo should send the green heart (button: ${second})`);
   }
   // Guessing is gone from the product (23 Dec 2026): no Guess on posts.
   if (await page.getByRole('button', { name: 'Guess', exact: true }).count()) errors.push('posts should have no Guess button');

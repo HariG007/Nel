@@ -148,7 +148,7 @@ export const WatchScreen = memo(function WatchScreen({ beat }: { beat: Beat }) {
         <View style={[styles.photo, styles.postPhoto]}>
           <Image source={plantArt('radish')} resizeMode="contain" fadeDuration={0} style={[styles.postPlant, { width: 186 * plantArtRatio('radish') }]} />
           <Animated.View style={[styles.cheerBtn, { transform: [{ scale: beat.interpolate({ inputRange: pops, outputRange: scales, extrapolate: 'clamp' }) }] }]}>
-            <Text allowFontScaling={false} style={styles.emoji15}>{CHEER_EMOJI.sunshine}</Text>
+            <Text allowFontScaling={false} style={styles.emoji15}>{CHEER_EMOJI.amazing}</Text>
           </Animated.View>
         </View>
         <View style={styles.rowStart}>

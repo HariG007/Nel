@@ -473,7 +473,8 @@ function CreditsCard({ t, d }: { t: T; d: MyInsights }) {
   );
 }
 
-const REACTION_COLOR = [colors.accent, colors.chartDeep, colors.today, colors.chartFill] as const;
+// One colour per cheer, in CHEER_REACTIONS order: heart, adore, amazing, bravo, aww.
+const REACTION_COLOR = [colors.accent, colors.chartDeep, colors.today, colors.chartMid, colors.chartFill] as const;
 
 function WatchersCard({ t, d }: { t: T; d: MyInsights }) {
   const w = d.watchers;

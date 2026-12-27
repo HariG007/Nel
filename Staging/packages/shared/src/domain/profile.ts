@@ -2,7 +2,7 @@
  * Grower profiles (PRD 6.2, 6.3, 7.9, 16.6): what a watcher may see, the follow button, intro stories, the Wall of
  * cheers, and report, mute and block. Pure rules; the server applies the same ones.
  */
-import type { CheerReaction } from './watch.ts';
+import { isCheerReaction, isCustomCheer, type CheerReaction } from './watch.ts';
 
 export type ProfilePrivacy = 'public' | 'followers' | 'private';
 export type ProfileFollow = 'none' | 'following' | 'requested';
@@ -73,11 +73,18 @@ export interface WallSummary {
   stickers: Array<{ reaction: CheerReaction; count: number }>;
 }
 
-const ORDER: readonly CheerReaction[] = ['mist', 'crisp', 'sunshine', 'sprout'];
+const ORDER: readonly CheerReaction[] = ['heart', 'adore', 'amazing', 'bravo', 'aww'];
 
-export function wallSummary(wall: Record<CheerReaction, number>): WallSummary {
-  const stickers = ORDER.map((reaction) => ({ reaction, count: Math.max(0, Math.floor(wall[reaction] ?? 0)) }))
-    .sort((a, b) => b.count - a.count || ORDER.indexOf(a.reaction) - ORDER.indexOf(b.reaction));
+/**
+ * The wall: every preset (even at nothing), then each emoji given through "+" that has cheers, most first; a tie keeps
+ * the presets' order, and custom emojis after them. A key that is not a real cheer is ignored.
+ */
+export function wallSummary(wall: Readonly<Record<string, number>>): WallSummary {
+  const count = (k: string) => Math.max(0, Math.floor(Number.isFinite(wall[k]) ? wall[k]! : 0));
+  const custom = Object.keys(wall).filter((k) => isCustomCheer(k) && isCheerReaction(k) && count(k) > 0) as CheerReaction[];
+  const rank = (r: CheerReaction) => { const i = ORDER.indexOf(r); return i < 0 ? ORDER.length + custom.indexOf(r) : i; };
+  const stickers = [...ORDER, ...custom].map((reaction) => ({ reaction, count: count(reaction) }))
+    .sort((a, b) => b.count - a.count || rank(a.reaction) - rank(b.reaction));
   return { total: stickers.reduce((s, x) => s + x.count, 0), stickers };
 }
 

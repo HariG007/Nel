@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { CHEER_EMOJI, color as colors, radius, shadow, type CheerReaction, type MascotId, type MessageKey } from '@nel/shared';
+import { CHEER_EMOJI, color as colors, radius, shadow, type PresetCheer, type MascotId, type MessageKey } from '@nel/shared';
 import { useT } from '../../../lib/i18n';
 import { Icon, MascotFace, SCREEN_W, Txt } from '../../../ui';
 import { CHEER_BUTTON, CHEER_LANDS } from './PhoneScreens';
@@ -81,10 +81,10 @@ function Page1({ beat, P }: { beat: Beat; P: Place }) {
 // so no two sit at the same height and none covers the post's photo.
 // `edge`: the nearest a left-hand tag may come to the screen's edge, so a wide phone never pushes it off screen;
 // the two left tags sit at different depths, so the three read as a loose zig-zag, not a column.
-const TAGS: Array<{ id: MascotId; name: 'meena' | 'divya' | 'ravi'; cheer: CheerReaction; fx: number; fy: number; rot: number; edge: number }> = [
-  { id: 'woman-scarf', name: 'meena', cheer: 'mist', fx: -0.2, fy: 0.27, rot: -5, edge: 14 },
-  { id: 'woman-curls', name: 'divya', cheer: 'sprout', fx: 0.67, fy: 0.42, rot: 4, edge: 0 },
-  { id: 'man-cap', name: 'ravi', cheer: 'sunshine', fx: -0.12, fy: 0.6, rot: 3, edge: 30 },
+const TAGS: Array<{ id: MascotId; name: 'meena' | 'divya' | 'ravi'; cheer: PresetCheer; fx: number; fy: number; rot: number; edge: number }> = [
+  { id: 'woman-scarf', name: 'meena', cheer: 'adore', fx: -0.2, fy: 0.27, rot: -5, edge: 14 },
+  { id: 'woman-curls', name: 'divya', cheer: 'heart', fx: 0.67, fy: 0.42, rot: 4, edge: 0 },
+  { id: 'man-cap', name: 'ravi', cheer: 'amazing', fx: -0.12, fy: 0.6, rot: 3, edge: 30 },
 ];
 /** The tag is about this wide; its cheer leaves from its right end. */
 const TAG_EMOJI_X = 84;

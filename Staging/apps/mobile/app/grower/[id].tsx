@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  CHEER_EMOJI, followAction, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
-  type CheerReaction, type GrowerProfile, type IntroCard, type MessageKey, type PrivacyMode,
+  cheerEmoji, followAction, isCustomCheer, getPlant, introCards, profileAccess, shownCheerers, space, wallSummary,
+  type GrowerProfile, type IntroCard, type MessageKey, type PrivacyMode,
 } from '@nel/shared';
 import { failureOf, useBlock, useChatCandidates, useGarden, useGrower, useMute, useSetFollow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -124,7 +124,7 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
     ? t('grower.streakValue', { days: streakText(g.streak.current), best: n(g.streak.longest) })
     : streakText(g.streak.current);
   const wallLine = t('grower.wallBody', { count: wall.total, watchers: Math.min(g.cheerers, wall.total) });
-  const stickers = wall.stickers.map((s) => ({ key: s.reaction, emoji: CHEER_EMOJI[s.reaction as CheerReaction], label: t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }));
+  const stickers = wall.stickers.map((s) => ({ key: s.reaction, emoji: cheerEmoji(s.reaction), label: isCustomCheer(s.reaction) ? cheerEmoji(s.reaction) : t(`watch.cheer.${s.reaction}` as MessageKey), count: s.count }));
   const badgeName = (b: string) => t(`badge.${b}` as MessageKey);
   const firstBadge = g.badges[0];
   const value = (v: string) => <Txt variant="bodyStrong" fixed style={styles.count}>{v}</Txt>;

@@ -29,5 +29,5 @@ test('watcher progress counts distinct growers on the IST day, capped at the tar
 test('own posts and reactions', () => {
   assert.equal(isOwnPost('u_me', 'u_me'), true);
   assert.equal(isOwnPost('u_karthik', 'u_me'), false);
-  assert.deepEqual([...CHEER_REACTIONS], ['mist', 'crisp', 'sunshine', 'sprout']);
+  assert.deepEqual([...CHEER_REACTIONS], ['heart', 'adore', 'amazing', 'bravo', 'aww']);
 });

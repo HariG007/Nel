@@ -219,7 +219,7 @@ export function previewInsights(today: DayKey, lapsed: boolean, now: string, ran
     mode: 'preview', lapsed, now, today, range,
     streak: { current, longest: 0 },
     marks, checkIns, cheersByDay,
-    reactions: { mist: 96, crisp: 71, sunshine: 88, sprout: 55 },
+    reactions: { heart: 55, adore: 96, amazing: 88, bravo: 71, aww: 24 },
     ledger, credits: 360, xp: 2630,
     finished: SAMPLE_GROWS.map(({ endedAgo, ...x }) => ({ ...x, endedOn: addDays(today, -endedAgo) })),
     plants: [

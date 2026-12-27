@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
@@ -127,6 +127,24 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   const [geo, setGeo] = useState<Geo>(FLAT);
   const [expanded, setExpanded] = useState(false);
   const [spare, setSpare] = useState(0);
+  // The keyboard (a field in the sheet): the panel lifts by exactly what the keyboard would hide, measured on screen,
+  // so it is right whether or not the phone already resized the window for it.
+  const [lift_, setLift] = useState(0);
+  const panelRef = useRef<View | null>(null);
+  useEffect(() => {
+    if (!mounted) return;
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEv, (e) => {
+      const top = e.endCoordinates.screenY;
+      panelRef.current?.measureInWindow((_x, y, _w, h) => {
+        const hidden = Math.round(y + h - top);
+        setLift((was) => Math.max(0, hidden + was));
+      });
+    });
+    const hide = Keyboard.addListener(hideEv, () => setLift(0));
+    return () => { show.remove(); hide.remove(); setLift(0); };
+  }, [mounted]);
   const scrim = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
@@ -342,8 +360,9 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
         </Animated.View>
         <Animated.View
+          ref={panelRef}
           onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); m.current.panel = h; setPanelH(h); schedule(); }}
-          style={[styles.sheet, size, { paddingBottom: (scroll ? 0 : space.lg) + insets.bottom }, panelMotion]}
+          style={[styles.sheet, size, { paddingBottom: (scroll ? 0 : space.lg) + (lift_ > 0 ? space.sm : insets.bottom), marginBottom: lift_ }, panelMotion]}
           accessibilityViewIsModal
           testID="sheet-panel"
         >

@@ -5,7 +5,7 @@ import { useT } from '../../lib/i18n';
 import { useToast } from '../../state/prefs';
 import type { Reaction } from '../../ui';
 
-/** The four cheers, in the app language, each with its emoji (PRD 6.3, 8.4). */
+/** The five cheers, in the app language, each with its emoji (PRD 6.3, 8.4). */
 export function useReactions(): Reaction[] {
   const t = useT();
   return useMemo(() => CHEER_REACTIONS.map((key) => ({ key, label: t(`watch.cheer.${key}` as MessageKey), emoji: CHEER_EMOJI[key] })), [t]);

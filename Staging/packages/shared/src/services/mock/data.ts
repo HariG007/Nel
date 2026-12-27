@@ -104,7 +104,7 @@ export function sampleDays(startedOn: string, day: number, total: number, opts: 
   return out;
 }
 
-const zeroCheers = (): Record<CheerReaction, number> => ({ mist: 0, crisp: 0, sunshine: 0, sprout: 0 });
+const zeroCheers = (): Record<CheerReaction, number> => ({ heart: 0, adore: 0, amazing: 0, bravo: 0, aww: 0 });
 
 const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number, stage: Stage, language: FeedItem['language'] = 'en', vitality = 78, postedAt = '2026-12-13T02:10:00.000Z'): FeedItem => ({
   id, growId: `pg_${id}`, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null,
@@ -167,7 +167,7 @@ export const sampleGrowers: GrowerProfile[] = sampleFeed.map((x, i) => ({
   badges: i === 2 ? ['sprout_scout', 'week_warrior', 'first_harvest'] : ['sprout_scout'],
   plants: [{ id: x.growId, plantId: x.plantId, day: x.day, totalDays: x.totalDays, status: 'done_today' }],
   harvests: [4, 1, 9, 0, 2, 1, 0, 6, 3][i] ?? 0,
-  wallOfCheers: { ...zeroCheers(), mist: 20 + 3 * i, crisp: 12 + i, sunshine: 15 + 2 * i, sprout: 8 + i },
+  wallOfCheers: { ...zeroCheers(), heart: 8 + i, adore: 20 + 3 * i, amazing: 15 + 2 * i, bravo: 12 + i, aww: 2 + i },
   // Distinct watchers: always fewer than the cheers they gave.
   cheerers: Math.round((55 + 7 * i) * 0.6),
   // Karthik and Divya opted in to showing their top cheerers (PRD 6.3).
@@ -459,11 +459,11 @@ export function sampleReveals(now: Date): RevealSeed[] {
   const today = istDayKey(now);
   return [
     { growId: 'pg_old_karthik', growerId: 'u_karthik', plantId: 'radish', outcome: 'harvested', endedOn: addDays(today, -1), days: 6, checkIns: 6, streak: 9, amount: 'bowl', reason: null,
-      cheers: { mist: 17, crisp: 9, sunshine: 11, sprout: 5 }, watchers: 17 },
+      cheers: { heart: 5, adore: 17, amazing: 11, bravo: 9, aww: 4 }, watchers: 17 },
     { growId: 'pg_old_meena', growerId: 'u_meena', plantId: 'sunflower', outcome: 'failed', endedOn: addDays(today, -2), days: 4, checkIns: 3, streak: 5, amount: null, reason: 'mold',
-      cheers: { mist: 8, crisp: 2, sunshine: 4, sprout: 3 }, watchers: 9 },
+      cheers: { heart: 3, adore: 8, amazing: 4, bravo: 2, aww: 2 }, watchers: 9 },
     { growId: 'pg_old_ravi', growerId: 'u_ravi', plantId: 'moong', outcome: 'harvested', endedOn: addDays(today, -1), days: 3, checkIns: 3, streak: 6, amount: 'lots', reason: null,
-      cheers: { mist: 6, crisp: 4, sunshine: 3, sprout: 2 }, watchers: 8 },
+      cheers: { heart: 2, adore: 6, amazing: 3, bravo: 4, aww: 1 }, watchers: 8 },
   ];
 }
 

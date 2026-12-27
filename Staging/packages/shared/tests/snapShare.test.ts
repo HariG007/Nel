@@ -84,8 +84,8 @@ test('service: targets, an idempotent send, repeats skipped, received snaps and 
   assert.ok(t2.ok && t2.data.people.find((p) => p.id === 'u_meena')!.sent);
   const rs = await s.getReceivedSnap('rs_1');
   assert.ok(rs.ok && rs.data.from.nickname === 'Meena' && rs.data.reaction === null);
-  const cheer = await s.reactToSnap('rs_1', 'sprout');
-  assert.ok(cheer.ok && cheer.data.reaction === 'sprout');
+  const cheer = await s.reactToSnap('rs_1', 'heart');
+  assert.ok(cheer.ok && cheer.data.reaction === 'heart');
   assert.ok(!(await s.getReceivedSnap('nope')).ok);
   await s.block('u_meena', true);
   const gone = await s.getReceivedSnap('rs_1');
