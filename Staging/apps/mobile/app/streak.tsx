@@ -133,7 +133,8 @@ function Hero({ s, state }: { s: StreakInfo; state: StreakIconState }) {
   const todayLine = pausedTill ? t('streak.hero.paused', { date: shortDay(pausedTill, locale) }) : t(`streak.today.${state}` as MessageKey);
   return (
     <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t('streak.hero.title', { n: current })}. ${todayLine}`} testID="streak-hero">
-      <StreakIcon state={state} size={48} testID={`streak-hero-${state}`} />
+      {/* Bigger, and lifted a hair so the fire sits on the middle of the digits. */}
+      <View style={styles.heroIcon}><StreakIcon state={state} size={56} testID={`streak-hero-${state}`} /></View>
       <Txt variant="h1" fixed numberOfLines={1}>{String(current)}</Txt>
       <View style={styles.heroText}>
         <Txt variant="bodyStrong" numberOfLines={1}>{t('streak.pill.unit')}</Txt>
@@ -366,7 +367,8 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
 
 const styles = StyleSheet.create({
   card: { ...smoothBox(CARD), padding: space.md, gap: space.md },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  heroIcon: { marginTop: -4, marginLeft: -6 },
   heroText: { flex: 1, minWidth: 0, gap: 0 },
   flex: { flex: 1, minWidth: 0 },
   podium: { marginHorizontal: -space.xxs },

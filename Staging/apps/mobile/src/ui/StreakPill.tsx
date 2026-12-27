@@ -21,6 +21,8 @@ import { StreakIcon, type StreakIconState } from './StreakIcon';
  */
 
 const H = 48;
+/** The fire, as big as the pill allows (founder, 27 Dec 2026), lifted a hair to sit on the digits' middle. */
+const ICON = 36;
 const ROLL_MS = 520;
 const GLOW_IN = 260;
 const LIGHT_AT = 320;
@@ -106,7 +108,7 @@ export const StreakPill = memo(function StreakPill({ count, state, from, label, 
         <>
           <View style={[styles.fill, styles.calm, pressed && styles.calmPressed]} />
           <Animated.View pointerEvents="none" style={[styles.fill, styles.ink, { opacity: glow }]} testID={`${testID ?? 'streak'}-glow`} />
-          <StreakIcon state={iconState} size={28} live={focused} ignite={playing} testID={`${testID ?? 'streak'}-icon-${iconState}`} />
+          <View style={styles.icon}><StreakIcon state={iconState} size={ICON} live={focused} ignite={playing} testID={`${testID ?? 'streak'}-icon-${iconState}`} /></View>
           <View style={styles.num}>
             {/* Sizes the box to the wider number; the copies on top of it roll. */}
             <Txt variant="h3" fixed numberOfLines={1} style={styles.hidden} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== rollH) setRollH(h); }}>{wide || '0'}</Txt>
@@ -120,7 +122,8 @@ export const StreakPill = memo(function StreakPill({ count, state, from, label, 
 });
 
 const styles = StyleSheet.create({
-  pill: { height: H, minWidth: H, borderRadius: H / 2, paddingLeft: 10, paddingRight: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  pill: { height: H, minWidth: H, borderRadius: H / 2, paddingLeft: 7, paddingRight: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  icon: { marginTop: -2 },
   pressed: { transform: [{ scale: 0.96 }] },
   fill: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: H / 2 },
   calm: { backgroundColor: colors.surface },

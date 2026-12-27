@@ -48,6 +48,8 @@ const CRACKS = ['M27.5 54.3L29.6 55L31.4 54.5L33.6 55.1', 'M35.5 54.6L37.2 55.2'
 /** The logs cross over the coals: one as drawn, raised to the right; one mirrored, raised to the left. */
 const LOG_A = 'rotate(-13 32 57)';
 const LOG_B = 'rotate(13 32 57) translate(64 0) scale(-1 1)';
+/** How far a waiting fire (a low flame on its logs) sits up in its box, so it is centred like a full one. */
+const WAIT_LIFT = 0.1;
 /** Where the flame stands, as a transform origin: the middle of the logs' top. */
 const BASE = '50% 84%';
 
@@ -143,7 +145,8 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
     lit: new Animated.Value(state === 'lit' ? 1 : 0),
   }).current;
   const wasLit = useRef(state === 'lit');
-  const big = size >= 56;
+  // Smoke only where there is room above the fire (a big fire, not one inside a card row).
+  const big = size >= 64;
   /** How many glitters rise: more as the fire is drawn bigger. */
   const sparkCount = size >= 56 ? 5 : size >= 36 ? 4 : 3;
 
@@ -310,6 +313,8 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
   const swayT = still ? [] : [{ scaleY: wave(v.sway, [1, 1.035, 0.975, 1.02, 1]) }, { skewX: waveDeg(v.sway, [0, -2.5, 2, -1, 0]) }];
   return (
     <View style={box} testID={testID} {...hide}>
+      {/* Centred whatever it shows: a waiting fire (a low flame) sits higher in its box, and settles as it lights. */}
+      <Animated.View style={[styles.layer, box, { transform: [{ translateY: fire.interpolate({ inputRange: [0, 1], outputRange: [-WAIT_LIFT * size, 0], extrapolate: 'clamp' }) }] }]}>
       {/* Smoke, at large sizes: a soft wisp that rises, drifts and thins. */}
       {!bare && big && !still ? (
         <Animated.View pointerEvents="none" style={[styles.layer, box, {
@@ -374,7 +379,7 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
       <Animated.View pointerEvents="none" style={[styles.layer, box, {
         opacity: fire.interpolate({ inputRange: [0, 0.45], outputRange: [1, 0], extrapolate: 'clamp' }),
         transformOrigin: BASE,
-        transform: [{ scaleY: still ? 0.42 : wave(v.coals, [0.38, 0.47, 0.41, 0.38]) }, { scaleX: 0.52 }],
+        transform: [{ scaleY: still ? 0.6 : wave(v.coals, [0.55, 0.66, 0.59, 0.55]) }, { scaleX: 0.58 }],
       }]}>
         <Svg width={size} height={size} viewBox="0 0 64 64">
           <Defs>
@@ -511,6 +516,7 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
           />
         );
       }) : null}
+      </Animated.View>
     </View>
   );
 });
