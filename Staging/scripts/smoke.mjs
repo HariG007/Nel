@@ -776,12 +776,16 @@ try {
     await page.locator('[data-testid="streak-calendar"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak pill should open the streak calendar'));
     const month = (await page.locator('[data-testid="streak-month"]:visible').first().textContent().catch(() => '')) ?? '';
     if (!/^[A-Z][a-z]+ \d{4}$/.test(month.trim())) errors.push(`the calendar should be titled with the month (${month})`);
-    if (!(await page.locator('[data-testid="streak-week"]:visible').count())) errors.push('the streak hero should show this week');
+    // The hero is simpler (founder, 27 Dec 2026): no week strip.
+    if (await page.locator('[data-testid="streak-week"]').count()) errors.push('the streak hero should have no week strip');
     for (const k of ['done', 'frozen', 'paused', 'missed']) if (!(await page.locator(`[data-testid="streak-total-${k}"]:visible`).count())) errors.push(`the calendar should total ${k}`);
-    // A tap on a past day says how it went.
-    const first = page.locator('[data-testid^="streak-day-"]:visible').first();
-    await first.click({ timeout: 4000 }).catch(() => errors.push('a calendar day should be tappable'));
-    await page.getByText(/ · (Snapped|A Freeze covered it|Paused, the streak was safe|Missed|Not snapped yet|Before your first snap)$/).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a tapped day should say how it went'));
+    // Days are not tappable and no words appear under the calendar; each still tells a screen reader how it went.
+    {
+      const day = page.locator('[data-testid^="streak-day-"]:visible').first();
+      const said = (await day.getAttribute('aria-label').catch(() => '')) ?? '';
+      if (!/: (Snapped|A Freeze covered it|Paused, the streak was safe|Missed|Not snapped yet|Still to come|Before your first snap)$/.test(said)) errors.push(`a calendar day should tell a screen reader how it went (${said})`);
+      if ((await day.getAttribute('role').catch(() => null)) === 'button') errors.push('calendar days should not be buttons');
+    }
     // The next month is never in reach from this month.
     if ((await page.locator('[data-testid="streak-next"]:visible').first().getAttribute('aria-disabled').catch(() => null)) !== 'true') errors.push('the calendar should not go past this month');
     const prev = page.locator('[data-testid="streak-prev"]:visible').first();

@@ -2014,3 +2014,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
     a tap on a day says how it went; totals of snaps, Freezes, pauses and misses. "Snap today" waits at the bottom while
     today needs a snap. Rules in `domain/streakCalendar.ts` (tested); the day log comes with StreakInfo (`log`).
 - Streak info follows the account (27 Dec 2026, found by the smoke run): its query refreshes whenever Me does, so the streak page never checks a Freeze against a stale balance (a harvest's credits had not reached it); the buy check reads the account's own balance, and the server checks again.
+- Streak, round 2 (founder, 27 Dec 2026): the Garden pill is the campfire and the number only (no "day streak"), the
+  fire centred on the number. The fire is a campfire after his reference: real logs (bark and grain, a knot, charring,
+  cracks glowing with the coals, sawn ends with growth rings), a swaying body, four tongues that rise, stretch and die
+  each on its own clock, a flickering white-hot core, glints flashing on the flame, glitters rising on drifting paths
+  and twinkling, a breathing glow, smoke at large sizes. The streak page is his pick "One card": no hero card and no
+  week strip; the streak (campfire, number, "day streak", what today needs) heads the calendar card. Calendar days are
+  not tappable and show no text; a screen reader still hears each day. Snap today, the Freezes card, Pause for travel,
+  how it works and followers saving it stay as they were.

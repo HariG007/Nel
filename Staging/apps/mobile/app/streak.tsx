@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
-  addDays, color as colors, daysToBeatBest, daysToFreeFreeze, istDayKey, MAX_PAUSE_DAYS, monthOf, podiumRuns, radius, rescueAsk, RESCUE_MIN_STREAK, space,
-  streakMonth, streakThisWeek, type MessageKey, type StreakCalDay, type StreakInfo,
+  addDays, color as colors, daysToFreeFreeze, istDayKey, MAX_PAUSE_DAYS, monthOf, podiumRuns, radius, rescueAsk, RESCUE_MIN_STREAK, space,
+  streakMonth, type MessageKey, type StreakCalDay, type StreakInfo,
 } from '@nel/shared';
 import { failureOf, useBuyFreeze, useGarden, useMe, usePause, useResumePause, useSettings, useStreakInfo, useUpdateSettings } from '../src/services';
 import { useT } from '../src/lib/i18n';
@@ -11,8 +11,8 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { monthLabel, monthShort, shortDay, weekdayHeader } from '../src/lib/dates';
 import { useStreakToday } from '../src/features/garden/GardenStreak';
 import {
-  Button, DetailRows, ErrorState, GroupRow, IcePodium, Icon, ListGroup, LoadingState, Note, Pill, Screen, Segmented, Sheet, StreakCalendar, StreakIcon,
-  StreakWeek, SwitchRow, Txt, type IceSpot, type StreakIconState,
+  Button, DetailRows, ErrorState, GroupRow, IcePodium, Icon, ListGroup, LoadingState, Note, Screen, Segmented, Sheet, StreakCalendar, StreakIcon,
+  SwitchRow, Txt, type IceSpot, type StreakIconState,
 } from '../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
 
@@ -20,10 +20,10 @@ const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
 /**
  * S26 Streak and freezes (PRD 2.4, 5.2, 7.3, 16.4). It opens from the Garden header's streak pill (founder, 27 Dec
- * 2026, after the Cult reference): the streak big with its living icon, what today needs and how far the best is, and
- * this week; then the month as a calendar (back to the first snap's month); then the ice podium of your three longest
- * streaks with the Freezes you hold and a quick buy; then rows: Pause for travel, followers saving the streak, the
- * rules. When today still needs a snap, "Snap today" waits at the bottom.
+ * 2026, after the Cult reference; his pick "One card"): one card with the streak, its live campfire and what today
+ * needs, heading the month calendar (back to the first snap's month; days are not tappable); then the ice podium of
+ * your three longest streaks with the Freezes you hold and a quick buy; then rows: Pause for travel, followers saving
+ * the streak, the rules. When today still needs a snap, "Snap today" waits at the bottom.
  */
 export default function StreakScreen() {
   const t = useT();
@@ -52,14 +52,11 @@ function Body({ s }: { s: StreakInfo }) {
   const today = useStreakToday();
   const day = today.today;
   const [month, setMonth] = useState(() => monthOf(day));
-  const [picked, setPicked] = useState<string | null>(null);
   const cal = useMemo(() => streakMonth({ month, today: day, log: s.log }), [month, day, s.log]);
-  const week = useMemo(() => streakThisWeek({ today: day, log: s.log }), [day, s.log]);
   const weekdays = useMemo(() => weekdayHeader(locale).map((w) => (locale === 'en' ? w.slice(0, 1) : w)), [locale]);
   const dayWord = (d: StreakCalDay) => t(`streak.day.${d.state}` as MessageKey);
   const dayLabel = (d: StreakCalDay) => `${d.today ? `${t('in.today')}, ` : ''}${shortDay(d.day, locale)}: ${dayWord(d)}`;
-  const pickedDay = picked ? cal.weeks.flat().find((d) => d?.day === picked) ?? null : null;
-  const go = (to: string | null) => { if (to) { setMonth(to); setPicked(null); } };
+  const go = (to: string | null) => { if (to) setMonth(to); };
   const needsSnap = (today.state === 'waiting' || today.state === 'out') && today.hasPlants;
 
   return (
@@ -68,12 +65,8 @@ function Body({ s }: { s: StreakInfo }) {
       underHeader
       footer={needsSnap ? <Button label={t('streak.snapCta')} icon="camera" size="lg" full onPress={() => router.navigate('/snap')} /> : undefined}
     >
-      <View style={styles.card} testID="streak-hero">
-        <SmoothFill {...CARD} />
-        <Hero s={s} state={today.state} />
-        <StreakWeek days={week.days} runs={week.runs} weekdays={weekdays} dayLabel={dayLabel} label={t('streak.week')} />
-      </View>
       <StreakCalendar
+        head={<Hero s={s} state={today.state} />}
         month={cal}
         title={monthLabel(cal.month, locale)}
         weekdays={weekdays}
@@ -82,10 +75,7 @@ function Body({ s }: { s: StreakInfo }) {
         prevLabel={t('streak.cal.prev')}
         nextLabel={t('streak.cal.next')}
         dayLabel={dayLabel}
-        selected={picked}
-        onSelect={setPicked}
         label={t('streak.cal.label', { month: monthLabel(cal.month, locale) })}
-        detail={pickedDay ? <Txt variant="smallStrong">{`${shortDay(pickedDay.day, locale)} · ${dayWord(pickedDay)}`}</Txt> : undefined}
         totals={[
           { key: 'done', label: t('streak.cal.snaps'), value: cal.counts.done },
           { key: 'frozen', label: t('streak.cal.freezes'), value: cal.counts.frozen },
@@ -131,35 +121,23 @@ function useRules() {
   ];
 }
 
-/** The streak big with its living icon, what today needs, how far the best is, and the best as a pill. */
+/**
+ * The streak, heading the calendar card (founder's pick "One card", 27 Dec 2026): the live campfire, the number, and
+ * under "day streak" what today needs. How far the best is lives on the ice podium below.
+ */
 function Hero({ s, state }: { s: StreakInfo; state: StreakIconState }) {
   const t = useT();
   const locale = usePrefs((p) => p.locale);
-  const { current, longest } = s.streak;
+  const { current } = s.streak;
   const pausedTill = s.pause.days.at(-1);
-  const toBeat = daysToBeatBest(current, longest);
-  const todayLine = t(`streak.today.${state}` as MessageKey);
-  const sub = pausedTill
-    ? t('streak.hero.paused', { date: shortDay(pausedTill, locale) })
-    : current === 0
-      ? t('streak.hero.newSub')
-      : toBeat === 0
-        ? t('streak.hero.top')
-        : toBeat === 1 ? t('streak.hero.beatOne') : t('streak.hero.beat', { n: toBeat });
-  const best = longest > current ? t('streak.hero.best', { n: longest }) : null;
+  const todayLine = pausedTill ? t('streak.hero.paused', { date: shortDay(pausedTill, locale) }) : t(`streak.today.${state}` as MessageKey);
   return (
-    <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={[t('streak.hero.title', { n: current }), todayLine, sub, best].filter(Boolean).join('. ')}>
-      <View style={styles.heroTop}>
-        <StreakIcon state={state} size={64} testID={`streak-hero-${state}`} />
-        <View style={styles.heroNum}>
-          <Txt variant="hero" fixed numberOfLines={1}>{String(current)}</Txt>
-          <Txt variant="h3" numberOfLines={1}>{t('streak.pill.unit')}</Txt>
-        </View>
-        {best ? <Pill label={best} /> : null}
-      </View>
+    <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t('streak.hero.title', { n: current })}. ${todayLine}`} testID="streak-hero">
+      <StreakIcon state={state} size={48} testID={`streak-hero-${state}`} />
+      <Txt variant="h1" fixed numberOfLines={1}>{String(current)}</Txt>
       <View style={styles.heroText}>
-        <Txt variant="bodyStrong">{todayLine}</Txt>
-        <Txt variant="small" tone="textMuted">{sub}</Txt>
+        <Txt variant="bodyStrong" numberOfLines={1}>{t('streak.pill.unit')}</Txt>
+        <Txt variant="small" tone="textMuted" numberOfLines={2}>{todayLine}</Txt>
       </View>
     </View>
   );
@@ -387,10 +365,8 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
 
 const styles = StyleSheet.create({
   card: { ...smoothBox(CARD), padding: space.md, gap: space.md },
-  hero: { gap: space.sm },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  heroNum: { flex: 1, minWidth: 0, gap: 0 },
-  heroText: { gap: 2 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  heroText: { flex: 1, minWidth: 0, gap: 0 },
   flex: { flex: 1, minWidth: 0 },
   podium: { marginHorizontal: -space.xxs },
   freeze: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

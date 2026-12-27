@@ -130,6 +130,19 @@ export const color = {
   ashInner: '#D8D3C9',
   ashCore: '#ECE8E1',
   emberBed: '#A3300F', // the glowing coals under a flame that waits for today's snap
+  fireHot: '#FFFBEA', // the white-hot heart of the core
+  fireBed: '#FFB13B', // the coals' bright middle
+  barkLight: '#9A5428', // the campfire's logs (founder, 27 Dec 2026: real wood): bark, top to underside
+  barkMid: '#6E3517',
+  barkDark: '#3F1C0B',
+  char: '#1F0F06', // where the fire has burnt the bark
+  woodEnd: '#E2B07C', // a sawn end: pale wood, darker growth rings
+  woodRing: '#B07A48',
+  emberCrack: '#FF8A2A', // cracks in the logs glowing with the coals
+  glint: '#FFF6D6', // the tiny glitters on and above the flame
+  ashLog: '#BDB7AC', // cold logs: no streak yet
+  ashLogEnd: '#D8D3C9',
+  smoke: 'rgba(200,195,188,0.5)',
   fireBand: '#FFE6D0', // the calendar's band joining days that kept the streak
   iceDeep: '#4E9BE0', // a Freeze-covered day: the flame turned to ice
   iceMid: '#9CCFF7',

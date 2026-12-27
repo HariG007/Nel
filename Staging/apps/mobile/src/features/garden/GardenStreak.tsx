@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { activeWeatherPause, harvestRest, istDayKey, streakFlame } from '@nel/shared';
 import { useAppStatus, useGarden, useMe, useStreakInfo } from '../../services';
 import { usePrefs } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { StreakPill, type StreakIconState } from '../../ui';
-
-/** Below this width, or with Large text, the pill shows the number alone so the Garden's title keeps its room. */
-const UNIT_MIN_WIDTH = 360;
 
 /**
  * The Garden header's streak (founder, 27 Dec 2026; Care moved to the side panel). The icon says today:
@@ -61,10 +57,8 @@ export function GardenStreak() {
   const t = useT();
   const { count, state, ready, role } = useStreakToday();
   const label = useStreakLabel(count, state);
-  const largeText = usePrefs((s) => s.largeText);
   const seen = usePrefs((s) => s.streakSeen);
   const setSeen = usePrefs((s) => s.setStreakSeen);
-  const { width } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
 
@@ -85,7 +79,6 @@ export function GardenStreak() {
       count={count}
       state={state}
       from={from}
-      unit={largeText || width < UNIT_MIN_WIDTH ? null : t('streak.pill.unit')}
       label={label}
       hint={t('streak.pill.hint')}
       onPress={() => router.push('/streak')}

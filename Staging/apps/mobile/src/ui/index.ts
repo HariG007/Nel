@@ -85,4 +85,4 @@ export { PhoneFrame, PHONE_RATIO, SCREEN_W, SCREEN_H, squirclePath } from './Pho
 export { BlurText } from './BlurText';
 export { StreakIcon, type StreakIconState } from './StreakIcon';
 export { StreakPill } from './StreakPill';
-export { StreakCalendar, StreakWeek } from './StreakCalendar';
+export { StreakCalendar } from './StreakCalendar';
