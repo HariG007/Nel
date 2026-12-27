@@ -468,7 +468,7 @@ function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: 
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           // The app's fields: a hairline, black when focused, red for a refusal (Form.tsx).
-          style={[styles.pickInput, { borderColor: bad ? colors.danger : focused ? colors.text : colors.border, borderWidth: focused || bad ? 1.5 : 1 }]}
+          style={[styles.pickInput, { borderColor: bad ? colors.danger : focused ? colors.text : colors.border, borderWidth: focused || bad ? 1.5 : 1 }, !text && styles.pickEmpty]}
           accessibilityLabel={t('cheer.any.input')}
           accessibilityHint={t('cheer.any.hint')}
           testID="cheer-any-input"
@@ -644,6 +644,8 @@ const styles = StyleSheet.create({
   moreCamera: { backgroundColor: colors.cameraControl },
   pick: { gap: space.md, paddingBottom: space.sm },
   pickInput: { height: 72, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, color: colors.text, fontSize: 40, textAlign: 'center', paddingVertical: 0, includeFontPadding: false, outlineWidth: 0 },
+  // An emoji placeholder can't take a faint colour, so the empty field fades it: it never reads as typed.
+  pickEmpty: { opacity: 0.45 },
   pickRow: { gap: space.xs },
   // One even row: up to eight round cells share the width (at most 52 each), so nothing wraps unevenly.
   pickItems: { flexDirection: 'row', gap: 6 },
