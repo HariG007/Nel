@@ -228,10 +228,19 @@ export function useChangePlant() {
   });
 }
 
-/** Streak, Freezes and pause for S26. */
+/**
+ * Streak, Freezes and pause for S26, and the Garden's streak pill. It carries the credits and the streak, which other
+ * actions change (a harvest, an unlock, a snap), so it follows the account: whenever Me refreshes, this refreshes too,
+ * keeping the last answer on screen meanwhile. A Freeze is never checked against a stale balance.
+ */
 export function useStreakInfo() {
   const scenario = useScenario();
-  return useQuery({ queryKey: ['streakInfo', scenario], queryFn: () => call(scenario, () => service.getStreakInfo()) });
+  const me = useMe();
+  return useQuery({
+    queryKey: ['streakInfo', scenario, me.dataUpdatedAt],
+    queryFn: () => call(scenario, () => service.getStreakInfo()),
+    placeholderData: keepPreviousData,
+  });
 }
 
 function useStreakWrite<V, R>(write: (v: V) => Promise<Result<R>>) {

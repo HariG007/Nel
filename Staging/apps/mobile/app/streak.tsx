@@ -5,7 +5,7 @@ import {
   addDays, color as colors, daysToBeatBest, daysToFreeFreeze, istDayKey, MAX_PAUSE_DAYS, monthOf, podiumRuns, radius, rescueAsk, RESCUE_MIN_STREAK, space,
   streakMonth, streakThisWeek, type MessageKey, type StreakCalDay, type StreakInfo,
 } from '@nel/shared';
-import { failureOf, useBuyFreeze, useGarden, usePause, useResumePause, useSettings, useStreakInfo, useUpdateSettings } from '../src/services';
+import { failureOf, useBuyFreeze, useGarden, useMe, usePause, useResumePause, useSettings, useStreakInfo, useUpdateSettings } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { monthLabel, monthShort, shortDay, weekdayHeader } from '../src/lib/dates';
@@ -227,15 +227,18 @@ function useBuyFreezeAction(s: StreakInfo) {
   const t = useT();
   const toast = useToast((p) => p.show);
   const buy = useBuyFreeze();
+  const me = useMe();
   const attempt = useRef(0);
   const full = s.streak.freezes >= s.freezeCap;
-  const short = s.credits < s.freezePrice;
+  // The account's own balance is the freshest; the server checks again and refuses a short balance anyway.
+  const credits = me.data?.credits ?? s.credits;
+  const short = credits < s.freezePrice;
   return {
     pending: buy.isPending,
     run: () => {
       if (buy.isPending) return;
       if (full) return toast(t('streak.freezes.full'));
-      if (short) return toast(t('streak.freezes.short', { credits: s.credits, price: s.freezePrice }));
+      if (short) return toast(t('streak.freezes.short', { credits, price: s.freezePrice }));
       attempt.current += 1;
       buy.mutate({ key: `freeze:${Date.now()}:${attempt.current}` }, {
         onSuccess: () => toast(t('streak.freezes.bought')),

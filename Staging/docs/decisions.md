@@ -2013,3 +2013,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
     streak days); arrows back to the first snap's month (never past this month, never before the server's 400-day log);
     a tap on a day says how it went; totals of snaps, Freezes, pauses and misses. "Snap today" waits at the bottom while
     today needs a snap. Rules in `domain/streakCalendar.ts` (tested); the day log comes with StreakInfo (`log`).
+- Streak info follows the account (27 Dec 2026, found by the smoke run): its query refreshes whenever Me does, so the streak page never checks a Freeze against a stale balance (a harvest's credits had not reached it); the buy check reads the account's own balance, and the server checks again.
