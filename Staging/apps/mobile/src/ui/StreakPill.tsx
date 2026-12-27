@@ -116,8 +116,9 @@ export const StreakPill = memo(function StreakPill({ count, state, from, unit, l
           </View>
           {unit ? (
             <View>
-              <Txt variant="smallStrong" fixed numberOfLines={1} style={styles.hidden}>{unit}</Txt>
-              {both(unit, 'smallStrong')}
+              <Words text={unit} style={styles.hidden} />
+              <Animated.View style={[styles.abs, { opacity: inkOn }]}><Words text={unit} /></Animated.View>
+              <Animated.View style={[styles.abs, { opacity: glow }]}><Words text={unit} onInk /></Animated.View>
             </View>
           ) : null}
         </>
@@ -125,6 +126,19 @@ export const StreakPill = memo(function StreakPill({ count, state, from, unit, l
     </Pressable>
   );
 });
+
+/**
+ * "day streak" with a set gap between its words: the face's own space is a hair at this size, so the words would read
+ * as one. Works for any language's words.
+ */
+function Words({ text, onInk = false, style }: { text: string; onInk?: boolean; style?: object }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <View style={[styles.words, style]}>
+      {words.map((w, i) => <Txt key={i} variant="smallStrong" tone={onInk ? 'textOnPrimary' : 'text'} fixed numberOfLines={1}>{w}</Txt>)}
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   pill: { height: H, borderRadius: H / 2, paddingLeft: 11, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -136,4 +150,5 @@ const styles = StyleSheet.create({
   num: { overflow: 'hidden', justifyContent: 'center' },
   abs: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, justifyContent: 'center' },
   hidden: { opacity: 0 },
+  words: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });
