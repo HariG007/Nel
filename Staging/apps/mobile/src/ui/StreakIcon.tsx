@@ -8,13 +8,15 @@ import { useStill } from './Motion';
  * The streak's living icon (founder, 27 Dec 2026, after his campfire reference). A campfire, and a state for each
  * kind of day:
  *
- *   lit      today is snapped: a real campfire. Two crossed logs on a bed of coals, and a real flame: rendered offline
- *            from rising, evolving turbulence (scripts/fire/fire.c), so tongues lick up, split and break away instead of
- *            shapes stretching; sparks and embers born in it rise on the draught, twinkle and cool from white-yellow to
- *            red. A seamless 2 s loop of 48 frames, played by stepping one sprite sheet on the native thread (no JS per
- *            frame), plus a few embers that float free on longer clocks so the fire never visibly repeats. A soft glow,
- *            and at large sizes a wisp of smoke. The logs are real wood: bark and its grain, a knot, charring where the
- *            fire sits, cracks that glow with the coals, sawn ends with their growth rings.
+ *   lit      today is snapped: a real campfire. Two crossed logs on a bed of coals, and the clay three-flame fire
+ *            brought to life (scripts/fire/clay.c): a round body with a tall middle tongue and one on each shoulder,
+ *            melted together and shaded like clay; the base stays planted while each tip sways, leans and reaches on
+ *            its own beat, ripples climb the edges with the rising gas, droplets pinch off the tips and rise, the inner
+ *            flame follows a beat behind and the white-hot core flickers; sparks born at the tips rise on the draught,
+ *            twinkle and cool from white-yellow to red. A seamless 2 s loop of 48 frames, played by stepping one sprite
+ *            sheet on the native thread (no JS per frame), plus a few embers that float free on longer clocks so the fire
+ *            never visibly repeats. A soft glow, and at large sizes a wisp of smoke. The logs are real wood: bark and its
+ *            grain, a knot, charring where the fire sits, cracks that glow with the coals, sawn ends with their rings.
  *   waiting  a streak that needs today's snap: the same logs, coals breathing and a low, flickering flame (its own loop).
  *   frozen   a Freeze covers today: the flame turned to ice, still, with a glint that twinkles at its tip.
  *   paused   a pause day (travel, weather, rest after a harvest): a drop of water with a slow ripple below.
@@ -442,7 +444,7 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
       ) : null}
 
       {/* Embers that float free of the loop: rise off the flame's tips on a drifting path, twinkling, each on its own clock. */}
-      {state === 'lit' && !still ? EMBERS.map((e, i) => {
+      {state === 'lit' && !still ? <View pointerEvents="none" style={[styles.layer, box]}>{EMBERS.map((e, i) => {
         if (i >= emberCount) return null;
         const p = v.embers[i]!;
         const d = Math.max(5, size * e.d);
@@ -462,7 +464,7 @@ export const StreakIcon = memo(function StreakIcon({ state, size = 24, live = tr
             }]}
           />
         );
-      }) : null}
+      })}</View> : null}
       </Animated.View>
     </View>
   );

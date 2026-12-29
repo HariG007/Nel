@@ -104,7 +104,24 @@ async function tapTop(label) {
     if (i) await page.waitForTimeout(250);
     at = await topPoint(label);
   }
-  if (!at) { errors.push(`could not tap "${label}" on top`); return; }
+  if (!at) {
+    // Say why: not there, off screen, or what lies over it (the covering element and its test ids).
+    const why = await page.evaluate((l) => {
+      const els = [...document.querySelectorAll(`[aria-label="${l}"]`)];
+      if (!els.length) return 'not on the page';
+      return els.map((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) return 'hidden';
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const ids = [];
+        for (let e = hit; e && ids.length < 6; e = e.parentElement) { const id = e.getAttribute('data-testid') || e.getAttribute('aria-label'); if (id) ids.push(id.slice(0, 40)); }
+        return `at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} under ${hit ? hit.tagName.toLowerCase() : 'nothing'} [${ids.join(' < ')}]`;
+      }).join('; ');
+    }, label).catch(() => '?');
+    errors.push(`could not tap "${label}" on top (${why})`);
+    await page.screenshot({ path: `${OUT}/fail-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png` }).catch(() => undefined);
+    return;
+  }
   await page.mouse.click(at.x, at.y);
   await page.waitForTimeout(400);
 }

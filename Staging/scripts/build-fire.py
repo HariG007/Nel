@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-The streak campfire's flame as sprite sheets (founder, 27 Dec 2026: a real flame with sparks, not shapes stretched up
-and down). Renders scripts/fire/fire.c (a noise-driven flame and its sparks, a seamless loop) and packs the frames.
+The streak campfire's flame as sprite sheets (founder, 27 Dec 2026: the clay three-flame shape, alive like real fire,
+with sparks; not shapes stretched up and down). Renders scripts/fire/clay.c (a seamless loop) and packs the frames.
 
     python3 scripts/build-fire.py
 
@@ -21,7 +21,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'apps', 'mobile', 'assets', 'fire')
-BIN = '/tmp/nel-fire'
+BIN = '/tmp/nel-fire-clay'
 SEED = {'lit': 7, 'low': 11}
 SHEETS = [  # name, mode, frame width, frames, columns
     ('lit-s', 'lit', 84, 48, 8), ('lit-l', 'lit', 132, 48, 8),
@@ -31,7 +31,7 @@ STILL = {'lit': 0, 'low': 0}  # the frame used when nothing moves
 
 
 def build():
-    subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', BIN, os.path.join(HERE, 'fire', 'fire.c'), '-lm'], check=True)
+    subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', BIN, os.path.join(HERE, 'fire', 'clay.c'), '-lm'], check=True)
 
 
 def render(mode, w, n, sparks=True):
