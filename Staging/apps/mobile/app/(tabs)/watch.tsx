@@ -8,13 +8,13 @@ import {
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useProgressive } from '../../src/lib/progressive';
-import { useFeed, useFollowRequests, useGarden, useMe, useSetFollow, useStakes, failureOf } from '../../src/services';
+import { useFeed, useFollowRequests, useGarden, useMe, useSetFollow, failureOf } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
 import { useDrawer } from '../../src/state/drawer';
 import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
-import { FactBlock, InviteBlock, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
+import { FactBlock, InviteBlock, RevealBlock } from '../../src/features/watch/Extras';
 import { CheerGoal } from '../../src/features/watch/CheerGoal';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -142,11 +142,6 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
     myPlants: new Set((garden.data ?? []).map((g) => g.plantId)),
   }) : []), [tab, me, data, following, garden.data]);
   const watched = seenToday(seen, new Date());
-  const stakeList = useStakes();
-  const stakes = tab === 'today' ? stakeList.data ?? [] : [];
-  // One weather stake after every third post (PRD 6.9); any left over follow the posts.
-  const stakeAfter = (i: number) => ((i + 1) % 3 === 0 ? stakes[(i + 1) / 3 - 1] : undefined);
-  const leftover = stakes.slice(Math.floor(shown.length / 3));
 
   if (feed.isPending) {
     return (
@@ -337,12 +332,10 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
             />
             )}
-            {stakeAfter(i) ? (<><Divider /><StakeBlock stake={stakeAfter(i)!} /></>) : null}
             {tab === 'today' && i === SPONSOR_FEED_AFTER - 1 ? <SponsorFeedCard /> : null}
           </View>
         );
       })}
-      {visible >= shown.length ? leftover.map((st) => <View key={st.id}><Divider /><StakeBlock stake={st} /></View>) : null}
       {tab === 'today' ? <FactBlock divided /> : null}
     </View>
   );

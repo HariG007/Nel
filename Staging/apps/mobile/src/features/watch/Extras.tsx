@@ -1,20 +1,16 @@
-import { useRef } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import { createURL } from 'expo-linking';
 import { router } from 'expo-router';
 import {
-  CREDIT_EARN, formatIstClock, space, getPlant, istDayKey, STAKE_RESOLVE_HOURS, type FactKind, type MessageKey, type StakePick, type StakeWeather, type WeatherStake,
+  CREDIT_EARN, space, getPlant, type FactKind, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useFactOfDay, usePickStake, useReveals } from '../../services';
+import { useFactOfDay, useReveals } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
-import { usePrefs, useToast } from '../../state/prefs';
-import { Divider, FactCard, GroupRow, InviteRow, ListGroup, StakeCard, Txt, type IconName } from '../../ui';
+import { usePrefs } from '../../state/prefs';
+import { Divider, FactCard, GroupRow, InviteRow, ListGroup, Txt, type IconName } from '../../ui';
 import { plantArt, plantArtRatio } from '../../lib/photos';
 
-
-const WEATHER_ICON: Record<StakeWeather, IconName> = { heat: 'thermometer-outline', heavy_rain: 'rainy-outline', humid: 'water-outline' };
-const PICK: Record<StakePick, MessageKey> = { survive: 'stake.survive', struggle: 'stake.struggle' };
 
 /** What a line with no plant is about, by its kind: its byline name and icon. */
 const KIND: Record<FactKind, { name: MessageKey; icon: IconName }> = {
@@ -52,49 +48,6 @@ export function FactBlock({ divided }: { divided?: boolean }) {
         />
       </View>
     </>
-  );
-}
-
-/** One weather stake (PRD 6.9). Picks close when the resolve window opens; shares show only after your pick. */
-export function StakeBlock({ stake: s }: { stake: WeatherStake }) {
-  const t = useT();
-  const locale = usePrefs((st) => st.locale);
-  const pick = usePickStake();
-  const key = useRef(`stake:${s.id}:${Date.now().toString(36)}`);
-  const plant = getPlant(s.plantId).name[locale];
-  const closesAt = new Date(new Date(s.openedAt).getTime() + STAKE_RESOLVE_HOURS.from * 3600_000);
-  const closed = Date.now() >= closesAt.getTime();
-  const total = s.counts.survive + s.counts.struggle;
-  const pct = (k: StakePick) => (total ? t('stake.pct', { pct: Math.round((s.counts[k] / total) * 100) }) : undefined);
-  const showShares = !!s.myPick || !!s.resolved || closed;
-  const by = shortDay(s.resolvesBy, locale);
-  const pickBy = `${istDayKey(closesAt) === istDayKey(new Date()) ? '' : `${shortDay(istDayKey(closesAt), locale)}, `}${formatIstClock(closesAt)}`;
-
-  const note = s.resolved
-    ? s.myPick ? t('stake.youPicked', { pick: t(PICK[s.myPick]) }) : t('stake.noPick')
-    : s.myPick ? t('stake.picked', { pick: t(PICK[s.myPick]), date: by })
-    : closed ? t('stake.closed', { date: by })
-    : t('stake.open', { time: pickBy, date: by });
-  const result = s.resolved
-    ? `${t(s.resolved === 'survive' ? 'stake.survived' : 'stake.struggled')}${s.points ? ` ${s.myPick === s.resolved ? t('stake.right', { points: s.points }) : t('stake.part', { points: s.points })}` : ''}`
-    : undefined;
-
-  return (
-    <StakeCard
-      icon={WEATHER_ICON[s.weather]}
-      head={`${s.city} · ${t(`stake.weather.${s.weather}` as MessageKey)} · ${t(`stake.value.${s.weather}` as MessageKey, { value: s.value })} · ${t('stake.city')}`}
-      question={t('stake.question', { name: s.growerNickname, plant })}
-      options={(['survive', 'struggle'] as const).map((k) => ({ key: k, label: t(PICK[k]), pct: showShares ? pct(k) : undefined }))}
-      chosen={s.myPick}
-      winner={s.resolved}
-      disabled={!!s.myPick || !!s.resolved || closed || pick.isPending}
-      note={note}
-      result={result}
-      onPick={(k) => pick.mutate({ id: s.id, pick: k as StakePick, key: key.current }, {
-        onSuccess: () => useToast.getState().show(t('stake.done', { pick: t(PICK[k as StakePick]) })),
-        onError: (e) => useToast.getState().show(failureOf(e).message),
-      })}
-    />
   );
 }
 
