@@ -739,7 +739,8 @@ try {
     if (!(await page.getByRole('button', { name: l, exact: true }).count())) errors.push(`the drawer should open ${l}`);
   }
   if (!(await page.getByRole('button', { name: 'Inbox', exact: true }).count())) errors.push('the drawer should open the inbox');
-  if (!(await page.getByRole('button', { name: 'Sprout+', exact: true }).count())) errors.push('the drawer should open Sprout+');
+  // No subscription anywhere (founder, 29 Dec 2026).
+  if (await page.getByRole('button', { name: /Sprout\+/ }).count()) errors.push('the drawer should have no Sprout+');
   if (!(await page.locator('[data-testid="drawer-profile"]:visible').count())) errors.push('the drawer should open your profile from its top card');
   await page.waitForTimeout(400);
   {
@@ -2511,7 +2512,7 @@ try {
   await page.goBack(); // and out of Care
   await page.waitForTimeout(400);
 
-  // S20 Grow next, the locked sheet and S56 Sprout+ (PRD 2.4, 4.3, 10.2, 22.8). The first harvest opened slot 3 and Tier 1.
+  // S20 Grow next and the locked sheet (PRD 2.4, 4.3, 10.2). The first harvest opened slot 3 and Tier 1. No Sprout+.
   await tap('Garden', 'tab');
   await tapRx('button', /^Start a plant\./);
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should open from the Start a plant card'));
@@ -2520,11 +2521,11 @@ try {
     const label = await page.locator('[role="button"][aria-label^="Tulsi (holy basil)."]:visible').first().getAttribute('aria-label').catch(() => '');
     if (!label || /Locked$/.test(label)) errors.push(`tulsi should be open after the first harvest (${label})`);
   }
-  // Open plants are photo cards with a frosted panel; locked ones are softly blurred with a lock and offer both ways in.
+  // Open plants are photo cards with a frosted panel; locked ones are softly blurred with a lock and one way in.
   {
     if (!(await page.locator('[data-testid^="next-open-"]:visible').count())) errors.push('open plants should show as photo cards');
     if (!(await page.locator('[data-testid^="next-locked-"] [data-testid="locked-card-lock"]').count())) errors.push('locked plants should show the lock');
-    if (!(await page.getByRole('button', { name: 'Sprout+: Okra (bhendi)', exact: true }).count())) errors.push('a locked card should offer Sprout+');
+    if (await page.getByRole('button', { name: 'Sprout+: Okra (bhendi)', exact: true }).count()) errors.push('a locked card should not offer Sprout+');
     if (!(await page.getByRole('button', { name: /^\d[\d,]* credits: Okra \(bhendi\)$/ }).count())) errors.push('a locked card should offer the credits unlock');
     await page.locator('[data-testid^="next-locked-"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
     await page.waitForTimeout(600);
@@ -2542,56 +2543,10 @@ try {
   if (!(await page.locator('[data-testid="locked-stage"] [data-testid="locked-art"]').count()) || !(await page.locator('[data-testid="locked-lock"]').count())) errors.push('a locked plant should show blurred with its lock');
   await page.waitForTimeout(900);
   await shot('locked-sheet');
-  await tap('Unlock with Sprout+', 'button');
-  await page.locator('[data-testid="plus-price"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plans should open from the locked sheet'));
-  // Redesigned with the founder (24 Dec 2026): the price per month large with what is billed under it; "How billing
-  // works" folded, its closed line already saying the free days, the charge day and the price; one source (plusOffer).
-  {
-    const price = await page.locator('[data-testid="plus-price"]').first().getAttribute('aria-label').catch(() => '');
-    if (!/^₹49 \/ month Billed ₹49 every month$/.test(price ?? '')) errors.push(`monthly price block: ${price}`);
-    const charge = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + 7 * 864e5));
-    await expectText(`Free until ${charge}, then ₹49 a month`, 'the folded billing line names the free days, the charge day and the price');
-    await tapRx('button', /^How billing works/);
-    await page.locator('[data-testid="plus-timeline"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('How billing works should open its steps'));
-    await expectText('Every plant opens. Nothing is charged.', 'the trial on the timeline');
-    if (!(await page.locator(`[data-testid="plus-timeline"] :text-is("${charge}")`).count())) errors.push(`the timeline should name the charge day (${charge})`);
-    await expectText('₹49 for the month, unless you cancel before.', 'what is charged then');
-    await expectText('Cancel any time in Google Play.', 'how to cancel');
-    if (await page.getByRole('button', { name: 'Maybe later', exact: true }).count()) errors.push('Maybe later is gone: the back arrow is the way out');
-    // The swipe sits pinned at the bottom; let go before half way and it springs back without starting anything.
-    if (!(await page.locator('[data-testid="plus-swipe"]:visible').count())) errors.push('the Start trial swipe should be pinned at the bottom');
-    await swipe('plus-swipe', 0.3);
-    await page.waitForTimeout(900);
-    if (await page.getByText('Free trial started. Every plant is open.').count()) errors.push('a short swipe must not start the trial');
-    {
-      const back = await page.evaluate(() => {
-        const tr = document.querySelector('[data-testid="plus-swipe"]'), th = document.querySelector('[data-testid="plus-swipe-thumb"]');
-        return tr && th ? Math.round(th.getBoundingClientRect().left - tr.getBoundingClientRect().left) : -1;
-      });
-      if (back < 0 || back > 8) errors.push(`a short swipe should spring back to the start (thumb at ${back})`);
-    }
-    // Restore asks first in a sheet.
-    await tapTopSel('[data-testid="plus-restore"]', 'Restore purchases');
-    await page.getByText('Restore Sprout+?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Restore purchases should ask first'));
-    await shot('plus-restore-sheet');
-    await tap('Not now', 'button');
-    await page.waitForTimeout(500);
-    await shot('plus');
-    await page.locator('[data-testid="plus-timeline"]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
-    await page.waitForTimeout(300);
-    await shot('plus-timeline');
-    await tapRx('radio', /^Yearly/);
-    await page.waitForTimeout(400);
-    const year = await page.locator('[data-testid="plus-price"]').first().getAttribute('aria-label').catch(() => '');
-    if (!/^₹33 \/ month ₹399 billed once a year$/.test(year ?? '')) errors.push(`yearly price block: ${year}`);
-    await expectText('₹399 for the year, unless you cancel before.', 'the yearly charge');
-    if (!(await page.getByRole('radio', { name: 'Yearly, Save 32%' }).count())) errors.push('Yearly should carry its saving');
-    await shot('plus-yearly');
-    await tapRx('button', /^Free and Sprout\+/);
-    await page.locator('[data-testid="plus-compare"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Free and Sprout+ should open its table'));
-    await scrollShot('plus', 2);
-  }
-  await page.goBack();
+  if (await page.getByRole('button', { name: /Sprout\+/ }).count()) errors.push('the locked sheet should offer no Sprout+');
+  // Close the sheet by its backdrop (a tap above the panel).
+  await page.getByRole('button', { name: 'Close', exact: true }).last().click({ position: { x: 20, y: 20 }, timeout: 5000 }).catch(() => errors.push('the locked sheet should close from its backdrop'));
+  await page.waitForTimeout(500);
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Back should go to Grow next'));
   await tapRx('button', /^Tulsi \(holy basil\)\./);
   await page.getByRole('button', { name: 'Start Tulsi (holy basil)', exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('an open plant should open its guide'));
@@ -2638,7 +2593,8 @@ try {
   }
   await shot('garden-now');
 
-  // Back on the sample garden (both slots in use, 120 credits): unlock Tier 1 early with credits, then try Sprout+.
+  // Back on the sample garden (both slots in use, 120 credits): unlock Tier 1 early with credits; its guide then waits
+  // for a free slot.
   await tapRx('button', /^Start a plant\./);
   await page.getByText('All your plant slots are in use').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should say when every slot is in use'));
   await tapRx('button', /^Tulsi \(holy basil\)\./);
@@ -2652,19 +2608,13 @@ try {
   await shot('unlock-confirm');
   await tap('Unlock now', 'button');
   await page.getByText('Tulsi (holy basil) and Wheatgrass are open for good').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open the whole tier'));
-  await tapRx('button', /^Okra \(bhendi\)\./);
-  await tap('Unlock with Sprout+', 'button');
-  await page.locator('[data-testid="plus-swipe"]').first().waitFor({ timeout: 8000 }).catch(() => undefined);
-  await swipe('plus-swipe', 0.95);
-  await page.getByText('Free trial started. Every plant is open.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the trial should start'));
-  await page.locator(':text("Open with Sprout+"):visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ plants should say how they opened'));
-  await shot('grow-next-plus');
-  await tapRx('button', /^Okra \(bhendi\)\./);
-  await page.getByText('Opened by Sprout+.', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('a Sprout+ plant should say it keeps growing if Sprout+ ends'));
+  await page.waitForTimeout(600);
+  await tapRx('button', /^Tulsi \(holy basil\)\./);
+  await page.getByRole('button', { name: 'Start Tulsi (holy basil)', exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('an unlocked plant should open its guide'));
   if (!(await page.locator('[data-testid="start-full"]:visible').count())) errors.push('the guide should say every slot is in use, by the Start button');
   await expectText('All plant slots are in use', 'full slots on the guide');
   {
-    const off = await page.getByRole('button', { name: 'Start Okra (bhendi)', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
+    const off = await page.getByRole('button', { name: 'Start Tulsi (holy basil)', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
     if (off !== 'true') errors.push(`Start should wait for a free slot (aria-disabled=${off})`);
   }
   await scrollShot('start-full', 2);
@@ -2672,14 +2622,6 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await openCare();
-  await tapRx('button', /^Sprout\+\./);
-  await page.getByText('Free trial on').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Sprout+ should show the trial state'));
-  await shot('plus-trial');
-  await page.goBack();
-  await page.waitForTimeout(400);
-  await page.goBack(); // and out of Care
-  await page.waitForTimeout(400);
   // Part 26 (S48): the Sprout Credits wallet, from the drawer: the card, gift asks, this month, history, buying a
   // Freeze and gifting one (each spends once and the balance follows the ledger).
   {
@@ -2745,103 +2687,51 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
-  // Part 31 (S57): My insights. With Sprout+ (the trial is on here) the page is the grower's own record; free, it is a
-  // marked sample with one way to Sprout+. The weekly Sprout+ card on My Garden shows once and goes with Not now.
+  // Part 31 (S57): My insights, free for every grower (founder, 29 Dec 2026): always the grower's own record, no
+  // sample, no upgrade. No Sprout+ banner or card on My Garden either.
   {
     await openMenu();
     await tapTop('My insights');
     await page.locator('[data-testid="mi-streak"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My insights should open on the streak card'));
     await page.waitForTimeout(500);
-    if (await page.locator('[data-testid="mi-sample"]:visible').count()) errors.push('with Sprout+ My insights should be your own numbers, not the sample');
+    if (await page.locator('[data-testid="mi-sample"]').count()) errors.push('My insights should be your own numbers, never a sample');
+    if (await page.getByRole('button', { name: /Sprout\+/ }).count()) errors.push('My insights should offer no Sprout+');
     await expectText('Longest', 'the streak card shows the longest run');
     await expectText('Snapped', 'the calendar has a key');
+    await expectText('Garden score', 'the overview opens on the garden score');
+    await expectText('Needs attention', 'what needs the grower now');
+    await expectText('vs last 30 days', 'headline numbers compare with the period before');
     await expectText('Only your own data. Never your exact location.', 'the privacy line');
     await shot('insights-own');
+    // The range drives the comparison.
+    await tap('7 days', 'tab');
+    await page.waitForTimeout(900);
+    await expectText('vs last 7 days', 'the comparison follows the range');
+    if (!(await page.locator('[data-testid="mi-kpi-checkins"]').count())) errors.push('the headline numbers should show check-ins');
+    await shot('insights-own-7d');
+    await tap('30 days', 'tab');
+    await page.waitForTimeout(900);
+    // Charts read a value on tap: a weekday bar shows its tip.
+    {
+      const bar = page.locator('[data-testid="mi-rhythm"]').getByRole('button', { name: /^[A-Z][a-z]? · \d+$/ }).first();
+      await bar.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+      await page.waitForTimeout(300);
+      const name = (await bar.getAttribute('aria-label').catch(() => '')) ?? '';
+      await bar.click({ timeout: 4000 }).catch(() => errors.push('a weekday bar should be tappable'));
+      await page.waitForTimeout(400);
+      if (!name || !(await page.locator('[data-testid="mi-rhythm"]').getByText(name, { exact: true }).count())) errors.push(`tapping a bar should show its value (${name})`);
+      await shot('insights-bar-tip');
+    }
+    await scrollTop();
     await scrollShot('insights-own', 8);
     await expectText('Export my data', 'your own insights can be exported');
     await scrollTop();
     await page.goBack();
     await page.waitForTimeout(400);
-    await openDev();
-    await tap('free', 'button');
-    await page.goBack();
-    await page.waitForTimeout(300);
-    await openMenu();
-    await tapTop('My insights');
-    await page.locator('[data-testid="mi-sample"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('free, My insights should be a marked sample'));
-    await page.waitForTimeout(500);
-    await expectText('Sample numbers. Yours come with Sprout+.', 'the sample says whose numbers these are');
-    await expectText('Mostly 7–8 am', 'the sample shows the usual hour');
-    await expectText('Garden score', 'the overview opens on the garden score');
-    await expectText('Needs attention', 'what needs the grower now');
-    await expectText('Radish is ready to harvest', 'an attention row in the sample');
-    await expectText('vs last 30 days', 'headline numbers compare with the period before');
-    await expectText('fastest for you', 'the sample compares feeding');
-    await expectText('A pattern from your grows, not proof.', 'the feeding comparison is not proof');
-    await shot('insights-sample');
-    // The range drives the score and the headline numbers.
-    {
-      const kpi = async () => (await page.locator('[data-testid="mi-kpi-checkins"]').first().getAttribute('aria-label').catch(() => '')) ?? '';
-      const month = await kpi();
-      await tap('7 days', 'tab');
-      await page.waitForTimeout(900);
-      const week = await kpi();
-      if (!week || week === month) errors.push(`switching to 7 days should change the check-ins (30 days "${month}", 7 days "${week}")`);
-      await expectText('vs last 7 days', 'the comparison follows the range');
-      await shot('insights-sample-7d');
-      await tap('30 days', 'tab');
-      await page.waitForTimeout(900);
-    }
-    // Charts read a value on tap: a weekday bar shows its tip.
-    {
-      const bar = page.getByRole('button', { name: /^W · \d+$/ }).first();
-      // Centred, so the floating "See Sprout+" button does not cover it.
-      await bar.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
-      await page.waitForTimeout(300);
-      await bar.click({ timeout: 4000 }).catch(() => errors.push('a weekday bar should be tappable'));
-      await page.waitForTimeout(400);
-      if (!(await page.locator('[data-testid="mi-rhythm"]').getByText(/^W · \d+$/).count())) errors.push('tapping a bar should show its value');
-      await shot('insights-bar-tip');
-    }
-    await scrollTop();
-    await scrollShot('insights-sample', 9);
-    if (await page.getByText('Export my data').count()) errors.push('the sample should not offer an export');
-    await tap('See Sprout+', 'button');
-    await page.locator('[data-testid="plus-price"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See Sprout+ should open the plans'));
-    await page.goBack();
-    await page.waitForTimeout(400);
-    await page.goBack();
-    await page.waitForTimeout(400);
-    // The weekly card (PRD 22.8.2): due now, once; Not now puts it away.
-    await openDev();
-    await tapTop('Sprout+ card due');
-    await page.goBack();
-    await page.waitForTimeout(300);
     await tap('Garden', 'tab');
-    // The poll card wins the day when it is due (it was forced on earlier): put it away first.
-    if (await page.locator('[data-testid="garden-poll"]:visible').count()) {
-      await page.locator('[data-testid="garden-poll"]:visible').first().getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => undefined);
-      // With the poll put away, the Sprout+ card that is still due takes its place.
-      await page.waitForTimeout(600);
-    }
-    // Sprout+ now leads the banners at the top of the Garden for a free grower, and stays away while a streak is at risk.
     await scrollTop();
-    const plusSlide = page.locator('[data-testid="promo-plus"]').first();
-    const istHour = (new Date().getUTCHours() + 5 + (new Date().getUTCMinutes() + 30 >= 60 ? 1 : 0)) % 24;
-    if (istHour >= 21) {
-      await page.waitForTimeout(1500);
-      if (await page.locator('[data-testid="promo-plus"]:visible').count()) errors.push('the Sprout+ banner should wait while a streak is at risk');
-      console.log('sprout+ banner: held back (streak at risk after 9 pm IST)');
-    } else {
-      await plusSlide.waitFor({ timeout: 8000 }).catch(() => errors.push('a free grower should see the Sprout+ banner on My Garden'));
-      await page.waitForTimeout(300);
-      await shot('garden-plus');
-    }
-    await scrollTop();
-    await openDev();
-    await tap('trial', 'button');
-    await page.goBack();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600);
+    if (await page.locator('[data-testid="promo-plus"]').count()) errors.push('My Garden should have no Sprout+ banner');
   }
   // Part 27 (S49): the inbox (a card per day, the next digest on top) and notification settings.
   {

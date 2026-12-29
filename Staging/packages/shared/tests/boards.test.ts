@@ -100,7 +100,7 @@ test('service: city board is ranked with movement; private mode takes you off bu
   assert.ok(b.data.rows.every((r) => r.city === null || r.city === 'Bengaluru'), 'city board stays in your city');
   assert.ok(b.data.me?.shown && b.data.me.rank !== null);
   assert.equal(b.data.rows.filter((r) => r.isMe).length, 1);
-  assert.equal(b.data.insights, null, 'advanced views are Sprout+ only');
+  assert.ok(b.data.insights && b.data.insights.history.length === 4 && b.data.insights.topPercent > 0, 'your place views are for everyone (no subscription)');
   await s.setPrivacy('private');
   await s.updateSettings({ publicBoards: false });
   const off = await s.getBoard({ who: 'grower', scope: 'city' });

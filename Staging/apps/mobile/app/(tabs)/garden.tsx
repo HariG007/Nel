@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { activeWeatherPause, deviceOnIst, hasSproutPlus, PLUS_TRIAL_DAYS, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
+import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
 import { useAppStatus, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePollPrompt, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { GardenStreak } from '../../src/features/garden/GardenStreak';
@@ -9,7 +9,7 @@ import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
 import { useT } from '../../src/lib/i18n';
-import { ART_ASPECT, BANNER_ART, plantArt, plantArtRatio, plantPhoto } from '../../src/lib/photos';
+import { BANNER_ART, plantArt, plantArtRatio, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
@@ -25,7 +25,7 @@ const growNext = () => router.push('/grow-next');
 /**
  * Home (My Garden). One scrolling page on a soft dot-grid header: search, the plants growing now (the section
  * opens the Grow next page), today's streak nudge, past crops and the fact of the day. The header carries the streak
- * (its pill opens the streak calendar); Care (feeding, freezes, pause, privacy, Sprout+) lives in the side panel.
+ * (its pill opens the streak calendar); Care (feeding, freezes, pause, privacy) lives in the side panel.
  */
 export default function GardenScreen() {
   const t = useT();
@@ -34,17 +34,8 @@ export default function GardenScreen() {
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
   const prompt = usePollPrompt();
   const refresh = () => { me.refetch(); garden.refetch(); prompt.refetch(); };
-  const atRisk = (garden.data ?? []).some((g) => g.status === 'at_risk');
-  // The banners (founder, 24 Dec 2026): Sprout+ first for a free grower, never while a streak is at risk (the snap
-  // comes first, PRD 22.8.2); then what the app can do.
+  // The banners (founder, 24 Dec 2026): what the app can do. No subscription offer (founder, 29 Dec 2026).
   const slides: PromoSlide[] = [
-    ...(me.data && !hasSproutPlus(me.data.sub) && !atRisk
-      ? [{
-          key: 'plus', tone: 'green' as const, label: t('plus.name'), title: t('promo.plus.title'),
-          body: t('promo.plus.body', { days: PLUS_TRIAL_DAYS }), cta: t('promo.plus.cta'),
-          art: { source: plantArt('mustard'), ratio: ART_ASPECT }, onPress: () => router.push('/plus'),
-        }]
-      : []),
     { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
     { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), art: BANNER_ART.bubbles, onPress: () => router.push('/ask-farmer') },
     { key: 'ranks', tone: 'dusk', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.podium, onPress: () => router.navigate('/leaderboards') },

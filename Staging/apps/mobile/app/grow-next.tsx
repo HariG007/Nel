@@ -13,13 +13,13 @@ import {
   Banner, Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, QuietNote, Screen, SectionHeader, useCardWidth,
 } from '../src/ui';
 
-/** Open plants first by how they opened (launch, earned, Sprout+), then by speed. */
-const VIA_ORDER = { launch: 0, earned: 1, sprout_plus: 2 } as const;
+/** Open plants first by how they opened (launch, earned), then by speed. */
+const VIA_ORDER = { launch: 0, earned: 1 } as const;
 
 /**
  * S20 Grow next: the deep-dive behind "Growing now" on Home and the Start a plant card. Plants you can start (each
  * opens its guide), your plant slots, and plants that unlock as you grow (PRD 2.4, 4.3). A locked plant opens a sheet
- * with the free path first, an early unlock with credits, then Sprout+ (PRD 10.2, 22.8.2). `?plant=` (from a share
+ * with the free path first, then an early unlock with credits (PRD 10.2). `?plant=` (from a share
  * link or the next-plant suggestion after a harvest or a failed crop) opens that plant straight away.
  */
 export default function GrowNextScreen() {
@@ -102,12 +102,9 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
           <Carousel itemWidth={cardW} label={t('home.next.start')}>
             {open.map((e) => {
               const p = e.plant;
-              const plus = e.via === 'sprout_plus';
               const name = p.name[locale];
-              const chip = plus
-                ? { label: t('unlock.plusBadge'), icon: 'sparkles' as const, dark: true }
-                : p.feeding === 'none' && typicalDays(p) <= 10 ? { label: t('home.next.easy') } : undefined;
-              const care = plus ? t('unlock.plusLine') : p.feeding === 'none' ? t('fert.none') : t('home.care.feed.title');
+              const chip = p.feeding === 'none' && typicalDays(p) <= 10 ? { label: t('home.next.easy') } : undefined;
+              const care = p.feeding === 'none' ? t('fert.none') : t('home.care.feed.title');
               return (
                 <PlantPhotoCard
                   key={p.id}
@@ -116,11 +113,11 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
                   art={plantArt(p.id)}
                   artRatio={plantArtRatio(p.id)}
                   title={name}
-                  sub={plus ? t('unlock.plusLine') : detail(p)}
+                  sub={detail(p)}
                   chip={chip}
                   action={{ icon: 'add', label: t('home.startPlant'), onPress: () => startOf(e) }}
                   onPress={() => startOf(e)}
-                  a11yLabel={[name, detail(p), care, chip && !plus ? chip.label : ''].filter(Boolean).join('. ')}
+                  a11yLabel={[name, detail(p), care, chip ? chip.label : ''].filter(Boolean).join('. ')}
                   testID={`next-open-${p.id}`}
                 />
               );
@@ -151,7 +148,6 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
                   progress={u?.ratio ?? 0}
                   progressLabel={progress}
                   primary={{ label: u ? t('unlock.short.credits', { count: u.credits }) : t('home.next.lockedBadge'), onPress: () => setSheet(e) }}
-                  secondary={{ label: t('unlock.plusBadge'), onPress: () => router.push('/plus') }}
                   onPress={() => setSheet(e)}
                   a11yLabel={[name, t('home.next.lockedBadge'), sub, progress].filter(Boolean).join('. ')}
                   testID={`next-locked-${e.plant.id}`}
@@ -168,7 +164,6 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
         entry={live}
         credits={catalog.credits}
         onClose={() => setSheet(null)}
-        onPlus={() => { setSheet(null); router.push('/plus'); }}
       />
     </>
   );

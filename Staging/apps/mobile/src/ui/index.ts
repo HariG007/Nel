@@ -43,7 +43,6 @@ export { RankReveal, type RevealInfo } from './RankReveal';
 export { CreditCard, CardPocket, WeekBars, ActivityCard, formatCredits, type ActivityLine } from './Wallet';
 export { SunArc } from './SunArc';
 export { LaunchSplash } from './LaunchSplash';
-export { BillingSwitch, PlusCompare, PlusIntro, PlusPlanCard, PlusTimeline, TrustRow } from './Plus';
 export { InboxCard, DigestCard, type InboxLine } from './Inbox';
 export { FaqItem, FaqCard } from './Help';
 export { RecentPick, PersonPick, PickedStack, NoteField } from './Share';

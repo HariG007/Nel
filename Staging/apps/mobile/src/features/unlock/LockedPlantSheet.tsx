@@ -11,11 +11,11 @@ import { tierNames, unlockPath, unlockProgress } from './text';
 /**
  * A locked plant (PRD 4.3, 22.8.2; made calmer 24 Dec 2026). It opens on the plant, softly blurred with its lock
  * (LockedStage), then two panels: the free path with the grower's progress, and an early unlock with credits (it
- * opens the whole tier for good, after a confirm step, PRD 10.2); then a quiet "Unlock with Sprout+". The confirm step
+ * opens the whole tier for good, after a confirm step, PRD 10.2). The confirm step
  * shows what the credits buy (the two plants) and the balance before and after, in one line each.
  */
-export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
-  entry: CatalogEntry | null; credits: number; onClose: () => void; onPlus: () => void;
+export function LockedPlantSheet({ entry, credits, onClose }: {
+  entry: CatalogEntry | null; credits: number; onClose: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -124,7 +124,6 @@ export function LockedPlantSheet({ entry, credits, onClose, onPlus }: {
               </Txt>
             </View>
 
-            <Button label={t('plus.unlock')} variant="ghost" icon="sparkles-outline" full onPress={onPlus} />
           </SheetScrollView>
         )
       ) : null}

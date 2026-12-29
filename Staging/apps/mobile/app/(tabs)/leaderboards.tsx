@@ -257,7 +257,7 @@ function BoardBody({ board, celebrate, onJoin, onFriends, onHow }: {
         </>
       )}
 
-      <PlusCard board={board} />
+      <PlaceCard board={board} />
       <View style={styles.foot}>
         <Button label={t('lb.how')} variant="ghost" icon="info-outline" onPress={onHow} />
         <Txt variant="small" tone="textMuted" align="center">{t('lb.privacyNote')}</Txt>
@@ -298,7 +298,7 @@ function Row({ r, index, playKey, who, showCity }: { r: BoardRow; index: number;
 
 /**
  * Your place, pinned over the bottom: rank, points, movement, and the one thing worth knowing. Sharing your rank
- * is free for everyone (it brings friends in); with Sprout+ the message also says how far you climbed.
+ * is free for everyone (it brings friends in).
  */
 function YourPlace({ board }: { board: Board }) {
   const t = useT();
@@ -359,21 +359,18 @@ function PlantChips({ value, onChange }: { value: PlantId | null; onChange: (p: 
   );
 }
 
-/** Sprout+ views of your own place (PRD 22.8); the public board is the same for everyone. */
-function PlusCard({ board }: { board: Board }) {
+/** Your own place on the board, for everyone (no subscription, 29 Dec 2026); the public board is the same for all. */
+function PlaceCard({ board }: { board: Board }) {
   const t = useT();
-  if (!board.me?.shown) return null;
   const ins = board.insights;
-  if (!ins) {
-    return <ActionCard icon="sparkles-outline" title={t('lb.plus.title')} body={t('lb.plus.body')} action={t('lb.plus.button')} onPress={() => router.push('/plus')} />;
-  }
+  if (!board.me?.shown || !ins) return null;
   const stats: Array<{ icon: IconName; label: string; value: string }> = [
-    { icon: 'trending-up', label: t('lb.plus.history'), value: ins.history.map((n) => `#${n}`).join(' → ') },
-    { icon: 'leaderboard-outline', label: t('lb.plus.topLabel'), value: t('lb.plus.top', { count: ins.topPercent }) },
-    { icon: 'arrow-outward', label: t('lb.plus.toPassLabel'), value: ins.toPass === null ? t('lb.plus.leader') : t('lb.plus.toPass', { count: ins.toPass }) },
+    { icon: 'trending-up', label: t('lb.place.history'), value: ins.history.map((n) => `#${n}`).join(' → ') },
+    { icon: 'leaderboard-outline', label: t('lb.place.topLabel'), value: t('lb.place.top', { count: ins.topPercent }) },
+    { icon: 'arrow-outward', label: t('lb.place.toPassLabel'), value: ins.toPass === null ? t('lb.place.leader') : t('lb.place.toPass', { count: ins.toPass }) },
   ];
   return (
-    <ListGroup label={t('lb.plus.title')}>
+    <ListGroup label={t('lb.place.title')}>
       {stats.map((s) => <GroupRow key={s.label} icon={s.icon} label={s.label} value={s.value} />)}
     </ListGroup>
   );

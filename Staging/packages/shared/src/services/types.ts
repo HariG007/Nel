@@ -13,7 +13,6 @@ import type { CertRank } from '../domain/certificate.ts';
  */
 
 import type { FertiliserChoice, Plant, PlantId } from '../domain/plants.ts';
-import type { PlusPlanId, SubState } from '../domain/entitlement.ts';
 import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
@@ -72,9 +71,6 @@ export interface Me {
   credits: number;
   streak: Streak; // grower streak
   watcherStreak: Streak;
-  sub: SubState;
-  /** When Sprout+ renews (or the trial ends), from Google Play via the server; null when not subscribed. */
-  subRenewsOn: string | null;
   permanentUnlocks: PlantId[];
   partnerSuggestions: boolean;
   privacy: PrivacyMode;
@@ -151,8 +147,8 @@ export interface OnboardingInput {
 export interface CatalogEntry {
   plant: Plant;
   state: 'open' | 'growing' | 'locked';
-  /** Why an open plant is open. Sprout+ opens close again for new starts when the subscription ends (PRD 4.3). */
-  via?: 'launch' | 'earned' | 'sprout_plus';
+  /** Why an open plant is open: a launch plant, or earned (XP, harvests or credits) for good (PRD 4.3). */
+  via?: 'launch' | 'earned';
   /** Tier 1 to 4 plants: the free path with the grower's progress, and the early-unlock price in credits (PRD 4.3, 10.2). */
   unlock?: {
     tier: 1 | 2 | 3 | 4;
@@ -168,7 +164,6 @@ export interface Catalog {
   entries: CatalogEntry[];
   slots: { used: number; total: number; next: { slot: number; xp: number; orFirstHarvest: boolean } | null };
   credits: number;
-  sub: SubState;
 }
 
 export type StartMode = 'today' | 'already';
@@ -663,7 +658,7 @@ export interface BoardRow {
 }
 /** A society or college; members is how many people chose it (the board opens at BOARD_MIN_PEOPLE). */
 export interface BoardGroup { id: string; name: string; members: number }
-/** Sprout+ views of your own place (PRD 22.8). Never changes the public board. */
+/** Views of your own place on a board, for everyone. Never changes the public board. */
 export interface BoardInsights { history: number[]; topPercent: number; toPass: number | null }
 export interface Board {
   who: Role;
@@ -759,15 +754,11 @@ export interface InsightKpi { value: number; prev: number | null; series: number
 export interface AttentionItem { kind: AttentionKind; growId: string | null; plantId: PlantId; n: number }
 
 /**
- * My insights (PRD 22.8.3, S57): the analytics home, all of it Sprout+. `preview`: no Sprout+ (free or lapsed),
- * so every number is a marked sample, never the grower's own. `range` drives the score, the headline numbers,
+ * My insights (PRD 22.8.3, S57): the analytics home, free for every grower (founder, 29 Dec 2026). `range` drives the score, the headline numbers,
  * rhythm, snap health and weather; the calendar, plants, rank and credits keep their own spans.
  * A section is null when there is nothing yet; the screen says what will fill it.
  */
 export interface MyInsights {
-  mode: 'own' | 'preview';
-  /** Had Sprout+ before: the preview says nothing was deleted. */
-  lapsed: boolean;
   asOf: string;
   range: InsightRange;
   score: { value: number; prev: number | null; consistency: number; health: number; morning: number };
@@ -895,10 +886,6 @@ export interface NelService {
   getCatalog(): Promise<Result<Catalog>>;
   /** Unlock a plant's whole tier early with Sprout Credits (PRD 10.2); unlocked for good. */
   unlockWithCredits(plantId: PlantId, key: string): Promise<Result<{ unlocked: PlantId[]; credits: number }>>;
-  /** Sprout+ purchase (PRD 22.8): Google Play Billing in the app build; the server verifies and sets the entitlement. */
-  startPurchase(plan: PlusPlanId, key: string): Promise<Result<{ sub: SubState; renewsOn: string | null }>>;
-  /** Restore purchases (PRD 22.8.2, 22.8.5): asks Google Play for the account's subscription again. */
-  restorePurchases(): Promise<Result<{ sub: SubState; renewsOn: string | null }>>;
   getGarden(): Promise<Result<Grow[]>>;
   /** Started the wrong plant: swap it once within 48 hours (PRD 16.5). The day count restarts; streak and XP stay. */
   changePlant(growId: string, plantId: PlantId, key: string): Promise<Result<GrowDetail>>;
@@ -1040,9 +1027,6 @@ export interface NelService {
   markRead(id: string): Promise<Result<InboxItem>>;
   markAllRead(): Promise<Result<{ count: number }>>;
   getMyInsights(range: InsightRange): Promise<Result<MyInsights>>;
-  /** The weekly Sprout+ card on the Garden home (PRD 22.8.2), or null when it is not due. */
-  getPlusCard(): Promise<Result<{ shownOn: DayKey } | null>>;
-  dismissPlusCard(): Promise<Result<{ ok: true }>>;
 }
 
 /** Plant insights (PRD 4.5, S58). A section is null when there is no data: its card is hidden, never empty. */

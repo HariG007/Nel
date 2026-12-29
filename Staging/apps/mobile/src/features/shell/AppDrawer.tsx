@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, usePathname, type Href } from 'expo-router';
 import Constants from 'expo-constants';
-import { color as colors, hasSproutPlus, isVerified, levelFor, radius, space, unreadCount } from '@nel/shared';
+import { color as colors, isVerified, levelFor, radius, space, unreadCount } from '@nel/shared';
 import { useChats, useInbox, useMe } from '../../services';
 import { drawerProgress, useDrawer } from '../../state/drawer';
 import { useT } from '../../lib/i18n';
@@ -15,7 +15,7 @@ interface Item { key: string; icon: IconName; label: string; to?: Href; value?: 
 
 /**
  * The side drawer behind the menu button on the tab screens (PRD extras that do not earn a tab): who you are, first
- * (the card opens your profile), then Inbox and Sprout Credits; Sprout+, streak tools and Care; Settings and Help; and in staging the
+ * (the card opens your profile), then Inbox and Sprout Credits; insights, streak tools and Care; Settings and Help; and in staging the
  * preview controls. Places not built yet are listed, disabled, with "Soon". Only the city is ever shown.
  */
 export function AppDrawer() {
@@ -59,8 +59,7 @@ export function AppDrawer() {
       { key: 'credits', icon: 'wallet-outline', label: t('drawer.credits'), to: '/wallet', value: m ? formatCredits(m.credits) : undefined },
     ],
     [
-      { key: 'plus', icon: 'sparkles-outline', label: t('drawer.plus'), to: '/plus', value: m && hasSproutPlus(m.sub) ? t('drawer.plusOn') : undefined },
-      { key: 'insights', icon: 'insights', label: t('mi.drawer'), to: '/my-insights', value: m && !hasSproutPlus(m.sub) ? t('mi.drawerSample') : undefined },
+      { key: 'insights', icon: 'insights', label: t('mi.drawer'), to: '/my-insights' },
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
       // Care (feeding, Freezes, pause, privacy) moved here from the Garden header (founder, 27 Dec 2026): it is used
       // now and then, the streak every day.

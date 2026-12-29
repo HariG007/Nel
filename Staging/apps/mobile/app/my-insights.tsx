@@ -18,7 +18,6 @@ import {
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
 
 const PART: SmoothSpec = { radius: radius.md, fill: colors.surfaceMuted };
-const SAMPLE: SmoothSpec = { radius: radius.md, fill: colors.notePill, stroke: colors.notePillEdge, strokeWidth: StyleSheet.hairlineWidth };
 
 type T = ReturnType<typeof useT>;
 type Locale = ReturnType<typeof usePrefs.getState>['locale'];
@@ -26,12 +25,11 @@ type Locale = ReturnType<typeof usePrefs.getState>['locale'];
 const plantName = (id: PlantId, locale: Locale) => getPlant(id).name[locale].replace(/ microgreens$/i, '');
 
 /**
- * S57 My insights (PRD 22.8.3): Nel's analytics home, all of it Sprout+. It opens on the garden score and what needs
+ * S57 My insights (PRD 22.8.3): Nel's analytics home, free for every grower (founder, 29 Dec 2026). It opens on the garden score and what needs
  * the grower now, then the headline numbers for the chosen range (7, 30 or 90 days), then one card per question:
  * how steady, when, how healthy the snaps, how balanced, how the plants are coming on, how fast harvests finish,
  * feeding and weather patterns, rank, credits, and who is watching. Every chart can be tapped to read a value.
- * Without Sprout+ the page is a clearly marked sample with one way forward. Only the grower's own data, never a
- * location finer than the city.
+ * Only the grower's own data, never a location finer than the city.
  */
 export default function MyInsightsScreen() {
   const t = useT();
@@ -44,7 +42,6 @@ export default function MyInsightsScreen() {
     return <>{header}<Screen withTabBar={false} underHeader><ErrorState failure={failureOf(q.error)} onRetry={() => q.refetch()} /></Screen></>;
   }
   const d = q.data;
-  const preview = d.mode === 'preview';
   const vs = t(`mi.vs.${d.range}` as MessageKey);
 
   return (
@@ -55,18 +52,7 @@ export default function MyInsightsScreen() {
         underHeader
         onRefresh={() => q.refetch()}
         refreshing={q.isRefetching && !q.isPlaceholderData}
-        footer={preview ? <Button label={t('mi.cta')} icon="sparkles" size="lg" full onPress={() => router.push('/plus')} /> : undefined}
       >
-        {preview ? (
-          <View style={styles.sample} testID="mi-sample">
-            <SmoothFill {...SAMPLE} />
-            <View style={styles.sampleTag}>
-              <Icon name="lock-closed-outline" size={12} tone="textMuted" />
-              <Txt variant="caption" tone="textMuted">{t('mi.sample')}</Txt>
-            </View>
-            <Txt variant="small" tone="textMuted" style={styles.flex}>{d.lapsed ? t('mi.lapsedBody') : t('mi.sampleBody')}</Txt>
-          </View>
-        ) : null}
 
         <Segmented
           options={INSIGHT_RANGES.map((k) => ({ key: k, label: t(`mi.range.${k}` as MessageKey) }))}
@@ -96,7 +82,7 @@ export default function MyInsightsScreen() {
             <Icon name="shield-checkmark" size={14} tone="textFaint" />
             <Txt variant="caption" tone="textFaint">{t('mi.private')}</Txt>
           </View>
-          {preview ? null : <Button label={t('mi.export')} variant="ghost" icon="download-outline" onPress={() => router.push('/privacy')} />}
+          <Button label={t('mi.export')} variant="ghost" icon="download-outline" onPress={() => router.push('/privacy')} />
         </View>
       </Screen>
     </>
@@ -156,7 +142,8 @@ function AttentionCard({ t, d }: { t: T; d: MyInsights }) {
   const locale = usePrefs((s) => s.locale);
   const items = d.attention;
   const go = (a: AttentionItem) => {
-    if (d.mode === 'preview' || !a.growId) return router.push('/plus');
+    // Every item names one of your grows; without one there is nothing to open, so the Garden shows them all.
+    if (!a.growId) return router.navigate('/garden');
     if (a.kind === 'at_risk' || a.kind === 'low_health') return router.push({ pathname: '/camera', params: { growId: a.growId } });
     return router.push({ pathname: '/plant/[id]', params: { id: a.growId } });
   };
@@ -501,11 +488,6 @@ const styles = StyleSheet.create({
   num: { fontVariant: ['tabular-nums'] },
   stack: { gap: space.sm },
   loadingNext: { opacity: 0.6 },
-  sample: { ...smoothBox(SAMPLE), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: space.sm },
-  sampleTag: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3,
-    borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
-  },
   valueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   value: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
   parts: { flexDirection: 'row', gap: space.xs, paddingTop: space.xs },

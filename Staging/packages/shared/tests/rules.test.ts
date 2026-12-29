@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkInXp, levelFor, plantSlots, monthlyScore, rankBoard, streakBonusXp, type MonthStats } from '../src/domain/progression.ts';
-import { canStartPlant, hasSproutPlus, canUse, subStatusCopy, type SubState } from '../src/domain/entitlement.ts';
+import { canStartPlant } from '../src/domain/entitlement.ts';
 import { grant, spend, adjust, balance, type LedgerEntry } from '../src/domain/credits.ts';
 import { checkCheer, watcherStreakEarned, canFollow, canReceiveFreezeGift } from '../src/domain/limits.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
@@ -48,32 +48,18 @@ test('ranking tie-breakers and shared ranks', () => {
   assert.deepEqual(board.map((r) => r.rank), [1, 2, 3, 4, 4]);
 });
 
-test('plant unlocks: free path, earned, Sprout+, and lapse rules', () => {
-  const free = { xp: 240, harvests: 0, permanent: [], sub: 'free' as SubState };
+test('plant unlocks: launch plants, the free path, earned for good; no subscription opens anything', () => {
+  const free = { xp: 240, harvests: 0, permanent: [] };
   assert.deepEqual(canStartPlant('mustard', free), { allowed: true, via: 'launch' });
   assert.deepEqual(canStartPlant('chilli', free), { allowed: false, reason: 'locked', freePath: '1,500 XP or 3 harvests', creditCost: 250 });
   assert.deepEqual(canStartPlant('okra', free), { allowed: false, reason: 'locked', freePath: '3,000 XP', creditCost: 500 });
   assert.deepEqual(canStartPlant('tulsi', { ...free, harvests: 1 }), { allowed: true, via: 'earned' });
-  assert.deepEqual(canStartPlant('curry', { ...free, sub: 'trial' }), { allowed: true, via: 'sprout_plus' });
-  assert.deepEqual(canStartPlant('curry', { ...free, sub: 'grace' }), { allowed: true, via: 'sprout_plus' });
-  for (const s of ['hold', 'expired', 'pending', 'refunded', 'billing_unavailable'] as SubState[]) {
-    assert.equal(canStartPlant('curry', { ...free, sub: s }).allowed, false, s);
-  }
-  // credits unlock is permanent and survives a lapse
-  assert.deepEqual(canStartPlant('chilli', { ...free, permanent: ['chilli'], sub: 'expired' }), { allowed: true, via: 'earned' });
+  assert.equal(canStartPlant('curry', free).allowed, false);
+  // A credits unlock is permanent.
+  assert.deepEqual(canStartPlant('chilli', { ...free, permanent: ['chilli'] }), { allowed: true, via: 'earned' });
+  // Even an old record carrying a subscription field opens nothing.
+  assert.equal(canStartPlant('curry', { ...free, sub: 'active' } as never).allowed, false);
 });
-
-test('Sprout+ gates only extras, and every state has one message and one next step', () => {
-  assert.equal(hasSproutPlus('active'), true);
-  assert.equal(hasSproutPlus('hold'), false);
-  assert.equal(canUse('insights', 'free'), false);
-  assert.equal(subStatusCopy('free'), null);
-  for (const s of ['trial', 'active', 'grace', 'hold', 'expired', 'pending', 'refunded', 'billing_unavailable'] as SubState[]) {
-    const c = subStatusCopy(s);
-    assert.ok(c && c.title && c.body && c.cta, s);
-  }
-});
-
 test('credits: grants are idempotent, spends check balance, reversals need a note', () => {
   let l: LedgerEntry[] = [];
   const g1 = grant(l, { at: 'x', amount: 50, reason: 'first_harvest', ref: 'h:1' });

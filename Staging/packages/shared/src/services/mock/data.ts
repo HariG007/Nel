@@ -29,8 +29,6 @@ export const sampleMe: Me = {
   credits: 120,
   streak: { current: 4, longest: 6, freezes: 1 },
   watcherStreak: { current: 2, longest: 5, freezes: 1 },
-  sub: 'free',
-  subRenewsOn: null,
   permanentUnlocks: [],
   partnerSuggestions: true,
   privacy: 'public',

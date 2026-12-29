@@ -12,7 +12,7 @@ import { afterPlants, backTo, stepOf } from '../../src/features/onboarding/flow'
 import { Button, Card, FlowScreen, Note, PlantPickTile, Sheet, Txt } from '../../src/ui';
 
 /** A brand-new account: no XP, no harvests, no unlocks (PRD 2.4, 4.3). */
-const NEW_ACCOUNT = { xp: 0, harvests: 0, permanent: [] as PlantId[], sub: 'free' as const };
+const NEW_ACCOUNT = { xp: 0, harvests: 0, permanent: [] as PlantId[] };
 const SLOTS = plantSlots(0, 0);
 const GAP = 12;
 
@@ -140,7 +140,6 @@ export default function PlantsScreen() {
           <View style={styles.sheet}>
             <Txt>{t('home.next.unlockAt', { path: lockedSheet && lockedSheet.tier > 0 ? unlockPath(t, lockedSheet.tier as 1 | 2 | 3 | 4) : '' })}</Txt>
             <Txt tone="textMuted">{t('onb.pick.credits', { count: lockInfo.creditCost })}</Txt>
-            <Txt tone="textMuted">{t('onb.pick.plus')}</Txt>
           </View>
         ) : null}
         <Button label={t('onb.pick.gotIt')} full onPress={() => setLockedSheet(null)} />

@@ -187,7 +187,7 @@ export default function SearchScreen() {
           </>
         )}
       </Screen>
-      <LockedPlantSheet entry={live} credits={catalog.data?.credits ?? 0} onClose={() => setSheet(null)} onPlus={() => { setSheet(null); router.push('/plus'); }} />
+      <LockedPlantSheet entry={live} credits={catalog.data?.credits ?? 0} onClose={() => setSheet(null)} />
     </>
   );
 }

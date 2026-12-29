@@ -1,12 +1,11 @@
 /**
- * My insights (PRD 22.8.3, S57) and the weekly Sprout+ card on the Garden home (PRD 22.8.2).
+ * My insights (PRD 22.8.3, S57): free for every grower.
  * Pure rules on IST day keys. Everything works from the grower's own records; nothing here sees a location finer
  * than the city, and a comparison is shown only when there is enough data to be a pattern.
  */
 
 import { getPlant, type FertiliserChoice, type PlantId } from './plants.ts';
 import { addDays, daysBetween, type DayKey } from './time.ts';
-import { hasSproutPlus, type SubState } from './entitlement.ts';
 import type { HarvestAmount } from './harvest.ts';
 
 // ── Streak calendar ──────────────────────────────────────────────────────────
@@ -185,34 +184,6 @@ export function perCheckIn(cheers: number, checkIns: number): number {
 export function cumulative(values: readonly number[], start = 0): number[] {
   let s = start;
   return values.map((v) => (s += v));
-}
-
-// ── The weekly Sprout+ card on the Garden home (PRD 22.8.2) ───────────────────
-
-export const PLUS_CARD_EVERY_DAYS = 7;
-/** A grower's first week is for the habit: no Sprout+ card before it. */
-export const PLUS_CARD_AFTER_DAYS = 7;
-
-/**
- * One quiet, dismissible card at most once a week. Never for someone who has Sprout+ or a purchase pending, where
- * billing is unavailable, when a streak is at risk today, or on a day another card (the poll) is already showing.
- * Not in the first week after joining. Once shown it stays that day until dismissed.
- */
-export function plusCardDue(i: {
-  sub: SubState;
-  today: DayKey;
-  joinedOn: DayKey;
-  shownOn: DayKey | null;
-  dismissedOn: DayKey | null;
-  streakAtRisk: boolean;
-  otherCard: boolean;
-}): boolean {
-  if (hasSproutPlus(i.sub) || i.sub === 'pending' || i.sub === 'billing_unavailable' || i.sub === 'hold') return false;
-  if (i.streakAtRisk || i.otherCard) return false;
-  if (daysBetween(i.joinedOn, i.today) < PLUS_CARD_AFTER_DAYS) return false;
-  if (i.dismissedOn === i.today) return false;
-  if (i.shownOn === i.today) return true;
-  return i.shownOn === null || daysBetween(i.shownOn, i.today) >= PLUS_CARD_EVERY_DAYS;
 }
 
 // ── Range, garden score and the overview (Insights v2) ───────────────────────────────────────────────────────

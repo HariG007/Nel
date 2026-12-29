@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bucket, change, gardenBalance, gardenScore, hourCounts, sortAttention, windowDays,
-  bestHour, calendarWeeks, compareFeeding, cumulative, harvestPace, hotWeatherDelta, longestRun, pct, perCheckIn, plusCardDue,
+  bestHour, calendarWeeks, compareFeeding, cumulative, harvestPace, hotWeatherDelta, longestRun, pct, perCheckIn,
   weekdayCounts, weekdayOf, yieldTrend, type FinishedGrow,
 } from '../src/domain/myInsights.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
@@ -79,55 +79,20 @@ test('small sums: cheers per check-in and running totals', () => {
   assert.deepEqual(cumulative([1, 2, -1], 10), [11, 13, 12]);
 });
 
-test('weekly Sprout+ card: once a week, never with Sprout+, a pending purchase, a streak at risk, or another card', () => {
-  const base = { sub: 'free' as const, today: '2026-12-22', joinedOn: '2026-12-01', shownOn: null, dismissedOn: null, streakAtRisk: false, otherCard: false };
-  assert.equal(plusCardDue(base), true);
-  assert.equal(plusCardDue({ ...base, sub: 'trial' }), false);
-  assert.equal(plusCardDue({ ...base, sub: 'pending' }), false);
-  assert.equal(plusCardDue({ ...base, sub: 'billing_unavailable' }), false);
-  assert.equal(plusCardDue({ ...base, streakAtRisk: true }), false);
-  assert.equal(plusCardDue({ ...base, otherCard: true }), false);
-  assert.equal(plusCardDue({ ...base, joinedOn: '2026-12-17' }), false); // first week
-  assert.equal(plusCardDue({ ...base, joinedOn: '2026-12-15' }), true);
-  assert.equal(plusCardDue({ ...base, shownOn: '2026-12-22' }), true); // stays for the day
-  assert.equal(plusCardDue({ ...base, shownOn: '2026-12-22', dismissedOn: '2026-12-22' }), false);
-  assert.equal(plusCardDue({ ...base, shownOn: '2026-12-18' }), false);
-  assert.equal(plusCardDue({ ...base, shownOn: '2026-12-15' }), true);
-  assert.equal(plusCardDue({ ...base, sub: 'expired', shownOn: '2026-12-15' }), true);
-});
-
-test('service: free sees the sample, Sprout+ sees their own; the card shows once a week', async () => {
+test('service: every grower sees their own insights; there is no sample or Sprout+ card (29 Dec 2026)', async () => {
   const s = createMockService({ latencyMs: 0, now: () => NOW });
-  const free = await s.getMyInsights('30d');
-  assert.ok(free.ok);
-  if (free.ok) {
-    assert.equal(free.data.mode, 'preview');
-    assert.equal(free.data.streak.weeks.length, 12);
-    assert.ok(free.data.feeding?.enough);
-  }
-  s.devSetSub('active');
   const own = await s.getMyInsights('30d');
   assert.ok(own.ok);
   if (own.ok) {
-    assert.equal(own.data.mode, 'own');
+    assert.equal('mode' in own.data, false);
     assert.equal(own.data.harvests, null); // no harvest yet
     assert.ok(own.data.rhythm && own.data.rhythm.byWeekday.reduce((a, b) => a + b, 0) > 0);
     assert.ok(own.data.streak.weeks.flat().includes('counted'));
     assert.equal(own.data.weather?.city, 'Bengaluru');
   }
-  s.devSetSub('free');
-  const card = await s.getPlusCard();
-  assert.ok(card.ok && card.data?.shownOn === '2026-12-22');
-  await s.dismissPlusCard();
-  const gone = await s.getPlusCard();
-  assert.ok(gone.ok && gone.data === null);
-  s.devPollPrompt(true); // the poll card wins the day
-  const s2 = createMockService({ latencyMs: 0, now: () => NOW });
-  s2.devPollPrompt(true);
-  const busy = await s2.getPlusCard();
-  assert.ok(busy.ok && busy.data === null);
+  assert.equal('getPlusCard' in s, false);
+  assert.equal('startPurchase' in s, false);
 });
-
 test('range windows, change against the last period, and series shortened for small charts', () => {
   const w = windowDays('2026-12-22', '7d');
   assert.equal(w.length, 7);
@@ -159,14 +124,14 @@ test('needs attention: most urgent first, three at most', () => {
   assert.deepEqual(sortAttention(items).map((x) => x.kind), ['at_risk', 'harvest_ready', 'low_health']);
 });
 
-test('service: every range answers, the sample changes with the range, own pages list your plants', async () => {
+test('service: every range answers, wider ranges hold at least as much, the page lists your plants', async () => {
   const s = createMockService({ latencyMs: 0, now: () => NOW });
   const week = await s.getMyInsights('7d');
   const quarter = await s.getMyInsights('90d');
   assert.ok(week.ok && quarter.ok);
   if (week.ok && quarter.ok) {
     assert.equal(week.data.range, '7d');
-    assert.ok(quarter.data.kpis.checkIns.value > week.data.kpis.checkIns.value);
+    assert.ok(quarter.data.kpis.checkIns.value >= week.data.kpis.checkIns.value);
     assert.ok(week.data.kpis.checkIns.series.length <= 14 && quarter.data.kpis.checkIns.series.length <= 14);
     assert.ok(week.data.score.value > 0 && week.data.score.value <= 100);
     assert.equal(week.data.balance.length, 6);
@@ -174,7 +139,6 @@ test('service: every range answers, the sample changes with the range, own pages
     assert.ok((week.data.weather?.days.length ?? 0) === 7);
     assert.ok((quarter.data.weather?.days.length ?? 99) <= 14);
   }
-  s.devSetSub('active');
   const own = await s.getMyInsights('7d');
   assert.ok(own.ok);
   if (own.ok) {

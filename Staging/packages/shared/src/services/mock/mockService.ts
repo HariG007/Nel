@@ -6,7 +6,7 @@
  */
 
 import { CREDIT_EARN, type LedgerEntry } from '../../domain/credits.ts';
-import { canStartPlant, canUnlockWithCredits, hasSproutPlus, PLUS_PLANS, PLUS_TRIAL_DAYS, tierPlants, tierProgress, type SubState } from '../../domain/entitlement.ts';
+import { canStartPlant, canUnlockWithCredits, tierPlants, tierProgress } from '../../domain/entitlement.ts';
 import { checkCheer, LIMITS, type Cheer } from '../../domain/limits.ts';
 import {
   checkAge, checkNickname, checkReminderTime, cityForPincode, CONSENT_VERSION, isOtpCode, maskPhone, midCycleDay,
@@ -45,8 +45,8 @@ import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progressi
 import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
-import { emptyReactions, ownInsights, previewInsights, sampleHealth, sampleMinute } from './myInsights.ts';
-import { plusCardDue, type FinishedGrow } from '../../domain/myInsights.ts';
+import { emptyReactions, ownInsights, sampleHealth, sampleMinute } from './myInsights.ts';
+import type { FinishedGrow } from '../../domain/myInsights.ts';
 import { SOON_GAMES, splashBonusOpen, splashReward, splashSchedule, splashScore, splashTimingOk } from '../../domain/splash.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
@@ -133,7 +133,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devSetSub(sub: SubState): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devPlusCard(): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause'): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause'): void } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers, for a week after the plant ends (PRD 7.2). */
@@ -144,11 +144,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   };
 
   let me: Me, settings: Settings, consents: Consents, grows: Map<string, GrowDetail>, feed: FeedItem[], growers: Map<string, GrowerProfile>;
-  let forcePrompt = false, forcePlus = false;
+  let forcePrompt = false;
   /** Splash (PRD 8.4): open rounds by id, the best score, the day the bonus was last earned, plays today. */
   let splash: { rounds: Map<string, { seed: string; startedAt: number }>; best: number; claimedOn: string | null; todayScore: number | null; plays: number; playsOn: string | null };
-  /** IST minute of each day's check-in (My insights' best time), and the weekly Sprout+ card's last showing. */
-  let snapMinutes: Map<string, number>, plusCard: { shownOn: string | null; dismissedOn: string | null };
+  /** IST minute of each day's check-in (My insights' best time). */
+  let snapMinutes: Map<string, number>;
   let polls: PollSeed[], ideas: Idea[], pollPromptShown: Map<string, string>, interest: Set<string>, inbox: InboxItem[], ledger: LedgerEntry[], badgeEarned: Map<string, string>, badgeSeed: typeof sampleBadgeSeed;
   let boardPlayers: BoardPlayer[], boardSeed: typeof sampleBoardSeed, boardGroups: { society: BoardGroup | null; college: BoardGroup | null };
   let cheers: Array<Cheer & { growId: string; reaction: CheerReaction; removed?: boolean }>, keys: Map<string, unknown>, otps: Map<string, { phone: string; at: number; tries: number }>;
@@ -226,7 +226,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     polls = clone(samplePollSeeds);
     ideas = clone(sampleIdeas);
     pollPromptShown = new Map();
-    plusCard = { shownOn: null, dismissedOn: null };
     splash = { rounds: new Map(), best: 0, claimedOn: null, todayScore: null, plays: 0, playsOn: null };
     interest = new Set();
     inbox = sampleInboxAt(options.now());
@@ -641,7 +640,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     nextTask: localizeServerMessage(g.nextTask, options.locale ?? 'en'), photoUrl: g.photoUrl, joinedOn: g.joinedOn, lastSnapOn: g.lastSnapOn, harvestReady: g.harvestReady,
     optionalToday: g.optionalToday, missedDays: g.missedDays, needsHelp: g.needsHelp, pausedUntil: g.pausedUntil,
   });
-  const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks, sub: me.sub });
+  const unlocks = () => ({ xp: me.xp, harvests: me.harvests, permanent: me.permanentUnlocks });
 
   const pauseState = (): PauseState => ({
     days: pausedDays.filter((d) => d >= today()).sort(),
@@ -695,7 +694,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     reset,
     devSetDay,
     /** Preview only: stands in for Google Play's real-time notifications (PRD 22.8.5). */
-    devSetSub: (sub: SubState) => { me.sub = sub; me.subRenewsOn = hasSproutPlus(sub) || sub === 'hold' ? addDays(today(), sub === 'trial' ? PLUS_TRIAL_DAYS : 30) : null; },
 
     // ── Sign-in and onboarding ─────────────────────────────────────────────
     requestOtp: (phone) => run<OtpRequest>(() => {
@@ -1051,7 +1049,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         entries,
         slots: { used: mine.length, total: plantSlots(me.xp, me.harvests), next: nextSlot(me.xp, me.harvests) },
         credits: me.credits,
-        sub: me.sub,
       };
     }),
     unlockWithCredits: (plantId, key) => run<{ unlocked: PlantId[]; credits: number }>(() => once(`unlock:${key}`, () => {
@@ -1068,21 +1065,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: { unlocked, credits: me.credits } };
     })),
 
-    startPurchase: (plan, key) => run<{ sub: SubState; renewsOn: string | null }>(() => once(`buy:${key}`, () => {
-      const p = PLUS_PLANS.find((x) => x.id === plan);
-      if (!p) return fail('validation', 'Pick a plan.', 'bad_plan');
-      if (me.sub === 'billing_unavailable') return fail('validation', 'Billing is not available on this phone.', 'billing_unavailable');
-      if (me.sub === 'pending') return fail('validation', 'Google Play is still confirming your last purchase.', 'purchase_pending');
-      if (hasSproutPlus(me.sub) || me.sub === 'hold') return { ok: true, data: { sub: me.sub, renewsOn: me.subRenewsOn } };
-      // Preview only: the app build opens Google Play Billing, and the server sets the entitlement from Play.
-      // The free trial is for a first subscription only; coming back starts a paid period.
-      const first = me.sub === 'free';
-      me.sub = first ? 'trial' : 'active';
-      me.subRenewsOn = addDays(today(), first ? PLUS_TRIAL_DAYS : p.period === 'year' ? 365 : 30);
-      return { ok: true, data: { sub: me.sub, renewsOn: me.subRenewsOn } };
-    })),
-
-    restorePurchases: () => run<{ sub: SubState; renewsOn: string | null }>(() => ({ sub: me.sub, renewsOn: me.subRenewsOn })),
 
     getGarden: () => run<Grow[]>(() => gardenOrder(active()).map(asGrow), []),
     getGrow: (growId) => run<GrowDetail>(() => {
@@ -1982,7 +1964,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const meRow = rows.find((r) => r.isMe) ?? null;
       const reward = rewardEligible({ joinedOn: me.joinedOn, today: t, flagged: false });
       const above = meRow ? rows.filter((r) => r.rank < meRow.rank).at(-1) ?? null : null;
-      const insights = hasSproutPlus(me.sub) && meRow ? {
+      const insights = meRow ? {
         history: [meRow.rank + 5, meRow.rank + 3, meRow.prevRank ?? meRow.rank, meRow.rank],
         topPercent: topPercent(meRow.rank, rows.length),
         toPass: pointsToPass(meRow.score, above?.score ?? null),
@@ -2139,7 +2121,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
     getMyInsights: (range) => run<MyInsights>(() => {
       const now = options.now().toISOString();
-      if (!hasSproutPlus(me.sub)) return previewInsights(today(), me.sub === 'expired' || me.sub === 'refunded', now, range);
       // One check-in a day across plants: the best outcome counts, with its photo health and plant.
       const rank = { pass: 0, soft_pass: 1, review: 2 } as const;
       const byDay = new Map<string, { outcome: 'pass' | 'soft_pass' | 'review'; plantId: PlantId }>();
@@ -2181,13 +2162,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         cheersByDay, reactions, followers: me.followers,
       });
     }),
-    getPlusCard: () => run<{ shownOn: string } | null>(() => {
-      const t = today();
-      const atRisk = active().some((g) => g.status === 'at_risk');
-      if (!plusCardDue({ sub: me.sub, today: t, joinedOn: forcePlus ? addDays(t, -30) : me.joinedOn, shownOn: plusCard.shownOn, dismissedOn: plusCard.dismissedOn, streakAtRisk: atRisk, otherCard: !!pollDue() || (!forcePlus && [...pollPromptShown.values()].includes(t)) })) return null;
-      plusCard.shownOn = t;
-      return { shownOn: t };
-    }, null),
     /**
      * Preview only: set up what the next snap will tell (the streak splash's stories). Today's snaps are taken back so
      * the next snap is today's first, and the streak is set as if the grower last snapped:
@@ -2212,11 +2186,5 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       me.streak = { current: run, longest: streakEng.longest, freezes };
       lastCheckInDay = last;
     },
-    /** Preview only: the weekly Sprout+ card is due now (past the first week, not shown this week). */
-    devPlusCard: () => { forcePlus = true; plusCard = { shownOn: null, dismissedOn: null }; },
-    dismissPlusCard: () => run<{ ok: true }>(() => {
-      plusCard.dismissedOn = today();
-      return { ok: true, data: { ok: true } };
-    }),
   };
 }

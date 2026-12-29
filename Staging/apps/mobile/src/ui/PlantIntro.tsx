@@ -11,7 +11,7 @@ const TILE_W = 64, TILE_H = 70;
 /**
  * The top of Start a plant (founder's pick V4, 24 Dec 2026): one slim card with the plant's own illustration in a
  * soft tile, its name, and one line ("Herb · harvest in about 25 days"). `kicker` adds a small line above the name
- * ("Open with Sprout+"). Local art only, so it shows at once, in Lite mode too.
+ * Local art only, so it shows at once, in Lite mode too.
  */
 export const PlantIntro = memo(function PlantIntro({ art, artRatio, kicker, name, line, testID }: {
   art: ImageSourcePropType; artRatio: number; kicker?: string; name: string; line: string; testID?: string;

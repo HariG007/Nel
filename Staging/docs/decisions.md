@@ -2060,3 +2060,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   The winner leads its month's list, so the gap under it is the gap between rows.
 - Garden's search is a round button in the bar beside the streak, like Watch's (founder, 29 Dec 2026); the page has
   no search row. It opens the same Search.
+
+## 29 Dec 2026: No subscriptions for now (founder)
+- Sprout+ is removed across the app: the plans page, the drawer item, the Garden banner, the weekly card, the Care
+  card, the locked-plant "Unlock with Sprout+", the plant badge and note, the dev state switcher, every subscription
+  state, Google Play Billing calls (`startPurchase`, `restorePurchases`) and their copy in three languages.
+  Why: the Play Store listing will use a personal developer account for now, so no in-app purchases or subscriptions.
+  It may return in about a year; the full implementation is in git history (last commit with it: 567dd6c8).
+- What Sprout+ gave is now free or gone: My insights and the board's "How you climb" are free for every grower; plants
+  open by XP, harvests or credits (as before) and stay open for good.

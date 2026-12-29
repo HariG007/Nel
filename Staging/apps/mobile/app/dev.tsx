@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { LOCALES, LOCALE_LABEL, getPlant, type Scenario, type SubState } from '@nel/shared';
+import { LOCALES, LOCALE_LABEL, getPlant, type Scenario } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, devPlusCard, devPollPrompt, devSetVersions, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
 import { useSession } from '../src/state/session';
 import { useSplashPreview } from '../src/state/splashPreview';
 import { useQueue } from '../src/state/queue';
@@ -12,8 +12,6 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { revealSession } from '../src/state/reveal';
 import { Button, Card, Chip, Row, Screen, Section, Txt } from '../src/ui';
 import { setWaterButtons, setWaterGL, useWaterButtons, useWaterGLOn } from '../src/ui/WaterButton';
-
-const SUBS: SubState[] = ['free', 'trial', 'active', 'grace', 'hold', 'expired', 'refunded', 'pending', 'billing_unavailable'];
 
 const SCENARIOS: Array<{ key: Scenario; label: string }> = [
   { key: 'normal', label: 'Normal' },
@@ -96,7 +94,6 @@ export default function DevPanel() {
           <Chip label="Water GL (reference engine)" icon="water" selected={waterGL} onPress={() => setWaterGL(!waterGL)} />
           <Chip label="Weather pause: on" icon="rainy-outline" selected={false} onPress={() => { devWeatherPause(true, qc); useToast.getState().show('A cyclone pause covers your city for 3 days'); }} />
           <Chip label="Weather pause: off" icon="sunny-outline" selected={false} onPress={() => { devWeatherPause(false, qc); useToast.getState().show('No weather pause'); }} />
-          <Chip label="Sprout+ card due" icon="sparkles-outline" selected={false} onPress={() => { devPlusCard(qc); useToast.getState().show('The Sprout+ card is due in My Garden'); }} />
           <Chip label={t('pl.dev.prompt')} icon="checklist-outline" selected={false} onPress={() => { devPollPrompt(true, qc); useToast.getState().show('The poll card is due in My Garden'); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
           <Chip label={t('pv.dev.expired')} icon="hourglass-outline" selected={false} onPress={() => { devExport('expired', qc); useToast.getState().show('Data export link ran out'); }} />
@@ -131,19 +128,6 @@ export default function DevPanel() {
           />
         </Row>
         <Txt variant="small" tone="textMuted">Moves your mustard (or your first plant) to its earliest harvest day, keeping today's snap, so the harvest flow can be tried.</Txt>
-      </Section>
-      <Section title={t('dev.sub')}>
-        <Row wrap>
-          {SUBS.map((sub) => (
-            <Chip
-              key={sub}
-              label={sub.replace('_', ' ')}
-              selected={me.data?.sub === sub}
-              onPress={() => { service.devSetSub(sub); qc.invalidateQueries().catch(() => undefined); }}
-            />
-          ))}
-        </Row>
-        <Txt variant="small" tone="textMuted">Stands in for Google Play's notifications. Open Sprout+ from a locked plant in Grow next to see each state.</Txt>
       </Section>
       <Section title="Feature flags">
         <Row wrap>

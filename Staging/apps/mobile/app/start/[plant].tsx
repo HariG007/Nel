@@ -111,13 +111,11 @@ export default function StartPlant() {
         <PlantIntro
           art={plantArt(plant.id)}
           artRatio={plantArtRatio(plant.id)}
-          kicker={entry.via === 'sprout_plus' ? t('unlock.plusLine') : undefined}
           name={name}
           line={t('jr.sub', { kind: t(PLANT_CATEGORY[plant.id]), count: typicalDays(plant) })}
           testID="start-intro"
         />
         {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}
-        {entry.via === 'sprout_plus' ? <Note icon="sparkles-outline">{t('start.plusNote')}</Note> : null}
         <StartJourney plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} />
       </Screen>
     </>

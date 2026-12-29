@@ -183,17 +183,11 @@ export const color = {
   soilCrumb: '#4B3122', // the soil that breaks as a sprout comes up
   seed: '#8A5A33', // the seed that drops in the opening moment
   // Credits wallet (S48): text and marks printed on the green card, and the skeleton shimmer on it.
-  // Sprout+ (S56): the deep green of the plans hero, white ink on it (never on Magic Green), a touch of gold.
+  // Deep greens with white ink on them (never on Magic Green): the celebration splash and the green chart card.
   plusDeep: palette.green900,
   plusMid: palette.green700,
   plusInk: palette.white,
   plusInkMuted: 'rgba(255,255,255,0.76)',
-  plusBadge: 'rgba(251,239,200,0.16)',
-  plusGold: 'rgba(217,162,27,0.30)',
-  plusGoldClear: 'rgba(217,162,27,0)',
-  plusGlow: palette.green100, // the soft green light rising from the foot of the Sprout+ plan card
-  plusGlowClear: 'rgba(201,237,213,0)',
-  plusSwitch: palette.beige150, // the billing switch's track
   cardInk: palette.black,
   cardInkMuted: 'rgba(17,17,17,0.62)',
   cardPlaceholder: 'rgba(255,255,255,0.45)',
@@ -259,7 +253,7 @@ export const color = {
   promoClay: '#5A2E14',
   promoClaySoft: '#F4CFAE', // 7:1 or more on clay
   promoClayMark: 'rgba(255,255,255,0.08)',
-  // Leaderboards' banner (founder, 24 Dec 2026): a calm dusty teal, lighter than Sprout+'s deep green so the two
+  // Leaderboards' banner (founder, 24 Dec 2026): a calm dusty teal, lighter than the deep green so the two
   // never read as one. White text 5.8:1, soft text 4.9:1.
   promoDusk: '#4A6B73',
   promoDuskSoft: '#E3EFEA',

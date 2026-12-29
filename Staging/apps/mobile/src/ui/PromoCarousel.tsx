@@ -13,8 +13,8 @@ import { Txt } from './Text';
 
 /**
  * A row of banners at the top of a page (founder, 24 Dec 2026): deep, story-like cards (the fact look "F3") that
- * swipe sideways and move on by themselves every few seconds, with dots that follow. One may nudge Sprout+; the rest
- * show what the app can do.
+ * swipe sideways and move on by themselves every few seconds, with dots that follow. They show what the app can
+ * do, and at most one is a marked sponsor's.
  *
  * - The swipe is a native paging scroll; the dots read the scroll position on the native thread.
  * - It moves on its own only while the page is in front, the app is open, nobody is touching it, Reduce Motion and

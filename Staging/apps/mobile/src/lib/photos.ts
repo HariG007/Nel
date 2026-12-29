@@ -125,8 +125,6 @@ export function plantArtAnchors(id: PlantId): readonly TalkAnchor[] {
 }
 
 
-/** The sprout in its pot (Sprout+'s own mark on its plan card): the small cut. */
-export const SPROUT_MARK = ART.sproutThumb;
 
 /**
  * The Garden banners' illustrations (supplied by the founder, tuned by scripts/build-banner-art.py): each one's

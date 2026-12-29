@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type PlusPlanId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -57,40 +57,21 @@ export function useMe() {
   return useQuery({ queryKey: ['me', scenario], queryFn: () => call(scenario, () => service.getMe()) });
 }
 
-/** Start a plant (S20): every plant with its state, slots, credits and the Sprout+ state. The server decides. */
+/** Start a plant (S20): every plant with its state, slots and credits. The server decides. */
 export function useCatalog() {
   const scenario = useScenario();
   // Always fresh when Grow next opens: XP, harvests, credits and slots change from many places.
   return useQuery({ queryKey: ['catalog', scenario], queryFn: () => call(scenario, () => service.getCatalog()), staleTime: 0 });
 }
 
-/** Everything a plant unlock or a Sprout+ change touches. */
-const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'wallet', 'streakInfo', 'myInsights', 'plusCard'];
+/** Everything a plant unlock touches. */
+const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'wallet', 'streakInfo', 'myInsights'];
 
 export function useUnlockWithCredits() {
   const scenario = useScenario();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { plantId: PlantId; key: string }) => call(scenario, () => service.unlockWithCredits(v.plantId, v.key)),
-    onSuccess: () => { for (const key of UNLOCK_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
-  });
-}
-
-/** Sprout+ (S56). The app build hands this to Google Play Billing; the server sets the entitlement. */
-export function usePurchase() {
-  const scenario = useScenario();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { plan: PlusPlanId; key: string }) => call(scenario, () => service.startPurchase(v.plan, v.key)),
-    onSuccess: () => { for (const key of UNLOCK_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
-  });
-}
-
-export function useRestorePurchases() {
-  const scenario = useScenario();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => call(scenario, () => service.restorePurchases()),
     onSuccess: () => { for (const key of UNLOCK_KEYS) qc.invalidateQueries({ queryKey: [key] }); },
   });
 }
@@ -1184,12 +1165,11 @@ export function useDismissPollPrompt() {
   return useMutation({
     mutationFn: (pollId: string) => call(scenario, () => service.dismissPollPrompt(pollId)),
     onMutate: () => { qc.setQueryData(['pollPrompt', scenario], null); },
-    // The Sprout+ card is never shown beside the poll; ask again once the poll is put away (the server decides).
-    onSettled: () => { qc.invalidateQueries({ queryKey: ['pollPrompt'] }); qc.invalidateQueries({ queryKey: ['plusCard'] }); },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['pollPrompt'] }); },
   });
 }
 
-/** My insights (S57): the grower's own numbers with Sprout+, a marked sample without. */
+/** My insights (S57): the grower's own numbers, free for everyone. */
 export function useMyInsights(range: InsightRange) {
   const scenario = useScenario();
   // The last range stays on screen while the next one loads, so switching never blanks the page.
@@ -1258,10 +1238,6 @@ export function useRecordInterest() {
 }
 
 /** Preview only: treat the garden as past Day 5, so the My Garden poll card shows. */
-export function devPlusCard(qc: ReturnType<typeof useQueryClient>) {
-  service.devPlusCard();
-  qc.invalidateQueries({ queryKey: ['plusCard'] });
-}
 
 /** Preview only: a regional weather pause over your city (PRD 16.5). */
 export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClient>) {

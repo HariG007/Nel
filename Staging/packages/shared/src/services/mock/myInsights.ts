@@ -1,7 +1,6 @@
 /**
- * My insights (PRD 22.8.3, S57) for the preview. Both pages are built the same way from one set of records:
- * `previewInsights` from a steady sample grower (shown, clearly marked, to free and lapsed growers), and
- * `ownInsights` from the grower's own records (the mock's state stands in for the server's tables).
+ * My insights (PRD 22.8.3, S57) for the preview: `ownInsights` builds the page from the grower's own records (the
+ * mock's state stands in for the server's tables). Free for every grower (founder, 29 Dec 2026).
  * Every number goes through the pure rules in `domain/myInsights.ts`.
  */
 import type { PlantId } from '../../domain/plants.ts';
@@ -46,10 +45,8 @@ const MORNING = [420, 600] as const;
 
 export interface CheckIn { day: DayKey; outcome: 'pass' | 'soft_pass' | 'review'; minute: number; health: number; plantId: PlantId }
 
-/** Everything a page is built from, the same for the sample and the grower's own. */
+/** Everything a page is built from. */
 interface Records {
-  mode: MyInsights['mode'];
-  lapsed: boolean;
   now: string;
   today: DayKey;
   range: InsightRange;
@@ -137,8 +134,6 @@ function assemble(r: Records): MyInsights {
   const kpi = (value: number, before: number | null, series: number[]) => ({ value, prev: prev.active ? before : null, series });
 
   return {
-    mode: r.mode,
-    lapsed: r.lapsed,
     asOf: r.now,
     range: r.range,
     score: { value: gardenScore(now), prev: prev.active ? gardenScore(prev) : null, consistency: now.consistency, health: now.health, morning: now.morning },
@@ -173,69 +168,6 @@ function assemble(r: Records): MyInsights {
     money: { weeks, xpNow: r.xp, creditsNow: r.credits },
     watchers: { perCheckIn: perIn, cheers: allCheers, reactions: r.reactions, followers: r.followers, followersNow: r.followersNow },
   };
-}
-
-// ── The sample (free and lapsed growers) ──────────────────────────────────────
-
-const g = (growId: string, plantId: PlantId, outcome: FinishedGrow['outcome'], days: number, endedAgo: number, fertiliser: FinishedGrow['fertiliser'], amount: FinishedGrow['amount'], hotShare: number) =>
-  ({ growId, plantId, outcome, days, endedAgo, fertiliser, amount, hotShare });
-
-const SAMPLE_GROWS = [
-  g('s1', 'mustard', 'harvested', 10, 80, 'later', 'little', 0.7),
-  g('s2', 'radish', 'harvested', 8, 66, 'natural', 'bowl', 0.6),
-  g('s3', 'methi', 'failed', 5, 58, 'later', null, 0.8),
-  g('s4', 'sunflower', 'harvested', 9, 44, 'natural', 'bowl', 0.2),
-  g('s5', 'mustard', 'harvested', 8, 30, 'natural', 'lots', 0.1),
-  g('s6', 'radish', 'harvested', 8, 18, 'artificial', 'bowl', 0.1),
-  g('s7', 'methi', 'harvested', 9, 6, 'artificial', 'lots', 0.0),
-];
-const SAMPLE_PLANTS: PlantId[] = ['radish', 'methi', 'coriander'];
-
-export function previewInsights(today: DayKey, lapsed: boolean, now: string, range: InsightRange): MyInsights {
-  // Six months of a steady grower: a few misses, a 3-day pause and some freezes, and a run up to today.
-  const marks: Record<string, HistoryMark> = {};
-  const misses = new Set([11, 19, 25, 47, 96, 131]);
-  const freezes = new Set([33, 61, 110]);
-  for (let i = 0; i < 182; i++) {
-    const day = addDays(today, -i);
-    marks[day] = misses.has(i) ? 'missed' : freezes.has(i) ? 'frozen' : i >= 52 && i <= 54 ? 'paused' : 'counted';
-  }
-  let current = 0;
-  for (let i = 0; marks[addDays(today, -i)] === 'counted'; i++) current++;
-  const counted = Object.keys(marks).filter((d) => marks[d] === 'counted').sort();
-  const checkIns: CheckIn[] = counted.map((day) => {
-    const health = sampleHealth(day);
-    return { day, outcome: health >= 70 ? 'pass' : health >= 58 ? 'soft_pass' : 'review', minute: sampleMinute(day), health, plantId: SAMPLE_PLANTS[Math.floor(hash01(`p:${day}`) * 3)]! };
-  });
-  const cheersByDay: Record<string, number> = {};
-  for (const d of counted) cheersByDay[d] = 2 + Math.floor(hash01(`c:${d}`) * 5) + (daysBetween(d, today) < 30 ? 1 : 0);
-  const ledger: Records['ledger'] = [];
-  for (const d of counted) ledger.push({ day: d, amount: 2 + (hash01(`k:${d}`) < 0.2 ? 3 : 0) });
-  for (const ago of [6, 18, 30, 44, 66, 80]) ledger.push({ day: addDays(today, -ago), amount: 25 }); // harvests
-  for (const ago of [12, 40, 73]) ledger.push({ day: addDays(today, -ago), amount: -30 }); // Freezes bought
-  ledger.push({ day: addDays(today, -26), amount: -100 }); // an early unlock
-  ledger.push({ day: addDays(today, -9), amount: -30 }); // a Freeze gifted
-  return assemble({
-    mode: 'preview', lapsed, now, today, range,
-    streak: { current, longest: 0 },
-    marks, checkIns, cheersByDay,
-    reactions: { heart: 55, adore: 96, amazing: 88, bravo: 71, aww: 24 },
-    ledger, credits: 360, xp: 2630,
-    finished: SAMPLE_GROWS.map(({ endedAgo, ...x }) => ({ ...x, endedOn: addDays(today, -endedAgo) })),
-    plants: [
-      { growId: null, plantId: 'radish', day: 8, total: 8, status: 'ready' },
-      { growId: null, plantId: 'methi', day: 4, total: 8, status: 'growing' },
-      { growId: null, plantId: 'coriander', day: 12, total: 30, status: 'growing' },
-    ],
-    attention: [
-      { kind: 'harvest_ready', growId: null, plantId: 'radish', n: 0 },
-      { kind: 'low_health', growId: null, plantId: 'methi', n: 2 },
-      { kind: 'missed', growId: null, plantId: 'coriander', n: 1 },
-    ],
-    city: 'Bengaluru',
-    rank: { history: [24, 19, 15, 11, 9], rank: 9, total: 140 },
-    followers: cumulative([6, 9, 7, 12, 10, 14, 11, 16], 20), followersNow: 105,
-  });
 }
 
 // ── The grower's own page ─────────────────────────────────────────────────────
@@ -274,7 +206,7 @@ export function ownInsights(i: OwnInput): MyInsights {
   for (const d of i.frozenDays) marks[d] = 'frozen';
   for (const d of counted) marks[d] = 'counted';
   return assemble({
-    mode: 'own', lapsed: false, now: i.now, today: i.today, range: i.range,
+    now: i.now, today: i.today, range: i.range,
     streak: i.streak, marks, checkIns: i.checkIns, cheersByDay: i.cheersByDay, reactions: i.reactions,
     ledger: i.ledger.map((e) => ({ day: e.at.slice(0, 10), amount: e.amount })), credits: i.credits, xp: i.xp,
     finished: i.finished, plants: i.plants, attention: i.attention, city: i.city,

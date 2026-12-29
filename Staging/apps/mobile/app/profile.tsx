@@ -88,7 +88,6 @@ export default function ProfileScreen() {
         <ListGroup>
           <GroupRow icon="color-palette-outline" label="Component gallery" accessibilityLabel="Component gallery" onPress={() => router.push('/gallery')} />
           <GroupRow icon="options-outline" label="Preview controls" accessibilityLabel="Preview controls" onPress={() => router.push('/dev')} />
-          <GroupRow icon="sparkles-outline" label={t('plus.name')} accessibilityLabel={t('plus.name')} onPress={() => router.push('/plus')} />
           <View style={styles.version}><Txt variant="caption" tone="textFaint" align="center">Nel staging {Constants.expoConfig?.version ?? ''}</Txt></View>
         </ListGroup>
       </View>
