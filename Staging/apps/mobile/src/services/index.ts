@@ -242,8 +242,25 @@ export function usePause() {
 export function useResumePause() {
   return useStreakWrite((v: { key: string }) => service.resumePause(v.key));
 }
-export function useBuyFreeze() {
-  return useStreakWrite((v: { key: string }) => service.buyFreeze(v.key));
+/**
+ * Repair a broken streak with rewarded videos (founder, 29 Dec 2026): open the session, then finish it once the
+ * server has verified the videos. Finishing refreshes everything the streak shows.
+ */
+export function useStartRepair() {
+  const scenario = useScenario();
+  return useMutation({ mutationFn: (v: { key: string }) => call(scenario, () => service.startRepair(v.key)) });
+}
+/**
+ * How many videos the server has verified for this repair session (the phone never counts them itself), or null when
+ * the session is no longer the open one.
+ */
+export async function repairProgress(sessionId: string): Promise<number | null> {
+  const info = await call(usePrefs.getState().scenario, () => service.getStreakInfo());
+  if (info.repair.status !== 'available') return null;
+  return info.repair.sessionId === sessionId ? info.repair.watched : 0;
+}
+export function useFinishRepair() {
+  return useStreakWrite((v: { sessionId: string; key: string }) => service.finishRepair(v.sessionId, v.key));
 }
 
 /** Harvested and failed crops for My Garden. */
@@ -458,15 +475,6 @@ export function useLedgerPages(filter: LedgerFilter) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => call(scenario, () => service.getLedgerPage({ filter, cursor: pageParam })),
     getNextPageParam: (last) => last.next,
-  });
-}
-
-export function useGiftFreeze() {
-  const scenario = useScenario();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { growerId: string; key: string }) => call(scenario, () => service.giftFreeze(v.growerId, v.key)),
-    onSuccess: () => { for (const key of [...WALLET_KEYS, 'grower']) qc.invalidateQueries({ queryKey: [key] }); },
   });
 }
 
@@ -1246,7 +1254,7 @@ export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClien
 }
 
 /** Preview only: set up what the next snap's streak splash tells (today's snaps are taken back). */
-export function devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause', qc: ReturnType<typeof useQueryClient>) {
+export function devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair', qc: ReturnType<typeof useQueryClient>) {
   service.devStreakStory(kind);
   qc.invalidateQueries();
 }

@@ -1,18 +1,18 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
-  canSpend, color as colors, CREDIT_EARN, CREDIT_PRICE, entryKind, groupByDay, LEDGER_FILTERS, space,
-  type CreditReason, type GiftRequest, type LedgerEntry, type LedgerFilter, type Me, type MessageKey, type Wallet,
+  color as colors, CREDIT_EARN, CREDIT_PRICE, entryKind, groupByDay, LEDGER_FILTERS, space,
+  type CreditReason, type LedgerEntry, type LedgerFilter, type Me, type MessageKey, type Wallet,
 } from '@nel/shared';
-import { failureOf, useBuyFreeze, useGiftFreeze, useLedgerPages, useMe, useWallet } from '../src/services';
-import { usePrefs, useToast } from '../src/state/prefs';
+import { failureOf, useLedgerPages, useMe, useWallet } from '../src/services';
+import { usePrefs } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { shortDay } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import {
-  ActivityCard, Avatar, Banner, Button, Card, CardPocket, CreditCard, EmptyState, ErrorState, formatCredits, GroupRow, Icon, ListGroup, LoadingState,
-  Pill, RoundButton, Row, Screen, Section, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
+  ActivityCard, Banner, Button, Card, CardPocket, CreditCard, EmptyState, ErrorState, formatCredits, GroupRow, ListGroup, LoadingState,
+  Pill, RoundButton, Screen, Section, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
 } from '../src/ui';
 
 type T = ReturnType<typeof useT>;
@@ -63,8 +63,8 @@ function sinceText(me: Me | undefined): string {
 
 /**
  * S48 Sprout Credits (PRD 10.2, 16.8; Part 26): the card with your balance, ways to earn and to use credits,
- * this month and the last 8 weeks, streaks of people you follow that you can save with a gifted Freeze, and the
- * full history a page at a time. A balance below zero (after a correction) pauses spending. No cash value.
+ * this month and the last 8 weeks, and the full history a page at a time. Freezes are free, one a month (founder,
+ * 29 Dec 2026): never bought or gifted. A balance below zero (after a correction) pauses spending. No cash value.
  */
 export default function WalletScreen() {
   const t = useT();
@@ -73,8 +73,6 @@ export default function WalletScreen() {
   const wallet = useWallet();
   const w = wallet.data;
   const [sheet, setSheet] = useState<null | 'earn' | 'use' | 'how'>(null);
-  const [buying, setBuying] = useState(false);
-  const [gift, setGift] = useState<GiftRequest | null>(null);
   const [filter, setFilter] = useState<LedgerFilter>('all');
 
   const refresh = () => { wallet.refetch(); me.refetch(); };
@@ -117,7 +115,6 @@ export default function WalletScreen() {
             me={me.data}
             onEarn={() => { tapFeedback('light', lite); setSheet('earn'); }}
             onUse={() => { tapFeedback('light', lite); setSheet('use'); }}
-            onGift={setGift}
           />
         ) : null}
       </Screen>
@@ -136,10 +133,9 @@ export default function WalletScreen() {
             <GroupRow
               icon="snow-outline"
               label={t('wl.use.freeze')}
-              sub={w.freezes.held >= w.freezes.cap ? t('wl.use.freezeFull', { cap: w.freezes.cap }) : t('wl.use.freezeHeld', { held: w.freezes.held, cap: w.freezes.cap })}
-              disabled={w.freezes.held >= w.freezes.cap}
-              trailing={<Pill label={t('wl.price', { count: w.freezes.price })} tone={w.freezes.held >= w.freezes.cap ? 'neutral' : 'accent'} />}
-              onPress={() => { setSheet(null); setBuying(true); }}
+              sub={t('wl.use.freezeFree', { held: w.freezes.held, cap: w.freezes.cap })}
+              trailing={<Pill label={t('wl.free')} />}
+              onPress={() => { setSheet(null); router.push('/streak'); }}
             />
             <GroupRow
               icon="lock-open-outline"
@@ -161,8 +157,6 @@ export default function WalletScreen() {
         ))}
       </Sheet>
 
-      {w ? <BuySheet visible={buying} wallet={w} onClose={() => setBuying(false)} /> : null}
-      {w ? <GiftSheet request={gift} wallet={w} onClose={() => setGift(null)} /> : null}
     </>
   );
 }
@@ -171,8 +165,8 @@ function cardWords(t: T) {
   return { label: t('wl.card.label'), unit: t('wl.card.unit'), sinceLabel: t('wl.card.since'), pausedLabel: t('wl.card.paused') };
 }
 
-function WalletBody({ w, me, onEarn, onUse, onGift }: {
-  w: Wallet; me: Me | undefined; onEarn: () => void; onUse: () => void; onGift: (r: GiftRequest) => void;
+function WalletBody({ w, me, onEarn, onUse }: {
+  w: Wallet; me: Me | undefined; onEarn: () => void; onUse: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -188,8 +182,6 @@ function WalletBody({ w, me, onEarn, onUse, onGift }: {
   const weekName = (i: number) => (i === w.weeks.length - 1 ? t('wl.thisWeek') : t('wl.weekOf', { date: shortDay(w.weeks[i]!.start, locale) }));
   const weekA11y = (i: number) => t('wl.week.a11y', { date: weekName(i), earned: w.weeks[i]!.earned, spent: w.weeks[i]!.spent });
   const chosen = w.weeks[Math.min(week, w.weeks.length - 1)]!;
-  // Asks you can answer, and ones you cannot yet for a reason worth saying (recently gifted, credits, paused).
-  const asks = w.giftRequests.filter((r) => r.check.ok || r.check.reason === 'recently_gifted' || r.check.reason === 'credits' || r.check.reason === 'negative');
   return (
     <>
       <View>
@@ -216,14 +208,6 @@ function WalletBody({ w, me, onEarn, onUse, onGift }: {
 
       {w.negative ? <Banner icon="pause" title={t('wl.neg.title')} body={t('wl.neg.body')} /> : null}
 
-      {asks.length ? (
-        <Section title={t('wl.gift.title')}>
-          <ListGroup>
-            {asks.map((r) => <GiftRow key={r.growerId} r={r} price={w.giftPrice} onGift={() => onGift(r)} />)}
-          </ListGroup>
-        </Section>
-      ) : null}
-
       <Section title={t('wl.weeks')}>
         <Card>
           <View style={styles.weekHead} accessibilityLiveRegion="polite">
@@ -236,28 +220,6 @@ function WalletBody({ w, me, onEarn, onUse, onGift }: {
         </Card>
       </Section>
     </>
-  );
-}
-
-function GiftRow({ r, price, onGift }: { r: GiftRequest; price: number; onGift: () => void }) {
-  const t = useT();
-  const locale = usePrefs((s) => s.locale);
-  const c = r.check;
-  const why = c.ok ? null
-    : c.reason === 'recently_gifted' ? t('wl.gift.recent', { date: c.nextOn ? shortDay(c.nextOn, locale) : '' })
-    : c.reason === 'credits' ? t('wl.gift.credits', { count: price })
-    : c.reason === 'negative' ? t('wl.gift.paused')
-    : null;
-  return (
-    <View style={styles.giftRow} accessible={false}>
-      <Avatar name={r.nickname} size={40} />
-      <View style={styles.flex}>
-        <Txt variant="bodyStrong" numberOfLines={1}>{r.nickname}</Txt>
-        <Txt variant="small" tone="textMuted" numberOfLines={2}>{why ?? t('wl.gift.sub', { count: r.streak })}</Txt>
-      </View>
-      {/* The gift icon and the price say it; the words stay in the label, so long Tamil and Kannada never squeeze the row. */}
-      <Button label={String(price)} icon="gift-outline" variant="secondary" disabled={!c.ok} onPress={onGift} accessibilityLabel={`${t('wl.gift.button', { count: price })}, ${r.nickname}`} />
-    </View>
   );
 }
 
@@ -301,118 +263,13 @@ function Activity({ filter, onEarn }: { filter: LedgerFilter; onEarn: () => void
   );
 }
 
-/** Buy a Streak Freeze: the price, what is left after, and why not when it cannot be bought. */
-function BuySheet({ visible, wallet, onClose }: { visible: boolean; wallet: Wallet; onClose: () => void }) {
-  const t = useT();
-  const lite = usePrefs((s) => s.lite);
-  const buy = useBuyFreeze();
-  const key = useRef(`freeze:${Date.now()}`);
-  const [problem, setProblem] = useState<string | null>(null);
-  const price = wallet.freezes.price;
-  const check = canSpend(wallet.balance, price);
-  const full = wallet.freezes.held >= wallet.freezes.cap;
-  const blocked = full ? t('wl.err.cap') : !check.ok ? (check.reason === 'negative' ? t('wl.err.negative') : t('wl.err.credits', { count: check.short })) : null;
-  const close = () => { setProblem(null); buy.reset(); key.current = `freeze:${Date.now()}`; onClose(); };
-  const confirm = async () => {
-    if (blocked || buy.isPending) return;
-    setProblem(null);
-    try {
-      await buy.mutateAsync({ key: key.current });
-      tapFeedback('medium', lite);
-      useToast.getState().show(t('wl.buy.done'));
-      close();
-    } catch (err) {
-      const f = failureOf(err);
-      setProblem(f.code === 'freeze_cap' ? t('wl.err.cap') : f.code === 'negative_balance' ? t('wl.err.negative') : f.code === 'not_enough_credits' ? t('wl.err.credits', { count: Math.max(1, price - wallet.balance) }) : t('wl.err.failed'));
-    }
-  };
-  return (
-    <Sheet visible={visible} onClose={close} title={t('wl.buy.title')}>
-      <Txt tone="textMuted">{t('wl.buy.body')}</Txt>
-      <PriceLine price={price} after={check.ok ? check.after : null} />
-      {blocked || problem ? <Problem text={(blocked ?? problem)!} /> : null}
-      <Button label={t('wl.buy.cta', { count: price })} icon="snow-outline" onPress={confirm} loading={buy.isPending} disabled={!!blocked} full size="lg" />
-      <Button label={t('wl.cancel')} variant="ghost" onPress={close} full />
-    </Sheet>
-  );
-}
-
-function GiftSheet({ request, wallet, onClose }: { request: GiftRequest | null; wallet: Wallet; onClose: () => void }) {
-  const t = useT();
-  const lite = usePrefs((s) => s.lite);
-  const send = useGiftFreeze();
-  const key = useRef(`gift:${Date.now()}`);
-  const [problem, setProblem] = useState<string | null>(null);
-  const r = request;
-  const close = () => { setProblem(null); send.reset(); key.current = `gift:${Date.now()}`; onClose(); };
-  const check = canSpend(wallet.balance, wallet.giftPrice);
-  const confirm = async () => {
-    if (!r || send.isPending) return;
-    setProblem(null);
-    try {
-      const out = await send.mutateAsync({ growerId: r.growerId, key: `${key.current}:${r.growerId}` });
-      tapFeedback('medium', lite);
-      useToast.getState().show(t('wl.gift.sent', { name: out.nickname }));
-      close();
-    } catch (err) {
-      const f = failureOf(err);
-      setProblem(f.code === 'negative' ? t('wl.err.negative') : f.code === 'not_enough_credits' ? t('wl.err.credits', { count: Math.max(1, wallet.giftPrice - wallet.balance) }) : f.message || t('wl.err.failed'));
-    }
-  };
-  return (
-    <Sheet visible={!!r} onClose={close} title={r ? t('wl.gift.confirm.title', { name: r.nickname }) : ''}>
-      {r ? (
-        <>
-          <Row gap={12}>
-            <Avatar name={r.nickname} size={44} />
-            <View style={styles.flex}>
-              <Txt variant="bodyStrong">{r.nickname}</Txt>
-              <Txt variant="small" tone="textMuted">{t('wl.gift.sub', { count: r.streak })}</Txt>
-            </View>
-          </Row>
-          <Txt tone="textMuted">{t('wl.gift.confirm.body', { name: r.nickname, days: r.streak })}</Txt>
-          <PriceLine price={wallet.giftPrice} after={check.ok ? check.after : null} />
-          {problem ? <Problem text={problem} /> : null}
-          <Button label={t('wl.gift.confirm.cta', { count: wallet.giftPrice })} icon="gift-outline" onPress={confirm} loading={send.isPending} disabled={!r.check.ok} full size="lg" />
-          <Button label={t('wl.cancel')} variant="ghost" onPress={close} full />
-        </>
-      ) : null}
-    </Sheet>
-  );
-}
-
-function PriceLine({ price, after }: { price: number; after: number | null }) {
-  const t = useT();
-  return (
-    <View style={styles.price}>
-      <Row gap={6}>
-        <Icon name="wallet-outline" size={18} tone="textMuted" />
-        <Txt variant="bodyStrong">{t('wl.price', { count: price })}</Txt>
-      </Row>
-      {after !== null ? <Txt variant="small" tone="textMuted">{t('wl.after', { count: formatCredits(after) })}</Txt> : null}
-    </View>
-  );
-}
-
-function Problem({ text }: { text: string }) {
-  return (
-    <View style={styles.problem} accessibilityLiveRegion="polite">
-      <Icon name="alert-circle-outline" size={16} tone="danger" />
-      <Txt variant="small" tone="danger" style={styles.flex}>{text}</Txt>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { flexDirection: 'row', gap: space.sm },
   stickyHead: { gap: space.sm },
   days: { gap: space.xs },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },
-  giftRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12 },
   none: { paddingVertical: space.lg },
   howRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: colors.accent },
-  price: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  problem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

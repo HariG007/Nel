@@ -105,6 +105,7 @@ export default function DevPanel() {
           <Chip label="Keeps going" icon="flame-outline" selected={false} onPress={() => { devStreakStory('continue', qc); useToast.getState().show('Last snap yesterday. Take a snap to see it'); }} />
           <Chip label="Freeze saves a day" icon="snow-outline" selected={false} onPress={() => { devStreakStory('freeze', qc); useToast.getState().show('Missed yesterday, one freeze left. Take a snap'); }} />
           <Chip label="Streak ends" icon="refresh" selected={false} onPress={() => { devStreakStory('broken', qc); useToast.getState().show('Missed 2 days, no freeze. Take a snap'); }} />
+          <Chip label="Streak breaks (repairable)" icon="play-circle-outline" selected={false} onPress={() => { devStreakStory('repair', qc); useToast.getState().show('Missed yesterday, no freeze. Repair it on the streak page'); }} />
           <Chip label="Next splash colour" icon="sparkles-outline" selected={false} onPress={() => { useSplashPreview.getState().next(); useToast.getState().show('The next splash uses the next colour'); }} />
           <Chip label="Back from a pause" icon="trending-up" selected={false} onPress={() => { devStreakStory('pause', qc); useToast.getState().show('The last 2 days were paused. Take a snap'); }} />
         </Row>

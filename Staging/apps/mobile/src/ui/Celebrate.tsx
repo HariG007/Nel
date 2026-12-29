@@ -351,11 +351,13 @@ function Sparkle({ x, y, s, d, size, still }: { x: number; y: number; s: number;
   );
 }
 
-/** A day in the splash's week: gold with a tick (snapped), frost with a snowflake (a freeze saved it), a quiet plane
+/** A day in the splash's week: gold with a tick (snapped), frost with a snowflake (a freeze saved it), gold with a play
+ * mark (repaired with videos), a quiet plane
  * (paused), a small cross (missed) or empty. */
 function DayCoin({ state, empty }: { state: StreakCellState; empty: string }) {
   if (state === 'done') return <View style={styles.coin}><Icon name="checkmark" size={16} tone="goldInk" /></View>;
   if (state === 'frozen') return <View style={[styles.coin, styles.frost]}><Icon name="snow" size={15} tone="text" /></View>;
+  if (state === 'repaired') return <View style={styles.coin}><Icon name="play" size={14} tone="goldInk" /></View>;
   return (
     <View style={[styles.empty, { backgroundColor: empty }]}>
       {state === 'paused' ? <Icon name="airplane" size={13} tone="textOnPrimary" /> : state === 'missed' ? <Icon name="close" size={13} tone="textOnPrimary" /> : null}

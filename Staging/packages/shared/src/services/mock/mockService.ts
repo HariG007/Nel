@@ -902,6 +902,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     getMe: () => run(() => {
+      settleStreak(); // the streak as of now: this month's Freeze, and any day missed since
       syncBadges();
       me.plantsGrown = grows.size;
       me.lastHarvestOn = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => endedOn.get(g.id) ?? '').filter(Boolean).sort().at(-1) ?? null;

@@ -2069,3 +2069,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   It may return in about a year; the full implementation is in git history (last commit with it: 567dd6c8).
 - What Sprout+ gave is now free or gone: My insights and the board's "How you climb" are free for every grower; plants
   open by XP, harvests or credits (as before) and stay open for good.
+
+## 29 Dec 2026: Freezes are free, one a month; a break can be repaired with 2 rewarded videos (founder)
+- One free Freeze arrives each IST month (the 1st) and is used on its own on a missed day. A grower holds at most one;
+  they never stack. Freezes are no longer earned by streak days, bought with credits or gifted by followers.
+  Days of an earlier month are judged with that month's Freeze before the new month's arrives.
+- Repair: a streak that ended on one missed day can be repaired within 48 hours of the break (IST midnight after the
+  missed day), once in 7 days, by watching 2 rewarded videos to the end. The repaired day keeps the streak like a
+  Freeze (calendar: "Repaired with videos", a play mark).
+- Trust: the phone never says a video was watched. Each video is tagged with a server repair session; the ad network
+  calls the server (AdMob server-side verification, unique transaction id) and only verified videos count. A replayed
+  transaction counts once; a session from another break, a closed one or an expired one earns nothing; finishing
+  needs both. Staging (Expo Go has no AdMob) shows a 5-second stand-in video and plays that callback itself.
+- Removed with gifts: the save-the-streak rescue (its switch, the 9 pm ask, follower gift asks in the wallet, the
+  Rescue Hero badge, its XP and watcher points). Credits now buy only early plant unlocks.
+- Rewarded videos are the only ads: no banners or interstitials. They show only when a grower chooses to repair.

@@ -839,7 +839,7 @@ try {
     {
       const day = page.locator('[data-testid^="streak-day-"]:visible').first();
       const said = (await day.getAttribute('aria-label').catch(() => '')) ?? '';
-      if (!/: (Snapped|A Freeze covered it|Paused, the streak was safe|Missed|Not snapped yet|Still to come|Before your first snap)$/.test(said)) errors.push(`a calendar day should tell a screen reader how it went (${said})`);
+      if (!/: (Snapped|A Freeze covered it|Repaired with videos|Paused, the streak was safe|Missed|Not snapped yet|Still to come|Before your first snap)$/.test(said)) errors.push(`a calendar day should tell a screen reader how it went (${said})`);
       if ((await day.getAttribute('role').catch(() => null)) === 'button') errors.push('calendar days should not be buttons');
     }
     // The next month is never in reach from this month.
@@ -2465,31 +2465,28 @@ try {
     await shot('garden-methi');
   }
 
-  // S26 Streak and freezes (PRD 2.4, 5.2), the ice podium: the runs on ice, buy a Freeze, the rules sheet, pause the
-  // garden from its sheet and end the pause early.
+  // S26 Streak and freezes (PRD 2.4, 5.2), the ice podium: the runs on ice, the month's free Freeze (founder,
+  // 29 Dec 2026: one a month, never bought), the rules sheet, pause the garden from its sheet and end it early, then
+  // repair a broken streak with two videos.
   await openCare();
   await tapRx('button', /^Pause for travel/);
   await page.locator('[data-testid="ice-podium"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care with the ice podium'));
-  await expectText('0 of 2 Freezes', 'no Freeze yet for a new grower');
+  await expectText('1 of 1 Freeze', "this month's free Freeze is held");
   await page.locator('[data-testid="ice-1"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the current streak should stand on the ice'));
-  await page.getByText(/^[0-9]+ more days? to a free one$/).first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Freeze line should say how far the next free one is'));
+  await expectText('Ready for a missed day', 'the Freeze line says it is ready');
+  if (await page.getByRole('button', { name: /^Get a Freeze|credits$/ }).count()) errors.push('Freezes can no longer be bought');
   await shot('streak-ice');
   await tapTopSel('[data-testid="ice-1"]', 'an ice block');
   await page.waitForTimeout(600);
-  await tap('Get a Freeze for 30 credits', 'button');
-  const buyToast = await page.locator('[role="alert"]').first().textContent({ timeout: 1500 }).catch(() => null);
-  await page.getByText('1 of 2 Freezes').first().waitFor({ timeout: 8000 }).catch(async () => {
-    const line = await page.locator('[data-testid="freeze-line"]').first().getAttribute('aria-label').catch(() => null);
-    const toast = `${buyToast} / ${await page.locator('[role="alert"]').first().textContent().catch(() => null)}`;
-    errors.push(`buying a Freeze should add one (line: ${line}; toast: ${toast})`);
-    await shot('streak-buy-failed');
-  });
   await tapTopSel('[data-testid="freeze-line"]', 'the Freeze line');
-  await expectText('Friends can gift you one Freeze every 30 days.', 'the Freeze sheet');
+  await expectText('One free Freeze arrives on the 1st of every month', 'the Freeze sheet says how Freezes come');
+  await expectText('Repair the streak with 2 short videos within 48 hours', 'the Freeze sheet says how to repair');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
+  if (await page.getByText('Friends can save my streak').count()) errors.push('the rescue switch should be gone');
   await tapTopSel('[data-testid="row-rules"]', 'the rules row');
   await expectText('Missed day', 'the rules sheet');
+  await expectText('can be repaired with 2 short videos within 48 hours', 'the rules sheet tells the repair');
   await shot('streak-rules');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
@@ -2508,6 +2505,49 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
   await page.goBack();
+  // Repair a broken streak (founder, 29 Dec 2026): yesterday was missed with no Freeze. The Garden says so; the streak
+  // page shows two videos, each counted only once the server verified it; closing one early earns nothing.
+  {
+    await page.goBack().catch(() => undefined);
+    await openDev();
+    await tapTop('Streak breaks (repairable)');
+    await page.goBack();
+    await tap('Garden', 'tab');
+    await scrollTop();
+    const banner = page.getByRole('button', { name: /^Your [0-9]+-day streak broke/ }).first();
+    await banner.waitFor({ timeout: 8000 }).catch(() => errors.push('the Garden should offer to repair a broken streak'));
+    const lost = Number(((await banner.getAttribute('aria-label').catch(() => '')) ?? '').match(/Your ([0-9]+)-day/)?.[1] ?? NaN);
+    await shot('garden-repair');
+    await banner.click({ timeout: 5000 }).catch(() => errors.push('the repair banner should open the streak page'));
+    const repairCard = page.locator('[data-testid="repair-card"]:visible').first();
+    await repairCard.waitFor({ timeout: 8000 }).catch(() => errors.push('the streak page should lead with the repair card'));
+    await expectText(`Repair your ${lost}-day streak`, 'the repair card names the streak');
+    if (!(await page.locator('[data-testid="repair-card-progress-0"]').count())) errors.push('no video should be counted yet');
+    await shot('streak-repair');
+    const watchOne = async (toEnd) => {
+      await page.getByRole('button', { name: /^Watch video [12] of 2$/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the repair card should offer the next video'));
+      await page.locator('[data-testid="staging-ad"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a video should open'));
+      if (toEnd) await page.waitForTimeout(5600);
+      await page.locator('[data-testid="staging-ad-close"]').first().click({ timeout: 4000 }).catch(() => errors.push('the video should close'));
+      await page.waitForTimeout(1800);
+    };
+    await watchOne(true);
+    await page.locator('[data-testid="repair-card-progress-1"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a video watched to the end should count once verified'));
+    await watchOne(false);
+    await page.getByText('Closed early, so it did not count', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a video closed early should say it did not count'));
+    if (!(await page.locator('[data-testid="repair-card-progress-1"]').count())) errors.push('a video closed early should not count');
+    await watchOne(true);
+    await page.getByText(/^Streak repaired: [0-9]+ days and going$/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('two verified videos should repair the streak'));
+    await page.waitForTimeout(800);
+    if (await page.locator('[data-testid="repair-card"]').count()) errors.push('the repair card should go once the streak is repaired');
+    const hero = (await page.locator('[data-testid="streak-hero"]').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!hero.startsWith(`${lost}-day streak`)) errors.push(`the repaired streak should be whole again (${hero}, lost ${lost})`);
+    // The repaired day is yesterday: on the 1st it sits in last month's page of the calendar.
+    if (!istDay().endsWith('-01') && !(await page.locator('[aria-label$=": Repaired with videos"]').count())) errors.push('the calendar should mark the repaired day');
+    await shot('streak-repaired');
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   await page.waitForTimeout(400);
   await page.goBack(); // and out of Care
   await page.waitForTimeout(400);
@@ -2622,10 +2662,10 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  // Part 26 (S48): the Sprout Credits wallet, from the drawer: the card, gift asks, this month, history, buying a
-  // Freeze and gifting one (each spends once and the balance follows the ledger).
+  // Part 26 (S48): the Sprout Credits wallet, from the drawer: the card, this month, history and what credits do.
+  // Freezes are free, one a month: never bought or gifted (founder, 29 Dec 2026).
   {
-    // Earlier steps spent credits (an early unlock); top the preview account up so it can buy and gift.
+    // Earlier steps spent credits (an early unlock); top the preview account up.
     await openDev();
     await tapTop('Wallet: clear it');
     await page.goBack();
@@ -2640,8 +2680,7 @@ try {
     if (!(start >= 60)) errors.push(`the card should show a balance of 60 or more after the top-up (says "${await card()}")`);
     const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /wallet\/|card|chip|sheen/.test(i.src)).map((i) => i.naturalWidth));
     if (art.length < 2 || art.some((w) => !w)) errors.push(`the card art should load (${JSON.stringify(art)})`);
-    await expectText('Streaks you can save', 'gift asks from people you follow');
-    await expectText('Gifted recently', 'a grower gifted in the last 30 days cannot be gifted again yet');
+    if (await page.getByText('Streaks you can save').count()) errors.push('the wallet should have no Freeze gifts');
     await expectText('Last 8 weeks', 'the weekly chart');
     await expectText('Spent this month', 'earned and spent sit in the pocket under the card');
     // The chart reads one week at a time: tap an earlier week.
@@ -2665,21 +2704,11 @@ try {
     await tap('Use credits', 'button');
     await page.getByText('Unlock plants early').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Use credits should list what credits buy'));
     await shot('wallet-use');
-    await tapTop('Streak Freeze. You hold 1 of 2');
-    await page.getByText('Buy a Streak Freeze?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('buying a Freeze should ask first'));
-    await expectText(`Balance after: ${start - 30}`, 'the buy sheet says what is left');
-    await shot('wallet-buy');
-    await tap('Buy for 30', 'button');
-    await page.getByText('Streak Freeze added').first().waitFor({ timeout: 5000 }).catch(() => errors.push('buying should say the Freeze was added'));
-    await page.waitForTimeout(1200);
-    if (!(await card())?.includes(`Balance ${start - 30} credits`)) errors.push(`after buying the balance should be ${start - 30} (says "${await card()}")`);
-    await tapTop('Gift · 30, Karthik');
-    await page.getByText('Gift Karthik a Streak Freeze?').first().waitFor({ timeout: 4000 }).catch(() => errors.push('gifting should ask first'));
-    await shot('wallet-gift');
-    await tap('Gift for 30', 'button');
-    await page.getByText('Freeze sent to Karthik').first().waitFor({ timeout: 5000 }).catch(() => errors.push('gifting should confirm'));
-    await page.waitForTimeout(1200);
-    if (!(await card())?.includes(`Balance ${start - 60} credits`)) errors.push(`after gifting the balance should be ${start - 60} (says "${await card()}")`);
+    await expectText('Free, one a month', 'Freezes are free in the wallet');
+    if (await page.getByText(/Buy a Streak Freeze|Gift for/).count()) errors.push('Freezes cannot be bought or gifted');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    if (!(await card())?.includes(`Balance ${start} credits`)) errors.push(`nothing should be spent on Freezes (says "${await card()}")`);
     await tapTop('Spent');
     await page.waitForTimeout(800);
     if (await page.getByText('Welcome to Nel').count()) errors.push('Spent should hide credits that came in');
@@ -2700,13 +2729,13 @@ try {
     await expectText('Snapped', 'the calendar has a key');
     await expectText('Garden score', 'the overview opens on the garden score');
     await expectText('Needs attention', 'what needs the grower now');
-    await expectText('vs last 30 days', 'headline numbers compare with the period before');
     await expectText('Only your own data. Never your exact location.', 'the privacy line');
     await shot('insights-own');
     // The range drives the comparison.
     await tap('7 days', 'tab');
     await page.waitForTimeout(900);
-    await expectText('vs last 7 days', 'the comparison follows the range');
+    // A comparison shows only once there is an earlier period to compare with; the chosen range is marked.
+    if (!(await page.locator('[role="tab"][aria-selected="true"][aria-label="7 days"], [role="tab"][aria-selected="true"]:has-text("7 days")').count())) errors.push('7 days should be the chosen range');
     if (!(await page.locator('[data-testid="mi-kpi-checkins"]').count())) errors.push('the headline numbers should show check-ins');
     await shot('insights-own-7d');
     await tap('30 days', 'tab');
@@ -2750,8 +2779,8 @@ try {
     if (await page.getByText('Your week in Nel').count()) errors.push('Unread should hide messages already read');
     await shot('inbox-unread');
     // Opening a message marks it read and goes where it points.
-    await tapTopSel('[data-testid="inbox-i_3"]', "Meena's request for a Freeze");
-    await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a message about a Freeze should open Sprout Credits'));
+    await tapTopSel('[data-testid="inbox-i_3"]', "the month's Freeze");
+    await page.locator('[data-testid="ice-podium"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push("the month's Freeze message should open the streak page"));
     await page.goBack();
     await page.waitForTimeout(600);
     await expectText('Unread · 3', 'an opened message is read');
@@ -2948,7 +2977,7 @@ try {
     await page.waitForTimeout(300);
     await shot('help');
     await tapTopSel('[data-testid="faq-missed"]', 'a question');
-    await page.getByText('A Streak Freeze covers one missed day', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a question should open its answer'));
+    await page.getByText('One free Streak Freeze arrives each month', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a question should open its answer'));
     await shot('help-open');
     await page.locator('[data-testid="help-search"]').first().fill('freeze');
     await page.waitForTimeout(400);

@@ -83,6 +83,8 @@ export const StreakCalendar = memo(function StreakCalendar({ head, month, title,
 function DayMark({ d }: { d: StreakCalDay }) {
   if (d.state === 'done') return <StreakIcon state="lit" size={22} live={false} bare />;
   if (d.state === 'frozen') return <StreakIcon state="frozen" size={19} live={false} bare />;
+  // Repaired with videos (founder, 29 Dec 2026): it kept the streak, so it shows the play mark in the band.
+  if (d.state === 'repaired') return <Icon name="play-circle-outline" size={18} tone="accentText" />;
   if (d.state === 'paused') return <StreakIcon state="paused" size={18} live={false} bare />;
   const tone = d.state === 'today' ? 'text' : d.state === 'missed' ? 'textMuted' : 'textFaint';
   return <Txt variant="smallStrong" tone={tone} fixed numberOfLines={1}>{String(d.date)}</Txt>;
@@ -108,6 +110,7 @@ function NavButton({ icon, label, onPress, disabled, testID }: { icon: 'chevron-
 const DAY: Record<StreakDayState, ViewStyle> = StyleSheet.create({
   done: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.fireMid },
   frozen: { backgroundColor: colors.iceSoft },
+  repaired: { backgroundColor: colors.accentSoft },
   paused: { backgroundColor: colors.surface },
   missed: { backgroundColor: colors.surfaceMuted },
   today: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.text },

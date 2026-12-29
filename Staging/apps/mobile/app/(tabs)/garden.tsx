@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useAppStatus, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePollPrompt, failureOf } from '../../src/services';
+import { useAppStatus, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePollPrompt, useStreakInfo, failureOf } from '../../src/services';
 import { PollBlock } from '../../src/features/polls/PollBlock';
 import { GardenStreak } from '../../src/features/garden/GardenStreak';
 import { useQueue } from '../../src/state/queue';
@@ -108,6 +108,9 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
   const offset = new Date().getTimezoneOffset();
   const midnight = istMidnightLocal(offset);
   const firstAtRisk = grows.find((g) => g.status === 'at_risk');
+  // A streak that broke in the last 48 hours can be repaired with two videos (founder, 29 Dec 2026).
+  const streakInfo = useStreakInfo();
+  const repair = streakInfo.data?.repair;
   const today = istDayKey(new Date());
   // A regional weather pause the console declared (PRD 16.5); browse-only accounts have no city to pause.
   const weather = me && !me.browseOnly ? activeWeatherPause(appStatus.data, me.city, today) : null;
@@ -167,6 +170,18 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
             icon="rainy-outline"
             title={t(`garden.weather.${weather.reason}` as MessageKey, { city: cityLabel(me?.city) })}
             body={t('garden.weather.body', { date: shortDay(weather.to, locale) })}
+          />
+        </Inset>
+      ) : null}
+      {repair?.status === 'available' && repair.lost > 0 ? (
+        <Inset>
+          <Banner
+            tone="accent"
+            icon="play-circle-outline"
+            title={t('garden.repair.title', { n: repair.lost })}
+            body={t('garden.repair.body')}
+            onPress={() => router.push('/streak')}
+            actionLabel={t('garden.repair.cta')}
           />
         </Inset>
       ) : null}
