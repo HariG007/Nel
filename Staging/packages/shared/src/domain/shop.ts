@@ -25,6 +25,8 @@ export interface ShopProduct {
   /** The plants it is for; empty means any plant. */
   plants: readonly PlantId[];
   link: ShopLink;
+  /** The product photo from Amazon's image host (Product Advertising API), or none: the app then shows a placeholder. */
+  image?: string | null;
 }
 
 export interface Shop {
@@ -60,6 +62,14 @@ export function isSafeShopUrl(url: string): boolean {
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(url)) return false;
   return (SHOP_HOSTS as readonly string[]).includes(m[1]!);
+}
+
+/** Product photos come only from Amazon's image host, over https, as jpg, png or webp. */
+export const SHOP_IMAGE_HOSTS = ['m.media-amazon.com'] as const;
+export function isSafeShopImage(url: string | null | undefined): url is string {
+  if (typeof url !== 'string' || url.length > 512) return false;
+  const m = /^https:\/\/([a-z0-9.-]+)\/images\/[A-Za-z0-9._%+-]+(\/[A-Za-z0-9._%+-]+)*\.(jpg|jpeg|png|webp)$/.exec(url);
+  return !!m && (SHOP_IMAGE_HOSTS as readonly string[]).includes(m[1]!);
 }
 
 /** The Amazon link for a product with Nel's tag, or null when the product or tag is not valid. */
@@ -173,14 +183,19 @@ export function shopPicksFor(products: readonly ShopProduct[], plant: PlantId, m
     .map((x) => x.p);
 }
 
-/** Drops products with a bad link, a duplicate id or an unknown category, so one bad row never breaks the shop. */
+/**
+ * Drops products with a bad link, a duplicate id or an unknown category, so one bad row never breaks the shop. A photo
+ * from anywhere but Amazon's image host is dropped too (the product stays, with its placeholder).
+ */
 export function cleanShop(products: readonly ShopProduct[], tag: string): ShopProduct[] {
   const ids = new Set<string>();
-  return products.filter((p) => {
-    if (!p || typeof p.id !== 'string' || ids.has(p.id)) return false;
-    if (!(SHOP_CATEGORIES as readonly string[]).includes(p.category)) return false;
-    if (!p.name?.en || shopUrl(p.link, tag) === null) return false;
-    ids.add(p.id);
-    return true;
-  });
+  return products
+    .filter((p) => {
+      if (!p || typeof p.id !== 'string' || ids.has(p.id)) return false;
+      if (!(SHOP_CATEGORIES as readonly string[]).includes(p.category)) return false;
+      if (!p.name?.en || shopUrl(p.link, tag) === null) return false;
+      ids.add(p.id);
+      return true;
+    })
+    .map((p) => (p.image == null || isSafeShopImage(p.image) ? p : { ...p, image: null }));
 }

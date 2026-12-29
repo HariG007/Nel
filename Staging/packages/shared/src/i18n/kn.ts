@@ -2724,4 +2724,8 @@ export const kn: Messages = {
   'sponsor.hide': 'ಈ ಬ್ರ್ಯಾಂಡ್ ಮರೆಮಾಡಿ',
   'sponsor.hidden': '{brand} ಇನ್ನು ನಿಮಗೆ ಕಾಣಿಸದು.',
   'sponsor.why': 'ನೀವು ಬೆಳೆಸುವುದು ಮತ್ತು ನಿಮ್ಮ ನಗರಕ್ಕಾಗಿ ತೋರಿಸಲಾಗಿದೆ. ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಪಾಲುದಾರ ಸಲಹೆಗಳನ್ನು ಆಫ್ ಮಾಡಬಹುದು.',
+  'shop.plant.button': 'ಗಿಡದ ಪ್ರಕಾರ ಫಿಲ್ಟರ್',
+  'shop.forPlant': '{plant} ಗಾಗಿ',
+  'shop.plant.clear': 'ಅಳಿಸಿ',
+  'shop.plant.clearA11y': 'ಎಲ್ಲಾ ಗಿಡಗಳಿಗಾಗಿ ತೋರಿಸಿ',
 };

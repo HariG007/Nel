@@ -2725,6 +2725,10 @@ export const en = {
   'sponsor.hide': 'Hide this brand',
   'sponsor.hidden': 'You won\'t see {brand} again.',
   'sponsor.why': 'Shown for what you grow and your city. Partner suggestions in Settings turns these off.',
+  'shop.plant.button': 'Filter by plant',
+  'shop.forPlant': 'For {plant}',
+  'shop.plant.clear': 'Clear',
+  'shop.plant.clearA11y': 'Show things for all plants',
 } as const;
 
 export type MessageKey = keyof typeof en;

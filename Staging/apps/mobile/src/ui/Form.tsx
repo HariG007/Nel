@@ -4,7 +4,7 @@ import { bodyFontFor, color as colors, radius, space, touchTarget, type Locale }
 import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
 import { Txt } from './Text';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { Pop, useShake, useStill } from './Motion';
 
 /*
@@ -100,8 +100,10 @@ export function TextField(p: TextFieldProps) {
  * A search box that filters as you type (Help): a search icon, the words, and a clear button once there are any.
  * The field is a real input with the "search" role, so the keyboard shows a search key.
  */
-export function SearchField({ value, onChangeText, placeholder, clearLabel, testID, autoFocus, onSubmit }: {
+export function SearchField({ value, onChangeText, placeholder, clearLabel, testID, autoFocus, onSubmit, action }: {
   value: string; onChangeText: (v: string) => void; placeholder: string; clearLabel: string; testID?: string; autoFocus?: boolean; onSubmit?: () => void;
+  /** One quiet icon at the field's end that refines the search (a filter); a dot shows it is set. */
+  action?: { icon: IconName; label: string; on?: boolean; onPress: () => void; testID?: string };
 }) {
   const locale = usePrefs((s) => s.locale);
   const large = usePrefs((s) => s.largeText);
@@ -129,6 +131,22 @@ export function SearchField({ value, onChangeText, placeholder, clearLabel, test
         <Pressable onPress={() => onChangeText('')} hitSlop={12} accessibilityRole="button" accessibilityLabel={clearLabel} style={styles.clear}>
           <Icon name="close" size={16} tone="textMuted" />
         </Pressable>
+      ) : null}
+      {action ? (
+        <>
+          <View style={styles.searchRule} />
+          <Pressable
+            onPress={action.onPress}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            testID={action.testID}
+            style={({ pressed }) => [styles.searchAction, pressed && styles.searchActionPressed]}
+          >
+            <Icon name={action.icon} size={20} tone={action.on ? 'text' : 'textMuted'} />
+            {action.on ? <View style={styles.searchDot} /> : null}
+          </Pressable>
+        </>
       ) : null}
     </View>
   );
@@ -357,6 +375,10 @@ const styles = StyleSheet.create({
   searchBox: { paddingLeft: space.md, gap: 2 },
   searchInput: { paddingHorizontal: space.xs },
   clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
+  searchRule: { width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border },
+  searchAction: { width: 48, height: FIELD_H - 8, alignItems: 'center', justifyContent: 'center', marginRight: 2, borderRadius: radius.sm },
+  searchActionPressed: { opacity: 0.6 },
+  searchDot: { position: 'absolute', top: 12, right: 11, width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.surface },
   box: { minHeight: FIELD_H, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
   prefix: { alignSelf: 'stretch', justifyContent: 'center', paddingHorizontal: space.md, borderRightWidth: 1, borderRightColor: colors.border },
   // The box draws the focus ring (its border darkens), so the web's own outline stays off.

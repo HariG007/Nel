@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import {
   filterShop, getPlant, normalizeSearch, searchShop, shopCategoriesOf, shopPlantsOf, shopTabOf, space,
@@ -18,9 +18,9 @@ import {
 const SHOW_MAX = 40;
 
 /**
- * Grow shop (founder, 29 Dec 2026; variant 9, search first): a search field, two quiet tabs (single products, whole
- * kits), what is popular in your city, then one sideways row of filters (a plant, then the products' categories),
- * then one card of products. Each opens Amazon (its app or the browser). No prices, and no affiliate line here: the
+ * Grow shop (founder, 29 Dec 2026; variant 9, search first): a search field with a quiet plant filter icon at its end
+ * (it narrows everything below, so it sits with the search; a dot shows it is set), two quiet tabs (single products, whole kits), what is
+ * popular in your city or the plant chosen, the products' categories in one sideways row, then one card of products. Each opens Amazon (its app or the browser). No prices, and no affiliate line here: the
  * Amazon Associates statement is in Legal (Terms) and Help. Searched on the phone, so it works offline once loaded.
  */
 export default function ShopScreen() {
@@ -71,26 +71,22 @@ export default function ShopScreen() {
             />
           </View>
         ) : null}
-        <Txt variant="smallStrong" tone="textMuted" accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={2}>
-          {searching ? t('shop.results', { q: q.trim().slice(0, 40) }) : city ? t('shop.popular', { city }) : t('shop.popularNel')}
-        </Txt>
-        <ChipScroll label={t('shop.chips')}>
-          {plants.length ? (
-            <Chip
-              label={plantName}
-              icon="leaf-outline"
-              selected={!!activePlant}
-              onPress={() => setPicking(true)}
-              accessibilityLabel={t('shop.plant.a11y', { plant: plantName })}
-            />
+        <View style={styles.line}>
+          <Txt variant="smallStrong" tone="textMuted" accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={2} style={styles.flex}>
+            {searching ? t('shop.results', { q: q.trim().slice(0, 40) }) : activePlant ? t('shop.forPlant', { plant: plantName }) : city ? t('shop.popular', { city }) : t('shop.popularNel')}
+          </Txt>
+          {activePlant ? (
+            <Pressable onPress={() => pickPlant(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('shop.plant.clearA11y')} testID="shop-plant-clear">
+              <Txt variant="smallStrong" tone="accentText">{t('shop.plant.clear')}</Txt>
+            </Pressable>
           ) : null}
-          {activeTab === 'products' ? (
-            <>
-              <Chip label={t('shop.cat.all')} selected={activeCat === 'all'} onPress={() => pickCat('all')} />
-              {cats.map((c) => <Chip key={c} label={t(shopCatKey(c))} icon={SHOP_CAT_ICON[c]} selected={activeCat === c} onPress={() => pickCat(c)} />)}
-            </>
-          ) : null}
-        </ChipScroll>
+        </View>
+        {activeTab === 'products' && cats.length > 1 ? (
+          <ChipScroll label={t('shop.chips')}>
+            <Chip label={t('shop.cat.all')} selected={activeCat === 'all'} onPress={() => pickCat('all')} />
+            {cats.map((c) => <Chip key={c} label={t(shopCatKey(c))} icon={SHOP_CAT_ICON[c]} selected={activeCat === c} onPress={() => pickCat(c)} />)}
+          </ChipScroll>
+        ) : null}
         {shown.length ? (
           <View style={styles.list}>
             <ListGroup label={activeTab === 'kits' ? t('shop.tab.kits') : t('shop.tab.products')}>
@@ -111,7 +107,20 @@ export default function ShopScreen() {
     <>
       <Stack.Screen options={{ title: t('shop.title') }} />
       <Screen withTabBar={false} underHeader onRefresh={() => { void shop.refetch(); }} refreshing={shop.isRefetching}>
-        <SearchField value={query} onChangeText={setQuery} placeholder={t('shop.search')} clearLabel={t('shop.clear')} testID="shop-search" />
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('shop.search')}
+          clearLabel={t('shop.clear')}
+          testID="shop-search"
+          action={plants.length ? {
+            icon: 'options-outline',
+            label: activePlant ? t('shop.plant.a11y', { plant: plantName }) : t('shop.plant.button'),
+            on: !!activePlant,
+            onPress: () => setPicking(true),
+            testID: 'shop-plant-filter',
+          } : undefined}
+        />
         {body}
       </Screen>
       <Sheet visible={picking} onClose={() => setPicking(false)} title={t('shop.plant.title')}>
@@ -126,4 +135,6 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   list: { gap: space.sm },
+  flex: { flex: 1, minWidth: 0 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

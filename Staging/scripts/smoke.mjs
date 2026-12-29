@@ -3046,21 +3046,28 @@ try {
     if (await page.getByRole('button', { name: 'Seeds', exact: true }).locator('visible=true').count()) errors.push('the Kits tab has no category chips');
     await shot('shop-kits');
     // Plant filter: a sheet of plants; the kits for that plant stay.
-    await page.getByRole('button', { name: /^Plant: All plants/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the shop should have a plant filter'));
+    await page.locator('[data-testid="shop-plant-filter"][aria-label="Filter by plant"]').first().click({ timeout: 5000 }).catch(() => errors.push('the search field should end with the plant filter icon'));
     await page.getByText('Show things for').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the plant filter should open its sheet'));
     await shot('shop-plant-sheet');
     await page.getByRole('radio', { name: /^Coriander/ }).first().click({ timeout: 4000 }).catch(() => errors.push('the plant sheet should list Coriander'));
     await page.waitForTimeout(600);
     await page.locator('[data-testid="shop-k_herb"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('coriander should keep the herb kit'));
+    await expectText('For Coriander', 'the line says which plant the shop is narrowed to');
+    if (!(await page.locator('[data-testid="shop-plant-filter"][aria-label^="Plant: Coriander"]').count())) errors.push('the filter icon should say the plant chosen');
     if (await page.locator('[data-testid="shop-k_micro"]:visible').count()) errors.push('coriander should leave out the microgreens kit');
     await page.getByRole('tab', { name: 'Products' }).first().click({ timeout: 5000 }).catch(() => errors.push('the shop should have a Products tab'));
     await page.waitForTimeout(500);
     await page.locator('[data-testid="shop-s_coriander"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('coriander should show its seeds'));
     if (await page.locator('[data-testid="shop-s_mustard"]:visible').count()) errors.push('coriander should leave out mustard seeds');
     await shot('shop-coriander');
-    await page.getByRole('button', { name: /^Plant: Coriander/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the plant chip should show the plant chosen'));
-    await page.getByRole('radio', { name: /^All plants/ }).first().click({ timeout: 4000 }).catch(() => errors.push('the plant sheet should offer All plants'));
+    // Every product row is the same height; long names end in an ellipsis (the full name is in the label).
+    {
+      const hs = await page.locator('[data-testid^="shop-"][role="button"]:visible').evaluateAll((els) => els.filter((e) => /^shop-[a-z]+_/.test(e.getAttribute('data-testid') ?? '')).map((e) => Math.round(e.getBoundingClientRect().height)));
+      if (hs.length < 2 || new Set(hs).size !== 1) errors.push(`product rows should share one height (${hs.join(', ')})`);
+    }
+    await page.locator('[data-testid="shop-plant-clear"]').first().click({ timeout: 4000 }).catch(() => errors.push('a chosen plant should have a Clear'));
     await page.waitForTimeout(500);
+    await expectText('Popular in Bengaluru', 'Clear goes back to the popular list');
     // Search by a plant's Tamil word in English letters, then nothing found.
     await page.locator('[data-testid="shop-search"]').first().fill('kothamalli');
     await page.waitForTimeout(700);

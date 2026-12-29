@@ -19,8 +19,9 @@ export const SHOP_CAT_ICON: Record<ShopCategory, IconName> = {
 export const shopCatKey = (c: ShopCategory | 'all'): MessageKey => `shop.cat.${c}` as MessageKey;
 
 /**
- * One product in a ListGroup card: its category's mark, its name, its category, and an "opens outside" mark.
- * No price, ever (Play policy). A tap opens Amazon; a failure says so in a toast.
+ * One product in a ListGroup card, every row the same height: its photo (a placeholder with its category's mark until
+ * it loads, or when there is none), its name and category on one line each, and an "opens outside" mark. The full
+ * name is in its spoken label. No price, ever (Play policy). A tap opens Amazon; a failure says so in a toast.
  */
 export const ShopRow = memo(function ShopRow({ product, tag }: { product: ShopProduct; tag: string }) {
   const t = useT();
@@ -36,7 +37,8 @@ export const ShopRow = memo(function ShopRow({ product, tag }: { product: ShopPr
   return (
     <GroupRow
       testID={`shop-${product.id}`}
-      icon={SHOP_CAT_ICON[product.category]}
+      thumb={{ icon: SHOP_CAT_ICON[product.category], uri: product.image ?? null }}
+      fixed
       label={name}
       sub={cat}
       onPress={open}

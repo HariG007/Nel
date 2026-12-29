@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cleanShop, filterShop, isSafeShopUrl, shopPlantsOf, isShopTag, searchShop, SHOP_CATEGORIES, shopCategoriesOf, shopPicksFor, shopUrl, type ShopProduct,
+  cleanShop, filterShop, isSafeShopImage, isSafeShopUrl, shopPlantsOf, isShopTag, searchShop, SHOP_CATEGORIES, shopCategoriesOf, shopPicksFor, shopUrl, type ShopProduct,
 } from '../src/domain/shop.ts';
 import { sampleShop, SHOP_TAG } from '../src/services/mock/data.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
@@ -129,4 +129,18 @@ test('tabs split kits from single products; the plant filter keeps its own and a
   assert.ok(plants.includes('coriander') && plants.includes('moong'));
   assert.equal(new Set(plants).size, plants.length);
   assert.deepEqual(shopPlantsOf([]), []);
+});
+
+test('product photos only from Amazon\'s image host; a bad photo leaves the product with its placeholder', () => {
+  assert.ok(isSafeShopImage('https://m.media-amazon.com/images/I/71abcDEF12L._SL500_.jpg'));
+  for (const bad of [
+    'http://m.media-amazon.com/images/I/a.jpg', 'https://evil.com/images/I/a.jpg', 'https://m.media-amazon.com.evil.com/images/a.jpg',
+    'https://m.media-amazon.com/images/I/a.svg', 'https://m.media-amazon.com/images/../x.jpg?x=1', 'https://m.media-amazon.com/other/a.jpg', 'data:image/png;base64,AAAA', null, undefined,
+  ]) assert.equal(isSafeShopImage(bad as string), false, String(bad));
+  const p = { ...sampleShop[0]!, image: 'https://evil.com/images/x.jpg' };
+  const ok = { ...sampleShop[1]!, image: 'https://m.media-amazon.com/images/I/71abc.jpg' };
+  const out = cleanShop([p, ok], SHOP_TAG);
+  assert.equal(out.length, 2);
+  assert.equal(out[0]!.image, null);
+  assert.equal(out[1]!.image, ok.image);
 });

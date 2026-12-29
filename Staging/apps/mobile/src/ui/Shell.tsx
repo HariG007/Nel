@@ -1,5 +1,5 @@
-import { Children, createContext, isValidElement, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space, type SemanticColor } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -216,8 +216,12 @@ export function GroupLabel({ text }: { text: string }) {
  * One row of a ListGroup: icon, label, an optional muted line, then a value, a custom trailing part, or a
  * chevron when it opens something. A disabled row stays readable.
  */
-export function GroupRow({ icon, iconTone, label, sub, value, extra, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID }: {
+export function GroupRow({ icon, iconTone, label, sub, value, extra, trailing, onPress, disabled, tone = 'default', accessibilityLabel, testID, thumb, fixed }: {
   testID?: string;
+  /** A square picture in place of the round icon: the photo when it loads (not in Lite mode), else the icon on a soft tile. */
+  thumb?: { icon: IconName; uri?: string | null };
+  /** Every row the same height (a product list): label and line keep to one line each and end in an ellipsis. */
+  fixed?: boolean;
   /** The icon's own colour (a gold, silver or bronze medal), instead of the text colour. */
   iconTone?: SemanticColor;
   /** A small visual value (a number, a pill, a sticker stack), before the chevron. */
@@ -234,16 +238,18 @@ export function GroupRow({ icon, iconTone, label, sub, value, extra, trailing, o
 }) {
   const onSurface = useOnSurface();
   const fg = disabled ? 'textMuted' : tone === 'danger' ? 'danger' : 'text';
+  const large = usePrefs((st) => st.largeText);
+  const lines = fixed ? 1 : undefined;
   const body = (
     <>
-      {icon ? (
+      {thumb ? <RowThumb icon={thumb.icon} uri={thumb.uri ?? null} onSurface={onSurface} /> : icon ? (
         <View style={[styles.rowIcon, onSurface && styles.rowIconOnSurface]}>
           <Icon name={icon} size={20} tone={disabled ? 'textFaint' : tone === 'danger' ? 'danger' : iconTone ?? 'text'} />
         </View>
       ) : null}
       <View style={styles.flex}>
-        <Txt variant="bodyStrong" tone={fg}>{label}</Txt>
-        {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
+        <Txt variant="bodyStrong" tone={fg} numberOfLines={lines}>{label}</Txt>
+        {sub ? <Txt variant="small" tone="textMuted" numberOfLines={lines}>{sub}</Txt> : null}
       </View>
       {value ? <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.value}>{value}</Txt> : null}
       {extra}
@@ -252,7 +258,7 @@ export function GroupRow({ icon, iconTone, label, sub, value, extra, trailing, o
     </>
   );
   if (!onPress) {
-    return <View style={styles.groupRow} testID={testID} accessible accessibilityLabel={accessibilityLabel ?? (sub ? `${label}. ${sub}` : label)}>{body}</View>;
+    return <View style={[styles.groupRow, fixed && (large ? styles.fixedLarge : styles.fixed)]} testID={testID} accessible accessibilityLabel={accessibilityLabel ?? (sub ? `${label}. ${sub}` : label)}>{body}</View>;
   }
   return (
     <Pressable
@@ -262,10 +268,23 @@ export function GroupRow({ icon, iconTone, label, sub, value, extra, trailing, o
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (sub ? `${label}. ${sub}` : label)}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.groupRow, pressed && (onSurface ? styles.rowPressedOnSurface : styles.rowPressed)]}
+      style={({ pressed }) => [styles.groupRow, fixed && (large ? styles.fixedLarge : styles.fixed), pressed && (onSurface ? styles.rowPressedOnSurface : styles.rowPressed)]}
     >
       {body}
     </Pressable>
+  );
+}
+
+/** A row's square picture: the photo once it has loaded, the icon on a soft tile before that, on a failure and in Lite mode. */
+function RowThumb({ icon, uri, onSurface }: { icon: IconName; uri: string | null; onSurface: boolean }) {
+  const lite = usePrefs((st) => st.lite);
+  const [failed, setFailed] = useState(false);
+  const show = !!uri && !lite && !failed;
+  return (
+    <View style={[styles.thumb, onSurface && styles.rowIconOnSurface]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Icon name={icon} size={24} tone="textMuted" />
+      {show ? <Image source={{ uri: uri! }} style={styles.thumbImg} resizeMode="cover" onError={() => setFailed(true)} /> : null}
+    </View>
   );
 }
 
@@ -306,6 +325,10 @@ const styles = StyleSheet.create({
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingHorizontal: space.md, paddingVertical: space.sm },
   rowPressed: { backgroundColor: colors.surfaceMuted },
   rowPressedOnSurface: { backgroundColor: colors.border },
+  thumb: { width: 52, height: 52, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  thumbImg: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surface },
+  fixed: { height: 76, minHeight: 76, paddingVertical: 0 },
+  fixedLarge: { height: 96, minHeight: 96, paddingVertical: 0 },
   rowIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   rowIconOnSurface: { backgroundColor: colors.surface },
   value: { maxWidth: '40%', textAlign: 'right' },
