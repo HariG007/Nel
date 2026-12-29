@@ -327,7 +327,18 @@ async function openProfile() {
 /** Preview controls, from the drawer's staging group. Back returns to the tab. */
 async function openDev() {
   await openMenu();
-  await tapTop('Preview controls');
+  // Preview controls sit at the foot of the drawer, below the fold since the profile card leads it (27 Dec 2026):
+  // scroll it in and let the list settle first, since a press during a scroll is cancelled (as on a phone). Then make
+  // sure the page opened, and try once more if not.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.locator('[aria-label="Preview controls"]:visible').first().scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
+    await tapTop('Preview controls');
+    const ok = await page.getByText('Streak splash (next snap)').first().waitFor({ timeout: 4000 }).then(() => true, () => false);
+    if (ok) return;
+    if (!(await page.locator('[data-testid="side-panel"]:visible').count())) await openMenu();
+  }
+  errors.push('Preview controls should open from the drawer');
 }
 
 /** Opens an Accordion by its testID ("acc-days"), unless it is open already. */
