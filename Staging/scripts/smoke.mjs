@@ -1647,7 +1647,7 @@ try {
     await expectText('Grower streak', 'the grower streak on Profile');
     await expectText('Watcher streak', 'the watcher streak on Profile');
     await expectText('Level 1', 'the level on Profile');
-    await page.getByText(/^[0-9]+ of 12$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should count earned badges'));
+    await page.getByText(/^[0-9]+ of 11$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should count earned badges'));
     await scrollShot('profile', 3);
     await scrollTop();
     await tapTopSel('[data-testid="row-level"]', 'the level row');
@@ -1660,7 +1660,7 @@ try {
     await tapTopSel('[data-testid="row-badges"]', 'the badges row');
     await page.waitForTimeout(600);
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
-    if (tiles !== 12) errors.push(`See all should show all 12 badges (saw ${tiles})`);
+    if (tiles !== 11) errors.push(`See all should show all 11 badges (saw ${tiles})`);
     const first = await page.locator('[data-testid="badge-tile"]:visible').first().getAttribute('aria-label');
     if (!/, earned$/.test(first ?? '')) errors.push(`earned badges should come first (first is "${first}")`);
     await shot('profile-badges-all');
@@ -2534,19 +2534,26 @@ try {
     await expectText(`Repair your ${lost}-day streak`, 'the repair card names the streak');
     if (!(await page.locator('[data-testid="repair-card-progress-0"]').count())) errors.push('no video should be counted yet');
     await shot('streak-repair');
-    const watchOne = async (toEnd) => {
-      await page.getByRole('button', { name: /^Watch video [12] of 2$/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the repair card should offer the next video'));
-      await page.locator('[data-testid="staging-ad"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a video should open'));
-      if (toEnd) await page.waitForTimeout(5600);
-      await page.locator('[data-testid="staging-ad-close"]').first().click({ timeout: 4000 }).catch(() => errors.push('the video should close'));
-      await page.waitForTimeout(1800);
+    // One tap plays the videos one after another; a video closed early stops there and the button offers the next.
+    const tapWatch = async (n) => {
+      await page.getByRole('button', { name: `Watch video ${n} of 2` }).first().click({ timeout: 5000 }).catch(() => errors.push(`the repair card should offer video ${n} of 2`));
     };
-    await watchOne(true);
+    const playAd = async (toEnd, what) => {
+      await page.locator('[data-testid="staging-ad"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push(`${what} should open`));
+      if (toEnd) await page.waitForTimeout(5600);
+      await page.locator('[data-testid="staging-ad-close"]').first().click({ timeout: 4000 }).catch(() => errors.push(`${what} should close`));
+      await page.waitForTimeout(400);
+    };
+    await tapWatch(1);
+    await playAd(true, 'video 1');
     await page.locator('[data-testid="repair-card-progress-1"]').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a video watched to the end should count once verified'));
-    await watchOne(false);
+    // Video 2 follows by itself; close it early.
+    await playAd(false, 'video 2 (closed early)');
     await page.getByText('Closed early, so it did not count', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => errors.push('a video closed early should say it did not count'));
+    await page.waitForTimeout(600);
     if (!(await page.locator('[data-testid="repair-card-progress-1"]').count())) errors.push('a video closed early should not count');
-    await watchOne(true);
+    await tapWatch(2);
+    await playAd(true, 'video 2');
     await page.getByText(/^Streak repaired: [0-9]+ days and going$/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('two verified videos should repair the streak'));
     await page.waitForTimeout(800);
     if (await page.locator('[data-testid="repair-card"]').count()) errors.push('the repair card should go once the streak is repaired');

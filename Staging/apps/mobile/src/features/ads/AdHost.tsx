@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
 import { useT } from '../../lib/i18n';
@@ -38,10 +38,7 @@ function StagingAd({ onFinish }: { onFinish: (o: 'rewarded' | 'closed') => void 
     }, 250);
     return () => clearInterval(id);
   }, []);
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { end(done ? 'rewarded' : 'closed'); return true; });
-    return () => sub.remove();
-  });
+  // Android's back button closes the video through the Modal's onRequestClose (no BackHandler: none on web).
   const pct = `${Math.round(((STAGING_AD_SECONDS - left) / STAGING_AD_SECONDS) * 100)}%` as `${number}%`;
   return (
     <Modal visible transparent={false} animationType="fade" onRequestClose={() => end(done ? 'rewarded' : 'closed')} statusBarTranslucent>
