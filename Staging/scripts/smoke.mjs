@@ -1807,13 +1807,21 @@ try {
     await page.getByText('Winner', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => undefined);
     if ((await page.getByText('Winner', { exact: true }).count()) < 3) errors.push('each Hall of Fame month should show its winner');
     {
-      // The winner leads the list: the gap under it is the gap between rows (founder, 29 Dec 2026).
-      const gaps = await page.evaluate(() => {
+      // The winner leads the list: the gap under it is the gap between rows (founder, 29 Dec 2026). The rows slide in
+      // one after another, so measure once they have settled (two reads 300 ms apart agree).
+      const measure = () => page.evaluate(() => {
         const w = [...document.querySelectorAll('[data-testid="hall-winner"]')].find((e) => e.getBoundingClientRect().height > 0);
         if (!w || !w.parentElement) return null;
         const kids = [...w.parentElement.children].filter((e) => e.getBoundingClientRect().height > 0).slice(0, 4).map((e) => e.getBoundingClientRect());
         return kids.slice(1).map((r, i) => Math.round(r.top - kids[i].bottom));
       });
+      let gaps = await measure();
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(300);
+        const again = await measure();
+        if (JSON.stringify(again) === JSON.stringify(gaps)) break;
+        gaps = again;
+      }
       if (!gaps || gaps.length < 2) errors.push('the Hall of Fame winner should lead its month\'s list');
       else if (Math.max(...gaps) - Math.min(...gaps) > 1) errors.push(`the gap under the winner should match the rows' gaps (${gaps.join(', ')})`);
     }
