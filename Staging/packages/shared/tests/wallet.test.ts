@@ -54,7 +54,7 @@ test('summary: balance, this month in and out, and 8 IST weeks ending this week'
   assert.equal(s.lifetimeEarned, 120);
   assert.equal(s.weeks.length, WALLET_WEEKS);
   assert.equal(s.weeks[WALLET_WEEKS - 1]!.start, '2026-12-14');
-  assert.deepEqual(s.weeks[WALLET_WEEKS - 1], { start: '2026-12-14', earned: 25, spent: 0 });
+  assert.deepEqual(s.weeks[WALLET_WEEKS - 1], { start: '2026-12-14', earned: 30, spent: 0 });
   assert.equal(weekStart('2026-12-13'), '2026-12-07', 'Sunday belongs to the week that began on Monday');
   // An entry at 00:10 IST on Monday is in the new week even though it is still Sunday in UTC.
   const late = walletSummary([e('x', '2026-12-13T18:40:00.000Z', 10)], NOW);
@@ -68,7 +68,7 @@ test('history groups by IST day: today, yesterday, then dates', () => {
   const g = groupByDay(sortLedger(sampleLedger), NOW);
   assert.equal(g[0]!.label, 'today');
   assert.equal(g[1]!.label, 'yesterday');
-  assert.equal(g[2]!.key, '2026-12-13');
+  assert.equal(g[2]!.key, '2026-12-12');
   assert.equal(g.reduce((n, d) => n + d.items.length, 0), sampleLedger.length);
 });
 

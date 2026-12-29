@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {
   canAskSos, canSendTip, medicOrder, SOS_COOLDOWN_HOURS, SOS_OPEN_HOURS, SOS_TIPS, sosClosesAt, sosSuggestion, tipsFor,
 } from '../src/domain/sos.ts';
-import { createMockService } from '../src/services/mock/mockService.ts';
 
 // Part 35 (PRD 7.4): Plant SOS and the Plant Medic board. (Save-the-streak gifts left, 29 Dec 2026.)
 
+// PARKED with Plant SOS (founder, 29 Dec 2026): the pure rules stay tested for the later phase; the service has none.
 test('tips: approved templates only, matched to what the grower sees', () => {
   assert.deepEqual(tipsFor('fuzz').slice(0, 2), ['air_flow', 'let_dry']);
   assert.ok(tipsFor(null).length >= 4, 'not sure gets the general list');
@@ -54,37 +54,3 @@ test('board order: unanswered first, then fewest tips, then newest', () => {
   ];
   assert.deepEqual(medicOrder(cards).map((c) => c.id), ['d', 'b', 'c', 'a']);
 });
-
-test('service: ask, tips arrive, mark helped, close, then a quiet day', async () => {
-  const s = createMockService({ latencyMs: 0 });
-  const garden = await s.getGarden();
-  assert.ok(garden.ok);
-  const gid = garden.data[0]!.id;
-  const before = await s.getSos(gid);
-  assert.ok(before.ok && before.data.open === null && before.data.canAsk.ok);
-  const asked = await s.askSos(gid, 'fuzz', 'k1');
-  assert.ok(asked.ok && asked.data.status === 'open' && asked.data.tips.length >= 1);
-  const again = await s.askSos(gid, null, 'k2');
-  assert.ok(!again.ok && again.error.code === 'sos_open');
-  if (!asked.ok) return;
-  const helped = await s.markTipHelped(gid, asked.data.tips[0]!.id);
-  assert.ok(helped.ok && helped.data.tips[0]!.helped);
-  const closed = await s.closeSos(gid);
-  assert.ok(closed.ok && closed.data.open === null && !closed.data.canAsk.ok);
-});
-
-test('service: the Medic board shows followed growers and public ones in my city; one tip each', async () => {
-  const s = createMockService({ latencyMs: 0 });
-  const b = await s.getMedicBoard();
-  assert.ok(b.ok);
-  if (!b.ok) return;
-  assert.ok(b.data.cards.length >= 2);
-  assert.ok(b.data.cards.every((c) => !('lat' in c) && !('address' in c)));
-  assert.equal(b.data.cards[0]!.tipCount, 0, 'unanswered first');
-  const card = b.data.cards[0]!;
-  const sent = await s.sendTip(card.id, tipsFor(card.symptom)[0]!, 'k1');
-  assert.ok(sent.ok && sent.data.myTip !== null && sent.data.tipCount === 1);
-  const twice = await s.sendTip(card.id, 'give_time', 'k2');
-  assert.ok(!twice.ok && twice.error.code === 'tip_sent');
-});
-

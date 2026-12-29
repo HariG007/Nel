@@ -1,6 +1,5 @@
 /** Sample data for Phases 1 to 5. Names are fictional. Cities only, never exact locations. */
 
-import type { SosTip } from '../../domain/sos.ts';
 import type { QuickQuestion, StruggleTag } from '../../domain/chat.ts';
 import type { Symptom } from '../../domain/doctor.ts';
 import type { LedgerEntry } from '../../domain/credits.ts';
@@ -283,31 +282,22 @@ export const sampleBoardSeed = { days: 9, trust: 84, wDays: 6, wGrowers: 12 };
 
 
 /**
- * The sample account's credits since joining on 1 December (sums to its balance of 120): a welcome grant, tips that
- * helped and friends who reached Day 3. (Freezes are never bought or gifted, founder 29 Dec 2026.)
+ * The sample account's credits since joining on 1 December (sums to its balance of 120): a welcome grant, friends who
+ * reached Day 3 and watcher streak weeks. (Freezes are never bought or gifted, founder 29 Dec 2026.)
  */
 export const sampleLedger: LedgerEntry[] = [
   { id: 'l_01', at: '2026-12-01T03:42:00.000Z', amount: 40, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome to Nel' },
-  { id: 'l_02', at: '2026-12-03T12:50:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_31', meta: { nickname: 'Meena' } },
   { id: 'l_03', at: '2026-12-05T03:10:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_priya', meta: { nickname: 'Priya' } },
-  { id: 'l_06', at: '2026-12-09T02:20:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_58', meta: { nickname: 'Karthik' } },
+  { id: 'l_06', at: '2026-12-09T02:20:00.000Z', amount: 10, reason: 'watcher_streak_week', ref: 'wstreak:2026-12-09' },
   { id: 'l_08', at: '2026-12-12T02:45:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_lakshmi', meta: { nickname: 'Lakshmi' } },
-  { id: 'l_09', at: '2026-12-13T13:05:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_77', meta: { nickname: 'Anand' } },
   { id: 'l_11', at: '2026-12-15T04:15:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_anand', meta: { nickname: 'Anand' } },
-  { id: 'l_12', at: '2026-12-16T01:20:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_90', meta: { nickname: 'Divya' } },
+  { id: 'l_12', at: '2026-12-16T01:20:00.000Z', amount: 10, reason: 'watcher_streak_week', ref: 'wstreak:2026-12-16' },
 ];
 
 
 /** Earned badges with when (ISO), and the watcher counts the sample account starts with (PRD 6.4). */
 export const sampleBadgeEarned: Record<string, string> = { sprout_scout: '2026-12-04T03:00:00.000Z' };
-export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1, helpfulTips: 4 };
-
-/** Open SOS cards from other growers (PRD 7.4): what they see, how long ago they asked, the tips so far. */
-export const sampleSos: Array<{ id: string; growerId: string; symptom: Symptom | null; hoursAgo: number; tips: Array<{ tip: SosTip; from: string; expert?: boolean }> }> = [
-  { id: 'sos_farhan', growerId: 'u_farhan', symptom: 'yellow', hoursAgo: 1, tips: [] },
-  { id: 'sos_meena', growerId: 'u_meena', symptom: 'fuzz', hoursAgo: 3, tips: [{ tip: 'air_flow', from: 'Karthik' }] },
-  { id: 'sos_lakshmi', growerId: 'u_lakshmi', symptom: 'leggy', hoursAgo: 20, tips: [{ tip: 'more_light', from: 'Nel expert', expert: true }, { tip: 'give_time', from: 'Divya' }] },
-];
+export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1 };
 
 /** Chats in Messages (PRD 7.13). People write in their own words and language; quick questions are chips. */
 export const sampleChats: Array<{
@@ -333,12 +323,6 @@ export const sampleChats: Array<{
       { mine: false, text: 'நன்றி! நாளை முயல்கிறேன்.', minutesAgo: 60 * 24 * 9 },
     ],
   },
-];
-
-/** The first tips that reach a new SOS in the preview, so Helped can be tried at once. */
-export const sampleSosReplies: Array<{ tip: SosTip; from: string; expert?: boolean }> = [
-  { tip: 'air_flow', from: 'Karthik' },
-  { tip: 'let_dry', from: 'Nel expert', expert: true },
 ];
 
 /** Polls as the server keeps them (votes always counted; the service hides them until you vote). PRD 7.6. */
@@ -397,7 +381,7 @@ export const sampleIdeas: Idea[] = [
   { id: 'id_voice', title: 'Voice tips in Tamil and Kannada', body: 'Short spoken care tips for each plant day.', status: 'considering', votes: 241, mine: false },
   { id: 'id_family', title: 'Family garden', body: 'Grow one plant together with family on two phones.', status: 'considering', votes: 196, mine: false },
   { id: 'id_hydro', title: 'Hydroponic jars', body: 'Plant guides for growing in water.', status: 'considering', votes: 87, mine: false },
-  { id: 'id_sos', title: 'Plant SOS', body: 'Ask followers and growers nearby when a plant is in trouble.', status: 'shipped', votes: 530, mine: true },
+  { id: 'id_repair', title: 'Repair a missed day', body: 'Watch two short videos to keep a streak after one missed day.', status: 'shipped', votes: 530, mine: true },
 ];
 
 /**

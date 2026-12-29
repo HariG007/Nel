@@ -40,7 +40,6 @@ STICKERS = {
     'mist_captain':    ('hexagon',  (0.35, 0.80, 0.82), (0.10, 0.50, 0.58), 'water', False),
     'sunrise_cheerer': ('rays',     (1.00, 0.76, 0.36), (0.93, 0.46, 0.20), 'sunny', False),
     'harvest_witness': ('scallop',  (0.72, 0.56, 0.86), (0.42, 0.28, 0.62), 'trophy', False),
-    'plant_medic':     ('squircle', (0.40, 0.84, 0.70), (0.10, 0.55, 0.45), 'medkit', False),
 }
 
 

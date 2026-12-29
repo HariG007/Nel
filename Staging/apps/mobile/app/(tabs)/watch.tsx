@@ -14,7 +14,7 @@ import { useDrawer } from '../../src/state/drawer';
 import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
-import { FactBlock, InviteBlock, MedicTeaser, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
+import { FactBlock, InviteBlock, RevealBlock, StakeBlock } from '../../src/features/watch/Extras';
 import { CheerGoal } from '../../src/features/watch/CheerGoal';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
@@ -199,7 +199,6 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
       ) : null}
 
       {tab === 'today' ? <RevealBlock /> : null}
-      {tab === 'today' ? <MedicTeaser /> : null}
 
       {suggestions.length ? (
         <View style={styles.sprouts}>

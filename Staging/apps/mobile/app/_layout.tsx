@@ -109,7 +109,6 @@ export default function RootLayout() {
             <Stack.Screen name="grow/[id]" options={{ title: t('pp.title') }} />
             <Stack.Screen name="following" options={{ title: t('following.title') }} />
             <Stack.Screen name="search" options={{ title: t('search.title') }} />
-            <Stack.Screen name="medic" options={{ title: t('medic.title') }} />
             <Stack.Screen name="chat/[id]" options={{ title: t('chat.title') }} />
             <Stack.Screen name="learn/index" options={{ title: t('lh.title') }} />
             <Stack.Screen name="learn/[id]" options={{ title: t('lh.title') }} />

@@ -7,13 +7,13 @@ import {
 import { createMockService } from '../src/services/mock/mockService.ts';
 
 const w = (userId: string, o: Partial<WatcherMonth> = {}): WatcherMonth => ({
-  userId, streakDays: 0, distinctGrowers: 0, helpfulTips: 0, lastCheerAt: null, ...o,
+  userId, streakDays: 0, distinctGrowers: 0, lastCheerAt: null, ...o,
 });
 
-test('watcher score: streak days, distinct growers and tips, with caps (no Freeze rescues)', () => {
+test('watcher score: streak days and distinct growers, with caps (no Freeze rescues, no SOS tips)', () => {
   assert.equal(watcherScore(w('a', { streakDays: 10, distinctGrowers: 20 })), 3 * 10 + 20);
   assert.equal(watcherScore(w('b', { streakDays: 40, distinctGrowers: 99 })), 3 * WATCHER_POINTS.maxStreakDays + WATCHER_POINTS.maxGrowers);
-  assert.equal(watcherScore(w('f', { helpfulTips: 2 })), 10);
+  assert.equal(watcherScore({ ...w('f'), helpfulTips: 2 } as never), 0); // descoped with Plant Medic
   assert.equal(watcherScore({ ...w('g'), rescues: 5 } as never), 0); // an old field adds nothing
   assert.equal(watcherScore(w('g', { streakDays: -3, distinctGrowers: Number.NaN })), 0);
 });

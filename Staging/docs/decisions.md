@@ -2099,3 +2099,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   amazon.in, m.amazon.in or amzn.to leaves the app (no credentials, port or fragment). A bad row is dropped, never the
   whole shop. Repeat taps within 1.2 s are ignored. Staging links are Amazon searches; the real catalogue names
   product pages chosen from the founder's Associates account (tag set on the server).
+
+## 29 Dec 2026: Plant Medic and Plant SOS descoped to a later phase (founder)
+- Gone from the app: the Plant Medic board and its drawer item, the Watch teaser, Ask for help on a plant's page,
+  in the Plant Doctor ("Ask growers for tips") and before logging a failed crop, the Plant Medic badge (10 badges
+  now), XP and credits for a helpful tip, and watcher board points for tips. The service has no SOS calls.
+- The notification switch once called "Requests for help" is now "Streak alerts" (your streak at risk, this
+  month's Freeze, repairs); Instant alerts follow it.
+- Kept for the phase: the pure rules in `packages/shared/src/domain/sos.ts` and their tests, marked PARKED. Old
+  ledger lines for a tip that helped still read correctly in history.
+- Grower chat (Ask a grower) and the Plant Doctor stay.

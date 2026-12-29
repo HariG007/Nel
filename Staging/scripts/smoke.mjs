@@ -1432,24 +1432,15 @@ try {
     await page.waitForTimeout(400);
   }
 
-  // Part 35 Plant Medic board: from Watch, send one approved tip to a plant that has none.
+  // Plant Medic and Plant SOS are descoped (founder, 29 Dec 2026): no teaser on Watch, no board in the drawer.
   {
     await tap('Watch', 'tab');
+    await page.waitForTimeout(800);
+    if (await page.getByRole('button', { name: /^Plants that need a tip/ }).count()) errors.push('Watch should show no Plant Medic teaser');
+    await openMenu();
+    if (await page.getByRole('button', { name: 'Plant Medic', exact: true }).count()) errors.push('the drawer should have no Plant Medic');
+    await tapTop('Close menu');
     await page.waitForTimeout(500);
-    const teaser = page.getByRole('button', { name: /^Plants that need a tip: \d/ }).first();
-    await teaser.waitFor({ timeout: 8000 }).catch(() => errors.push('Watch should show plants that need a tip'));
-    await teaser.click().catch(() => undefined);
-    await page.getByText("Farhan's Coriander · Day 11", { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Medic board should list Farhan\'s coriander'));
-    await page.locator('text=/No tips yet/ >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unanswered SOS cards should say so'));
-    await shot('medic-board');
-    await page.getByRole('button', { name: /^Farhan's Coriander/ }).first().click({ timeout: 5000 }).catch(() => errors.push('an SOS card should open the tip sheet'));
-    await tap('Move it to brighter, indirect light.', 'radio');
-    await shot('medic-tip');
-    await tapTop('Send tip');
-    await page.getByText('Sent. Farhan sees it now.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('sending a tip should confirm'));
-    await page.locator('text="You sent: Move it to brighter, indirect light." >> visible=true').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the card should show the tip you sent'));
-    await page.goBack();
-    await page.waitForTimeout(400);
     // The Splash checks below start on Play.
     await tap('Play', 'tab');
     await page.waitForTimeout(400);
@@ -1647,7 +1638,7 @@ try {
     await expectText('Grower streak', 'the grower streak on Profile');
     await expectText('Watcher streak', 'the watcher streak on Profile');
     await expectText('Level 1', 'the level on Profile');
-    await page.getByText(/^[0-9]+ of 11$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should count earned badges'));
+    await page.getByText(/^[0-9]+ of 10$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should count earned badges'));
     await scrollShot('profile', 3);
     await scrollTop();
     await tapTopSel('[data-testid="row-level"]', 'the level row');
@@ -1660,7 +1651,7 @@ try {
     await tapTopSel('[data-testid="row-badges"]', 'the badges row');
     await page.waitForTimeout(600);
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
-    if (tiles !== 11) errors.push(`See all should show all 11 badges (saw ${tiles})`);
+    if (tiles !== 10) errors.push(`See all should show all 10 badges (saw ${tiles})`);
     const first = await page.locator('[data-testid="badge-tile"]:visible').first().getAttribute('aria-label');
     if (!/, earned$/.test(first ?? '')) errors.push(`earned badges should come first (first is "${first}")`);
     await shot('profile-badges-all');
@@ -2226,20 +2217,8 @@ try {
   await tapRx('button', /^Market price:/);
   await page.getByText('Microgreens are not sold at mandis', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('mustard price should say it is the mature leaf'));
   await tap('Close', 'button');
-  // Part 35 Plant SOS (PRD 7.4): ask for help, tips arrive, mark one that helped, close.
-  await tapRx('button', /^Ask for help\./);
-  await page.getByText('Not sure', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Ask for help should open the SOS sheet'));
-  await tap('White fuzz', 'radio');
-  await shot('sos-ask');
-  await tapTop('Ask for help');
-  await page.getByText('Help is on the way').first().waitFor({ timeout: 6000 }).catch(() => errors.push('an open SOS should show on the plant page'));
-  await page.getByRole('button', { name: /^It helped: / }).first().scrollIntoViewIfNeeded().catch(() => undefined);
-  await shot('sos-open');
-  await page.getByRole('button', { name: /^It helped: / }).first().click({ timeout: 5000 }).catch(() => errors.push('a tip should have It helped'));
-  await page.getByText('Helped', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('It helped should mark the tip'));
-  await tapTop('Close SOS');
-  await page.getByText('SOS closed.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('closing the SOS should confirm'));
-  await page.waitForTimeout(400);
+  // Plant SOS is descoped (founder, 29 Dec 2026): the plant page has no Ask for help.
+  if (await page.getByRole('button', { name: /^Ask for help\./ }).count()) errors.push('the plant page should have no Plant SOS');
   // Part 36: the mustard hub lists growers of the same plant; a chat that exists opens (Karthik, Priya's request).
   await openAcc('acc-ask', 'Ask a grower');
   // Closing folds it away again (and hides it from touch and screen readers); open again for the rest.
@@ -2270,7 +2249,7 @@ try {
   await expectText('Nothing wrong', 'root hairs are normal');
   await shot('doctor-root-hairs');
   await tap('Still a problem', 'button');
-  await expectText('Ask growers for tips', 'more help after Still a problem');
+  if (await page.getByText('Ask growers for tips').count()) errors.push('Still a problem should not offer Plant SOS');
   await expectText('Pests and problems for this plant', 'Plant Doctor links to the pests sheet');
   await tap('Start again', 'button');
   await tap('Yellow leaves', 'button');

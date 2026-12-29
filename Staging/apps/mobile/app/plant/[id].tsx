@@ -6,11 +6,9 @@ import {
   getPlant, harvestIn, istDayKey, plantRun, space,
   type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useHarvestResult, usePlantInsights, useSos } from '../../src/services';
+import { failureOf, useGrow, useHarvestResult, usePlantInsights } from '../../src/services';
 import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
-import { SosAskSheet } from '../../src/features/sos/SosAskSheet';
-import { SosBlock } from '../../src/features/sos/SosBlock';
 import { PlantHero } from '../../src/features/grow/PlantHero';
 import { TodayPanel } from '../../src/features/grow/TodayPanel';
 import { AskGrowerCard } from '../../src/features/chat/AskGrowerCard';
@@ -121,8 +119,6 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
     : g.optionalToday ? { label: t('garden.badge.optional'), tone: 'neutral' as const, icon: undefined }
     : { label: t('home.snapToday'), tone: 'accent' as const, icon: 'camera' as const };
 
-  const [asking, setAsking] = useState(false);
-  const sos = useSos(g.id);
 
   const run = plantRun(g.days, today);
   const left = harvestIn(g.day, plant.cycle.min, g.harvestReady);
@@ -176,7 +172,6 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
       {g.harvestReady && !ended ? (
         <Banner tone="accent" icon="scissors-outline" title={t('garden.line.ready')} body={t('hub.harvest.open')} onPress={openHarvest} actionLabel={t('hub.harvest')} />
       ) : null}
-      {!ended ? <SosBlock g={g} onAsk={() => setAsking(true)} /> : null}
 
       {!ended ? <TodayPanel g={g} /> : null}
 
@@ -192,13 +187,6 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
         <NavRows
           items={[
             { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
-            ...(!ended && !sos.data?.open ? [{
-              icon: 'people-outline' as const,
-              label: t('sos.ask'),
-              sub: sos.data && !sos.data.canAsk.ok && sos.data.canAsk.reason === 'cooldown' ? t('sos.cooldown') : t('sos.askSub'),
-              disabled: !!sos.data && !sos.data.canAsk.ok,
-              onPress: () => setAsking(true),
-            }] : []),
             { icon: 'school-outline', label: t('lh.forPlant'), sub: t('lh.forPlantSub'), onPress: () => router.push({ pathname: '/learn', params: { plant: g.plantId } }) },
             {
               icon: 'scissors-outline',
@@ -211,7 +199,6 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
         />
       </FlowSection>
       <ShopPicks plant={g.plantId} />
-      {!ended ? <SosAskSheet g={g} visible={asking} onClose={() => setAsking(false)} /> : null}
     </View>
   );
 }

@@ -64,7 +64,6 @@ export function AppDrawer() {
       // Care (feeding, Freezes, pause, privacy) moved here from the Garden header (founder, 27 Dec 2026): it is used
       // now and then, the streak every day.
       { key: 'care', icon: 'water-outline', label: t('home.cat.care'), to: '/care' },
-      { key: 'medic', icon: 'medkit-outline', label: t('medic.title'), to: '/medic' },
       { key: 'learn', icon: 'school-outline', label: t('lh.title'), to: '/learn' },
       // Grow shop (founder, 29 Dec 2026): Nel's picks on Amazon, no prices.
       { key: 'shop', icon: 'bag-outline', label: t('drawer.shop'), to: '/shop' },

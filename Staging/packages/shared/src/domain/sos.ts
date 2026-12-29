@@ -1,4 +1,7 @@
 /**
+ * PARKED (founder, 29 Dec 2026): Plant SOS and the Plant Medic board are out of the app until a later phase (PRD 22.12).
+ * Nothing in the app or the service uses these rules now; they and their tests are kept so the phase can start from them.
+ *
  * Plant SOS (PRD 7.4). Pure rules on IST server time; the server applies the same.
  *
  * SOS: a grower asks for help with one plant. Followers who opted in and the Plant Medic board see the card;

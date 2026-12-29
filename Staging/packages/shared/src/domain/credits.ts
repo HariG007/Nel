@@ -24,7 +24,7 @@ export interface LedgerEntry {
 }
 
 export const CREDIT_EARN: Partial<Record<CreditReason, number>> = {
-  first_harvest: 50, harvest: 20, streak_7: 10, honest_failure: 10, tip_helped: 5, friend_day3: 20, watcher_streak_week: 10,
+  first_harvest: 50, harvest: 20, streak_7: 10, honest_failure: 10, friend_day3: 20, watcher_streak_week: 10,
 };
 
 export const CREDIT_PRICE = {

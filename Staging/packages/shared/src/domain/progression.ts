@@ -12,7 +12,6 @@ export const XP = {
   streakBonus: { 5: 50, 7: 100, 10: 150 } as Record<number, number>, // amounts are DRAFT: PRD names the days, not the amounts
   watcherCheer: 2,
   watcherStreakDay: 20,
-  tipHelped: 5,
 } as const;
 
 /** XP for one counted check-in at server time `at`. */

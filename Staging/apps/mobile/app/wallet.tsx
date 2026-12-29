@@ -34,7 +34,6 @@ const EARN_LIST: Array<{ key: string; icon: IconName; amount: string }> = [
   { key: 'friend_day3', icon: 'person-add-outline', amount: `+${CREDIT_EARN.friend_day3}` },
   { key: 'watcher_streak_week', icon: 'eye-outline', amount: `+${CREDIT_EARN.watcher_streak_week}` },
   { key: 'honest_failure', icon: 'leaf-outline', amount: `+${CREDIT_EARN.honest_failure}` },
-  { key: 'tip_helped', icon: 'bulb-outline', amount: `+${CREDIT_EARN.tip_helped}` },
   { key: 'festival_quest', icon: 'sparkles-outline', amount: '+30–100' },
 ];
 
