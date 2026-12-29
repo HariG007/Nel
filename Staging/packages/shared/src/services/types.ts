@@ -20,6 +20,7 @@ import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
 import type { SoonGame } from '../domain/splash.ts';
 import type { Shop } from '../domain/shop.ts';
+import type { MilestoneKind, ShareInput, ShareState } from '../domain/share.ts';
 import type { SponsorPlacement, SponsorSlot } from '../domain/sponsors.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
@@ -246,7 +247,12 @@ export interface CaptureMeta {
    * monotonic clock. The server dates the snap as session time + elapsed, never by the device clock (PRD 13.2).
    */
   elapsedMs?: number;
-  /** Staging only: the local photo, so the next day's ghost outline can use it. Production uploads media separately. */
+  /**
+   * The picture fingerprint (16 hex digits) made on the phone (founder, 29 Dec 2026). Daily photos stay in the
+   * grower's journal; the server keeps only this, to spot the very same image sent on two days.
+   */
+  print?: string | null;
+  /** Staging only: the local photo, so the sample garden can show it. Production never uploads a daily snap. */
   photoUri?: string;
 }
 
@@ -349,6 +355,17 @@ export interface FailResult {
 
 export interface FeedItem {
   id: string;
+  /**
+   * What reaches the feed (founder, 29 Dec 2026): 'status', a photo-free "Snapped today · Day N" card from a grower
+   * you can cheer; 'milestone' or 'weekly', a post the grower chose to share, with a collage of journal photos.
+   */
+  kind: 'status' | 'milestone' | 'weekly';
+  /** The collage photos of a post, oldest first (none on a status card). */
+  photos: string[];
+  /** What a milestone post celebrates. */
+  milestone: { kind: MilestoneKind; value: number } | null;
+  /** The grower's own line on a post ('' when none). */
+  note: string;
   growId: string;
   growerId: string;
   growerNickname: string;
@@ -370,6 +387,11 @@ export interface FeedItem {
   postedAt: string;
   stage: Stage;
   language: Locale;
+}
+
+/** The share state with the plants I could post about. */
+export interface ShareView extends ShareState {
+  grows: Array<{ growId: string; plantId: PlantId; day: number }>;
 }
 
 export interface LoopFrame { day: number; photoUrl: string | null }
@@ -888,6 +910,10 @@ export interface NelService {
 
   // Watch (S09 to S18)
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
+  /** What I can post to the feed now: this week's free share and any milestone waiting (founder, 29 Dec 2026). */
+  getShareState(): Promise<Result<ShareView>>;
+  /** Posts a collage of journal photos. The photos are uploaded small; a retry with the same key posts once. */
+  shareToFeed(input: ShareInput, photoUris: string[], key: string): Promise<Result<FeedItem>>;
   /** Grower chat (PRD 7.13). */
   /** Learning Hub and Ask a farmer (PRD 7.8). */
   /** Grow shop (founder, 29 Dec 2026): products picked by Nel, opened on Amazon; most popular in the city first. */

@@ -31,12 +31,14 @@ import { canAttachSnap, canStartChat, chatState, chatSuggestions, checkMessage, 
 import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
-import { addDays, dayRange, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay, istStartOfDay } from '../../domain/time.ts';
+import { addDays, dayRange, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay, istStartOfDay, type DayKey } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canChangePlant, canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
 import { cleanShop, type Shop } from '../../domain/shop.ts';
 import { pickSponsor, type SponsorPlacement } from '../../domain/sponsors.ts';
+import { canShare, shareState, streakMilestoneFor, type Milestone } from '../../domain/share.ts';
+import { isReusedPicture } from '../../domain/journal.ts';
 import {
   boardMonth, isRising, monthStart, pastMonths, pointsToPass, rankWatchers, rewardEligible, scopeState, shownOnBoard, topPercent, HALL_SIZE,
   type BoardScope, type WatcherMonth,
@@ -58,7 +60,7 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, ShareView, FollowState, Grow, GrowDetail,
   ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
@@ -137,6 +139,9 @@ function detailOf(g: Grow, today: string): GrowDetail {
 export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
+  /** The feed share (founder, 29 Dec 2026): weekly shares used, milestones reached and posted, picture fingerprints. */
+  let weeklyUsedOn: DayKey[] = [], reached: Milestone[] = [], postedMilestones: string[] = [];
+  const prints = new Map<string, Array<{ day: DayKey; print: string }>>();
   /** Brands this grower hid (founder, 29 Dec 2026). */
   const hiddenSponsors = new Set<string>();
   /** A reveal reaches followers, for a week after the plant ends (PRD 7.2). */
@@ -207,6 +212,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let history: Map<string, Record<string, SnapRecord>>, careDone: Map<string, { day: string; tasks: Set<CareTask> }>;
 
   function reset() {
+    weeklyUsedOn = []; reached = []; postedMilestones = []; prints.clear();
     me = clone(sampleMe);
     settings = clone(sampleSettings);
     consents = clone(sampleConsents);
@@ -1417,6 +1423,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         return { ok: true, data: { kind: 'rejected', reason: 'no_plant', hint: say('We could not find your tray. Line it up with the outline.') } };
       }
 
+      // The same image sent on another day goes to review (founder, 29 Dec 2026: the server never sees the photo).
+      const print = typeof capture.print === 'string' && /^[0-9a-f]{16}$/.test(capture.print) ? capture.print : null;
+      const seen = prints.get(g.id) ?? [];
+      const reused = isReusedPicture(print, seen.filter((x) => x.day !== day).map((x) => x.print));
+      if (print) prints.set(g.id, [...seen.filter((x) => x.day !== day), { day, print }].slice(-120));
+
       if (!g.lastSnapOn || day > g.lastSnapOn) g.lastSnapOn = day;
       if (capture.photoUri) g.photoUrl = capture.photoUri;
       anchored.add(g.id);
@@ -1426,7 +1438,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (capture.stage) g.stage = capture.stage;
       const trust = trustScore(moved.has(g.id) ? { ...capture, locationPass: 'off' } : capture);
       moved.delete(g.id);
-      if (trust.verdict === 'review') {
+      if (trust.verdict === 'review' || reused) {
         rec[day] = { outcome: 'review', photoUrl: capture.photoUri ?? null, caption: null, stage: capture.stage ?? null };
         refresh(g);
         return { ok: true, data: { kind: 'review', streak: me.streak.current, message: say('We are taking a quick look at this snap, usually within a day. Your streak is on hold, not lost. A note will arrive in your inbox.') } };
@@ -1459,6 +1471,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         }
         streakDone.add(day);
         if (!lastCheckInDay || day > lastCheckInDay) lastCheckInDay = day;
+        // A streak milestone can be posted for a few days, with this plant's journal photos.
+        const m = streakMilestoneFor(g.id, me.streak.current, day);
+        if (m && !reached.some((x) => x.id === m.id)) reached.push(m);
       }
       refresh(g);
       const morning = first && isMorningWindow(takenAt);
@@ -1512,6 +1527,41 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
     }, []),
+    getShareState: () => run<ShareView>(() => {
+      const st = shareState({ today: today(), weeklyUsedOn, reached, posted: postedMilestones });
+      const mine = active().filter((g) => !!g.lastSnapOn).map((g) => ({ growId: g.id, plantId: g.plantId, day: g.day }));
+      return { ok: true, data: { ...st, grows: mine } };
+    }, { weeklyLeft: 0, nextWeeklyOn: null, milestones: [], grows: [] }),
+    shareToFeed: (input, photoUris, key) => run<FeedItem>(() => once(`share:${key}`, () => {
+      const st = shareState({ today: today(), weeklyUsedOn, reached, posted: postedMilestones });
+      const check = canShare(input, st, active().map((g) => g.id));
+      if (!check.ok) {
+        const msg: Record<typeof check.reason, string> = {
+          no_weekly: "This week's share is used. A new one arrives on Monday.",
+          milestone_gone: 'This milestone can no longer be posted.',
+          not_yours: 'This plant was not found.',
+          too_big: 'These photos are too big to post. Try fewer.',
+          bad_collage: 'Pick 1 to 7 photos from different days.',
+          caption: 'Keep the line under 120 characters.',
+        };
+        return fail('validation', msg[check.reason], `share_${check.reason}`);
+      }
+      if (!Array.isArray(photoUris) || photoUris.length !== input.photos.length) return fail('validation', 'Pick 1 to 7 photos from different days.', 'share_bad_collage');
+      const g = grows.get(input.growId)!;
+      const m = input.kind === 'milestone' ? st.milestones.find((x) => x.id === input.milestoneId) ?? null : null;
+      if (m) postedMilestones.push(m.id);
+      else weeklyUsedOn.push(today());
+      const item: FeedItem = {
+        id: `f_me_${feed.length + 1}_${Date.now() % 100000}`, growId: g.id, growerId: me.id, growerNickname: me.nickname,
+        city: me.city ?? '', distanceBand: null, plantId: g.plantId, day: g.day, totalDays: g.totalDays,
+        caption: say('Your plant shared its story.'), cheers: 0, loopUrl: null, loop: [], vitality: 80, welcomeCrew: false,
+        postedAt: options.now().toISOString(), stage: g.stage, language: me.locale,
+        kind: m ? 'milestone' : 'weekly', photos: photoUris.slice(0, 7), milestone: m ? { kind: m.kind, value: m.value } : null,
+        note: input.caption.trim(),
+      };
+      feed.unshift(item);
+      return { ok: true, data: item };
+    })),
     getSponsor: (slot) => run<SponsorPlacement | null>(() => {
       if (slot !== 'garden' && slot !== 'watch') return fail('validation', 'Something went wrong. Try again.', 'sponsor_slot');
       const viewer = {

@@ -108,22 +108,27 @@ const zeroCheers = (): Record<CheerReaction, number> => ({ heart: 0, adore: 0, a
 const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'], plantId: FeedItem['plantId'], day: number, total: number, caption: string, cheers: number, stage: Stage, language: FeedItem['language'] = 'en', vitality = 78, postedAt = '2026-12-13T02:10:00.000Z'): FeedItem => ({
   id, growId: `pg_${id}`, growerId: `u_${nick.toLowerCase()}`, growerNickname: nick, city, distanceBand: band, plantId, day, totalDays: total, caption, cheers, loopUrl: null,
   loop: Array.from({ length: Math.min(day, 6) }, (_, i) => ({ day: day - Math.min(day, 6) + 1 + i, photoUrl: null })),
-  vitality, welcomeCrew: WELCOME_CREW.has(nick), postedAt, stage, language,
+  vitality, welcomeCrew: WELCOME_CREW.has(nick), postedAt, stage, language, kind: 'status', photos: [], milestone: null, note: '',
 });
+/** A post a grower chose to share (founder, 29 Dec 2026). Sample collages use the plant's own art, so photos stay empty. */
+const post = (item: FeedItem, kind: 'milestone' | 'weekly', note: string, milestone: FeedItem['milestone'] = null): FeedItem => ({ ...item, kind, note, milestone });
 
 /** Admin-seeded Welcome Crew growers: they cheer new growers' posts in their first week (PRD 6.1). */
 const WELCOME_CREW = new Set(['Divya', 'Nandini Subramaniam']);
 
-/** Nine growers, so Today's Sprouts plays about 30 seconds (PRD 6.1). Posting times are server times (UTC). */
+/**
+ * Nine growers, so Today's Sprouts plays about 30 seconds (PRD 6.1). Posting times are server times (UTC). Most are
+ * photo-free snap-day cards; Karthik and Nandini posted a streak milestone and Divya used this week's share.
+ */
 export const sampleFeed: FeedItem[] = [
-  f('f_1', 'Karthik', 'Bengaluru', '1_to_5km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'),
+  post(f('f_1', 'Karthik', 'Bengaluru', '1_to_5km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'), 'milestone', 'A whole week without missing a day.', { kind: 'streak', value: 7 }),
   f('f_2', 'Meena', 'Chennai', null, 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta', 71, '2026-12-13T01:55:00.000Z'),
-  f('f_3', 'Divya', 'Coimbatore', null, 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'),
+  post(f('f_3', 'Divya', 'Coimbatore', null, 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'), 'weekly', 'From seed to dal in six days.'),
   f('f_4', 'Arjun', 'Bengaluru', 'over_5km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn', 62, '2026-12-13T01:20:00.000Z'),
   f('f_5', 'Lakshmi', 'Bengaluru', 'under_1km', 'radish', 4, 7, 'Pink stems showing off today.', 12, 'sprouted', 'kn', 80, '2026-12-13T03:05:00.000Z'),
   f('f_6', 'Farhan', 'Bengaluru', '1_to_5km', 'coriander', 11, 25, 'Slow and steady, like good rasam.', 7, 'first_leaves', 'en', 58, '2026-12-13T00:50:00.000Z'),
   f('f_7', 'Priya', 'Madurai', null, 'mustard', 2, 8, 'Seeds cracked open overnight.', 4, 'sown', 'ta', 66, '2026-12-13T02:25:00.000Z'),
-  f('f_8', 'Nandini Subramaniam', 'Mysuru', null, 'pudina', 14, 30, 'New runners every morning on my windowsill.', 15, 'first_leaves', 'kn', 76, '2026-12-13T01:35:00.000Z'),
+  post(f('f_8', 'Nandini Subramaniam', 'Mysuru', null, 'pudina', 14, 30, 'New runners every morning on my windowsill.', 15, 'first_leaves', 'kn', 76, '2026-12-13T01:35:00.000Z'), 'milestone', '', { kind: 'streak', value: 14 }),
   f('f_9', 'Ravi', 'Chennai', null, 'moong', 2, 3, 'Tails out. Tomorrow I am breakfast.', 21, 'sprouted', 'ta', 47, '2026-12-13T03:15:00.000Z'),
 ];
 

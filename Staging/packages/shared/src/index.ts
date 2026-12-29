@@ -55,3 +55,5 @@ export * from './domain/polls.ts';
 export * from './domain/account.ts';
 export * from './domain/shop.ts';
 export * from './domain/sponsors.ts';
+export * from './domain/journal.ts';
+export * from './domain/share.ts';
