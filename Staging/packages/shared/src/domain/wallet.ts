@@ -1,10 +1,9 @@
 /**
- * The Sprout Credits wallet (PRD 10.2, 16.8, S48): what the person sees of their ledger, and the rules for gifting
- * a Streak Freeze (PRD 2.4, 7.x). Pure functions on IST time; the server applies the same rules.
+ * The Sprout Credits wallet (PRD 10.2, 16.8, S48): what the person sees of their ledger. Pure functions on IST
+ * time; the server applies the same rules. Freezes are not bought or gifted (founder, 29 Dec 2026).
  */
-import { CREDIT_PRICE, type CreditReason, type LedgerEntry } from './credits.ts';
+import type { CreditReason, LedgerEntry } from './credits.ts';
 import { addDays, daysBetween, istDayKey, type DayKey } from './time.ts';
-import { LIMITS } from './limits.ts';
 
 // ── Kinds of entries ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -121,51 +120,6 @@ export function canSpend(balance: number, cost: number): SpendCheck {
   return { ok: true, after: balance - cost };
 }
 
-// ── Gifting a Streak Freeze ─────────────────────────────────────────────────────────────────────────────────
-
-/** A followed grower asked for help keeping a streak (they opted in; PRD 2.4). */
-export const GIFT_MIN_STREAK = 5;
-
-export interface GiftRecipient {
-  id: string;
-  streak: number;
-  freezes: number;
-  /** They turned on "Ask followers for a Freeze" and today's snap is still due. */
-  asked: boolean;
-  lastGiftReceivedOn: DayKey | null;
-}
-
-export type GiftCheck =
-  | { ok: true; after: number }
-  | { ok: false; reason: 'self' | 'not_asked' | 'too_short' | 'has_freeze' | 'recently_gifted' | 'negative' | 'credits'; nextOn?: DayKey };
-
-/**
- * Who can be gifted: someone else, who asked, with a streak of 5 or more and no Freeze, who has not received a
- * gift in the last 30 days; the giver needs 30 credits and a balance that is not negative.
- */
-export function canGiftFreeze(o: { giverId: string; balance: number; recipient: GiftRecipient; today: DayKey }): GiftCheck {
-  const r = o.recipient;
-  if (r.id === o.giverId) return { ok: false, reason: 'self' };
-  if (!r.asked) return { ok: false, reason: 'not_asked' };
-  if (r.streak < GIFT_MIN_STREAK) return { ok: false, reason: 'too_short' };
-  if (r.freezes > 0) return { ok: false, reason: 'has_freeze' };
-  if (r.lastGiftReceivedOn && daysBetween(r.lastGiftReceivedOn, o.today) < LIMITS.freezeGiftWindowDays) {
-    return { ok: false, reason: 'recently_gifted', nextOn: addDays(r.lastGiftReceivedOn, LIMITS.freezeGiftWindowDays) };
-  }
-  const spend = canSpend(o.balance, CREDIT_PRICE.giftFreeze);
-  if (!spend.ok) return { ok: false, reason: spend.reason };
-  return { ok: true, after: spend.after };
-}
-
-/**
- * A gifted Freeze waits with the grower. It is used if their streak would break; if they snap in time it is not
- * needed and the giver gets the credits back (PRD 2.4).
- */
-export type GiftOutcome = 'waiting' | 'used' | 'refunded';
-export function settleGift(o: { giftedOn: DayKey; today: DayKey; snappedOnGiftDay: boolean }): GiftOutcome {
-  if (o.today <= o.giftedOn) return 'waiting';
-  return o.snappedOnGiftDay ? 'refunded' : 'used';
-}
 
 /** Reasons a person can read, grouped for icons and copy. */
 export const EARN_REASONS: readonly CreditReason[] = ['first_harvest', 'harvest', 'streak_7', 'honest_failure', 'tip_helped', 'friend_day3', 'festival_quest', 'watcher_streak_week', 'poll_vote', 'game_bonus'];

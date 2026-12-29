@@ -32,7 +32,7 @@ test('each day says how it went: snap first, then Freeze, then pause; today and 
   assert.equal(at(27).state, 'today');
   assert.equal(at(27).today, true);
   assert.equal(at(28).state, 'future');
-  assert.deepEqual(m.counts, { done: 8, frozen: 1, paused: 2, missed: 15 });
+  assert.deepEqual(m.counts, { done: 8, frozen: 1, repaired: 0, paused: 2, missed: 15 });
 });
 
 test('today snapped is done, and a Freeze or pause on today protects it', () => {

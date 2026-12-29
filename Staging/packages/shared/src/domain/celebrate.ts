@@ -160,7 +160,7 @@ export function streakStory(x: {
   return { kind: 'grow' };
 }
 
-export type StreakCellState = 'done' | 'frozen' | 'paused' | 'missed' | 'none';
+export type StreakCellState = 'done' | 'frozen' | 'repaired' | 'paused' | 'missed' | 'none';
 export interface StreakCell { day: string; state: StreakCellState; today: boolean }
 
 /**
@@ -168,12 +168,13 @@ export interface StreakCell { day: string; state: StreakCellState; today: boolea
  * frozen, a protected day is paused, an empty day after the first ever snap is missed, and days before that are
  * none (nothing to show yet).
  */
-export function streakCells(x: { today: string; done: ReadonlySet<string>; frozen: ReadonlySet<string>; paused: ReadonlySet<string>; since: string | null }): StreakCell[] {
+export function streakCells(x: { today: string; done: ReadonlySet<string>; frozen: ReadonlySet<string>; repaired?: ReadonlySet<string>; paused: ReadonlySet<string>; since: string | null }): StreakCell[] {
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(x.today, i - 6);
     const today = i === 6;
     const state: StreakCellState = x.done.has(day) ? 'done'
       : x.frozen.has(day) ? 'frozen'
+      : x.repaired?.has(day) ? 'repaired'
       : x.paused.has(day) ? 'paused'
       : x.since && day >= x.since && !today ? 'missed'
       : 'none';

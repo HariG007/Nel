@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canAskSos, canSendTip, medicOrder, rescueAsk, SOS_COOLDOWN_HOURS, SOS_OPEN_HOURS, SOS_TIPS, sosClosesAt, sosSuggestion, tipsFor,
+  canAskSos, canSendTip, medicOrder, SOS_COOLDOWN_HOURS, SOS_OPEN_HOURS, SOS_TIPS, sosClosesAt, sosSuggestion, tipsFor,
 } from '../src/domain/sos.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
-// Part 35 (PRD 7.3, 7.4): Plant SOS, the Plant Medic board and save-the-streak rescue.
+// Part 35 (PRD 7.4): Plant SOS and the Plant Medic board. (Save-the-streak gifts left, 29 Dec 2026.)
 
 test('tips: approved templates only, matched to what the grower sees', () => {
   assert.deepEqual(tipsFor('fuzz').slice(0, 2), ['air_flow', 'let_dry']);
@@ -55,18 +55,6 @@ test('board order: unanswered first, then fewest tips, then newest', () => {
   assert.deepEqual(medicOrder(cards).map((c) => c.id), ['d', 'b', 'c', 'a']);
 });
 
-test('rescue asks from 9 pm IST for an opted-in 5+ day streak with no Freeze and no snap today', () => {
-  const late = new Date('2026-12-23T15:45:00Z'); // 21:15 IST
-  const early = new Date('2026-12-23T14:00:00Z'); // 19:30 IST
-  const x = { optedIn: true, streak: 6, freezes: 0, snappedToday: false };
-  assert.equal(rescueAsk(x, late), true);
-  assert.equal(rescueAsk(x, early), false);
-  assert.equal(rescueAsk({ ...x, optedIn: false }, late), false);
-  assert.equal(rescueAsk({ ...x, streak: 4 }, late), false);
-  assert.equal(rescueAsk({ ...x, freezes: 1 }, late), false);
-  assert.equal(rescueAsk({ ...x, snappedToday: true }, late), false);
-});
-
 test('service: ask, tips arrive, mark helped, close, then a quiet day', async () => {
   const s = createMockService({ latencyMs: 0 });
   const garden = await s.getGarden();
@@ -100,18 +88,3 @@ test('service: the Medic board shows followed growers and public ones in my city
   assert.ok(!twice.ok && twice.error.code === 'tip_sent');
 });
 
-test('service: gifting a Freeze makes a Rescue Hero (XP and the badge count)', async () => {
-  const s = createMockService({ latencyMs: 0 });
-  const meBefore = await s.getMe();
-  const w = await s.getWallet();
-  assert.ok(meBefore.ok && w.ok);
-  if (!meBefore.ok || !w.ok) return;
-  const ask = w.data.giftRequests.find((r) => r.check.ok);
-  assert.ok(ask, 'a sample grower is asking');
-  const g = await s.giftFreeze(ask!.growerId, 'k1');
-  assert.ok(g.ok);
-  const meAfter = await s.getMe();
-  assert.ok(meAfter.ok && meAfter.data.xp === meBefore.data.xp + 50);
-  const shelf = await s.getBadges();
-  assert.ok(shelf.ok && shelf.data.items.find((x) => x.id === 'rescue_hero')?.earned);
-});

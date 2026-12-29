@@ -22,7 +22,7 @@ import type { SoonGame } from '../domain/splash.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
-import type { GiftCheck, LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
+import type { LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
 import type { ExportRequest } from '../domain/privacy.ts';
 import type { AppStatus } from '../domain/appStatus.ts';
 import type { IdeaStatus, PollAudience, PollKind } from '../domain/polls.ts';
@@ -111,8 +111,6 @@ export interface Settings {
   publicBoards: boolean; // opt out of public leaderboards (PRD 15.4)
   hideArea: boolean; // hide the city label (PRD 15.4)
   partnerSuggestions: boolean; // PRD 22.7
-  /** Let followers gift a Freeze when the streak is at risk (save-the-streak rescue, PRD 7.3); off until chosen. */
-  rescueOptIn?: boolean;
   locationPaused: boolean; // PRD 15.4: the phone stops reading location; check-ins still count
   notify: Record<'care' | 'social' | 'harvest' | 'sos' | 'polls', boolean>;
 }
@@ -675,21 +673,9 @@ export interface Board {
   me: { rank: number | null; score: number; prevRank: number | null; shown: boolean; reward: RewardCheck } | null;
   insights: BoardInsights | null;
 }
-/** A followed grower who asked for a Freeze to keep their streak (PRD 2.4). Nickname and city only. */
-export interface GiftRequest {
-  growerId: string;
-  nickname: string;
-  city: string;
-  streak: number;
-  plantId: PlantId | null;
-  /** Whether you can gift now, and why not. */
-  check: GiftCheck;
-}
-
 export interface Wallet extends WalletSummary {
-  freezes: { held: number; cap: number; price: number };
-  giftPrice: number;
-  giftRequests: GiftRequest[];
+  /** Freezes held and the most a grower can hold (one a month, free; never bought). */
+  freezes: { held: number; cap: number };
 }
 
 export interface HallMonth { month: string; rows: BoardRow[] }
@@ -920,8 +906,13 @@ export interface NelService {
   pause(input: { days: number; start: 'today' | 'tomorrow' }, key: string): Promise<Result<PauseState>>;
   /** End a pause early: today and the days after it count again. */
   resumePause(key: string): Promise<Result<PauseState>>;
-  /** Buy one Streak Freeze for Sprout Credits (PRD 10.2). */
-  buyFreeze(key: string): Promise<Result<StreakInfo>>;
+  /**
+   * Repair the last break with rewarded videos (founder, 29 Dec 2026). `startRepair` opens (or returns the open)
+   * session; the app shows each video tagged with its id, the ad network tells the server of every completed one,
+   * and `finishRepair` applies the repair once the server has verified `needed` of them.
+   */
+  startRepair(key: string): Promise<Result<RepairSession>>;
+  finishRepair(sessionId: string, key: string): Promise<Result<StreakInfo>>;
   /** Streak, Freezes and pause, for S26. */
   getStreakInfo(): Promise<Result<StreakInfo>>;
 
@@ -998,12 +989,10 @@ export interface NelService {
   /** Join one (or leave with null). */
   joinBoardGroup(kind: 'society' | 'college', groupId: string | null): Promise<Result<BoardGroup | null>>;
   getLedger(): Promise<Result<LedgerEntry[]>>;
-  /** The Sprout Credits wallet (PRD 10.2, S48): balance, this month, the last 8 weeks, Freeze prices, gift asks. */
+  /** The Sprout Credits wallet (PRD 10.2, S48): balance, this month, the last 8 weeks and Freezes held. */
   getWallet(): Promise<Result<Wallet>>;
   /** History, newest first, a page at a time; `cursor` is the last entry id already shown. */
   getLedgerPage(q: { filter: LedgerFilter; cursor: string | null; limit?: number }): Promise<Result<LedgerPage>>;
-  /** Gift a Streak Freeze to a grower who asked (30 credits; refunded if it is not needed). */
-  giftFreeze(growerId: string, key: string): Promise<Result<{ credits: number; nickname: string }>>;
   /** The badge shelf (PRD 6.4, S46): earned first, then under way, with progress toward each goal. */
   getBadges(): Promise<Result<BadgeShelf>>;
   getPolls(): Promise<Result<Poll[]>>;
@@ -1096,17 +1085,37 @@ export interface PauseState {
 export interface StreakInfo {
   streak: Streak;
   credits: number;
+  /** Freezes held at most (one: a free Freeze arrives each IST month, founder 29 Dec 2026). */
   freezeCap: number;
-  freezePrice: number;
-  /** One Freeze is earned for every this many streak days (draft). */
-  earnEvery: number;
+  /** The IST day the next monthly Freeze can arrive (the 1st of next month). */
+  nextFreezeOn: string;
   /** Days a Freeze covered recently, newest first. */
   frozenDays: string[];
-  /** A gifted Freeze can be received once in this many days (PRD 2.4). */
-  giftEveryDays: number;
   pause: PauseState;
   /** Streaks that ended, newest first (at most RUNS_KEPT), for the streak podium. */
   runs: StreakRun[];
   /** The day log behind the streak calendar, the last STREAK_LOG_DAYS days at most (founder, 27 Dec 2026). */
   log: StreakLog;
+  /** Repairing the last break with rewarded videos (founder, 29 Dec 2026). */
+  repair: RepairState;
 }
+
+/**
+ * The last break and whether it can be repaired now. `available`: watch `needed` videos (each verified by the server
+ * through the ad network's server-side callback) before `until`; `watched` counts the verified ones in the open
+ * session. `weekly`: a repair was used in the last 7 days (`nextOn`). `none`: nothing to repair, the 48 hours
+ * passed, or another day was missed since.
+ */
+export interface RepairState {
+  status: 'available' | 'weekly' | 'none';
+  lost: number;
+  missedDay: string | null;
+  until: string | null;
+  nextOn: string | null;
+  needed: number;
+  watched: number;
+  sessionId: string | null;
+}
+
+/** An open repair: show rewarded videos tagged with `sessionId` until `watched` reaches `needed`. */
+export interface RepairSession { sessionId: string; needed: number; watched: number; until: string }

@@ -197,7 +197,7 @@ export interface BoardPlayer {
   society: boolean;
   college: boolean;
   grower: { harvests: number; days: number; types: PlantId[]; trust: number; streak: number; lastAt: Date | null };
-  watcher: { streakDays: number; growers: number; rescues: number; tips: number; lastAt: Date | null };
+  watcher: { streakDays: number; growers: number; tips: number; lastAt: Date | null };
   /** How yesterday's points differed, so yesterday's ranks (and the movement pills) are steady. */
   drift: number;
 }
@@ -263,7 +263,7 @@ export function sampleBoardPlayers(now: Date, seed = 2026): BoardPlayer[] {
       },
       watcher: {
         streakDays: Math.floor(rnd() * dayOfMonth), growers: Math.floor(rnd() * 40),
-        rescues: rnd() < 0.15 ? 1 : 0, tips: Math.floor(rnd() ** 2 * 4), lastAt: at(1 + Math.floor(rnd() * 30)),
+        tips: Math.floor(rnd() ** 2 * 4), lastAt: at(1 + Math.floor(rnd() * 30)),
       },
       drift: Math.round((rnd() - 0.5) * 14),
     };
@@ -282,30 +282,23 @@ export const sampleBoardSeed = { days: 9, trust: 84, wDays: 6, wGrowers: 12 };
 
 /**
  * The sample account's credits since joining on 1 December (sums to its balance of 120): a welcome grant, tips that
- * helped, friends who reached Day 3, two gifted Freezes (one not needed, so refunded) and a Freeze bought.
+ * helped and friends who reached Day 3. (Freezes are never bought or gifted, founder 29 Dec 2026.)
  */
 export const sampleLedger: LedgerEntry[] = [
-  { id: 'l_01', at: '2026-12-01T03:42:00.000Z', amount: 100, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome to Nel' },
+  { id: 'l_01', at: '2026-12-01T03:42:00.000Z', amount: 40, reason: 'admin_adjustment', ref: 'welcome:u_me', note: 'Welcome to Nel' },
   { id: 'l_02', at: '2026-12-03T12:50:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_31', meta: { nickname: 'Meena' } },
   { id: 'l_03', at: '2026-12-05T03:10:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_priya', meta: { nickname: 'Priya' } },
-  { id: 'l_04', at: '2026-12-07T14:35:00.000Z', amount: -30, reason: 'spend_gift_freeze', ref: 'gift:u_arjun:2026-12-07', meta: { nickname: 'Arjun' } },
-  { id: 'l_05', at: '2026-12-08T15:40:00.000Z', amount: 30, reason: 'gift_refund', ref: 'giftback:u_arjun:2026-12-07', meta: { nickname: 'Arjun' } },
   { id: 'l_06', at: '2026-12-09T02:20:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_58', meta: { nickname: 'Karthik' } },
-  { id: 'l_07', at: '2026-12-11T14:00:00.000Z', amount: -30, reason: 'spend_gift_freeze', ref: 'gift:u_meena:2026-12-11', meta: { nickname: 'Meena' } },
   { id: 'l_08', at: '2026-12-12T02:45:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_lakshmi', meta: { nickname: 'Lakshmi' } },
   { id: 'l_09', at: '2026-12-13T13:05:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_77', meta: { nickname: 'Anand' } },
-  { id: 'l_10', at: '2026-12-14T16:30:00.000Z', amount: -30, reason: 'spend_freeze', ref: 'freeze:u_me:2026-12-14' },
   { id: 'l_11', at: '2026-12-15T04:15:00.000Z', amount: 20, reason: 'friend_day3', ref: 'friend:u_anand', meta: { nickname: 'Anand' } },
   { id: 'l_12', at: '2026-12-16T01:20:00.000Z', amount: 5, reason: 'tip_helped', ref: 'tip:t_90', meta: { nickname: 'Divya' } },
 ];
 
-/** Followed growers who asked for a Freeze today, and when each last received a gifted one (PRD 2.4). */
-export const sampleFreezeAsks = ['u_karthik', 'u_meena'];
-export const sampleGiftsReceived: Record<string, string> = { u_meena: '2026-12-11', u_arjun: '2026-12-07' };
 
 /** Earned badges with when (ISO), and the watcher counts the sample account starts with (PRD 6.4). */
 export const sampleBadgeEarned: Record<string, string> = { sprout_scout: '2026-12-04T03:00:00.000Z' };
-export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1, rescues: 2, helpfulTips: 4 };
+export const sampleBadgeSeed = { weekCheers: 11, sunriseCheers: 2, harvestsWatched: 1, helpfulTips: 4 };
 
 /** Open SOS cards from other growers (PRD 7.4): what they see, how long ago they asked, the tips so far. */
 export const sampleSos: Array<{ id: string; growerId: string; symptom: Symptom | null; hoursAgo: number; tips: Array<{ tip: SosTip; from: string; expert?: boolean }> }> = [
@@ -415,7 +408,7 @@ export function sampleInboxAt(now: Date): InboxItem[] {
     { id: 'i_1', kind: 'care', title: 'Mist your mustard today', body: 'Day 4: a light mist in the morning and again in the evening.', at: ago(1.5), read: false, link: '/garden' },
     { id: 'i_9', kind: 'snap', title: 'Meena sent you a snap', body: 'Methi · Day 6 · “First true leaves!”', at: ago(2), read: false, link: '/snap/rs_1' },
     { id: 'i_2', kind: 'harvest_reveal', title: "Karthik's radish is ready", body: 'See the glow-up from Day 1 to harvest.', at: ago(3), read: false, link: '/watch' },
-    { id: 'i_3', kind: 'streak', title: 'Meena asked for a Freeze', body: 'Her 9-day streak is at risk today. You can gift one from Sprout Credits.', at: ago(5), read: false, link: '/wallet' },
+    { id: 'i_3', kind: 'streak', title: 'Your Freeze for this month is here', body: 'One free Freeze covers a missed day on its own. A new one comes on the 1st.', at: ago(5), read: false, link: '/streak' },
     { id: 'i_4', kind: 'social', title: "Divya's methi opened its first leaves", body: 'A highlight from a plant you follow.', at: ago(20), read: true, link: '/watch' },
     { id: 'i_5', kind: 'streak', title: 'Cheer 3 growers today', body: 'Your Garden Guardian streak is at 2.', at: ago(26), read: true, link: '/watch' },
     { id: 'i_6', kind: 'system', title: 'Your week in Nel', body: '4 snaps, 12 cheers given and a new badge.', at: ago(50), read: true, link: '/streak' },

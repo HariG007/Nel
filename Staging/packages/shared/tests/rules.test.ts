@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { checkInXp, levelFor, plantSlots, monthlyScore, rankBoard, streakBonusXp, type MonthStats } from '../src/domain/progression.ts';
 import { canStartPlant } from '../src/domain/entitlement.ts';
 import { grant, spend, adjust, balance, type LedgerEntry } from '../src/domain/credits.ts';
-import { checkCheer, watcherStreakEarned, canFollow, canReceiveFreezeGift } from '../src/domain/limits.ts';
+import { checkCheer, watcherStreakEarned, canFollow } from '../src/domain/limits.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
 test('XP: 50 per check-in, 100 in the Morning Window', () => {
@@ -97,12 +97,9 @@ test('cheers: 30 a day, one per plant a day, first 3 distinct growers count for 
   assert.deepEqual(checkCheer(thirty, t('new'), now), { ok: false, reason: 'daily_cap' });
 });
 
-test('follows and freeze gifts', () => {
+test('follows', () => {
   assert.equal(canFollow(299), true);
   assert.equal(canFollow(300), false);
-  assert.deepEqual(canReceiveFreezeGift(null, '2026-12-13'), { ok: true });
-  assert.deepEqual(canReceiveFreezeGift('2026-12-01', '2026-12-13'), { ok: false, reason: 'recently_gifted', nextOn: 18 });
-  assert.deepEqual(canReceiveFreezeGift('2026-11-13', '2026-12-13'), { ok: true });
 });
 
 test('sample service: every scenario returns the right shape', async () => {

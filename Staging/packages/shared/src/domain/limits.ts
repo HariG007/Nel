@@ -6,7 +6,6 @@ export const LIMITS = {
   cheersPerDay: 30,
   cheersCountingForStreak: 3, // first 3 cheers on distinct growers count for the watcher streak
   follows: 300,
-  freezeGiftWindowDays: 30, // one freeze received per grower per 30 days
   checkInsPerPlantPerDay: 1,
 } as const;
 
@@ -41,10 +40,3 @@ export function canFollow(followingCount: number): boolean {
   return followingCount < LIMITS.follows;
 }
 
-/** Freeze gifts: a grower can receive one gift per 30 days (PRD 2.4, 16.6 "freeze gifted twice"). */
-export function canReceiveFreezeGift(lastGiftReceivedOn: DayKey | null, today: DayKey): { ok: true } | { ok: false; reason: 'recently_gifted'; nextOn: number } {
-  if (!lastGiftReceivedOn) return { ok: true };
-  const since = daysBetween(lastGiftReceivedOn, today);
-  if (since >= LIMITS.freezeGiftWindowDays) return { ok: true };
-  return { ok: false, reason: 'recently_gifted', nextOn: LIMITS.freezeGiftWindowDays - since };
-}

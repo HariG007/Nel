@@ -16,11 +16,11 @@ import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type Fertil
 import { isMascot, maskContact, normalizeContact, VERIFY, type ContactKind } from '../../domain/identity.ts';
 import { HUBS } from '../../domain/place.ts';
 import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
-import { addFreezes, canBuyFreeze, canPause, FREEZE_CAP, FREEZE_EARN_EVERY, freezeEarned, keepRun, newStreak, pauseAfterResume, planPause, recordCheckIn, type StreakRun, type StreakState } from '../../domain/streak.ts';
+import { applyRepair, canPause, evaluateThrough, FREEZE_CAP, keepRun, monthlyFreeze, newStreak, nextFreezeOn, pauseAfterResume, planPause, recordCheckIn, REPAIR_ADS, repairCheck, type StreakBreak, type StreakEvent, type StreakRun, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
 import { STREAK_LOG_DAYS, type StreakLog } from '../../domain/streakCalendar.ts';
 import { balance as ledgerBalance, CREDIT_PRICE } from '../../domain/credits.ts';
-import { canGiftFreeze, GIFT_MIN_STREAK, ledgerPage, walletSummary, type GiftRecipient } from '../../domain/wallet.ts';
+import { ledgerPage, walletSummary } from '../../domain/wallet.ts';
 import { digestTimeOk, inboxView, unreadCount } from '../../domain/notify.ts';
 import { canRequestExport, type ExportRequest } from '../../domain/privacy.ts';
 import { activeWeatherPause, type AppStatus, type WeatherPause } from '../../domain/appStatus.ts';
@@ -32,7 +32,7 @@ import { canAskSos, canSendTip, medicOrder, PLANT_MEDIC_TIPS, SOS_OPEN_HOURS, so
 import type { Locale } from '../../theme/tokens.ts';
 import { canUpvote, canVote, hasNotify, marketPromptDue, pollOpen, resultsVisible, sortIdeas, thresholdProgress } from '../../domain/polls.ts';
 import { checkSnapSend, maskNote, SNAP_PER_DAY, SNAP_PER_SEND, snapExpiresOn, snapSendable } from '../../domain/snapShare.ts';
-import { addDays, dayRange, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay } from '../../domain/time.ts';
+import { addDays, dayRange, daysBetween, isMorningWindow, istDayKey, istMinuteOfDay, istStartOfDay } from '../../domain/time.ts';
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canChangePlant, canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
@@ -57,12 +57,12 @@ import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, t
 import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
-  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
+  AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, FollowState, Grow, GrowDetail,
   ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, MedicBoard, PlantSos, SosCard, SosState, SosTipSent, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleFreezeAsks, sampleGiftsReceived, sampleSos, sampleSosReplies, sampleChats, sampleExperts, sampleLearn, sampleSession, sampleQuestions,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleSos, sampleSosReplies, sampleChats, sampleExperts, sampleLearn, sampleSession, sampleQuestions,
   sampleMe, samplePollSeeds, sampleIdeas, type PollSeed, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -133,7 +133,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause'): void } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** A reveal reaches followers, for a week after the plant ends (PRD 7.2). */
@@ -181,7 +181,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
   let startedAt: Map<string, string>, swapped: Set<string>;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
-  let freezeAsks: Set<string>, giftsReceived: Map<string, string>;
+  // The month's free Freeze, the last break and its repair (founder, 29 Dec 2026). `unseenEvents`: misses settled
+  // before the next snap, kept so that snap's splash still tells them.
+  let grantedMonth: string | null, lastBreak: StreakBreak | null, lastRepairOn: string | null, unseenEvents: StreakEvent[];
+  let repairs: Map<string, { needed: number; watched: Set<string>; until: string; breakAt: string; done: boolean }>, openRepair: string | null, adTx: Set<string>;
   let feedbackInbox: Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>;
   let leaveReasons: Array<{ reason: string | null; comment: string; at: string }>;
   let sessions: Map<string, { issued: number; expires: number }>, anchored: Set<string>, sprouted: Set<string>, leaves: Set<string>;
@@ -214,14 +217,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return [g.id, detailOf(re, today())];
     }));
     feed = clone(sampleFeed);
-    freezeAsks = new Set(sampleFreezeAsks);
-    giftsReceived = new Map(Object.entries(sampleGiftsReceived));
+    grantedMonth = null; lastBreak = null; lastRepairOn = null; unseenEvents = [];
+    repairs = new Map(); openRepair = null; adTx = new Set();
     growers = new Map(clone(sampleGrowers).map((g) => [g.id, g]));
-    // Growers who asked for a Freeze hold none and have a streak worth keeping.
-    for (const gid of freezeAsks) {
-      const g = growers.get(gid);
-      if (g) { g.streak.freezes = 0; g.streak.current = Math.max(g.streak.current, GIFT_MIN_STREAK + 4); }
-    }
     // Today's questions close at IST midnight tonight (23:59 IST is 18:29 UTC).
     polls = clone(samplePollSeeds);
     ideas = clone(sampleIdeas);
@@ -438,7 +436,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const players = sampleBoardPlayers(options.now(), 77 + i).filter((p) => p.city === me.city || !CITY_STATE[me.city]);
       const ranked = who === 'grower'
         ? rankBoard(players.map((p) => ({ userId: p.id, harvests: p.grower.harvests + 1, validCheckInDays: 20 + (p.grower.days % 11), completedPlantTypes: p.grower.types, trustAverage: p.grower.trust, longestStreak: p.grower.streak, lastCheckInAt: p.grower.lastAt })))
-        : rankWatchers(players.map((p) => ({ userId: p.id, streakDays: 10 + p.watcher.streakDays, distinctGrowers: p.watcher.growers, rescues: p.watcher.rescues, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt })));
+        : rankWatchers(players.map((p) => ({ userId: p.id, streakDays: 10 + p.watcher.streakDays, distinctGrowers: p.watcher.growers, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt })));
       const byId = new Map(players.map((p) => [p.id, p]));
       const rows: BoardRow[] = ranked.filter((r) => r.rank <= HALL_SIZE).slice(0, HALL_SIZE).map((r) => {
         const p = byId.get(r.userId)!;
@@ -508,16 +506,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason, ref, ...(meta ? { meta } : {}), ...(note ? { note } : {}) });
     me.credits += amount;
   };
-  /** A gift ask as the wallet shows it: nickname and city only, and whether you can gift now. */
-  const giftRequest = (gid: string) => {
-    const g = growers.get(gid);
-    if (!g || g.follow !== 'following' || g.blocked) return null;
-    const recipient: GiftRecipient = { id: g.id, streak: g.streak.current, freezes: g.streak.freezes, asked: freezeAsks.has(g.id), lastGiftReceivedOn: giftsReceived.get(g.id) ?? null };
-    return {
-      growerId: g.id, nickname: g.nickname, city: g.city ?? '', streak: g.streak.current, plantId: g.plants[0]?.plantId ?? null,
-      check: canGiftFreeze({ giverId: me.id, balance: me.credits, recipient, today: today() }),
-    };
-  };
   const earn = (badgeId: string) => {
     if (!badgeEarned.has(badgeId)) badgeEarned.set(badgeId, options.now().toISOString());
     if (!me.badges.includes(badgeId)) me.badges.push(badgeId);
@@ -533,7 +521,6 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       failedLogged: [...grows.values()].filter((g) => g.status === 'failed').length,
       weekCheers: badgeSeed.weekCheers + cheersInWeek(times, options.now()),
       sunriseCheers: badgeSeed.sunriseCheers + sunriseCheers(times),
-      rescues: badgeSeed.rescues,
       helpfulTips: badgeSeed.helpfulTips,
       harvestsWatched: badgeSeed.harvestsWatched + reveals.filter((r) => r.outcome === 'harvested' && growers.get(r.growerId)?.follow === 'following').length,
     };
@@ -550,7 +537,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       grower: { userId: me.id, harvests: me.harvests, validCheckInDays: Math.min(31, boardSeed.days + days.size), completedPlantTypes: types, trustAverage: boardSeed.trust, longestStreak: me.streak.longest, lastCheckInAt: lastCheck },
       watcher: {
         userId: me.id, streakDays: boardSeed.wDays + watcherDays.size, distinctGrowers: boardSeed.wGrowers + cheered.size,
-        rescues: 0, helpfulTips: 0,
+        helpfulTips: 0,
         lastCheerAt: cheers.at(-1)?.at ?? null,
       },
     };
@@ -646,12 +633,63 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     days: pausedDays.filter((d) => d >= today()).sort(),
     available: canPause(active()),
   });
-  const streakInfo = (): StreakInfo => ({
-    streak: { ...me.streak }, credits: me.credits, freezeCap: FREEZE_CAP, freezePrice: CREDIT_PRICE.freeze,
-    earnEvery: FREEZE_EARN_EVERY, frozenDays: [...streakEng.frozenDays].reverse().slice(0, 5), giftEveryDays: 30, pause: pauseState(),
-    runs: runs.map((r) => ({ ...r })),
-    log: streakLog(),
-  });
+  /** Days that neither count nor break the streak: pauses, weather pauses and repaired days. */
+  const protectedSet = () => new Set([...pausedDays, ...weatherDays(), ...(streakEng.repairedDays ?? [])]);
+  /** Remember what a settled miss did: an ended run for the podium, and the break a repair could undo. */
+  const noteEvents = (events: readonly StreakEvent[]) => {
+    for (const e of events) {
+      if (e.type !== 'reset') continue;
+      runs = keepRun(runs, e.lost, e.day);
+      lastBreak = { lost: e.lost, missedDay: e.day, at: istStartOfDay(addDays(e.day, 1)).toISOString() };
+      openRepair = null;
+    }
+  };
+  /**
+   * Bring the streak up to now, as the server's 00:05 IST job does: this month's free Freeze arrives if none is held,
+   * then every day up to yesterday is judged (a Freeze covers a miss, else the streak ends). Idempotent.
+   */
+  const settleStreak = () => {
+    const judge = (through: string) => {
+      if (!streakEng.lastCheckInDay) return;
+      const r = evaluateThrough({ ...streakEng, freezes: me.streak.freezes }, through, { allowedGap: 1, protectedDays: protectedSet() });
+      streakEng = r.state;
+      noteEvents(r.events);
+      unseenEvents.push(...r.events);
+      me.streak.current = streakEng.current;
+      me.streak.longest = streakEng.longest;
+      me.streak.freezes = streakEng.freezes;
+    };
+    // Days of an earlier month are judged with that month's Freeze, before this month's arrives.
+    const yesterday = addDays(today(), -1);
+    const lastMonthEnd = addDays(`${today().slice(0, 7)}-01`, -1);
+    if (grantedMonth !== null && grantedMonth < today().slice(0, 7)) judge(lastMonthEnd < yesterday ? lastMonthEnd : yesterday);
+    const m = monthlyFreeze({ freezes: me.streak.freezes, grantedMonth }, today());
+    grantedMonth = m.grantedMonth;
+    me.streak.freezes = m.freezes;
+    streakEng = { ...streakEng, freezes: m.freezes };
+    judge(yesterday);
+  };
+  const repairNow = () => repairCheck({ lastBreak, lastRepairOn, checkedDays: new Set(streakDone), protectedDays: protectedSet() }, options.now());
+  const repairState = (): RepairState => {
+    const c = repairNow();
+    const open = openRepair ? repairs.get(openRepair) : undefined;
+    if (c.ok) {
+      const live = open && !open.done && open.breakAt === lastBreak?.at ? open : undefined;
+      return { status: 'available', lost: c.lost, missedDay: c.missedDay, until: c.until, nextOn: null, needed: REPAIR_ADS, watched: live ? Math.min(REPAIR_ADS, live.watched.size) : 0, sessionId: live ? openRepair : null };
+    }
+    if (c.reason === 'weekly' && lastBreak) return { status: 'weekly', lost: lastBreak.lost, missedDay: lastBreak.missedDay, until: null, nextOn: c.nextOn ?? null, needed: REPAIR_ADS, watched: 0, sessionId: null };
+    return { status: 'none', lost: 0, missedDay: null, until: null, nextOn: null, needed: REPAIR_ADS, watched: 0, sessionId: null };
+  };
+  const streakInfo = (): StreakInfo => {
+    settleStreak();
+    return {
+      streak: { ...me.streak }, credits: me.credits, freezeCap: FREEZE_CAP, nextFreezeOn: nextFreezeOn(today()),
+      frozenDays: [...streakEng.frozenDays].reverse().slice(0, 5), pause: pauseState(),
+      runs: runs.map((r) => ({ ...r })),
+      log: streakLog(),
+      repair: repairState(),
+    };
+  };
   /**
    * The calendar's day log: the current streak's snaps, the days of the streaks that ended (each ran up to the day
    * before it ended), Freezes and pauses, within the last STREAK_LOG_DAYS days.
@@ -662,7 +700,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     for (const r of runs) for (let k = 1; k <= r.days; k++) done.add(addDays(r.endedOn, -k));
     const keep = (ds: Iterable<string>) => [...new Set(ds)].filter((d) => d >= floor && d <= today()).sort();
     const doneDays = keep(done);
-    return { done: doneDays, frozen: keep(streakEng.frozenDays), paused: keep([...pausedDays, ...weatherDays()]), since: doneDays[0] ?? null };
+    return { done: doneDays, frozen: keep(streakEng.frozenDays), repaired: keep(streakEng.repairedDays ?? []), paused: keep([...pausedDays, ...weatherDays()]), since: doneDays[0] ?? null };
   };
 
   /** Preview only: move a plant to Day `day`, keeping today's snap and filling the days before as counted. */
@@ -776,7 +814,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         grows.clear();
         me.xp = 0; me.harvests = 0; me.credits = 0; me.badges = [];
         badgeEarned.clear();
-        badgeSeed = { weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0, rescues: 0, helpfulTips: 0 };
+        badgeSeed = { weekCheers: 0, sunriseCheers: 0, harvestsWatched: 0, helpfulTips: 0 };
         boardSeed = { days: 0, trust: 80, wDays: 0, wGrowers: 0 };
         boardGroups = { society: null, college: null };
         me.joinedOn = today();
@@ -1314,15 +1352,61 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: pauseState() };
     })),
 
-    buyFreeze: (key) => run<StreakInfo>(() => once(`freeze:${key}`, () => {
-      if (me.credits < 0) return fail('validation', 'Spending is paused until your balance is back above zero.', 'negative_balance');
-      const check = canBuyFreeze({ freezes: me.streak.freezes, credits: me.credits, price: CREDIT_PRICE.freeze });
-      if (check === 'cap') return fail('validation', `You can hold ${FREEZE_CAP} Freezes at a time.`, 'freeze_cap');
-      if (check === 'credits') return fail('validation', `A Freeze costs ${CREDIT_PRICE.freeze} Sprout Credits.`, 'not_enough_credits');
-      grant(-CREDIT_PRICE.freeze, 'spend_freeze', `freeze:${key}`);
-      me.streak.freezes += 1;
+    startRepair: (key) => run<RepairSession>(() => once(`repair:${key}`, () => {
+      settleStreak();
+      const c = repairNow();
+      if (!c.ok) {
+        const why = { none: 'There is no broken streak to repair.', expired: 'The 48 hours to repair this streak have passed.', missed_more: 'Another day was missed since, so this streak cannot be repaired.', weekly: 'You can repair a streak once a week.' }[c.reason];
+        return fail('validation', why, c.reason === 'weekly' ? 'repair_weekly' : c.reason === 'expired' ? 'repair_expired' : 'repair_unavailable');
+      }
+      const open = openRepair ? repairs.get(openRepair) : undefined;
+      if (open && openRepair && !open.done && open.breakAt === lastBreak?.at) {
+        return { ok: true, data: { sessionId: openRepair, needed: open.needed, watched: Math.min(open.needed, open.watched.size), until: open.until } };
+      }
+      const sid = id('rp');
+      repairs.set(sid, { needed: REPAIR_ADS, watched: new Set(), until: c.until, breakAt: lastBreak!.at, done: false });
+      openRepair = sid;
+      return { ok: true, data: { sessionId: sid, needed: REPAIR_ADS, watched: 0, until: c.until } };
+    })),
+
+    finishRepair: (sessionId, key) => run<StreakInfo>(() => once(`repairDone:${key}`, () => {
+      const r = typeof sessionId === 'string' ? repairs.get(sessionId) : undefined;
+      if (!r || sessionId !== openRepair) return fail('validation', 'This repair is no longer open. Start again.', 'repair_session');
+      if (r.done) return { ok: true, data: streakInfo() };
+      settleStreak();
+      const c = repairNow();
+      if (!c.ok || !lastBreak || lastBreak.at !== r.breakAt) return fail('validation', 'This streak can no longer be repaired.', c.ok ? 'repair_unavailable' : c.reason === 'weekly' ? 'repair_weekly' : c.reason === 'expired' ? 'repair_expired' : 'repair_unavailable');
+      if (r.watched.size < r.needed) return fail('validation', r.needed - r.watched.size === 1 ? 'Watch 1 more video to repair your streak.' : 'Watch 2 more videos to repair your streak.', 'ads_incomplete');
+      const b = lastBreak;
+      streakEng = applyRepair(streakEng, b);
+      r.done = true;
+      openRepair = null;
+      lastRepairOn = today();
+      lastBreak = null;
+      // The break is undone, so the next snap's splash does not tell it.
+      unseenEvents = unseenEvents.filter((e) => !(e.type === 'reset' && e.day === b.missedDay));
+      // The ended run is whole again: it leaves the podium.
+      const endedOn = addDays(b.missedDay, -1);
+      const k = runs.findIndex((x) => x.endedOn === endedOn && x.days === b.lost);
+      if (k >= 0) runs = [...runs.slice(0, k), ...runs.slice(k + 1)];
+      me.streak.current = streakEng.current;
+      me.streak.longest = streakEng.longest;
       return { ok: true, data: streakInfo() };
     })),
+
+    /**
+     * Preview only, standing in for the ad network's server-side verification callback: one rewarded video finished
+     * for this repair. A transaction id counts once, only for an open session, and only before it closes.
+     */
+    devAdRewarded: (sessionId: string, txId: string): boolean => {
+      const r = repairs.get(sessionId);
+      if (!r || r.done || sessionId !== openRepair) return false;
+      if (options.now().getTime() >= new Date(r.until).getTime()) return false;
+      if (typeof txId !== 'string' || !txId || adTx.has(txId)) return false;
+      adTx.add(txId);
+      r.watched.add(txId);
+      return true;
+    },
 
     getStreakInfo: () => run<StreakInfo>(() => streakInfo()),
 
@@ -1390,26 +1474,25 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (first) {
         // The streak engine: missed days use a freeze if one is left, else the streak ends; protected days (a
         // pause, a weather pause) neither count nor break it (PRD 5.2, 5.5, 16.4).
-        const prev = me.streak.current;
+        settleStreak(); // this month's Freeze first, and any misses up to yesterday (kept to tell below)
         const longestBefore = streakEng.longest;
         const previousCheckIn = streakEng.lastCheckInDay;
-        const protectedDays = new Set([...pausedDays, ...weatherDays()]);
+        const protectedDays = protectedSet();
         if (!previousCheckIn || day > previousCheckIn) {
           const r = recordCheckIn({ ...streakEng, freezes: me.streak.freezes }, takenAt, { allowedGap: 1, protectedDays });
           streakEng = r.state;
-          for (const e of r.events) if (e.type === 'reset') runs = keepRun(runs, e.lost, e.day);
+          noteEvents(r.events);
+          // Misses settled before this snap (on opening the app) are told now, with any found just now.
+          const events = [...unseenEvents, ...r.events];
+          unseenEvents = [];
           const between = previousCheckIn ? dayRange(addDays(previousCheckIn, 1), addDays(day, -1)) : [];
           story = streakStory({
-            first: true, events: r.events, previousCheckIn, today: day, current: r.state.current, longestBefore,
+            first: true, events, previousCheckIn, today: day, current: r.state.current, longestBefore,
             protectedSince: between.length > 0 && between.every((d) => protectedDays.has(d)) ? between.length : 0, comeback: r.comeback,
           });
           me.streak.current = streakEng.current;
           me.streak.longest = streakEng.longest;
           me.streak.freezes = streakEng.freezes;
-          if (freezeEarned(prev, me.streak.current, me.streak.freezes)) {
-            me.streak.freezes += 1;
-            streakEng = addFreezes(streakEng, 1);
-          }
         }
         streakDone.add(day);
         if (!lastCheckInDay || day > lastCheckInDay) lastCheckInDay = day;
@@ -1430,7 +1513,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         caption: voiceFor(g, capture.stage ?? expectedStage(g.plantId, g.day)), late: capture.offline,
         story,
         week: streakCells({
-          today: day, done: streakDone, frozen: new Set(streakEng.frozenDays), paused: new Set([...pausedDays, ...weatherDays()]),
+          today: day, done: streakDone, frozen: new Set(streakEng.frozenDays), repaired: new Set(streakEng.repairedDays ?? []), paused: new Set([...pausedDays, ...weatherDays()]),
           since: [...streakDone].sort()[0] ?? null,
         }),
         freezesLeft: me.streak.freezes,
@@ -1941,7 +2024,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
           if (meIn || !yesterday) rows.push({ ...mine.grower, validCheckInDays: Math.max(0, mine.grower.validCheckInDays - (yesterday ? 1 : 0)) });
           return rankBoard(rows);
         }
-        const rows: WatcherMonth[] = players.map((p) => ({ userId: p.id, streakDays: Math.max(0, p.watcher.streakDays - (yesterday && p.drift > 0 ? 1 : 0)), distinctGrowers: p.watcher.growers + (yesterday ? p.drift : 0), rescues: p.watcher.rescues, helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt }));
+        const rows: WatcherMonth[] = players.map((p) => ({ userId: p.id, streakDays: Math.max(0, p.watcher.streakDays - (yesterday && p.drift > 0 ? 1 : 0)), distinctGrowers: p.watcher.growers + (yesterday ? p.drift : 0), helpfulTips: p.watcher.tips, lastCheerAt: p.watcher.lastAt }));
         if (meIn || !yesterday) rows.push({ ...mine.watcher, streakDays: Math.max(0, mine.watcher.streakDays - (yesterday ? 1 : 0)) });
         return rankWatchers(rows);
       };
@@ -1992,34 +2075,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       return { ok: true, data: boardGroups[kind] };
     }),
     getLedger: () => run(() => ledger, []),
-    getWallet: () => run<Wallet>(() => ({
-      ...walletSummary(ledger, options.now()),
-      freezes: { held: me.streak.freezes, cap: FREEZE_CAP, price: CREDIT_PRICE.freeze },
-      giftPrice: CREDIT_PRICE.giftFreeze,
-      giftRequests: [...freezeAsks].map(giftRequest).filter((r): r is NonNullable<typeof r> => r !== null),
-    }), { ...walletSummary([], options.now()), freezes: { held: 0, cap: FREEZE_CAP, price: CREDIT_PRICE.freeze }, giftPrice: CREDIT_PRICE.giftFreeze, giftRequests: [] }),
+    getWallet: () => run<Wallet>(() => {
+      settleStreak();
+      return { ...walletSummary(ledger, options.now()), freezes: { held: me.streak.freezes, cap: FREEZE_CAP } };
+    }, { ...walletSummary([], options.now()), freezes: { held: 0, cap: FREEZE_CAP } }),
     getLedgerPage: (q) => run(() => ledgerPage(ledger, q), { entries: [], next: null, total: 0 }),
-    giftFreeze: (growerId, key) => run<{ credits: number; nickname: string }>(() => once(`gift:${key}`, () => {
-      const r = giftRequest(growerId);
-      if (!r) return fail('not_found', 'This grower is not asking for a Freeze.', 'not_asked');
-      if (!r.check.ok) {
-        const msg: Record<string, string> = {
-          self: 'You cannot gift yourself.', not_asked: 'They are not asking for a Freeze now.', too_short: 'Gifts are for streaks of 5 days or more.',
-          has_freeze: 'They already hold a Freeze.', recently_gifted: 'They received a gifted Freeze in the last 30 days.',
-          negative: 'Spending is paused until your balance is back above zero.', credits: `A gifted Freeze costs ${CREDIT_PRICE.giftFreeze} Sprout Credits.`,
-        };
-        return fail('validation', msg[r.check.reason] ?? 'Not possible now.', r.check.reason === 'credits' ? 'not_enough_credits' : r.check.reason);
-      }
-      const g = growers.get(growerId)!;
-      grant(-CREDIT_PRICE.giftFreeze, 'spend_gift_freeze', `gift:${growerId}:${today()}`, { nickname: g.nickname });
-      giftsReceived.set(growerId, today());
-      freezeAsks.delete(growerId);
-      g.streak.freezes += 1;
-      // Rescue Hero (PRD 7.3): XP for the gifter and a step toward the badge.
-      me.xp += XP.rescue;
-      badgeSeed.rescues += 1;
-      return { ok: true, data: { credits: me.credits, nickname: g.nickname } };
-    })),
     getBadges: () => run<BadgeShelf>(() => { syncBadges(); return badgeShelf(badgeStats(), Object.fromEntries(badgeEarned)); }),
     getPolls: () => run(() => polls.filter((p) => p.audience === 'all' || me.role === 'grower').map(pollView), []),
     vote: (pollId, optionId) => run<Poll>(() => {
@@ -2166,9 +2226,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
      * Preview only: set up what the next snap will tell (the streak splash's stories). Today's snaps are taken back so
      * the next snap is today's first, and the streak is set as if the grower last snapped:
      * continue: yesterday; freeze: two days ago with a freeze left (it saves yesterday); broken: three days ago with no
-     * freeze (the streak ends); pause: three days ago, with the two days between paused.
+     * freeze (the streak ends, two days missed: no repair); pause: three days ago, with the two days between paused;
+     * repair: two days ago with no freeze, so yesterday's miss ended the streak and it can be repaired with videos.
      */
-    devStreakStory: (kind: 'continue' | 'freeze' | 'broken' | 'pause') => {
+    devStreakStory: (kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair') => {
       const t = today();
       for (const g of grows.values()) {
         const rec = history.get(g.id);
@@ -2176,14 +2237,17 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         if (g.lastSnapOn === t) g.lastSnapOn = Object.keys(rec ?? {}).filter((d) => d < t).sort().at(-1) ?? null;
         refresh(g);
       }
-      const back = kind === 'continue' ? 1 : kind === 'freeze' ? 2 : 3;
+      const back = kind === 'continue' ? 1 : kind === 'freeze' || kind === 'repair' ? 2 : 3;
       const last = addDays(t, -back);
       const run = Math.max(5, me.streak.current);
       pausedDays = kind === 'pause' ? [...new Set([...pausedDays, addDays(t, -2), addDays(t, -1)])].sort() : pausedDays.filter((d) => d >= t);
       streakDone = new Set(Array.from({ length: run }, (_, i) => addDays(last, -i)));
-      const freezes = kind === 'freeze' ? Math.max(1, me.streak.freezes) : kind === 'broken' ? 0 : me.streak.freezes;
+      const freezes = kind === 'freeze' ? Math.max(1, me.streak.freezes) : kind === 'broken' || kind === 'repair' ? 0 : me.streak.freezes;
       streakEng = { ...newStreak(freezes), current: run, longest: Math.max(run, me.streak.longest), lastCheckInDay: last, evaluatedThrough: last };
       me.streak = { current: run, longest: streakEng.longest, freezes };
+      // This month's Freeze is already given (or used), so the story plays as set; no break or repair is left over.
+      grantedMonth = t.slice(0, 7);
+      lastBreak = null; unseenEvents = []; openRepair = null;
       lastCheckInDay = last;
     },
   };

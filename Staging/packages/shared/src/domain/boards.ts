@@ -30,16 +30,16 @@ export interface WatcherMonth {
   streakDays: number;
   /** Distinct growers cheered this month. */
   distinctGrowers: number;
-  rescues: number;
   helpfulTips: number;
   lastCheerAt: Date | null;
 }
 
 /**
  * DRAFT weights (the PRD names the parts, not the weights): 3 a streak day (max 31), 1 a distinct grower
- * cheered (max 60), 10 a rescue, 5 a tip marked Helped. (Prediction accuracy left with guessing, 23 Dec 2026.)
+ * cheered (max 60), 5 a tip marked Helped. (Prediction accuracy left with guessing, 23 Dec 2026; Freeze rescues
+ * left with Freeze gifts, 29 Dec 2026.)
  */
-export const WATCHER_POINTS = { streakDay: 3, maxStreakDays: 31, grower: 1, maxGrowers: 60, rescue: 10, tip: 5 } as const;
+export const WATCHER_POINTS = { streakDay: 3, maxStreakDays: 31, grower: 1, maxGrowers: 60, tip: 5 } as const;
 
 const whole = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
 
@@ -47,7 +47,7 @@ export function watcherScore(w: WatcherMonth): number {
   const P = WATCHER_POINTS;
   return P.streakDay * Math.min(P.maxStreakDays, whole(w.streakDays))
     + P.grower * Math.min(P.maxGrowers, whole(w.distinctGrowers))
-    + P.rescue * whole(w.rescues) + P.tip * whole(w.helpfulTips);
+    + P.tip * whole(w.helpfulTips);
 }
 
 /** Watcher ranking: score, then more streak days, then more growers cheered, then the earlier last cheer. */

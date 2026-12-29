@@ -1,19 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { daysToBeatBest, daysToFreeFreeze, FREEZE_CAP, keepRun, podiumRuns, RUNS_KEPT, type StreakRun } from '../src/domain/streak.ts';
-
-test('days to the next earned Freeze follow every 7 streak days', () => {
-  assert.equal(daysToFreeFreeze(4, 1), 3);
-  assert.equal(daysToFreeFreeze(0, 0), 7);
-  assert.equal(daysToFreeFreeze(6, 0), 1);
-  assert.equal(daysToFreeFreeze(7, 1), 7);
-  assert.equal(daysToFreeFreeze(13, 0), 1);
-});
-
-test('no Freeze is on its way while the slots are full', () => {
-  assert.equal(daysToFreeFreeze(4, FREEZE_CAP), null);
-  assert.equal(daysToFreeFreeze(4, FREEZE_CAP + 1), null);
-});
+import { daysToBeatBest, keepRun, podiumRuns, RUNS_KEPT, type StreakRun } from '../src/domain/streak.ts';
 
 test('days to beat the best streak', () => {
   assert.equal(daysToBeatBest(4, 6), 3);
@@ -67,7 +54,7 @@ test('service: the sample grower has past runs, and a streak that ends is kept f
   assert.equal(before.data.streak.current, 4);
   assert.deepEqual(before.data.runs.map((r) => r.days), [6, 3, 2]);
   assert.deepEqual(podiumRuns(before.data.streak.current, before.data.runs).map((r) => [r.place, r.days, r.now]), [[1, 6, false], [2, 4, true], [3, 3, false]]);
-  assert.equal(daysToFreeFreeze(before.data.streak.current, before.data.streak.freezes, before.data.freezeCap, before.data.earnEvery), 3);
+  assert.match(before.data.nextFreezeOn, /^\d{4}-\d{2}-01$/);
 
   s.devStreakStory('broken');
   const garden = await s.getGarden();

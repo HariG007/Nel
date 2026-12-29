@@ -61,10 +61,10 @@ test('two missed days with one freeze: freeze is used, then the streak resets', 
 test('freezes are not wasted when the streak is already 0', () => {
   let s = run(['2026-12-01']).s;
   s = evaluateThrough(s, '2026-12-03').state; // reset on 2 Dec, already 0 on 3 Dec
-  s = addFreezes(s, 2);
+  s = addFreezes(s, 1);
   s = evaluateThrough(s, '2026-12-06').state;
   assert.equal(s.current, 0);
-  assert.equal(s.freezes, 2);
+  assert.equal(s.freezes, 1);
 });
 
 test('the nightly job and a just-after-midnight check-in give the same result in either order', () => {

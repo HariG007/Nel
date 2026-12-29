@@ -5,7 +5,7 @@
 import { getPlant, SLOW_CROP_DAYS, type PlantId } from './plants.ts';
 import { addDays, daysBetween, istDayKey, type DayKey } from './time.ts';
 
-/** From 9 pm IST an unsnapped day puts the streak at risk: 3 hours before midnight, as the rescue uses (PRD 7.3). */
+/** From 9 pm IST an unsnapped day puts the streak at risk: 3 hours before midnight. */
 export const AT_RISK_HOUR = 21;
 /** Unchecked this many days in a row: the garden offers help (PRD 16.4). */
 export const NEEDS_HELP_DAYS = 3;

@@ -3,7 +3,9 @@
  *
  * - Streak = consecutive IST days with at least one valid check-in on any active plant.
  * - Several check-ins on the same day count once (idempotent).
- * - Missed day: a Freeze is used automatically if available, otherwise the streak resets to 0.
+ * - Missed day: a Freeze is used automatically if available, otherwise the streak resets to 0. One free Freeze
+ *   arrives each IST month (held at most one); a break can be repaired with 2 rewarded videos within 48 hours,
+ *   once a week (founder, 29 Dec 2026). Freezes are never bought or gifted.
  *   The plant itself stays alive and keeps counting toward harvest.
  * - Slow crops (all active plants over 21 days): a check-in at least every 2 days keeps the streak.
  * - Protected days (pause for travel, rest day after harvest, 48 hours to restart after a failed crop,
@@ -29,11 +31,13 @@ export interface StreakState {
   lastResetAt: string | null;
   comebackClaimed: boolean;
   frozenDays: DayKey[];
+  /** Missed days repaired with rewarded videos: they keep the streak, like a Freeze. */
+  repairedDays: DayKey[];
 }
 
 export const newStreak = (freezes = 0): StreakState => ({
   current: 0, longest: 0, freezes, lastCheckInDay: null, evaluatedThrough: null,
-  emptyRun: 0, lastResetAt: null, comebackClaimed: false, frozenDays: [],
+  emptyRun: 0, lastResetAt: null, comebackClaimed: false, frozenDays: [], repairedDays: [],
 });
 
 export interface StreakContext {
@@ -50,7 +54,7 @@ export type StreakEvent =
 
 /** Apply misses for every day after the last evaluation up to and including `through`. */
 export function evaluateThrough(state: StreakState, through: DayKey, ctx: StreakContext = defaultContext): { state: StreakState; events: StreakEvent[] } {
-  const s: StreakState = { ...state, frozenDays: [...state.frozenDays] };
+  const s: StreakState = { ...state, frozenDays: [...state.frozenDays], repairedDays: [...(state.repairedDays ?? [])] };
   const events: StreakEvent[] = [];
   if (!s.lastCheckInDay) return { state: { ...s, evaluatedThrough: through }, events };
   const start = s.evaluatedThrough && daysBetween(s.lastCheckInDay, s.evaluatedThrough) >= 0
@@ -118,7 +122,7 @@ export function recordCheckIn(state: StreakState, at: Date, ctx: StreakContext =
 
 export function addFreezes(state: StreakState, n: number): StreakState {
   if (!Number.isInteger(n) || n <= 0) throw new Error('Freezes to add must be a positive whole number');
-  return { ...state, freezes: state.freezes + n };
+  return { ...state, freezes: Math.min(FREEZE_CAP, state.freezes + n) };
 }
 
 /** Context for a grower's active plants: the gap is 2 only if every active plant is a slow crop. */
@@ -168,31 +172,93 @@ export function pauseAfterResume(paused: readonly DayKey[], today: DayKey): DayK
   return paused.filter((d) => daysBetween(d, today) > 0);
 }
 
-/** Streak Freezes (PRD 5.2, 16.4): used on their own on a missed day; held at most this many (draft). */
-export const FREEZE_CAP = 2;
-/** One Freeze earned for every 7 days of streak (draft rule from the wireframe). */
-export const FREEZE_EARN_EVERY = 7;
+/**
+ * Streak Freezes (PRD 5.2, 16.4; founder, 29 Dec 2026): used on their own on a missed day. One free Freeze arrives
+ * each IST calendar month and they never stack: a grower holds at most one. Not bought with credits, not gifted.
+ */
+export const FREEZE_CAP = 1;
 
-/** Whether a check-in that moves the streak from `prev` to `next` earns a Freeze. */
-export function freezeEarned(prev: number, next: number, freezes: number): boolean {
-  return next > prev && next % FREEZE_EARN_EVERY === 0 && freezes < FREEZE_CAP;
+/**
+ * This month's Freeze: the first time a grower is seen in a new IST month, one arrives if they hold none. Idempotent
+ * within a month; a recorded month later than today (a skewed clock) grants nothing.
+ */
+export function monthlyFreeze(x: { freezes: number; grantedMonth: string | null }, today: DayKey): { freezes: number; grantedMonth: string; granted: boolean } {
+  const month = today.slice(0, 7);
+  const held = Math.max(0, Math.min(FREEZE_CAP, Number.isFinite(x.freezes) ? Math.floor(x.freezes) : 0));
+  if (x.grantedMonth !== null && x.grantedMonth >= month) return { freezes: held, grantedMonth: x.grantedMonth, granted: false };
+  if (held >= FREEZE_CAP) return { freezes: held, grantedMonth: month, granted: false };
+  return { freezes: FREEZE_CAP, grantedMonth: month, granted: true };
 }
 
-export function canBuyFreeze(x: { freezes: number; credits: number; price: number }): 'ok' | 'cap' | 'credits' {
-  if (x.freezes >= FREEZE_CAP) return 'cap';
-  if (x.credits < x.price) return 'credits';
-  return 'ok';
+/** The IST day the next monthly Freeze can arrive: the 1st of next month. */
+export function nextFreezeOn(today: DayKey): DayKey {
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  const ny = m === 12 ? y + 1 : y;
+  const nm = m === 12 ? 1 : m + 1;
+  return `${ny}-${String(nm).padStart(2, '0')}-01`;
+}
+
+// ── Repair a broken streak with rewarded videos (founder, 29 Dec 2026) ─────────────────────────────────────
+
+/** Videos to watch, all the way through, to repair a break. */
+export const REPAIR_ADS = 2;
+/** Hours after the break (IST midnight after the missed day) the repair stays open. */
+export const REPAIR_WINDOW_HOURS = 48;
+/** At most one repair in this many days. */
+export const REPAIR_EVERY_DAYS = 7;
+
+/** The last break: how long the streak was, the day that was missed, and when the reset took effect. */
+export interface StreakBreak { lost: number; missedDay: DayKey; at: string }
+
+export type RepairCheck =
+  | { ok: true; lost: number; missedDay: DayKey; until: string }
+  | { ok: false; reason: 'none' | 'expired' | 'missed_more' | 'weekly'; nextOn?: DayKey };
+
+/**
+ * Can this break be repaired now? Only a streak that broke on one missed day, within REPAIR_WINDOW_HOURS of the
+ * reset, with every day since (up to yesterday) snapped or protected, and no repair in the last REPAIR_EVERY_DAYS.
+ */
+export function repairCheck(x: {
+  lastBreak: StreakBreak | null;
+  lastRepairOn: DayKey | null;
+  /** IST days with a counted check-in since the break (any older ones may be left out). */
+  checkedDays: ReadonlySet<DayKey>;
+  protectedDays: ReadonlySet<DayKey>;
+}, now: Date): RepairCheck {
+  const b = x.lastBreak;
+  if (!b || !Number.isInteger(b.lost) || b.lost < 1) return { ok: false, reason: 'none' };
+  const at = new Date(b.at).getTime();
+  if (!Number.isFinite(at)) return { ok: false, reason: 'none' };
+  const until = at + REPAIR_WINDOW_HOURS * 3_600_000;
+  if (now.getTime() >= until) return { ok: false, reason: 'expired' };
+  const today = istDayKey(now);
+  if (daysBetween(b.missedDay, today) < 1) return { ok: false, reason: 'none' };
+  for (let d = addDays(b.missedDay, 1); daysBetween(d, today) > 0; d = addDays(d, 1)) {
+    if (!x.checkedDays.has(d) && !x.protectedDays.has(d)) return { ok: false, reason: 'missed_more' };
+  }
+  if (x.lastRepairOn && daysBetween(x.lastRepairOn, today) < REPAIR_EVERY_DAYS) {
+    return { ok: false, reason: 'weekly', nextOn: addDays(x.lastRepairOn, REPAIR_EVERY_DAYS) };
+  }
+  return { ok: true, lost: b.lost, missedDay: b.missedDay, until: new Date(until).toISOString() };
 }
 
 /**
- * Streak days still needed for the next earned Freeze, or null when the grower already holds the most they can
- * (no Freeze is earned then). One is earned on every multiple of `every` (freezeEarned), so a streak of 4 needs 3
- * more days, and a streak that just reached 7 needs 7 more.
+ * Repair: the missed day keeps the streak (like a Freeze), so the days before it and any counted since join up again.
+ * Call only after repairCheck said ok and the videos were verified by the server.
  */
-export function daysToFreeFreeze(current: number, freezes: number, cap = FREEZE_CAP, every = FREEZE_EARN_EVERY): number | null {
-  if (freezes >= cap) return null;
-  const c = Math.max(0, Math.floor(current));
-  return every - (c % every);
+export function applyRepair(state: StreakState, b: StreakBreak): StreakState {
+  if (!Number.isInteger(b.lost) || b.lost < 1) throw new Error('Nothing to repair');
+  const current = b.lost + Math.max(0, state.current);
+  return {
+    ...state,
+    frozenDays: [...state.frozenDays],
+    repairedDays: [...new Set([...(state.repairedDays ?? []), b.missedDay])].sort(),
+    current,
+    longest: Math.max(state.longest, current),
+    lastResetAt: null,
+    comebackClaimed: true,
+  };
 }
 
 /** Streak days still needed to beat the longest streak (0 when the current run is the longest). */

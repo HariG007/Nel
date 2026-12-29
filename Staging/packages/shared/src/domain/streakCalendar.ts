@@ -12,6 +12,8 @@ export interface StreakLog {
   done: readonly DayKey[];
   /** Days a Freeze covered. */
   frozen: readonly DayKey[];
+  /** Missed days repaired with rewarded videos (founder, 29 Dec 2026). Absent in old logs. */
+  repaired?: readonly DayKey[];
   /** Days a pause protected (travel or weather). */
   paused: readonly DayKey[];
   /** The first day the streak could count (the first ever snap); null before it. */
@@ -22,10 +24,10 @@ export interface StreakLog {
 export const STREAK_LOG_DAYS = 400;
 
 /**
- * One day: `done` a counted snap, `frozen` a Freeze, `paused` a pause, `missed` none of those, `today` not snapped yet
+ * One day: `done` a counted snap, `frozen` a Freeze, `repaired` repaired with videos, `paused` a pause, `missed` none of those, `today` not snapped yet
  * today, `future` after today, `before` before the first snap (nothing to show).
  */
-export type StreakDayState = 'done' | 'frozen' | 'paused' | 'missed' | 'today' | 'future' | 'before';
+export type StreakDayState = 'done' | 'frozen' | 'repaired' | 'paused' | 'missed' | 'today' | 'future' | 'before';
 
 export interface StreakCalDay {
   day: DayKey;
@@ -36,7 +38,7 @@ export interface StreakCalDay {
 }
 
 /** Days that keep the streak alive: they join into one band on the calendar. */
-export const KEEPS_STREAK: ReadonlySet<StreakDayState> = new Set(['done', 'frozen', 'paused']);
+export const KEEPS_STREAK: ReadonlySet<StreakDayState> = new Set(['done', 'frozen', 'repaired', 'paused']);
 
 export interface StreakMonth {
   /** "2026-12" */
@@ -45,7 +47,7 @@ export interface StreakMonth {
   weeks: Array<Array<StreakCalDay | null>>;
   /** Per week, the [from, to] columns of each run of days that kept the streak. */
   runs: Array<Array<[number, number]>>;
-  counts: { done: number; frozen: number; paused: number; missed: number };
+  counts: { done: number; frozen: number; repaired: number; paused: number; missed: number };
   /** The months either side the calendar may go to, or null at the ends (the first snap's month, this month). */
   prev: string | null;
   next: string | null;
@@ -80,12 +82,16 @@ export function firstMonth(log: StreakLog, today: DayKey): string {
   return first < floor ? floor : first > monthOf(today) ? monthOf(today) : first;
 }
 
-/** One day's state. A snap counts first, then a Freeze, then a pause; a day after the first snap with none is missed. */
-export function streakDayState(day: DayKey, today: DayKey, sets: { done: ReadonlySet<DayKey>; frozen: ReadonlySet<DayKey>; paused: ReadonlySet<DayKey> }, since: DayKey | null): StreakDayState {
+type DaySets = { done: ReadonlySet<DayKey>; frozen: ReadonlySet<DayKey>; repaired?: ReadonlySet<DayKey>; paused: ReadonlySet<DayKey> };
+const setsOf = (log: StreakLog): DaySets => ({ done: new Set(log.done), frozen: new Set(log.frozen), repaired: new Set(log.repaired ?? []), paused: new Set(log.paused) });
+
+/** One day's state. A snap counts first, then a Freeze, a repair, a pause; a day after the first snap with none is missed. */
+export function streakDayState(day: DayKey, today: DayKey, sets: DaySets, since: DayKey | null): StreakDayState {
   if (day > today) return 'future';
   if (sets.done.has(day)) return 'done';
   if (day === today) return sets.frozen.has(day) ? 'frozen' : sets.paused.has(day) ? 'paused' : 'today';
   if (sets.frozen.has(day)) return 'frozen';
+  if (sets.repaired?.has(day)) return 'repaired';
   if (sets.paused.has(day)) return 'paused';
   if (!since || day < since) return 'before';
   return 'missed';
@@ -113,16 +119,16 @@ export function streakMonth(x: { month: string; today: DayKey; log: StreakLog })
   const first = firstMonth(x.log, x.today);
   const last = monthOf(x.today);
   const month = !validMonth(x.month) ? last : x.month < first ? first : x.month > last ? last : x.month;
-  const sets = { done: new Set(x.log.done), frozen: new Set(x.log.frozen), paused: new Set(x.log.paused) };
+  const sets = setsOf(x.log);
   const start = `${month}-01`;
   const lead = weekdayOf(start);
   const n = daysIn(month);
-  const counts = { done: 0, frozen: 0, paused: 0, missed: 0 };
+  const counts = { done: 0, frozen: 0, repaired: 0, paused: 0, missed: 0 };
   const cells: Array<StreakCalDay | null> = Array.from({ length: lead }, () => null);
   for (let d = 1; d <= n; d++) {
     const day = `${month}-${String(d).padStart(2, '0')}`;
     const state = streakDayState(day, x.today, sets, x.log.since);
-    if (state === 'done' || state === 'frozen' || state === 'paused' || state === 'missed') counts[state] += 1;
+    if (state === 'done' || state === 'frozen' || state === 'repaired' || state === 'paused' || state === 'missed') counts[state] += 1;
     cells.push({ day, date: d, state, today: day === x.today });
   }
   while (cells.length % 7) cells.push(null);
@@ -140,7 +146,7 @@ export function streakMonth(x: { month: string; today: DayKey; log: StreakLog })
 
 /** This week, Monday to Sunday, for the strip under the streak's number. */
 export function streakThisWeek(x: { today: DayKey; log: StreakLog }): { days: StreakCalDay[]; runs: Array<[number, number]> } {
-  const sets = { done: new Set(x.log.done), frozen: new Set(x.log.frozen), paused: new Set(x.log.paused) };
+  const sets = setsOf(x.log);
   const monday = addDays(x.today, -weekdayOf(x.today));
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(monday, i);

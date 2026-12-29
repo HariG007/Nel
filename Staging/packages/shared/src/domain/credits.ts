@@ -28,7 +28,8 @@ export const CREDIT_EARN: Partial<Record<CreditReason, number>> = {
 };
 
 export const CREDIT_PRICE = {
-  freeze: 30, giftFreeze: 30, reelTemplate: 20, gameEnergy: 10,
+  // No Freeze prices (founder, 29 Dec 2026): Freezes are free, one a month, never bought or gifted.
+  reelTemplate: 20, gameEnergy: 10,
   tier: { 1: 100, 2: 250, 3: 500, 4: 800 } as Record<1 | 2 | 3 | 4, number>,
 } as const;
 

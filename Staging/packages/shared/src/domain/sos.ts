@@ -1,5 +1,5 @@
 /**
- * Plant SOS and save-the-streak rescue (PRD 7.3, 7.4). Pure rules on IST server time; the server applies the same.
+ * Plant SOS (PRD 7.4). Pure rules on IST server time; the server applies the same.
  *
  * SOS: a grower asks for help with one plant. Followers who opted in and the Plant Medic board see the card;
  * helpers send one tip each from an approved list (no free text at launch, so no medical or chemical advice
@@ -7,7 +7,6 @@
  * The app may suggest asking (mold, a vitality drop, two missed days); it never posts for the grower.
  */
 import type { Symptom } from './doctor.ts';
-import { IST_OFFSET_MIN } from './time.ts';
 
 export const SOS_OPEN_HOURS = 72;
 /** After an SOS closes, a new one for the same plant waits this long (no repeat alarms). */
@@ -93,14 +92,3 @@ export function medicOrder<T extends { tipCount: number; openedAt: string }>(car
   return [...cards].sort((a, b) => (a.tipCount === 0 ? 0 : 1) - (b.tipCount === 0 ? 0 : 1) || a.tipCount - b.tipCount || b.openedAt.localeCompare(a.openedAt));
 }
 
-// ---------------------------------------------------------------- Save-the-streak rescue (PRD 7.3)
-
-export const RESCUE_MIN_STREAK = 5;
-/** 9 pm IST: 3 hours before midnight, the same hour a streak shows as at risk. */
-export const RESCUE_FROM_HOUR = 21;
-
-/** Whether followers should see "Streak at risk: gift a Freeze" for this grower now. */
-export function rescueAsk(x: { optedIn: boolean; streak: number; freezes: number; snappedToday: boolean }, now: Date): boolean {
-  const istHour = new Date(now.getTime() + IST_OFFSET_MIN * 60_000).getUTCHours();
-  return x.optedIn && x.streak >= RESCUE_MIN_STREAK && x.freezes === 0 && !x.snappedToday && istHour >= RESCUE_FROM_HOUR;
-}

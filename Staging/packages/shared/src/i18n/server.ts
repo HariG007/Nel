@@ -7,6 +7,15 @@
 import type { Locale } from '../theme/tokens.ts';
 
 const STATIC: Record<string, readonly [ta: string, kn: string]> = {
+  // Repairing a streak with rewarded videos (29 Dec 2026).
+  "There is no broken streak to repair.": ["சரிசெய்ய உடைந்த தொடர் எதுவும் இல்லை.", "ಸರಿಪಡಿಸಲು ಮುರಿದ ಸರಣಿ ಇಲ್ಲ."],
+  "The 48 hours to repair this streak have passed.": ["இந்தத் தொடரைச் சரிசெய்யும் 48 மணி நேரம் கடந்துவிட்டது.", "ಈ ಸರಣಿಯನ್ನು ಸರಿಪಡಿಸುವ 48 ಗಂಟೆಗಳು ಕಳೆದಿವೆ."],
+  "Another day was missed since, so this streak cannot be repaired.": ["அதன் பிறகு இன்னொரு நாளும் தவறியதால் இந்தத் தொடரைச் சரிசெய்ய முடியாது.", "ಆ ನಂತರ ಇನ್ನೊಂದು ದಿನವೂ ತಪ್ಪಿದ್ದರಿಂದ ಈ ಸರಣಿಯನ್ನು ಸರಿಪಡಿಸಲಾಗದು."],
+  "You can repair a streak once a week.": ["வாரத்துக்கு ஒரு முறை மட்டுமே தொடரைச் சரிசெய்யலாம்.", "ವಾರಕ್ಕೆ ಒಮ್ಮೆ ಮಾತ್ರ ಸರಣಿಯನ್ನು ಸರಿಪಡಿಸಬಹುದು."],
+  "This repair is no longer open. Start again.": ["இந்தச் சரிசெய்தல் இப்போது திறந்திருக்கவில்லை. மீண்டும் தொடங்குங்கள்.", "ಈ ಸರಿಪಡಿಕೆ ಈಗ ತೆರೆದಿಲ್ಲ. ಮತ್ತೆ ಆರಂಭಿಸಿ."],
+  "This streak can no longer be repaired.": ["இந்தத் தொடரை இனி சரிசெய்ய முடியாது.", "ಈ ಸರಣಿಯನ್ನು ಇನ್ನು ಸರಿಪಡಿಸಲಾಗದು."],
+  "Watch 1 more video to repair your streak.": ["உங்கள் தொடரைச் சரிசெய்ய இன்னும் 1 வீடியோ பாருங்கள்.", "ನಿಮ್ಮ ಸರಣಿಯನ್ನು ಸರಿಪಡಿಸಲು ಇನ್ನೂ 1 ವೀಡಿಯೊ ನೋಡಿ."],
+  "Watch 2 more videos to repair your streak.": ["உங்கள் தொடரைச் சரிசெய்ய இன்னும் 2 வீடியோக்கள் பாருங்கள்.", "ನಿಮ್ಮ ಸರಣಿಯನ್ನು ಸರಿಪಡಿಸಲು ಇನ್ನೂ 2 ವೀಡಿಯೊಗಳನ್ನು ನೋಡಿ."],
   "See the glow-up from Day 1 to harvest.": ["முதல் நாள் முதல் அறுவடை வரையிலான வளர்ச்சியைப் பாருங்கள்.", "ಮೊದಲ ದಿನದಿಂದ ಕೊಯ್ಲಿನವರೆಗಿನ ಬೆಳವಣಿಗೆ ನೋಡಿ."],
   "Add a line about your dish.": ["உங்கள் உணவைப் பற்றி ஒரு வரி சேருங்கள்.", "ನಿಮ್ಮ ಖಾದ್ಯದ ಬಗ್ಗೆ ಒಂದು ಸಾಲು ಸೇರಿಸಿ."],
   "Add a photo of your dish.": ["உங்கள் உணவின் படத்தைச் சேருங்கள்.", "ನಿಮ್ಮ ಖಾದ್ಯದ ಫೋಟೋ ಸೇರಿಸಿ."],
