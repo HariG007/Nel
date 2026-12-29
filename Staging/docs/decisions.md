@@ -2054,3 +2054,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   clay flame, low (its own 1 s loop). Two or three embers float free on 3.1 to 4.3 s clocks so the fire never visibly
   repeats. Logs, coals, glow and smoke stay as they were. Lite mode, Reduce Motion and calendar cells show one still
   frame. No layer of the fire takes touches.
+- Card outlines are drawn inside a 2-device-pixel clear margin, with the stroke snapped to whole device pixels
+  (founder, 29 Dec 2026: the Hall of Fame winner's bottom border was thinner than its sides). Android could round the
+  outline's canvas a pixel or two short and trim its bottom edge; now only empty margin can be trimmed, on every card.
+  The winner leads its month's list, so the gap under it is the gap between rows.
+- Garden's search is a round button in the bar beside the streak, like Watch's (founder, 29 Dec 2026); the page has
+  no search row. It opens the same Search.

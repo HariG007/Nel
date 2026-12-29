@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { squirclePath } from '@nel/shared';
 
 /**
@@ -53,10 +53,15 @@ export function smoothBox({ radius, fill, stroke, strokeWidth = 0, dashed }: Smo
 export const SmoothFill = memo(function SmoothFill({ radius, fill, stroke, strokeWidth = 0, dashed }: SmoothSpec) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   if (!DRAW) return null;
-  const out = -strokeWidth;   // absolute children sit inside the border: reach back out over it
+  const px = 1 / (PixelRatio.get() || 1);
+  // The canvas reaches PAD device pixels past the card on every side and the shape is drawn inside that margin, so
+  // whatever Android rounds or trims at the canvas's own edge is only empty margin: the outline is never cut, and its
+  // bottom matches its sides (the Hall of Fame winner card, 29 Dec 2026).
+  const pad = 2 * px;
+  const out = -strokeWidth - pad;   // absolute children sit inside the border: reach back out over it, and the margin
   const line = stroke && strokeWidth > 0;
-  // One device pixel of room on every side, so the outline survives any rounding of the drawing's edge.
-  const hair = DRAW ? 1 / (PixelRatio.get() || 1) : 0;
+  // The stroke in whole device pixels, so all four sides land on the pixel grid alike.
+  const sw = line ? Math.max(px, Math.round(strokeWidth / px) * px) : 0;
   return (
     <View
       pointerEvents="none"
@@ -71,22 +76,24 @@ export const SmoothFill = memo(function SmoothFill({ radius, fill, stroke, strok
     >
       {size ? (
         <Svg width={size.w} height={size.h}>
-          {fill ? <Path d={squirclePath(size.w, size.h, radius)} fill={fill} /> : null}
-          {line ? (
-            <Path
-              d={squirclePath(size.w, size.h, radius, { inset: strokeWidth / 2 + hair })}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={strokeWidth}
-              strokeDasharray={dashed ? [strokeWidth * 3, strokeWidth * 2.4] : undefined}
-            />
-          ) : null}
+          <G transform={`translate(${pad} ${pad})`}>
+            {fill ? <Path d={squirclePath(size.w - 2 * pad, size.h - 2 * pad, radius)} fill={fill} /> : null}
+            {line ? (
+              <Path
+                d={squirclePath(size.w - 2 * pad, size.h - 2 * pad, radius, { inset: sw / 2 })}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={sw}
+                strokeDasharray={dashed ? [sw * 3, sw * 2.4] : undefined}
+              />
+            ) : null}
+          </G>
         </Svg>
       ) : (
         <View
           style={[
             styles.plain,
-            { borderRadius: radius, backgroundColor: fill ?? CLEAR, borderWidth: strokeWidth, borderColor: stroke ?? CLEAR, borderStyle: dashed ? 'dashed' : 'solid' },
+            { margin: pad, borderRadius: radius, backgroundColor: fill ?? CLEAR, borderWidth: strokeWidth, borderColor: stroke ?? CLEAR, borderStyle: dashed ? 'dashed' : 'solid' },
           ]}
         />
       )}

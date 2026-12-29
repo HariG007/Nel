@@ -48,8 +48,10 @@ export default function HallOfFameScreen() {
           const [first, ...rest] = m.rows;
           return (
             <Section key={m.month} title={monthLabel(m.month, locale)}>
+              {/* The winner leads the same list, so the gap under it matches the gaps between the rows. */}
+              <View style={styles.rows}>
               {first ? (
-                <View style={styles.winner} accessible accessibilityLabel={`${t('lb.hall.winner')}: ${first.nickname}, ${first.score} ${t('lb.pts')}`}>
+                <View style={styles.winner} testID="hall-winner" accessible accessibilityLabel={`${t('lb.hall.winner')}: ${first.nickname}, ${first.score} ${t('lb.pts')}`}>
                   <SmoothFill {...WINNER} />
                   <View style={styles.crownWrap}>
                     <Icon name="crown" size={26} tone="gold" />
@@ -63,7 +65,6 @@ export default function HallOfFameScreen() {
                   <CountUp value={first.score} run variant="h3" tone="goldInk" suffix={` ${t('lb.pts')}`} />
                 </View>
               ) : null}
-              <View style={styles.rows}>
                 {rest.map((r, i) => (
                   <BoardRowView
                     key={r.userId}

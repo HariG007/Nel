@@ -1395,6 +1395,19 @@ try {
   {
     await tap('Garden', 'tab');
     await page.waitForTimeout(400);
+    // Search is a round button in the bar beside the streak, like Watch's; no search bar row in the page (29 Dec 2026).
+    {
+      const sb = await page.locator('[data-testid="garden-search"]:visible').first().boundingBox();
+      const menu = await page.locator('[data-testid="menu-button"]:visible').first().boundingBox();
+      const pill = await page.locator('[data-testid="garden-streak"]:visible').first().boundingBox();
+      if (!sb) errors.push('the Garden bar should have a search button');
+      else {
+        if (menu && Math.abs((sb.y + sb.height / 2) - (menu.y + menu.height / 2)) > 2) errors.push('the Garden search should sit in the header row');
+        if (pill && !(sb.x + sb.width <= pill.x + 1 && pill.x - (sb.x + sb.width) < 16)) errors.push('the Garden search should sit just left of the streak pill');
+      }
+      if (await page.locator('[data-testid="page-frame"] [aria-label="Search plants and growers"]:visible').count()) errors.push('the Garden page should have no search bar row any more');
+      await clipShot('garden-header-search', 0, 150);
+    }
     await tapTopSel('[aria-label="Search plants and growers"]', 'the Garden search opens Search');
     const field = page.locator('[data-testid="search-field"]').first();
     await field.waitFor({ timeout: 6000 }).catch(() => errors.push('Search should open with its field'));
@@ -1793,6 +1806,17 @@ try {
     // Your certificate (also "November 2026") can show before the months do: wait for a winner card.
     await page.getByText('Winner', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => undefined);
     if ((await page.getByText('Winner', { exact: true }).count()) < 3) errors.push('each Hall of Fame month should show its winner');
+    {
+      // The winner leads the list: the gap under it is the gap between rows (founder, 29 Dec 2026).
+      const gaps = await page.evaluate(() => {
+        const w = [...document.querySelectorAll('[data-testid="hall-winner"]')].find((e) => e.getBoundingClientRect().height > 0);
+        if (!w || !w.parentElement) return null;
+        const kids = [...w.parentElement.children].filter((e) => e.getBoundingClientRect().height > 0).slice(0, 4).map((e) => e.getBoundingClientRect());
+        return kids.slice(1).map((r, i) => Math.round(r.top - kids[i].bottom));
+      });
+      if (!gaps || gaps.length < 2) errors.push('the Hall of Fame winner should lead its month\'s list');
+      else if (Math.max(...gaps) - Math.min(...gaps) > 1) errors.push(`the gap under the winner should match the rows' gaps (${gaps.join(', ')})`);
+    }
     await page.waitForTimeout(1200);
     if (await page.getByText('You made the top 3!').count()) errors.push('the certificate nudge shows only once');
     await expectText('Your certificates', 'your top-3 certificates sit on top of the Hall of Fame');

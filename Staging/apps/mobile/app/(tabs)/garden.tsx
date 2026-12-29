@@ -15,7 +15,7 @@ import { clockText, shortDay } from '../../src/lib/dates';
 import {
   Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
-  PromoCarousel, Screen, SearchBar, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
+  PromoCarousel, RoundButton, Screen, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
@@ -55,16 +55,19 @@ export default function GardenScreen() {
       flush
       nav="menu"
       title={t('tab.garden')}
-      actions={<GardenStreak />}
+      // Search sits in the bar beside the streak, like Watch's (founder, 29 Dec 2026): no row of its own. Same place.
+      actions={(
+        <>
+          <RoundButton icon="search-outline" label={t('home.search')} onPress={() => router.push('/search')} testID="garden-search" />
+          <GardenStreak />
+        </>
+      )}
       onRefresh={refresh}
       refreshing={garden.isRefetching}
       grow
     >
       <DotGrid />
       <Inset gap={space.md}>
-        <View style={styles.searchRow}>
-          <SearchBar placeholder={t('home.search')} onPress={() => router.push('/search')} />
-        </View>
         {queued > 0 ? (
           <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
         ) : null}
@@ -295,7 +298,6 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
 }
 
 const styles = StyleSheet.create({
-  searchRow: { flexDirection: 'row' },
   block: { gap: 14 },
   // A little more room under the title than elsewhere, so the plants read as one calm group.
   growing: { gap: space.md },
