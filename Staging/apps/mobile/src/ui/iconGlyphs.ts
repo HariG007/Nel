@@ -14,6 +14,8 @@ export const ICON_GLYPHS = {
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
   'arrow-up': { cp: 0xe5d8, fill: false }, // arrow_upward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
+  'backup-done-outline': { cp: 0xe2bf, fill: false }, // cloud_done
+  'backup-outline': { cp: 0xe864, fill: false }, // backup
   'bag-outline': { cp: 0xf1cc, fill: false }, // shopping_bag
   'ban-outline': { cp: 0xf08c, fill: false }, // block
   'bar-chart-outline': { cp: 0xe26b, fill: false }, // bar_chart
@@ -77,6 +79,7 @@ export const ICON_GLYPHS = {
   'info': { cp: 0xe88e, fill: true }, // info
   'info-outline': { cp: 0xe88e, fill: false }, // info
   'insights': { cp: 0xf092, fill: false }, // insights
+  'journal-outline': { cp: 0xe413, fill: false }, // photo_library
   'kit-outline': { cp: 0xf569, fill: false }, // package_2
   'language-outline': { cp: 0xe8e2, fill: false }, // translate
   'leaderboard': { cp: 0xf20c, fill: true }, // leaderboard
@@ -130,6 +133,7 @@ export const ICON_GLYPHS = {
   'send-outline': { cp: 0xe163, fill: false }, // send
   'settings-outline': { cp: 0xe8b8, fill: false }, // settings
   'share-outline': { cp: 0xe80d, fill: false }, // share
+  'share-up-outline': { cp: 0xe6b8, fill: false }, // ios_share
   'shield-checkmark': { cp: 0xf013, fill: true }, // verified_user
   'shield-outline': { cp: 0xe9e0, fill: false }, // shield
   'snow': { cp: 0xeb3b, fill: false }, // ac_unit
@@ -141,6 +145,7 @@ export const ICON_GLYPHS = {
   'storefront-outline': { cp: 0xea12, fill: false }, // storefront
   'sunny': { cp: 0xe81a, fill: true }, // sunny
   'sunny-outline': { cp: 0xe81a, fill: false }, // sunny
+  'swap-horizontal': { cp: 0xe8d4, fill: false }, // swap_horiz
   'text-outline': { cp: 0xe262, fill: false }, // text_fields
   'thermometer-outline': { cp: 0xf076, fill: false }, // thermostat
   'thumbs-up-outline': { cp: 0xf577, fill: false }, // thumb_up
@@ -163,4 +168,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_ab0e9432', fill: 'NelSymbolsFill_ab0e9432' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_186c079d', fill: 'NelSymbolsFill_186c079d' } as const;

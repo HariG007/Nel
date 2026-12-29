@@ -16,7 +16,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon.png",
         "backgroundColor": "#F1EEE4"
-      }
+      },
+      "allowBackup": true
     },
     "plugins": [
       "expo-router",
@@ -50,7 +51,8 @@
           "cameraPermission": "Nel uses the live camera for your daily plant snaps (gallery photos are not accepted for snaps) and, if you choose, a photo of a dish you made from your harvest.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "./plugins/withJournalBackup"
     ],
     "extra": {
       "router": {

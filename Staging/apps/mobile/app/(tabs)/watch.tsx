@@ -21,7 +21,7 @@ import { plantPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
 import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
 import {
-  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, Txt,
+  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedStatus, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
 import { SponsorFeedCard } from '../../src/features/sponsors/SponsorFeedCard';
@@ -293,6 +293,25 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
           <View key={f.id}>
             {/* Today's first post follows the sprouts strip directly; posts after it get a hairline. */}
             {i > 0 || tab !== 'today' ? <Divider /> : null}
+            {/* A snap day is a photo-free card (founder, 29 Dec 2026): the photo stayed in the grower's journal. */}
+            {f.kind === 'status' ? (
+              <FeedStatus
+                grower={f.growerNickname}
+                place={placeLabel(t, f.city, f.distanceBand)}
+                line={t('watch.status', { n: f.day, total: f.totalDays })}
+                plant={plant}
+                art={plantPhoto(f.plantId)}
+                reactions={reactions}
+                picked={picked}
+                onReact={(key) => onReact(f, key as CheerReaction | null)}
+                canCheer={() => guard(f)}
+                cheerLabel={t('watch.cheerBtn')}
+                cheeredLabel={cheered}
+                onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}
+                onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
+                testID={`status-${f.id}`}
+              />
+            ) : (
             <FeedPost
               grower={f.growerNickname}
               place={placeLabel(t, f.city, f.distanceBand)}
@@ -300,7 +319,9 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               source={plantPhoto(f.plantId)}
               photoLabel={`${f.growerNickname}, ${plant}`}
               title={plant}
-              dayLabel={t('home.dayOf', { n: f.day, total: f.totalDays })}
+              dayLabel={f.milestone ? (f.milestone.kind === 'streak' ? t('watch.badge.streak', { n: f.milestone.value }) : f.milestone.kind === 'harvest' ? t('watch.badge.harvest') : t('watch.badge.level', { n: f.milestone.value })) : t('home.dayOf', { n: f.day, total: f.totalDays })}
+              collage={f.photos.length ? f.photos.map((uri) => ({ uri })) : undefined}
+              note={f.note || undefined}
               progress={f.day / f.totalDays}
               progressLabel={left === 0 ? t('watch.harvestDay') : left === 1 ? t('watch.toHarvestOne') : t('watch.toHarvest', { count: left })}
               cheersLabel={t('watch.cheers', { count: f.cheers })}
@@ -315,6 +336,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}
               onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
             />
+            )}
             {stakeAfter(i) ? (<><Divider /><StakeBlock stake={stakeAfter(i)!} /></>) : null}
             {tab === 'today' && i === SPONSOR_FEED_AFTER - 1 ? <SponsorFeedCard /> : null}
           </View>

@@ -186,6 +186,9 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
       <FlowSection title={t('hub.more')}>
         <NavRows
           items={[
+            // The plant's snaps live in the journal on this phone; a collage of them can go to the feed (29 Dec 2026).
+            { icon: 'journal-outline', label: t('hub.journal'), sub: t('hub.journal.sub'), onPress: () => router.push({ pathname: '/journal', params: { growId: g.id } }) },
+            ...(!ended ? [{ icon: 'share-up-outline' as const, label: t('hub.share'), sub: t('hub.share.sub'), onPress: () => router.push({ pathname: '/share/[growId]', params: { growId: g.id } }) }] : []),
             { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
             { icon: 'school-outline', label: t('lh.forPlant'), sub: t('lh.forPlantSub'), onPress: () => router.push({ pathname: '/learn', params: { plant: g.plantId } }) },
             {

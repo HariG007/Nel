@@ -7,6 +7,7 @@ import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { plantPhoto } from '../../src/lib/photos';
 import { Button, ChoiceRow, DetailRows, EmptyState, ErrorState, FlowSection, LoadingState, Note, Pill, Screen, Txt, LargeTitle } from '../../src/ui';
+import { useLocalPhoto } from '../../src/features/journal/local';
 
 /**
  * S23 Harvest (PRD 5.4): today's counted snap is the final photo, then how to cut and store, how much came off,
@@ -24,6 +25,8 @@ export default function Harvest() {
   const [amount, setAmount] = useState<HarvestAmount | null>(null);
   const g = grow.data;
   const today = istDayKey(new Date());
+  // Today's snap from the journal on this phone (daily photos never reach the server).
+  const localToday = useLocalPhoto(growId, { day: today });
   const gate = g ? harvestGate(g, today) : null;
 
   // A plant harvested already (another device, or Back after harvesting) goes straight to its harvest.
@@ -50,7 +53,7 @@ export default function Harvest() {
   }
 
   const snapped = gate === 'ok';
-  const todayPhoto = g.days.find((d) => d.outcome === 'today' || d.date === today)?.photoUrl ?? null;
+  const todayPhoto = localToday ?? g.days.find((d) => d.outcome === 'today' || d.date === today)?.photoUrl ?? null;
   const tips = harvestTips(g.plantId);
   const submit = () => {
     if (!amount) return;

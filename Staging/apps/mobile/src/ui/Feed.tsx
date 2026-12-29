@@ -6,6 +6,7 @@ import { Txt } from './Text';
 import { Icon } from './Icon';
 import { Avatar } from './Home';
 import { CheerButton, DoubleTapCheer, type CheerControl, type Reaction } from './Cheer';
+import { CollageCard } from './Journal';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -67,6 +68,10 @@ export interface FeedPostProps {
   onOpenGrower: () => void;
   /** Opens the plant page (S14). */
   onOpenPlant?: () => void;
+  /** A shared post's collage photos (founder, 29 Dec 2026), oldest first; shown in place of the single photo. */
+  collage?: readonly ImageSourcePropType[];
+  /** The grower's own line under the title. */
+  note?: string;
 }
 
 /**
@@ -105,8 +110,10 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
           >
             {lite ? (
               <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
+            ) : p.collage && p.collage.length > 1 ? (
+              <View style={FILL}><CollageCard sources={p.collage} fallback={p.source} label={p.photoLabel} /></View>
             ) : (
-              <Image source={p.source} style={FILL} resizeMode="cover" />
+              <Image source={p.collage?.[0] ?? p.source} style={FILL} resizeMode="cover" />
             )}
             <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
           </View>
@@ -130,6 +137,7 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
           <Txt variant="h3" numberOfLines={1} style={styles.flex}>{p.title}</Txt>
           <Txt variant="small" tone="textMuted">{p.cheersLabel}</Txt>
         </View>
+        {p.note ? <Txt variant="body" numberOfLines={3}>{p.note}</Txt> : null}
 
         <View style={styles.progressRow} accessible accessibilityLabel={p.progressLabel}>
           <View style={styles.track}>
@@ -143,6 +151,53 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
           <Icon name="arrow-forward" size={18} tone="accentText" />
         </Pressable>
       </View>
+    </View>
+  );
+});
+
+export interface FeedStatusProps {
+  grower: string;
+  place: string;
+  /** "Snapped today · Day 12 of 25" */
+  line: string;
+  plant: string;
+  /** The plant's own art (no photo travels for a snap day). */
+  art: ImageSourcePropType;
+  reactions: readonly Reaction[];
+  picked?: string;
+  onReact: (key: string | null) => void | boolean | Promise<boolean | void>;
+  canCheer?: () => boolean;
+  cheerLabel: string;
+  cheeredLabel: (name: string) => string;
+  onOpenPlant: () => void;
+  onOpenGrower: () => void;
+  testID?: string;
+}
+
+/**
+ * A snap-day card (founder, 29 Dec 2026): the grower snapped today and the photo stayed in their journal. One
+ * calm row: who, where, the plant and its day, and the Cheer button, which counts like a cheer on a post.
+ */
+export const FeedStatus = memo(function FeedStatus(p: FeedStatusProps) {
+  const lite = usePrefs((s) => s.lite);
+  return (
+    <View style={styles.status} testID={p.testID}>
+      <Pressable onPress={p.onOpenGrower} accessibilityRole="button" accessibilityLabel={`${p.grower}, ${p.place}`} hitSlop={4}>
+        <Avatar name={p.grower} size={40} />
+      </Pressable>
+      <Pressable onPress={p.onOpenPlant} accessibilityRole="button" accessibilityLabel={`${p.grower}. ${p.plant}. ${p.line}`} style={({ pressed }) => [styles.statusMain, pressed && { opacity: 0.7 }]}>
+        <View style={styles.statusArt}>
+          {lite ? <Icon name="leaf" size={20} tone="accentText" /> : <Image source={p.art} style={FILL} resizeMode="cover" />}
+        </View>
+        <View style={styles.flex}>
+          <Txt variant="bodyStrong" numberOfLines={1}>{p.grower} · {p.plant}</Txt>
+          <View style={styles.statusLine}>
+            <View style={styles.liveDot} />
+            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{p.line}</Txt>
+          </View>
+        </View>
+      </Pressable>
+      <CheerButton reactions={p.reactions} picked={p.picked} onReact={p.onReact} canCheer={p.canCheer} label={p.cheerLabel} cheeredLabel={p.cheeredLabel} />
     </View>
   );
 });
@@ -219,6 +274,10 @@ const styles = StyleSheet.create({
   bubbleInner: { flex: 1, borderRadius: 30, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   bubbleName: { width: 68 },
   post: { gap: space.sm, paddingVertical: space.md },
+  status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter, paddingVertical: space.sm + 2 },
+  statusMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
+  statusArt: { width: 44, height: 44, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter },
   live: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },

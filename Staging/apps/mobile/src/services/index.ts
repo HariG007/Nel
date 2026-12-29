@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -497,6 +497,25 @@ export function useImpact() {
 export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
   const scenario = useScenario();
   return useQuery({ queryKey: ['feed', tab, scenario], queryFn: () => call(scenario, () => service.getFeed(tab)) });
+}
+
+/** What I can post now: this week's share and any milestone waiting (founder, 29 Dec 2026). */
+export function useShareState() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['shareState', scenario], queryFn: () => call(scenario, () => service.getShareState()) });
+}
+
+/** Posts a collage of journal photos; the feed and the share state refresh after. */
+export function useShareToFeed() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { input: ShareInput; uris: string[]; key: string }) => call(scenario, () => service.shareToFeed(v.input, v.uris, v.key)),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['shareState'] });
+      qc.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
 }
 
 // ── Sign-in (S02) ───────────────────────────────────────────────────────────

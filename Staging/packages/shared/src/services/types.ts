@@ -770,6 +770,10 @@ export interface SnapTarget { id: string; nickname: string; city: string | null;
 
 export interface SnapTargets { snap: SnapToSend; people: SnapTarget[]; dailyLeft: number }
 
+/**
+ * Send a snap to followers (PRD 7.14). Daily snaps live in the grower's journal (29 Dec 2026): this is the one
+ * other way a daily photo leaves the phone, uploaded small at send time, and gone from the server after 30 days.
+ */
 export interface SendSnapInput { growId: string; takenOn: DayKey; to: string[]; note: string; key: string }
 
 export interface SendSnapResult {

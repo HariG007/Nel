@@ -49,6 +49,14 @@
       "arrow_upward",
       false
     ],
+    "backup-done-outline": [
+      "cloud_done",
+      false
+    ],
+    "backup-outline": [
+      "backup",
+      false
+    ],
     "bag-outline": [
       "shopping_bag",
       false
@@ -301,6 +309,10 @@
       "insights",
       false
     ],
+    "journal-outline": [
+      "photo_library",
+      false
+    ],
     "kit-outline": [
       "package_2",
       false
@@ -513,6 +525,10 @@
       "share",
       false
     ],
+    "share-up-outline": [
+      "ios_share",
+      false
+    ],
     "shield-checkmark": [
       "verified_user",
       true
@@ -555,6 +571,10 @@
     ],
     "sunny-outline": [
       "sunny",
+      false
+    ],
+    "swap-horizontal": [
+      "swap_horiz",
       false
     ],
     "text-outline": [

@@ -21,6 +21,7 @@ import { FeedbackSync } from '../src/features/account/feedbackSync';
 import { AppGate } from '../src/features/app/AppGate';
 import { SignInGate } from '../src/features/app/SignInGate';
 import { useHydrated } from '../src/state/session';
+import { useJournal } from '../src/state/journal';
 import { useT } from '../src/lib/i18n';
 import { ICON_FONT } from '../src/ui/iconGlyphs';
 
@@ -64,6 +65,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
+  // The streak journal's index, read once from the phone so own photos show everywhere (29 Dec 2026).
+  useEffect(() => { void useJournal.getState().load(); }, []);
 
   if (!ready) return null;
 
@@ -123,6 +126,8 @@ export default function RootLayout() {
             <Stack.Screen name="verify/[kind]" options={{ headerShown: false }} />
             <Stack.Screen name="help" options={{ title: t('help.title') }} />
             <Stack.Screen name="shop" options={{ title: t('shop.title') }} />
+            <Stack.Screen name="journal" options={{ title: t('jr.title') }} />
+            <Stack.Screen name="share/[growId]" options={{ title: t('sh.screen') }} />
             <Stack.Screen name="send/[growId]" options={{ title: t('sn.title') }} />
             <Stack.Screen name="snap/[id]" options={{ title: t('rs.title') }} />
             <Stack.Screen name="legal/index" options={{ title: t('lg.title') }} />

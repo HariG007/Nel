@@ -1967,6 +1967,46 @@ try {
   }
   await page.waitForTimeout(300);
 
+  // The streak journal (founder, 29 Dec 2026): today's snap was kept on this phone, not sent to the server. It shows
+  // in My journal; Share to feed posts a collage with this week's free share, and a second share waits for Monday.
+  {
+    await openMenu();
+    await tapTop('My journal');
+    await page.locator('[data-testid="journal-summary"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My journal should open with what it holds'));
+    await expectText('Your daily snaps stay on this phone', 'the journal says photos stay on the phone');
+    await expectText('back up to your own Google account', 'the journal says how it is backed up');
+    const cell = page.locator('[data-testid^="journal-"][role="button"]:visible').first();
+    await cell.waitFor({ timeout: 5000 }).catch(() => errors.push("today's snap should be in the journal"));
+    const cellLabel = (await cell.getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/^Mustard microgreens, day 6, /.test(cellLabel)) errors.push(`the journal cell should name the plant and day (${cellLabel})`);
+    await shot('journal');
+    await cell.click({ timeout: 4000 }).catch(() => undefined);
+    await page.locator('[data-testid="journal-view"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a journal snap should open large'));
+    await shot('journal-view');
+    await tap('Share to feed', 'button');
+    await page.locator('[data-testid="share-collage"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Share to feed should show the collage'));
+    await expectText('Weekly share', "with no milestone, this week's share is used");
+    await expectText('Only this photo leaves your phone', 'the share says only the card leaves the phone');
+    await page.locator('[data-testid="share-caption"]').first().fill('Day 6 and going');
+    await shot('share');
+    await tap('Post to feed', 'button');
+    await page.getByText('Posted to the feed').first().waitFor({ timeout: 8000 }).catch(() => errors.push('posting should confirm'));
+    await page.waitForTimeout(600);
+    // Back on the journal, then Watch: my post leads Today, a collage with my line.
+    await page.goBack().catch(() => undefined);
+    await tap('Watch', 'tab');
+    await page.waitForTimeout(800);
+    await scrollTop();
+    await page.getByText('Day 6 and going').first().waitFor({ timeout: 6000 }).catch(() => errors.push('my post should show on Watch with my line'));
+    // Snap days of others are photo-free cards; shared posts carry their milestone.
+    if (!(await page.locator('[data-testid="status-f_2"]').count())) errors.push("Meena's snap day should be a photo-free card");
+    await expectText('Snapped today · Day 3 of 9', 'a snap-day card says the day');
+    await expectText('7-day streak', "Karthik's post carries its milestone");
+    await shot('watch-status-cards');
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(300);
+  }
+
   // Offline: the camera still opens (same-day session), the snap waits in the queue (S55) and sends when online.
   await openDev();
   await tap('Offline');

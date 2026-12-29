@@ -4,13 +4,15 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  color as colors, getPlant, HOLD_MS, QUEUE_HOURS, queueRoom, SAMPLE_WIDTH, space,
+  color as colors, getPlant, HOLD_MS, istDayKey, journalLatest, pictureFingerprint, QUEUE_HOURS, queueRoom, SAMPLE_WIDTH, space,
   type CaptureAssessment, type CaptureIssue, type CaptureTarget, type MessageKey, type Pixels,
 } from '@nel/shared';
 import { failureOf, ServiceFailure, useCaptureContext, useCheckInMutation, type CameraContext } from '../src/services';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useCheckIn } from '../src/state/checkin';
 import { useQueue } from '../src/state/queue';
+import { useJournal } from '../src/state/journal';
+import { thumbUri } from '../src/lib/journalFs';
 import { useT } from '../src/lib/i18n';
 import { readPixels } from '../src/lib/frames';
 import { checkSnap, takeHoldFrames } from '../src/features/checkin/capture';
@@ -139,26 +141,42 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
   }, []);
   useEffect(() => { presenceCheck().then(setWhere).catch(() => setWhere('weak')); }, []);
 
-  // Yesterday's snap as pixels, for the outline match. Fetched once per plant.
+  // The last snap of this plant, from the journal on this phone (founder, 29 Dec 2026: daily photos never leave
+  // it), for the outline guide and match; the server's copy only as a fallback (staging, an older journal).
+  const journal = useJournal((s) => s.index);
+  useEffect(() => { void useJournal.getState().load(); }, []);
+  const ghostUri = useMemo(() => {
+    if (!target) return null;
+    const last = journalLatest(journal, target.growId, istDayKey(new Date()));
+    return (last ? thumbUri(last.thumb) : null) ?? target.ghostUrl ?? null;
+  }, [journal, target]);
   const width = lite ? SAMPLE_WIDTH.lite : SAMPLE_WIDTH.normal;
   useEffect(() => {
     ghostPx.current = null;
-    if (target?.ghostUrl) readPixels(target.ghostUrl, width).then((px) => { ghostPx.current = px; }).catch(() => undefined);
-  }, [target?.ghostUrl, width]);
+    if (ghostUri) readPixels(ghostUri, width).then((px) => { ghostPx.current = px; }).catch(() => undefined);
+  }, [ghostUri, width]);
 
   if (!target) return null;
   const plant = getPlant(target.plantId).name[locale];
-  const hasGhost = !target.firstSnap && !!target.ghostUrl;
+  const hasGhost = !target.firstSnap && !!ghostUri;
 
   const send = async (a: CaptureAssessment, photo: string, clipOk: boolean) => {
     setIssue(null);
     attempt.current += 1;
+    // The picture fingerprint goes to the server instead of the photo; the photo goes into the journal below.
+    const print = await readPixels(photo, 36).then((px) => (px ? pictureFingerprint(px) : null)).catch(() => null);
+    const keepInJournal = (counted: boolean | null) => {
+      void useJournal.getState().save({
+        growId: target.growId, plantId: target.plantId, day: istDayKey(new Date()), growDay: target.day,
+        takenAt: new Date().toISOString(), sourceUri: photo, print, counted,
+      });
+    };
     const others = targets.filter((g) => g.growId !== target.growId);
     const next = others[0] ? { growId: others[0].growId, plantId: others[0].plantId } : null;
     const capture = {
       session: ctx.session, capturedAt: new Date().toISOString(), offline: ctx.offline,
       lightOk: a.light !== 'low', sharpOk: a.sharp, plantFound: a.plantFound, motionOk: a.motion, clipOk, glare: a.glare,
-      anchorScore: a.anchorScore, locationPass: where, photoUri: photo,
+      anchorScore: a.anchorScore, locationPass: where, photoUri: photo, print,
     };
     const advice = a.issues.filter((i) => i !== 'checks_skipped');
     const base = { growId: target.growId, plantId: target.plantId, day: target.day, photoUri: photo, advice, next };
@@ -172,6 +190,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
         id, key: `${ctx.session}:${target.growId}:offline:${attempt.current}`, growId: target.growId, plantId: target.plantId, day: target.day,
         takenAt: Date.now(), capture: { ...capture, elapsedMs: queue.elapsedSinceSession() },
       });
+      keepInJournal(null);
       useCheckIn.getState().setLast({ ...base, outcome: { kind: 'queued', expiresInHours: QUEUE_HOURS }, queueId: id });
       tapFeedback('medium', lite);
       router.replace('/check-in');
@@ -181,7 +200,10 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
     setPhase('sending');
     try {
       const outcome = await checkIn.mutateAsync({ growId: target.growId, key: `${ctx.session}:${target.growId}:${attempt.current}`, capture });
-      if (outcome.kind !== 'rejected') useQueue.getState().markDone(target.growId);
+      if (outcome.kind !== 'rejected') {
+        useQueue.getState().markDone(target.growId);
+        keepInJournal(outcome.kind === 'review' ? null : true);
+      }
       useCheckIn.getState().setLast({ ...base, outcome, queueId: null });
       tapFeedback('medium', lite);
       router.replace('/check-in');
@@ -248,7 +270,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
           onMountError={() => setBroken(true)}
         />
       ) : null}
-      {!broken && hasGhost && showGhost && target.ghostUrl ? <GhostLayer source={{ uri: target.ghostUrl }} /> : null}
+      {!broken && hasGhost && showGhost && ghostUri ? <GhostLayer source={{ uri: ghostUri }} /> : null}
 
       <View style={[StyleSheet.absoluteFill, styles.layer, { paddingTop: insets.top + space.xs, paddingBottom: insets.bottom + space.md }]} pointerEvents="box-none">
         <View style={styles.bar}>

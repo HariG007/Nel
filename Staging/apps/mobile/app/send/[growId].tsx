@@ -11,6 +11,7 @@ import { useSnapSends } from '../../src/state/snapSends';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
+import { useLocalPhoto } from '../../src/features/journal/local';
 import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
 import {
   Button, Chip, EmptyState, ErrorState, LoadingState, NoteField, PersonPick, PickedStack, RecentPick, RoundButton, Screen, SearchField, Txt,
@@ -62,6 +63,8 @@ function Picker({ snap, people, dailyLeft }: { snap: SnapToSend; people: SnapTar
   const locale = usePrefs((s) => s.locale);
   const send = useSendSnap();
   const add = useSnapSends((s) => s.add);
+  // The snap comes from the journal on this phone; it is uploaded small only when it is sent (29 Dec 2026).
+  const local = useLocalPhoto(snap.growId, { day: snap.takenOn, small: true });
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -140,7 +143,7 @@ function Picker({ snap, people, dailyLeft }: { snap: SnapToSend; people: SnapTar
   return (
     <Screen withTabBar={false} underHeader footer={people.length ? footer : undefined} footerSolid>
       <View style={styles.snap} accessible accessibilityLabel={t('sn.photoA11y', { plant, n: snap.day })}>
-        <Image source={snap.photoUrl ? { uri: snap.photoUrl } : plantPhoto(snap.plantId)} style={styles.thumb} resizeMode="cover" />
+        <Image source={local ? { uri: local } : snap.photoUrl ? { uri: snap.photoUrl } : plantPhoto(snap.plantId)} style={styles.thumb} resizeMode="cover" />
         <View style={styles.flex}>
           <Txt variant="bodyStrong" numberOfLines={1}>{`${plant} · ${t('common.day', { n: snap.day })}`}</Txt>
           <Txt variant="small" tone="textFaint">{t('sn.privacy')}</Txt>
