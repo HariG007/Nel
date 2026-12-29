@@ -123,7 +123,7 @@ const WELCOME_CREW = new Set(['Divya', 'Nandini Subramaniam']);
 export const sampleFeed: FeedItem[] = [
   post(f('f_1', 'Karthik', 'Bengaluru', '1_to_5km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'), 'milestone', 'A whole week without missing a day.', { kind: 'streak', value: 7 }, ['sample:micro2', 'sample:micro1', 'sample:hero']),
   f('f_2', 'Meena', 'Chennai', null, 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta', 71, '2026-12-13T01:55:00.000Z'),
-  post(f('f_3', 'Divya', 'Coimbatore', null, 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'), 'weekly', 'From seed to dal in six days.', ['sample:herb', 'sample:coriander']),
+  post(f('f_3', 'Divya', 'Coimbatore', null, 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'), 'weekly', 'From seed to dal in six days.', null, ['sample:herb', 'sample:coriander']),
   f('f_4', 'Arjun', 'Bengaluru', 'over_5km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn', 62, '2026-12-13T01:20:00.000Z'),
   f('f_5', 'Lakshmi', 'Bengaluru', 'under_1km', 'radish', 4, 7, 'Pink stems showing off today.', 12, 'sprouted', 'kn', 80, '2026-12-13T03:05:00.000Z'),
   f('f_6', 'Farhan', 'Bengaluru', '1_to_5km', 'coriander', 11, 25, 'Slow and steady, like good rasam.', 7, 'first_leaves', 'en', 58, '2026-12-13T00:50:00.000Z'),
