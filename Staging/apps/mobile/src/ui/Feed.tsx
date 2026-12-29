@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   pageDots: { position: 'absolute', left: 0, right: 0, bottom: 23, flexDirection: 'row', justifyContent: 'center', gap: 5 },
   pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.surface, opacity: 0.6 },
   pageDotOn: { width: 16, opacity: 1 },
-  digest: { marginHorizontal: space.gutter, padding: space.md, gap: space.sm + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  digest: { marginHorizontal: space.gutter, marginBottom: space.lg, padding: space.md, gap: space.sm + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
   digestHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   digestAll: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
   digestDone: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 },

@@ -2002,13 +2002,15 @@ try {
     // This preview account follows only Karthik (a post today), so there is no digest yet; following Farhan (public),
     // who snapped today, brings it in and takes his row out of the feed. Arjun is private: following him only asks.
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no digest while nobody I follow has a snap day');
-    if (!(await page.locator('[data-testid="status-f_6"]').count())) errors.push("Farhan's snap day should be a row before I follow him");
+    // The pager keeps Nearby and Discover beside Today, so only a row on the Today page (on screen horizontally) counts.
+    const onToday = (id) => page.evaluate((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; }), id);
+    if (!(await onToday('status-f_6'))) errors.push("Farhan's snap day should be a row before I follow him");
     await page.getByRole('button', { name: 'Follow: Farhan', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not follow Farhan from the suggestions'));
     await page.waitForTimeout(1200);
     const digest = page.locator('[data-testid="today-digest"]:visible').first();
     await digest.waitFor({ timeout: 6000 }).catch(() => errors.push('Today should open with the snaps of people I follow'));
     if (!(await page.locator('[data-testid="digest-u_farhan"]').count())) errors.push('Farhan (now followed) should be in the digest');
-    if (await page.locator('[data-testid="status-f_6"]').count()) errors.push("a followed grower's snap day should not also be a row");
+    if (await onToday('status-f_6')) errors.push("a followed grower's snap day should not also be a row");
     await expectText('Farhan snapped today', 'the digest names the one grower');
     await shot('watch-digest');
     if (await page.locator('[data-testid="digest-cheer-all"]:visible').count()) {

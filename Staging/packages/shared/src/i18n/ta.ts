@@ -2741,4 +2741,6 @@ export const ta: Messages = {
   'nt.nextToday': 'அடுத்தது இன்று',
   'nt.nextTomorrow': 'அடுத்தது நாளை',
   'nt.offline': 'இணையம் இல்லாமலும் வேலை செய்யும்',
+  'digest.subOne': 'முகத்தைத் தட்டுங்கள், அல்லது இங்கிருந்தே உற்சாகப்படுத்துங்கள்.',
+  'digest.allOne': 'உற்சாகம்',
 };

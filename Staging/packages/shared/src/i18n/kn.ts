@@ -2741,4 +2741,6 @@ export const kn: Messages = {
   'nt.nextToday': 'ಮುಂದಿನದು ಇಂದು',
   'nt.nextTomorrow': 'ಮುಂದಿನದು ನಾಳೆ',
   'nt.offline': 'ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆಯೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
+  'digest.subOne': 'ಮುಖವನ್ನು ತಟ್ಟಿ, ಅಥವಾ ಇಲ್ಲಿಂದಲೇ ಹುರಿದುಂಬಿಸಿ.',
+  'digest.allOne': 'ಹುರಿದುಂಬಿಸಿ',
 };

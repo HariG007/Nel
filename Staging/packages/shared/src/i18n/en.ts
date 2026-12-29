@@ -2742,6 +2742,8 @@ export const en = {
   'nt.nextToday': 'Next one today',
   'nt.nextTomorrow': 'Next one tomorrow',
   'nt.offline': 'Works offline',
+  'digest.subOne': 'Tap the face, or cheer from here.',
+  'digest.allOne': 'Cheer',
 } as const;
 
 export type MessageKey = keyof typeof en;

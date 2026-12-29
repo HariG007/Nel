@@ -411,9 +411,9 @@ function Digest({ items, picks, onReact }: {
   return (
     <TodayDigest
       title={items.length === 1 ? t('digest.titleOne', { name: items[0]!.growerNickname }) : t('digest.title', { count: items.length })}
-      sub={t('digest.sub')}
+      sub={t(items.length === 1 ? 'digest.subOne' : 'digest.sub')}
       people={people}
-      allLabel={t('digest.all')}
+      allLabel={t(items.length === 1 ? 'digest.allOne' : 'digest.all')}
       doneLabel={t('digest.done')}
       busy={busy}
       onAll={() => { void cheerAll(); }}
