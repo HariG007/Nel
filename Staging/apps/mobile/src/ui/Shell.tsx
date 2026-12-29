@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   rowPressed: { backgroundColor: colors.surfaceMuted },
   rowPressedOnSurface: { backgroundColor: colors.border },
   thumb: { width: 52, height: 52, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  thumbImg: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surface },
+  thumbImg: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.surface },
   fixed: { height: 76, minHeight: 76, paddingVertical: 0 },
   fixedLarge: { height: 96, minHeight: 96, paddingVertical: 0 },
   rowIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
