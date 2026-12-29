@@ -1463,7 +1463,6 @@ export const en = {
   'nt.lead': 'Nel sends at most one notification a day, and only when something matters.',
   'nt.digest': 'Daily digest',
   'nt.digestBody': 'One notification at {time} with what matters today.',
-  'nt.quietBlocked': 'Inside your quiet hours',
   'nt.care': 'Care reminder',
   'nt.careBody': 'For your own plants, at {time}. It works even offline.',
   'nt.evening': 'Evening care reminder',
@@ -2738,6 +2737,9 @@ export const en = {
   'digest.faceOn': '{name}, cheered: {plant}, day {n}. Open the plant',
   'digest.cheered': 'You cheered {count} growers',
   'digest.cheeredOne': 'You cheered 1 grower',
+  'nt.careSub': 'For your plants. Works offline.',
+  'nt.quietSub': 'Nothing arrives in these hours',
+  'nt.quietHidden': 'Times inside your quiet hours are left out.',
 } as const;
 
 export type MessageKey = keyof typeof en;

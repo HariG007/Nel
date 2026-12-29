@@ -2866,14 +2866,24 @@ try {
     await page.getByText('What the digest includes').first().waitFor({ timeout: 6000 }).catch(() => errors.push('notification settings should open'));
     await expectText('Daily digest', 'the digest time');
     await shot('notifications');
-    await tapTop('6:00 pm');
-    await page.waitForTimeout(500);
-    if (!(await page.locator('[aria-label="6:00 pm"][aria-selected="true"]').count())) errors.push('picking 6:00 pm should move the digest');
+    // One calm list (founder, 30 Dec 2026): each row shows its value and opens a short sheet of choices.
+    if (await page.getByRole('radio', { name: '6:00 pm', exact: true }).count()) errors.push('times should sit in a sheet, not on the page');
+    await tapTopSel('[data-testid="nt-digest"]', 'the digest row');
+    await page.getByRole('radio', { name: '6:00 pm', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('the digest sheet should list 6:00 pm'));
+    await page.waitForTimeout(700);
+    if (!/6:00 pm/.test((await page.locator('[data-testid="nt-digest"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('picking 6:00 pm should move the digest');
     // Wider quiet hours move a reminder they would swallow (7:30 am) to the next time outside them.
-    await tapTop('10:00 pm – 8:00 am');
-    await page.waitForTimeout(600);
-    if (!(await page.locator('[aria-label="8:00 am · Double XP"][aria-selected="true"]').count())) errors.push('quiet hours until 8 am should move the 7:30 am reminder to 8:00 am');
-    if (!(await page.locator('[aria-label^="7:00 am"][aria-disabled="true"]').count())) errors.push('times inside quiet hours should be unavailable');
+    await tapTopSel('[data-testid="nt-quiet"]', 'the quiet hours row');
+    await page.getByRole('radio', { name: '10:00 pm – 8:00 am', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('the quiet hours sheet should list 10 pm to 8 am'));
+    await page.waitForTimeout(700);
+    if (!/8:00 am/.test((await page.locator('[data-testid="nt-care"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('quiet hours until 8 am should move the 7:30 am reminder to 8:00 am');
+    await tapTopSel('[data-testid="nt-care"]', 'the care reminder row');
+    await page.waitForTimeout(500);
+    if (await page.getByRole('radio', { name: /^7:00 am/ }).count()) errors.push('times inside quiet hours should be left out of the sheet');
+    await expectText('Times inside your quiet hours are left out.', 'the sheet says why some times are missing');
+    await shot('notifications-care-sheet');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
     await scrollShot('notifications', 2);
     await tapRx('button', /^Notifications arriving late/);
     await page.getByText('Under Battery').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the battery guide should open'));

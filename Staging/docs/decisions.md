@@ -2140,3 +2140,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   after another, stops at the daily cap, and says once how many it reached. A tap on a face cheers that one, or opens
   the plant once cheered. Up to 7 faces, then "+N". Not following anyone (or nobody has snapped): no card.
 - Snap days of others stay photo-free rows; the weather question cards ("Will it survive?") are gone from Watch.
+
+## 30 Dec 2026: Notifications, one calm list
+
+- Founder asked for a minimal Notifications screen with the same data. The page is now one list: Daily digest,
+  Care reminder, Evening care and Quiet hours, each row showing its value (and the next digest under it).
+- Times open in a short sheet of radio rows. Times inside quiet hours are left out of the sheet, with one line
+  saying so, instead of greyed chips. Double XP moves from every chip label to a small line under the time.
+- What the digest includes and instant alerts share one group; the battery guide stays last. Rules unchanged.

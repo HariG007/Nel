@@ -10,7 +10,7 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { selectFeedback } from '../src/lib/haptics';
 import {
-  Banner, Chip, ErrorState, GroupRow, ListGroup, LoadingState, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
+  Banner, ChoiceRow, ErrorState, GroupLabel, GroupRow, ListGroup, LoadingState, Note, Screen, Sheet, SwitchRow, Txt, type IconName,
 } from '../src/ui';
 
 const CATEGORY_ICON: Record<NotifyCategory, IconName> = {
@@ -19,10 +19,10 @@ const CATEGORY_ICON: Record<NotifyCategory, IconName> = {
 const quietKey = (q: QuietHours) => `${q.start}-${q.end}`;
 
 /**
- * Notification settings (PRD 9; Part 27): one calm digest a day at a time you pick outside quiet hours, the care
- * reminder for growers (set on the phone, works offline), what the digest may include, instant alerts for requests
- * for help (at most 2 a week), quiet hours, and how to stop battery savers holding notifications back. Every change
- * saves on tap; a refused one puts the old value back and says why.
+ * Notification settings (PRD 9; Part 27; made calm 30 Dec 2026): one list, each row with its value. The digest
+ * time, the care reminder and quiet hours open a short sheet of choices; times inside quiet hours are left out
+ * of it rather than shown greyed. Then what the digest includes, instant alerts, and the battery guide. Every
+ * change saves on tap; a refused one puts the old value back and says why.
  */
 export default function NotificationsScreen() {
   const t = useT();
@@ -46,11 +46,13 @@ export default function NotificationsScreen() {
   );
 }
 
+type Picker = 'digest' | 'care' | 'quiet' | 'late' | null;
+
 function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff: boolean }) {
   const t = useT();
   const lite = usePrefs((st) => st.lite);
   const update = useUpdateSettings();
-  const [guide, setGuide] = useState(false);
+  const [open, setOpen] = useState<Picker>(null);
   const save = (patch: Partial<Settings>) => {
     selectFeedback(lite);
     update.mutate(patch, {
@@ -63,113 +65,106 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
       },
     });
   };
+  const pick = (patch: Partial<Settings>) => { setOpen(null); save(patch); };
   const next = nextDigest(new Date(), s.digestTime, s.timesChangedOn ?? null);
   const nextText = t(next.today ? 'in.nextToday' : 'in.nextTomorrow', { time: formatClock(next.time) });
+  const quietText = `${formatClock(s.quietHours.start)} – ${formatClock(s.quietHours.end)}`;
+  const careSub = inMorningWindow(s.reminderTime) ? `${t('rem.double')} · ${t('nt.careSub')}` : t('nt.careSub');
   const cats = (['care', 'harvest', 'sos', 'social', 'polls'] as const).filter((c) => grower || c !== 'care');
+  const digestTimes = DIGEST_TIMES.filter((x) => digestTimeOk(x, s.quietHours));
+  const careTimes = REMINDER_TIMES.filter((x) => !inQuietHours(x, s.quietHours));
+  const hidden = digestTimes.length < DIGEST_TIMES.length;
   return (
     <>
-      <Txt tone="textMuted">{t('nt.lead')}</Txt>
+      <Txt variant="small" tone="textMuted">{t('nt.lead')}</Txt>
       {notifOff ? <Banner icon="notifications-off" title={t('in.off.title')} body={t('in.off.body')} /> : null}
 
-      <Section title={t('nt.digest')}>
-        <View style={styles.card}>
-          <Txt variant="small" tone="textMuted">{t('nt.digestBody', { time: formatClock(s.digestTime) })}</Txt>
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            {DIGEST_TIMES.map((x) => {
-              const blocked = !digestTimeOk(x, s.quietHours);
-              return (
-                <Chip
-                  key={x}
-                  label={formatClock(x)}
-                  selected={s.digestTime === x}
-                  disabled={blocked}
-                  accessibilityLabel={blocked ? `${formatClock(x)}, ${t('nt.quietBlocked')}` : formatClock(x)}
-                  onPress={() => { if (s.digestTime !== x) save({ digestTime: x }); }}
-                />
-              );
-            })}
-          </View>
-          <View style={styles.nextRow} accessibilityLiveRegion="polite">
-            <Txt variant="smallStrong" tone="accentText">{t('in.next')}</Txt>
-            <Txt variant="small" tone="textFaint">{'·'}</Txt>
-            <Txt variant="small" tone="textMuted" style={styles.flex} numberOfLines={1}>{nextText}</Txt>
-          </View>
-        </View>
-      </Section>
-
-      {grower ? (
-        <Section title={t('nt.care')}>
-          <View style={styles.card}>
-            <Txt variant="small" tone="textMuted">{t('nt.careBody', { time: formatClock(s.reminderTime) })}</Txt>
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {REMINDER_TIMES.map((x) => {
-                const blocked = inQuietHours(x, s.quietHours);
-                return (
-                  <Chip
-                    key={x}
-                    label={inMorningWindow(x) ? `${formatClock(x)} · ${t('rem.double')}` : formatClock(x)}
-                    selected={s.reminderTime === x}
-                    disabled={blocked}
-                    accessibilityLabel={blocked ? `${formatClock(x)}, ${t('nt.quietBlocked')}` : undefined}
-                    onPress={() => { if (s.reminderTime !== x) save({ reminderTime: x }); }}
-                  />
-                );
-              })}
-            </View>
-          </View>
-          <ListGroup>
-            <SwitchRow icon="sunny-outline" label={t('nt.evening')} body={t('nt.eveningBody')} value={s.eveningCare} onChange={(v) => save({ eveningCare: v })} />
-          </ListGroup>
-        </Section>
-      ) : null}
-
-      <Section title={t('nt.include')}>
-        <ListGroup>
-          {cats.map((c) => (
-            <SwitchRow
-              key={c}
-              icon={CATEGORY_ICON[c]}
-              label={t(`nt.cat.${c}` as MessageKey)}
-              body={t(`nt.cat.${c}Body` as MessageKey)}
-              value={s.notify[c]}
-              onChange={(v) => save({ notify: { ...s.notify, [c]: v }, ...(c === 'sos' && !v && s.instantAlerts ? { instantAlerts: false } : {}) })}
-            />
-          ))}
-        </ListGroup>
-        <ListGroup>
-          <SwitchRow
-            icon="flash-outline"
-            label={t('nt.instant')}
-            body={t('nt.instantBody')}
-            value={s.instantAlerts && s.notify.sos}
-            disabled={!s.notify.sos}
-            onChange={(v) => save({ instantAlerts: v })}
-          />
-        </ListGroup>
-      </Section>
-
-      <Section title={t('nt.quiet')}>
-        <View style={styles.card}>
-          <Txt variant="small" tone="textMuted">{t('nt.quietBody', { start: formatClock(s.quietHours.start), end: formatClock(s.quietHours.end) })}</Txt>
-          <View style={styles.chips} accessibilityRole="radiogroup">
-            {QUIET_CHOICES.map((q) => (
-              <Chip
-                key={quietKey(q)}
-                icon="moon-outline"
-                label={`${formatClock(q.start)} – ${formatClock(q.end)}`}
-                selected={quietKey(q) === quietKey(s.quietHours)}
-                onPress={() => { if (quietKey(q) !== quietKey(s.quietHours)) save(timesForQuiet(q, s)); }}
-              />
-            ))}
-          </View>
-        </View>
-      </Section>
-
       <ListGroup>
-        <GroupRow icon="battery-outline" label={t('nt.late')} sub={t('nt.lateBody')} onPress={() => setGuide(true)} />
+        <GroupRow
+          icon="bell-outline"
+          label={t('nt.digest')}
+          value={formatClock(s.digestTime)}
+          sub={`${t('in.next')} · ${nextText}`}
+          accessibilityLabel={`${t('nt.digest')}, ${formatClock(s.digestTime)}. ${t('in.next')} · ${nextText}`}
+          onPress={() => setOpen('digest')}
+          testID="nt-digest"
+        />
+        {grower ? (
+          <GroupRow
+            icon="water-outline"
+            label={t('nt.care')}
+            value={formatClock(s.reminderTime)}
+            sub={careSub}
+            accessibilityLabel={`${t('nt.care')}, ${formatClock(s.reminderTime)}. ${careSub}`}
+            onPress={() => setOpen('care')}
+            testID="nt-care"
+          />
+        ) : null}
+        {grower ? <SwitchRow icon="sunny-outline" label={t('nt.evening')} body={t('nt.eveningBody')} value={s.eveningCare} onChange={(v) => save({ eveningCare: v })} /> : null}
+        <GroupRow icon="moon-outline" label={t('nt.quiet')} value={quietText} sub={t('nt.quietSub')} accessibilityLabel={`${t('nt.quiet')}, ${quietText}. ${t('nt.quietSub')}`} onPress={() => setOpen('quiet')} testID="nt-quiet" />
       </ListGroup>
 
-      <Sheet visible={guide} onClose={() => setGuide(false)} title={t('nt.late.title')}>
+      <GroupLabel text={t('nt.include')} />
+      <ListGroup>
+        {cats.map((c) => (
+          <SwitchRow
+            key={c}
+            icon={CATEGORY_ICON[c]}
+            label={t(`nt.cat.${c}` as MessageKey)}
+            body={t(`nt.cat.${c}Body` as MessageKey)}
+            value={s.notify[c]}
+            onChange={(v) => save({ notify: { ...s.notify, [c]: v }, ...(c === 'sos' && !v && s.instantAlerts ? { instantAlerts: false } : {}) })}
+          />
+        ))}
+        <SwitchRow
+          icon="flash-outline"
+          label={t('nt.instant')}
+          body={t('nt.instantBody')}
+          value={s.instantAlerts && s.notify.sos}
+          disabled={!s.notify.sos}
+          onChange={(v) => save({ instantAlerts: v })}
+        />
+      </ListGroup>
+
+      <ListGroup>
+        <GroupRow icon="battery-outline" label={t('nt.late')} sub={t('nt.lateBody')} onPress={() => setOpen('late')} />
+      </ListGroup>
+
+      <Sheet visible={open === 'digest'} onClose={() => setOpen(null)} title={t('nt.digest')}>
+        <Txt variant="small" tone="textMuted">{t('nt.digestBody', { time: formatClock(s.digestTime) })}</Txt>
+        {digestTimes.map((x) => (
+          <ChoiceRow key={x} label={formatClock(x)} selected={s.digestTime === x} onPress={() => (s.digestTime === x ? setOpen(null) : pick({ digestTime: x }))} />
+        ))}
+        {hidden ? <Note icon="moon-outline">{t('nt.quietHidden')}</Note> : null}
+      </Sheet>
+
+      <Sheet visible={open === 'care'} onClose={() => setOpen(null)} title={t('nt.care')}>
+        <Txt variant="small" tone="textMuted">{t('nt.careBody', { time: formatClock(s.reminderTime) })}</Txt>
+        {careTimes.map((x) => (
+          <ChoiceRow
+            key={x}
+            label={formatClock(x)}
+            sub={inMorningWindow(x) ? t('rem.double') : undefined}
+            selected={s.reminderTime === x}
+            onPress={() => (s.reminderTime === x ? setOpen(null) : pick({ reminderTime: x }))}
+          />
+        ))}
+        {careTimes.length < REMINDER_TIMES.length ? <Note icon="moon-outline">{t('nt.quietHidden')}</Note> : null}
+      </Sheet>
+
+      <Sheet visible={open === 'quiet'} onClose={() => setOpen(null)} title={t('nt.quiet')}>
+        <Txt variant="small" tone="textMuted">{t('nt.quietBody', { start: formatClock(s.quietHours.start), end: formatClock(s.quietHours.end) })}</Txt>
+        {QUIET_CHOICES.map((q) => (
+          <ChoiceRow
+            key={quietKey(q)}
+            label={`${formatClock(q.start)} – ${formatClock(q.end)}`}
+            selected={quietKey(q) === quietKey(s.quietHours)}
+            onPress={() => (quietKey(q) === quietKey(s.quietHours) ? setOpen(null) : pick(timesForQuiet(q, s)))}
+          />
+        ))}
+      </Sheet>
+
+      <Sheet visible={open === 'late'} onClose={() => setOpen(null)} title={t('nt.late.title')}>
         {(['nt.late.1', 'nt.late.2', 'nt.late.3', 'nt.late.4'] as const).map((k, i) => (
           <View key={k} style={styles.step}>
             <View style={styles.num}><Txt variant="smallStrong" tone="accentText">{i + 1}</Txt></View>
@@ -183,9 +178,6 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  card: { backgroundColor: colors.surface, borderRadius: 18, borderCurve: 'continuous', padding: 14, gap: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
 });
