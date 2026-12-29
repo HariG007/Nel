@@ -62,11 +62,12 @@ export default function GardenScreen() {
       grow
     >
       <DotGrid />
-      <Inset gap={space.md}>
-        {queued > 0 ? (
+      {/* Only when there is something queued: an empty row would still take a gap above the first banner. */}
+      {queued > 0 ? (
+        <Inset gap={space.md}>
           <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
-        ) : null}
-      </Inset>
+        </Inset>
+      ) : null}
       <MyGardenPage me={me.data} garden={garden} prompt={prompt} onRetry={refresh} banners={<PromoCarousel slides={slides} label={t('promo.label')} testID="garden-promos" />} />
       <GrassFooter
         wordmark={t('app.name')}
