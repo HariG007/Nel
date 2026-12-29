@@ -2737,9 +2737,11 @@ export const en = {
   'digest.faceOn': '{name}, cheered: {plant}, day {n}. Open the plant',
   'digest.cheered': 'You cheered {count} growers',
   'digest.cheeredOne': 'You cheered 1 grower',
-  'nt.careSub': 'For your plants. Works offline.',
   'nt.quietSub': 'Nothing arrives in these hours',
   'nt.quietHidden': 'Times inside your quiet hours are left out.',
+  'nt.nextToday': 'Next one today',
+  'nt.nextTomorrow': 'Next one tomorrow',
+  'nt.offline': 'Works offline',
 } as const;
 
 export type MessageKey = keyof typeof en;

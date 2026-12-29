@@ -69,7 +69,7 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
   const next = nextDigest(new Date(), s.digestTime, s.timesChangedOn ?? null);
   const nextText = t(next.today ? 'in.nextToday' : 'in.nextTomorrow', { time: formatClock(next.time) });
   const quietText = `${formatClock(s.quietHours.start)} – ${formatClock(s.quietHours.end)}`;
-  const careSub = inMorningWindow(s.reminderTime) ? `${t('rem.double')} · ${t('nt.careSub')}` : t('nt.careSub');
+  const careSub = inMorningWindow(s.reminderTime) ? `${t('rem.double')} · ${t('nt.offline')}` : t('nt.offline');
   const cats = (['care', 'harvest', 'sos', 'social', 'polls'] as const).filter((c) => grower || c !== 'care');
   const digestTimes = DIGEST_TIMES.filter((x) => digestTimeOk(x, s.quietHours));
   const careTimes = REMINDER_TIMES.filter((x) => !inQuietHours(x, s.quietHours));
@@ -84,7 +84,7 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
           icon="bell-outline"
           label={t('nt.digest')}
           value={formatClock(s.digestTime)}
-          sub={`${t('in.next')} · ${nextText}`}
+          sub={t(next.today ? 'nt.nextToday' : 'nt.nextTomorrow')}
           accessibilityLabel={`${t('nt.digest')}, ${formatClock(s.digestTime)}. ${t('in.next')} · ${nextText}`}
           onPress={() => setOpen('digest')}
           testID="nt-digest"
@@ -101,7 +101,7 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
           />
         ) : null}
         {grower ? <SwitchRow icon="sunny-outline" label={t('nt.evening')} body={t('nt.eveningBody')} value={s.eveningCare} onChange={(v) => save({ eveningCare: v })} /> : null}
-        <GroupRow icon="moon-outline" label={t('nt.quiet')} value={quietText} sub={t('nt.quietSub')} accessibilityLabel={`${t('nt.quiet')}, ${quietText}. ${t('nt.quietSub')}`} onPress={() => setOpen('quiet')} testID="nt-quiet" />
+        <GroupRow icon="moon-outline" label={t('nt.quiet')} value={quietText} accessibilityLabel={`${t('nt.quiet')}, ${quietText}. ${t('nt.quietSub')}`} onPress={() => setOpen('quiet')} testID="nt-quiet" />
       </ListGroup>
 
       <GroupLabel text={t('nt.include')} />
