@@ -15,6 +15,8 @@ import type { IntroStory } from '../../domain/profile.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import type { FailReason } from '../../domain/failure.ts';
 import type { FollowRequest } from '../../domain/discover.ts';
+import type { ShopProduct } from '../../domain/shop.ts';
+import type { Sponsor, SponsorBanner } from '../../domain/sponsors.ts';
 
 export const SAMPLE_TODAY = '2026-12-13';
 
@@ -609,4 +611,79 @@ export const sampleQuestions: Array<{ id: string; text: string; plantId: PlantId
   { id: 'q_tray', text: 'My mustard tray gets white fuzz every monsoon. What am I doing wrong?', plantId: 'mustard', votes: 9, status: 'open', askedBy: 'Karthik', daysAgo: 2, myVote: true },
   { id: 'q_keerai', text: 'கீரை விதைகள் ஏன் சீராக முளைக்கவில்லை?', plantId: 'keerai', votes: 6, status: 'open', askedBy: 'Lakshmi', daysAgo: 1 },
   { id: 'q_sour', text: 'How do I stop my moong sprouts smelling sour?', plantId: 'moong', votes: 21, status: 'answered', askedBy: 'Ravi', daysAgo: 32, answerId: 'l_sour' },
+];
+
+/**
+ * Grow shop sample (founder, 29 Dec 2026). Staging links are Amazon searches for the right thing; the real catalogue
+ * names product pages (ASINs) chosen by Nel from the founder's Associates account. Names are plain, with no brand.
+ */
+const shopItem = (id: string, category: ShopProduct['category'], en: string, ta: string, kn: string, plants: PlantId[], q: string): ShopProduct =>
+  ({ id, category, name: { en, ta, kn }, plants, link: { kind: 'search', q } });
+const MICRO: PlantId[] = ['mustard', 'sunflower', 'methi', 'radish', 'wheatgrass'];
+const POTTED: PlantId[] = ['coriander', 'palak', 'keerai', 'pudina', 'tulsi', 'chilli', 'ctomato', 'okra', 'brinjal', 'curry', 'lemongrass', 'onion'];
+export const SHOP_TAG = 'nelgrows-21';
+export const sampleShop: ShopProduct[] = [
+  shopItem('k_micro', 'kits', 'Microgreens starter kit: 2 trays, cocopeat and 4 seed packs', 'மைக்ரோகிரீன்ஸ் தொடக்கக் கிட்: 2 தட்டுகள், கோகோபீட், 4 விதைப் பொட்டலங்கள்', 'ಮೈಕ್ರೋಗ್ರೀನ್ಸ್ ಆರಂಭಿಕ ಕಿಟ್: 2 ಟ್ರೇ, ಕೋಕೋಪೀಟ್, 4 ಬೀಜದ ಪೊಟ್ಟಣ', ['mustard', 'sunflower', 'methi', 'radish'], 'microgreens starter kit trays seeds'),
+  shopItem('so_coco', 'soil', 'Cocopeat block, makes about 75 litres', 'கோகோபீட் கட்டி, சுமார் 75 லிட்டர்', 'ಕೋಕೋಪೀಟ್ ಬ್ಲಾಕ್, ಸುಮಾರು 75 ಲೀಟರ್', [], 'cocopeat block 5 kg'),
+  shopItem('s_mustard', 'seeds', 'Mustard microgreen seeds, 100 g', 'கடுகு மைக்ரோகிரீன் விதைகள், 100 கி', 'ಸಾಸಿವೆ ಮೈಕ್ರೋಗ್ರೀನ್ ಬೀಜ, 100 ಗ್ರಾಂ', ['mustard'], 'mustard microgreen seeds'),
+  shopItem('p_tray', 'pots', 'Microgreen trays with drain holes, set of 5', 'வடிகால் துளையுள்ள மைக்ரோகிரீன் தட்டுகள், 5', 'ನೀರು ಹರಿಯುವ ರಂಧ್ರದ ಮೈಕ್ರೋಗ್ರೀನ್ ಟ್ರೇ, 5', MICRO, 'microgreen trays with holes'),
+  shopItem('w_spray', 'water', 'Mist spray bottle, 1 litre', 'பனித்துளி தெளிப்பான், 1 லிட்டர்', 'ಮಂಜು ಸಿಂಪಡಿಸುವ ಬಾಟಲಿ, 1 ಲೀಟರ್', [], 'plant mist spray bottle 1 litre'),
+  shopItem('k_herb', 'kits', 'Kitchen herb kit: tulsi, mint and coriander', 'சமையலறை மூலிகைக் கிட்: துளசி, புதினா, கொத்தமல்லி', 'ಅಡುಗೆಮನೆ ಗಿಡಮೂಲಿಕೆ ಕಿಟ್: ತುಳಸಿ, ಪುದೀನ, ಕೊತ್ತಂಬರಿ', ['tulsi', 'pudina', 'coriander'], 'herb growing kit tulsi mint coriander'),
+  shopItem('s_sunflower', 'seeds', 'Sunflower microgreen seeds, 200 g', 'சூரியகாந்தி மைக்ரோகிரீன் விதைகள், 200 கி', 'ಸೂರ್ಯಕಾಂತಿ ಮೈಕ್ರೋಗ್ರೀನ್ ಬೀಜ, 200 ಗ್ರಾಂ', ['sunflower'], 'sunflower microgreen seeds'),
+  shopItem('f_vermi', 'feed', 'Vermicompost, 5 kg', 'மண்புழு உரம், 5 கிலோ', 'ಎರೆಹುಳು ಗೊಬ್ಬರ, 5 ಕೆಜಿ', POTTED, 'organic vermicompost 5 kg'),
+  shopItem('s_methi', 'seeds', 'Methi seeds for microgreens, 250 g', 'மைக்ரோகிரீன்களுக்கான வெந்தய விதைகள், 250 கி', 'ಮೈಕ್ರೋಗ್ರೀನ್ಸ್‌ಗೆ ಮೆಂತ್ಯ ಬೀಜ, 250 ಗ್ರಾಂ', ['methi'], 'methi seeds for microgreens'),
+  shopItem('so_mix', 'soil', 'Potting mix with compost, 10 kg', 'உரம் கலந்த தொட்டி மண், 10 கிலோ', 'ಗೊಬ್ಬರ ಬೆರೆತ ಕುಂಡದ ಮಣ್ಣು, 10 ಕೆಜಿ', POTTED, 'potting mix with compost 10 kg'),
+  shopItem('k_wheat', 'kits', 'Wheatgrass kit: seeds, tray and cocopeat', 'கோதுமைப் புல் கிட்: விதை, தட்டு, கோகோபீட்', 'ಗೋಧಿ ಹುಲ್ಲು ಕಿಟ್: ಬೀಜ, ಟ್ರೇ, ಕೋಕೋಪೀಟ್', ['wheatgrass'], 'wheatgrass growing kit'),
+  shopItem('s_radish', 'seeds', 'Radish microgreen seeds, 100 g', 'முள்ளங்கி மைக்ரோகிரீன் விதைகள், 100 கி', 'ಮೂಲಂಗಿ ಮೈಕ್ರೋಗ್ರೀನ್ ಬೀಜ, 100 ಗ್ರಾಂ', ['radish'], 'radish microgreen seeds'),
+  shopItem('s_coriander', 'seeds', 'Coriander seeds, split for sowing, 100 g', 'விதைப்பதற்கான உடைத்த கொத்தமல்லி விதைகள், 100 கி', 'ಬಿತ್ತಲು ಒಡೆದ ಕೊತ್ತಂಬರಿ ಬೀಜ, 100 ಗ್ರಾಂ', ['coriander'], 'coriander seeds for sowing'),
+  shopItem('p_bags', 'pots', 'Grow bags, 12 inch, set of 6', 'வளர்ப்புப் பைகள், 12 அங்குலம், 6', 'ಗ್ರೋ ಬ್ಯಾಗ್, 12 ಇಂಚು, 6', ['chilli', 'ctomato', 'okra', 'brinjal', 'curry', 'lemongrass'], 'grow bags 12 inch'),
+  shopItem('k_veg', 'kits', 'Balcony vegetable kit: chilli, tomato and okra', 'பால்கனி காய்கறிக் கிட்: மிளகாய், தக்காளி, வெண்டை', 'ಬಾಲ್ಕನಿ ತರಕಾರಿ ಕಿಟ್: ಮೆಣಸಿನಕಾಯಿ, ಟೊಮೆಟೊ, ಬೆಂಡೆ', ['chilli', 'ctomato', 'okra'], 'balcony vegetable growing kit'),
+  shopItem('s_keerai', 'seeds', 'Keerai seeds, mixed greens, 50 g', 'கீரை விதைகள், கலவை, 50 கி', 'ಸೊಪ್ಪಿನ ಬೀಜ, ಮಿಶ್ರ, 50 ಗ್ರಾಂ', ['keerai', 'palak'], 'keerai seeds amaranth palak'),
+  shopItem('f_seaweed', 'feed', 'Seaweed liquid plant food, 500 ml', 'கடற்பாசி திரவ உரம், 500 மி.லி', 'ಕಡಲಕಳೆ ದ್ರವ ಗೊಬ್ಬರ, 500 ಮಿ.ಲೀ', POTTED, 'organic seaweed liquid fertilizer'),
+  shopItem('s_veg', 'seeds', 'Chilli, tomato and brinjal seeds', 'மிளகாய், தக்காளி, கத்தரி விதைகள்', 'ಮೆಣಸಿನಕಾಯಿ, ಟೊಮೆಟೊ, ಬದನೆ ಬೀಜ', ['chilli', 'ctomato', 'brinjal'], 'chilli tomato brinjal seeds'),
+  shopItem('p_self', 'pots', 'Self-watering pots, set of 3', 'தானே நீர் பாய்ச்சும் தொட்டிகள், 3', 'ತಾನೇ ನೀರುಣಿಸುವ ಕುಂಡಗಳು, 3', ['coriander', 'pudina', 'tulsi', 'palak', 'keerai', 'onion'], 'self watering pots set of 3'),
+  shopItem('s_moong', 'seeds', 'Whole moong for sprouting, 500 g', 'முளைகட்டுவதற்கான பச்சைப் பயறு, 500 கி', 'ಮೊಳಕೆಗೆ ಹೆಸರು ಕಾಳು, 500 ಗ್ರಾಂ', ['moong'], 'whole moong for sprouting'),
+  shopItem('f_neem', 'feed', 'Neem cake powder, 1 kg', 'வேப்பம் புண்ணாக்குத் தூள், 1 கிலோ', 'ಬೇವಿನ ಹಿಂಡಿ ಪುಡಿ, 1 ಕೆಜಿ', POTTED, 'neem cake powder organic'),
+  shopItem('w_can', 'water', 'Watering can with a long spout, 2 litres', 'நீண்ட மூக்குடைய நீர் ஊற்றும் கேன், 2 லிட்டர்', 'ಉದ್ದ ನಳಿಕೆಯ ನೀರಿನ ಕ್ಯಾನ್, 2 ಲೀಟರ್', [], 'watering can long spout 2 litre'),
+  shopItem('t_scissors', 'tools', 'Small harvest scissors', 'அறுவடைக்கான சிறிய கத்தரிக்கோல்', 'ಕೊಯ್ಲಿಗೆ ಸಣ್ಣ ಕತ್ತರಿ', [], 'garden harvest scissors small'),
+  shopItem('so_perlite', 'soil', 'Perlite, 1 litre', 'பெர்லைட், 1 லிட்டர்', 'ಪರ್ಲೈಟ್, 1 ಲೀಟರ್', POTTED, 'perlite for plants'),
+  shopItem('t_set', 'tools', 'Hand tool set: trowel, fork and rake', 'கைக் கருவித் தொகுப்பு: மண்வெட்டி, முள்கரண்டி, வாரி', 'ಕೈ ಉಪಕರಣ ಸೆಟ್: ಸಲಿಕೆ, ಮುಳ್ಳು, ಕುಂಟೆ', POTTED, 'garden hand tool set 3 piece'),
+];
+
+/**
+ * Sponsor sample (founder, 29 Dec 2026): made-up brands (no real company), with paperwork on file. "Old Soil" has a
+ * check that ran out, so it never shows. Dates run through 2027 so staging keeps showing them.
+ */
+export const sampleSponsors: Sponsor[] = [
+  { id: 'sp_mann', brand: 'Mannvasam Organics', kind: 'fertiliser', certificate: { kind: 'fco', number: 'FCO/TN/OF/2026/0412' }, noHarmfulChemicals: true, checkedOn: '2026-12-01', page: 'mannvasam-organics' },
+  { id: 'sp_vithai', brand: 'Vithai Seed House', kind: 'seeds', certificate: { kind: 'seed_licence', number: 'KA/SL/2026/1187' }, noHarmfulChemicals: true, checkedOn: '2026-11-20', page: 'vithai-seed-house' },
+  { id: 'sp_coco', brand: 'Coco Bloom', kind: 'soil', certificate: { kind: 'lab', number: 'NABL TC-7731/26' }, noHarmfulChemicals: true, checkedOn: '2026-12-05', page: 'coco-bloom' },
+  { id: 'sp_old', brand: 'Old Soil Co.', kind: 'soil', certificate: { kind: 'lab', number: 'NABL TC-1010/24' }, noHarmfulChemicals: true, checkedOn: '2024-06-01', page: 'old-soil' },
+];
+const ln = (en: string, ta: string, kn: string) => ({ en, ta, kn });
+export const sampleSponsorBanners: SponsorBanner[] = [
+  {
+    id: 'b_vithai', sponsorId: 'sp_vithai', slots: ['garden'], startsOn: '2026-12-01', endsOn: '2027-12-31',
+    target: { plants: ['mustard', 'sunflower', 'methi', 'radish', 'wheatgrass'] },
+    title: ln('Microgreen seeds, tested to sprout', 'முளைக்கச் சோதிக்கப்பட்ட மைக்ரோகிரீன் விதைகள்', 'ಮೊಳಕೆಗೆ ಪರೀಕ್ಷಿಸಿದ ಮೈಕ್ರೋಗ್ರೀನ್ ಬೀಜ'),
+    body: ln('Every batch is checked before it is packed.', 'ஒவ்வொரு தொகுதியும் பொட்டலமிடும் முன் சோதிக்கப்படுகிறது.', 'ಪ್ರತಿ ಬ್ಯಾಚ್ ಪ್ಯಾಕ್ ಮಾಡುವ ಮೊದಲು ಪರೀಕ್ಷಿಸಲಾಗುತ್ತದೆ.'),
+    cta: ln('Meet the brand', 'பிராண்டை அறிக', 'ಬ್ರ್ಯಾಂಡ್ ಪರಿಚಯ'),
+  },
+  {
+    id: 'b_mann', sponsorId: 'sp_mann', slots: ['garden', 'watch'], startsOn: '2026-12-01', endsOn: '2027-12-31',
+    target: { cities: ['Bengaluru', 'Chennai', 'Coimbatore'], plants: ['coriander', 'palak', 'keerai', 'pudina', 'tulsi', 'chilli', 'ctomato'] },
+    title: ln('Feed herbs the gentle way', 'மூலிகைகளுக்கு மென்மையான உரம்', 'ಗಿಡಮೂಲಿಕೆಗೆ ಸೌಮ್ಯ ಗೊಬ್ಬರ'),
+    body: ln('Organic vermicompost with its FCO registration.', 'FCO பதிவுடன் இயற்கை மண்புழு உரம்.', 'FCO ನೋಂದಣಿಯೊಂದಿಗೆ ಸಾವಯವ ಎರೆಹುಳು ಗೊಬ್ಬರ.'),
+    cta: ln('Meet the brand', 'பிராண்டை அறிக', 'ಬ್ರ್ಯಾಂಡ್ ಪರಿಚಯ'),
+  },
+  {
+    id: 'b_coco', sponsorId: 'sp_coco', slots: ['watch'], startsOn: '2026-12-01', endsOn: '2027-12-31', target: {},
+    title: ln('Cocopeat that holds water', 'நீரைத் தாங்கும் கோகோபீட்', 'ನೀರು ಹಿಡಿದಿಡುವ ಕೋಕೋಪೀಟ್'),
+    body: ln('Washed low in salt and lab tested.', 'உப்பு குறைய அலசி, ஆய்வகத்தில் சோதிக்கப்பட்டது.', 'ಉಪ್ಪು ಕಡಿಮೆಯಾಗಲು ತೊಳೆದು, ಪ್ರಯೋಗಾಲಯದಲ್ಲಿ ಪರೀಕ್ಷಿಸಲಾಗಿದೆ.'),
+    cta: ln('Meet the brand', 'பிராண்டை அறிக', 'ಬ್ರ್ಯಾಂಡ್ ಪರಿಚಯ'),
+  },
+  {
+    id: 'b_old', sponsorId: 'sp_old', slots: ['garden', 'watch'], startsOn: '2026-01-01', endsOn: '2027-12-31', target: {},
+    title: ln('Old soil', 'பழைய மண்', 'ಹಳೆಯ ಮಣ್ಣು'), body: ln('Never shown: its check ran out.', '-', '-'), cta: ln('Open', '-', '-'),
+  },
 ];

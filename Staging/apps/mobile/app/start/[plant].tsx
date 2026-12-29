@@ -11,6 +11,7 @@ import { unlockPath } from '../../src/features/unlock/text';
 import { DEFAULT_CHOICE, planOf, type GuideChoice } from '../../src/features/guide/PlantGuideBody';
 import { StartJourney } from '../../src/features/guide/StartJourney';
 import { Button, EmptyState, ErrorState, Icon, LoadingState, LockedStage, Note, PlantIntro, Screen, Txt } from '../../src/ui';
+import { ShopPicks } from '../../src/features/shop/ShopPicks';
 
 const isPlant = (v: string | undefined): v is PlantId => !!v && PLANTS.some((p) => p.id === v);
 
@@ -117,6 +118,7 @@ export default function StartPlant() {
         />
         {inspirer.data ? <Note icon="people-outline">{t('start.inspired', { name: inspirer.data.nickname })}</Note> : null}
         <StartJourney plant={plant} value={choice} onChange={setChoice} city={me.data?.city ?? null} />
+        <ShopPicks plant={plant.id} />
       </Screen>
     </>
   );

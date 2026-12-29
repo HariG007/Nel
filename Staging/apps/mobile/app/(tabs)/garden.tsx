@@ -17,6 +17,7 @@ import {
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
   PromoCarousel, RoundButton, Screen, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
+import { useSponsorBanner } from '../../src/features/sponsors/useSponsorBanner';
 
 const needsSnap = (g: Grow) => g.status === 'snap_today' || g.status === 'at_risk';
 const snap = (growId?: string) => router.push(growId ? { pathname: '/camera', params: { growId } } : '/camera');
@@ -40,6 +41,9 @@ export default function GardenScreen() {
     { key: 'ask', tone: 'clay', label: t('promo.ask.label'), title: t('promo.ask.title'), body: t('promo.ask.body'), cta: t('promo.ask.cta'), art: BANNER_ART.bubbles, onPress: () => router.push('/ask-farmer') },
     { key: 'ranks', tone: 'dusk', label: t('promo.ranks.label'), title: t('promo.ranks.title'), body: t('promo.ranks.body'), cta: t('promo.ranks.cta'), art: BANNER_ART.podium, onPress: () => router.navigate('/leaderboards') },
   ];
+  // At most one sponsor's banner, second in the row, always marked (founder, 29 Dec 2026).
+  const sponsor = useSponsorBanner('garden');
+  if (sponsor.slide) slides.splice(1, 0, sponsor.slide);
 
   return (
     <Screen
@@ -70,6 +74,7 @@ export default function GardenScreen() {
         made={t('garden.foot.made', { heart: HEART })}
         testID="garden-foot"
       />
+      {sponsor.sheet}
     </Screen>
   );
 }

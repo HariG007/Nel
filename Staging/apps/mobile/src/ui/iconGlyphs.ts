@@ -14,6 +14,7 @@ export const ICON_GLYPHS = {
   'arrow-outward': { cp: 0xf8ce, fill: false }, // arrow_outward
   'arrow-up': { cp: 0xe5d8, fill: false }, // arrow_upward
   'arrow-up-outline': { cp: 0xe5d8, fill: false }, // arrow_upward
+  'bag-outline': { cp: 0xf1cc, fill: false }, // shopping_bag
   'ban-outline': { cp: 0xf08c, fill: false }, // block
   'bar-chart-outline': { cp: 0xe26b, fill: false }, // bar_chart
   'battery-outline': { cp: 0xe19c, fill: false }, // battery_alert
@@ -27,6 +28,7 @@ export const ICON_GLYPHS = {
   'camera': { cp: 0xe412, fill: true }, // photo_camera
   'camera-outline': { cp: 0xe412, fill: false }, // photo_camera
   'camera-switch': { cp: 0xefeb, fill: false }, // cameraswitch
+  'campaign-outline': { cp: 0xef49, fill: false }, // campaign
   'chat': { cp: 0xe0c9, fill: true }, // chat
   'chat-outline': { cp: 0xe0cb, fill: false }, // chat_bubble
   'checklist-outline': { cp: 0xe6b1, fill: false }, // checklist
@@ -75,6 +77,7 @@ export const ICON_GLYPHS = {
   'info': { cp: 0xe88e, fill: true }, // info
   'info-outline': { cp: 0xe88e, fill: false }, // info
   'insights': { cp: 0xf092, fill: false }, // insights
+  'kit-outline': { cp: 0xf569, fill: false }, // package_2
   'language-outline': { cp: 0xe8e2, fill: false }, // translate
   'leaderboard': { cp: 0xf20c, fill: true }, // leaderboard
   'leaderboard-outline': { cp: 0xf20c, fill: false }, // leaderboard
@@ -97,6 +100,7 @@ export const ICON_GLYPHS = {
   'more': { cp: 0xe5d3, fill: false }, // more_horiz
   'movie-outline': { cp: 0xe404, fill: false }, // movie
   'notifications-off': { cp: 0xe7f6, fill: false }, // notifications_off
+  'open-outside': { cp: 0xe89e, fill: false }, // open_in_new
   'options-outline': { cp: 0xe429, fill: false }, // tune
   'partly-sunny-outline': { cp: 0xf172, fill: false }, // partly_cloudy_day
   'pause': { cp: 0xe034, fill: true }, // pause
@@ -112,6 +116,7 @@ export const ICON_GLYPHS = {
   'plant-outline': { cp: 0xf8aa, fill: false }, // potted_plant
   'play': { cp: 0xe037, fill: true }, // play_arrow
   'play-circle-outline': { cp: 0xe1c4, fill: false }, // play_circle
+  'pot-outline': { cp: 0xf8aa, fill: false }, // potted_plant
   'rainy-outline': { cp: 0xf176, fill: false }, // rainy
   'refresh': { cp: 0xe5d5, fill: false }, // refresh
   'remove': { cp: 0xe15b, fill: false }, // remove
@@ -140,6 +145,7 @@ export const ICON_GLYPHS = {
   'thermometer-outline': { cp: 0xf076, fill: false }, // thermostat
   'thumbs-up-outline': { cp: 0xf577, fill: false }, // thumb_up
   'time-outline': { cp: 0xefd6, fill: false }, // schedule
+  'tools-outline': { cp: 0xf10b, fill: false }, // handyman
   'trending-up': { cp: 0xe8e5, fill: false }, // trending_up
   'trophy': { cp: 0xea23, fill: true }, // trophy
   'trophy-outline': { cp: 0xea23, fill: false }, // trophy
@@ -157,4 +163,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_0e0e0728', fill: 'NelSymbolsFill_0e0e0728' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_ab0e9432', fill: 'NelSymbolsFill_ab0e9432' } as const;

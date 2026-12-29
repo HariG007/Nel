@@ -2084,3 +2084,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Removed with gifts: the save-the-streak rescue (its switch, the 9 pm ask, follower gift asks in the wallet, the
   Rescue Hero badge, its XP and watcher points). Credits now buy only early plant unlocks.
 - Rewarded videos are the only ads: no banners or interstitials. They show only when a grower chooses to repair.
+
+## 29 Dec 2026: Grow shop, Amazon affiliate (founder; variant 9, search first)
+- In the side drawer as "Grow shop". A search field, two quiet tabs (Products, Kits), "Popular in {city}" (city only;
+  "Popular on Nel" without an area), one sideways row of filters (a plant, then the categories: seeds, soil & mix,
+  fertiliser, pots & trays, watering, tools), then one card of products: category mark, name, category, an "opens
+  outside" mark. A tap opens Amazon India (its app via Android app links, else the browser).
+- No prices anywhere (Play policy for goods bought outside the app) and no affiliate line on the shop screen. The
+  Amazon Associates statement ("As an Amazon Associate I earn from qualifying purchases") is in Legal → Terms and in
+  Help → Grow shop, as the Associates agreement and ASCI ask.
+- "Grow it with": up to three picks (the plant's kit, its seeds, something to grow it in) at the end of each plant's
+  page and on the start-a-plant screen. Hidden while loading, on an error, offline without a saved shop, or with no fit.
+- Safety: the app builds every link itself from an ASIN or search words plus Nel's tag; only https to www.amazon.in,
+  amazon.in, m.amazon.in or amzn.to leaves the app (no credentials, port or fragment). A bad row is dropped, never the
+  whole shop. Repeat taps within 1.2 s are ignored. Staging links are Amazon searches; the real catalogue names
+  product pages chosen from the founder's Associates account (tag set on the server).

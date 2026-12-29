@@ -19,7 +19,7 @@ const NOTICES: ReadonlyArray<{ name: string; licence: string }> = [
   { name: 'Patterns from gluestack-ui, React Native Reusables and Untitled UI React', licence: 'MIT' },
 ];
 
-/** One legal page: what it is, a dated draft summary in four plain points, and that the full text follows. */
+/** One legal page: what it is, a dated draft summary in plain points (four; Terms has a fifth, the Amazon Associates statement), and that the full text follows. */
 export default function LegalDocScreen() {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -56,7 +56,7 @@ export default function LegalDocScreen() {
               ))}
             </>
           ) : (
-            ([1, 2, 3, 4] as const).map((n, i) => (
+            (d === 'terms' ? [1, 2, 3, 4, 5] as const : [1, 2, 3, 4] as const).map((n, i) => (
               <View key={n} style={[styles.point, i > 0 && styles.rule]}>
                 <View style={styles.dot} />
                 <Txt style={styles.flex}>{t(`lg.${d}.${n}` as MessageKey)}</Txt>

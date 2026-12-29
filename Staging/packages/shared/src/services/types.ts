@@ -19,6 +19,8 @@ import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts
 import type { DayKey } from '../domain/time.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
 import type { SoonGame } from '../domain/splash.ts';
+import type { Shop } from '../domain/shop.ts';
+import type { SponsorPlacement, SponsorSlot } from '../domain/sponsors.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
@@ -926,6 +928,12 @@ export interface NelService {
   getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
   /** Grower chat (PRD 7.13). */
   /** Learning Hub and Ask a farmer (PRD 7.8). */
+  /** Grow shop (founder, 29 Dec 2026): products picked by Nel, opened on Amazon; most popular in the city first. */
+  getShop(): Promise<Result<Shop>>;
+  /** The one sponsor banner for a place in the app, or null (founder, 29 Dec 2026): picked on the server. */
+  getSponsor(slot: SponsorSlot): Promise<Result<SponsorPlacement | null>>;
+  /** Stop showing a brand to this grower. */
+  hideSponsor(sponsorId: string): Promise<Result<{ hidden: string[] }>>;
   getLearnHub(): Promise<Result<LearnHub>>;
   getLearnItem(id: string): Promise<Result<LearnItem>>;
   saveLearnItem(id: string, on: boolean): Promise<Result<LearnItem>>;

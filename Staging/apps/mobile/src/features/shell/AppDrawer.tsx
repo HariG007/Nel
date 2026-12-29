@@ -66,6 +66,8 @@ export function AppDrawer() {
       { key: 'care', icon: 'water-outline', label: t('home.cat.care'), to: '/care' },
       { key: 'medic', icon: 'medkit-outline', label: t('medic.title'), to: '/medic' },
       { key: 'learn', icon: 'school-outline', label: t('lh.title'), to: '/learn' },
+      // Grow shop (founder, 29 Dec 2026): Nel's picks on Amazon, no prices.
+      { key: 'shop', icon: 'bag-outline', label: t('drawer.shop'), to: '/shop' },
     ],
     [
       { key: 'settings', icon: 'settings-outline', label: t('drawer.settings'), to: '/settings' },

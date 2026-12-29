@@ -123,6 +123,7 @@ export default function RootLayout() {
             <Stack.Screen name="verify/index" options={{ title: t('vf.title') }} />
             <Stack.Screen name="verify/[kind]" options={{ headerShown: false }} />
             <Stack.Screen name="help" options={{ title: t('help.title') }} />
+            <Stack.Screen name="shop" options={{ title: t('shop.title') }} />
             <Stack.Screen name="send/[growId]" options={{ title: t('sn.title') }} />
             <Stack.Screen name="snap/[id]" options={{ title: t('rs.title') }} />
             <Stack.Screen name="legal/index" options={{ title: t('lg.title') }} />

@@ -49,6 +49,10 @@
       "arrow_upward",
       false
     ],
+    "bag-outline": [
+      "shopping_bag",
+      false
+    ],
     "ban-outline": [
       "block",
       false
@@ -99,6 +103,10 @@
     ],
     "camera-switch": [
       "cameraswitch",
+      false
+    ],
+    "campaign-outline": [
+      "campaign",
       false
     ],
     "chat": [
@@ -293,6 +301,10 @@
       "insights",
       false
     ],
+    "kit-outline": [
+      "package_2",
+      false
+    ],
     "language-outline": [
       "translate",
       false
@@ -381,6 +393,10 @@
       "notifications_off",
       false
     ],
+    "open-outside": [
+      "open_in_new",
+      false
+    ],
     "options-outline": [
       "tune",
       false
@@ -439,6 +455,10 @@
     ],
     "play-circle-outline": [
       "play_circle",
+      false
+    ],
+    "pot-outline": [
+      "potted_plant",
       false
     ],
     "rainy-outline": [
@@ -551,6 +571,10 @@
     ],
     "time-outline": [
       "schedule",
+      false
+    ],
+    "tools-outline": [
+      "handyman",
       false
     ],
     "trending-up": [

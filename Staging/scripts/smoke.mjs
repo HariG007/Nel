@@ -2036,6 +2036,16 @@ try {
   await page.getByRole('button', { name: /^Mustard microgreens\./ }).first().click({ timeout: 8000 }).catch(() => errors.push('could not open the mustard plant hub from the garden'));
   await page.getByText("Today's care").first().waitFor({ timeout: 10000 }).catch(() => errors.push('plant hub should show today\'s care'));
   await expectText('Day by day', 'plant hub timeline');
+  // Grow it with (founder, 29 Dec 2026): the plant's Grow shop picks sit at the end of its page.
+  {
+    const picks = page.locator('[data-testid="shop-k_micro"]').first();
+    await picks.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => errors.push('the plant page should end with Grow it with'));
+    for (const id of ['k_micro', 's_mustard', 'so_coco']) if (!(await page.locator(`[data-testid="shop-${id}"]`).count())) errors.push(`mustard's picks should include ${id}`);
+    if (await page.locator('[data-testid="shop-s_methi"]').count()) errors.push("mustard's picks should not hold another plant's seeds");
+    await page.waitForTimeout(400);
+    await shot('plant-shop-picks');
+    await scrollTop();
+  }
   // Day by day and Ask a grower fold away. Closed, Day by day still says the run and Day N of M.
   {
     const head = page.locator('[data-testid="acc-days-head"]:visible').first();
@@ -2968,6 +2978,108 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
+  // Sponsor banners (founder, 29 Dec 2026): one verified brand in the Watch feed and one in the Garden banners, always
+  // marked; the sheet shows the brand's checked paperwork, and a grower can hide the brand.
+  {
+    await tap('Watch', 'tab');
+    await page.waitForTimeout(800);
+    const card = page.locator('[data-testid="watch-sponsor"]').first();
+    await card.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => errors.push('the Watch feed should hold one sponsor card'));
+    if ((await page.locator('[data-testid="watch-sponsor"]').count()) > 1) errors.push('the Watch feed shows at most one sponsor card');
+    const watchLabel = (await card.getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/^Sponsored · /.test(watchLabel)) errors.push(`a sponsor card should be marked Sponsored (${watchLabel})`);
+    await page.waitForTimeout(300);
+    await shot('watch-sponsor');
+    await scrollTop();
+    await tap('Garden', 'tab');
+    await scrollTop();
+    const slide = page.locator('[data-testid="garden-promos"] [role="button"][aria-label^="Sponsored · "]').first();
+    await slide.waitFor({ timeout: 8000 }).catch(() => errors.push('the Garden banners should hold one sponsor banner'));
+    const label = (await slide.getAttribute('aria-label').catch(() => '')) ?? '';
+    const brand = label.match(/^Sponsored · ([^.]+)\./)?.[1] ?? '';
+    const brands = new Set((await page.locator('[data-testid="garden-promos"] [role="button"][aria-label^="Sponsored · "]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))));
+    if (brands.size > 1) errors.push(`the Garden banners hold one sponsor (${[...brands].join(' | ')})`);
+    await slide.click({ timeout: 5000 }).catch(() => errors.push('a sponsor banner should open its sheet'));
+    await page.locator('[data-testid="sponsor-sheet"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the sponsor sheet should open'));
+    await expectText('Checked by Nel', 'the sheet shows the checked paperwork');
+    await expectText('No harmful chemicals', 'the sheet says no harmful chemicals');
+    await expectText("The brand's page opens on the Nel website soon.", 'the website is a placeholder for now');
+    await shot('sponsor-sheet');
+    await tap('Hide this brand', 'button');
+    await page.getByText(`You won't see ${brand} again.`).first().waitFor({ timeout: 5000 }).catch(() => errors.push(`hiding should confirm (${brand})`));
+    await page.waitForTimeout(1200);
+    if (brand && (await page.locator(`[data-testid="garden-promos"] [aria-label^="Sponsored · ${brand}."]`).count())) errors.push('a hidden brand should leave the banners');
+    await shot('garden-sponsor-hidden');
+  }
+  // Grow shop (founder, 29 Dec 2026; variant 9): search first, two quiet tabs (products, kits), a plant filter and
+  // categories in one sideways row, one card of products that open Amazon. No prices and no affiliate line here.
+  {
+    await openMenu();
+    await tapTop('Grow shop');
+    await page.locator('[data-testid="shop-search"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the drawer should open the Grow shop'));
+    await expectText('Popular in Bengaluru', 'the shop says what is popular in the city');
+    await page.locator('[data-testid="shop-so_coco"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the shop should list products'));
+    if (await page.locator('[data-testid="shop-k_micro"]:visible').count()) errors.push('kits should sit in their own tab');
+    if (await page.getByText(/₹|Rs\.? ?[0-9]|earn from|commission/i).locator('visible=true').count()) errors.push('the shop screen shows no price and no affiliate line');
+    await shot('shop');
+    // The category row scrolls sideways.
+    const row = page.locator('[aria-label="Categories"]').first();
+    const sw = await row.evaluate((el) => ({ w: el.scrollWidth, c: el.clientWidth })).catch(() => ({ w: 0, c: 0 }));
+    if (!(sw.w > sw.c)) errors.push(`the filter row should scroll sideways (${sw.w} / ${sw.c})`);
+    await tapTop('Seeds');
+    await page.waitForTimeout(400);
+    if (await page.locator('[data-testid="shop-so_coco"]:visible').count()) errors.push('the Seeds chip should leave only seeds');
+    await page.locator('[data-testid="shop-s_mustard"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Seeds chip should list seeds'));
+    await tapTop('All');
+    // Kits tab.
+    await page.getByRole('tab', { name: 'Kits' }).first().click({ timeout: 5000 }).catch(() => errors.push('the shop should have a Kits tab'));
+    await page.waitForTimeout(500);
+    await page.locator('[data-testid="shop-k_micro"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Kits tab should list kits'));
+    if (await page.locator('[data-testid="shop-so_coco"]:visible').count()) errors.push('the Kits tab should list kits only');
+    if (await page.getByRole('button', { name: 'Seeds', exact: true }).locator('visible=true').count()) errors.push('the Kits tab has no category chips');
+    await shot('shop-kits');
+    // Plant filter: a sheet of plants; the kits for that plant stay.
+    await page.getByRole('button', { name: /^Plant: All plants/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the shop should have a plant filter'));
+    await page.getByText('Show things for').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the plant filter should open its sheet'));
+    await shot('shop-plant-sheet');
+    await page.getByRole('radio', { name: /^Coriander/ }).first().click({ timeout: 4000 }).catch(() => errors.push('the plant sheet should list Coriander'));
+    await page.waitForTimeout(600);
+    await page.locator('[data-testid="shop-k_herb"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('coriander should keep the herb kit'));
+    if (await page.locator('[data-testid="shop-k_micro"]:visible').count()) errors.push('coriander should leave out the microgreens kit');
+    await page.getByRole('tab', { name: 'Products' }).first().click({ timeout: 5000 }).catch(() => errors.push('the shop should have a Products tab'));
+    await page.waitForTimeout(500);
+    await page.locator('[data-testid="shop-s_coriander"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('coriander should show its seeds'));
+    if (await page.locator('[data-testid="shop-s_mustard"]:visible').count()) errors.push('coriander should leave out mustard seeds');
+    await shot('shop-coriander');
+    await page.getByRole('button', { name: /^Plant: Coriander/ }).first().click({ timeout: 5000 }).catch(() => errors.push('the plant chip should show the plant chosen'));
+    await page.getByRole('radio', { name: /^All plants/ }).first().click({ timeout: 4000 }).catch(() => errors.push('the plant sheet should offer All plants'));
+    await page.waitForTimeout(500);
+    // Search by a plant's Tamil word in English letters, then nothing found.
+    await page.locator('[data-testid="shop-search"]').first().fill('kothamalli');
+    await page.waitForTimeout(700);
+    await page.locator('[data-testid="shop-s_coriander"]:visible').first().waitFor({ timeout: 4000 }).catch(() => errors.push('"kothamalli" should find coriander seeds'));
+    await expectText('Results for "kothamalli"', 'the line says what was searched');
+    await page.locator('[data-testid="shop-search"]').first().fill('zzqx');
+    await page.waitForTimeout(700);
+    await expectText('Nothing for "zzqx"', 'a search with no products says so');
+    await page.locator('[data-testid="shop-search"]').first().fill('');
+    await page.waitForTimeout(500);
+    // A product opens Amazon India with Nel's tag, in a new tab here (the Amazon app or browser on a phone).
+    {
+      // Never reach Amazon from CI: answer its pages here, so the tab keeps the address it was opened at.
+      await page.context().route(/^https:\/\/(www\.)?amazon\.in\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>amazon</p>' }));
+      const popup = page.context().waitForEvent('page', { timeout: 6000 }).catch(() => null);
+      await page.locator('[data-testid="shop-so_coco"]:visible').first().click({ timeout: 4000 }).catch(() => errors.push('a product row should be tappable'));
+      const tab = await popup;
+      await tab?.waitForURL(/amazon\.in/, { timeout: 5000 }).catch(() => undefined);
+      const url = tab ? tab.url() : '';
+      if (!/^https:\/\/www\.amazon\.in\/s\?k=cocopeat%20block%205%20kg&tag=nelgrows-21$/.test(url)) errors.push(`a product should open Amazon with Nel's tag (${url || 'nothing opened'})`);
+      await tab?.close().catch(() => undefined);
+      await page.bringToFront().catch(() => undefined);
+    }
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   // Part 29 (S52 to S54): Help with search, the legal pages, a problem report with a screenshot, then the update
   // nudge, a required update and a maintenance window.
   {
@@ -2991,12 +3103,22 @@ try {
     await page.locator('[data-testid="help-search"]').first().fill('');
     await page.waitForTimeout(300);
     await scrollShot('help', 3);
+    await page.locator('[data-testid="help-search"]').first().fill('amazon');
+    await page.waitForTimeout(400);
+    await tapTopSel('[data-testid="faq-shop"]', 'the Grow shop question');
+    await expectText('As an Amazon Associate I earn from qualifying purchases', 'Help carries the Associates statement');
+    await page.locator('[data-testid="help-search"]').first().fill('');
+    await page.waitForTimeout(300);
     await tapRx('button', /^Legal and policies/);
     await page.getByText('Grievance Officer').first().waitFor({ timeout: 6000 }).catch(() => errors.push('Legal should name the grievance contact'));
     await shot('legal');
     await tapRx('button', /^Privacy Policy/);
     await page.getByText(/^Draft summary/).first().waitFor({ timeout: 6000 }).catch(() => errors.push('a legal page should show its dated summary'));
     await shot('legal-privacy');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tapRx('button', /^Terms of Service/);
+    await expectText('As an Amazon Associate I earn from qualifying purchases', 'the Terms carry the Associates statement');
     await page.goBack();
     await page.waitForTimeout(400);
     await tapRx('button', /^Third-party notices/);

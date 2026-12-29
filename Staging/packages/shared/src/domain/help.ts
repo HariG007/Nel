@@ -3,7 +3,7 @@
  * The words live in i18n (`help.q.<id>`, `help.a.<id>`); this file holds the order and the search. Pure.
  */
 
-export const HELP_TOPICS = ['streaks', 'snaps', 'plants', 'credits', 'watching', 'privacy', 'account'] as const;
+export const HELP_TOPICS = ['streaks', 'snaps', 'plants', 'credits', 'watching', 'shop', 'privacy', 'account'] as const;
 export type HelpTopic = (typeof HELP_TOPICS)[number];
 
 export const FAQ: ReadonlyArray<{ id: string; topic: HelpTopic }> = [
@@ -18,6 +18,7 @@ export const FAQ: ReadonlyArray<{ id: string; topic: HelpTopic }> = [
   { id: 'credits', topic: 'credits' },
   { id: 'cash', topic: 'credits' },
   { id: 'cheer', topic: 'watching' },
+  { id: 'shop', topic: 'shop' },
   { id: 'location', topic: 'privacy' },
   { id: 'private', topic: 'privacy' },
   { id: 'phone', topic: 'account' },

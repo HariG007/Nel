@@ -23,6 +23,7 @@ import {
   Banner, EmptyState, ErrorState, FlowSection, InsightCard, InsightGrid, InsightSkeleton,
   LoadingState, NavRows, Pill, Screen, Sheet, Txt, RoundButton, type HeroStat,
 } from '../../src/ui';
+import { ShopPicks } from '../../src/features/shop/ShopPicks';
 
 /**
  * S21: one plant (PRD 4.4, 11). The hero (name, four numbers, the illustration on its podium, the latest snaps), what
@@ -209,6 +210,7 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
           ]}
         />
       </FlowSection>
+      <ShopPicks plant={g.plantId} />
       {!ended ? <SosAskSheet g={g} visible={asking} onClose={() => setAsking(false)} /> : null}
     </View>
   );

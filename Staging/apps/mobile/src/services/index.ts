@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type MedicBoard, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type SosState, type SosTip, type Symptom, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -678,6 +678,27 @@ export function useSendTip() {
 }
 
 /** Learning Hub (Part 37, PRD 7.8): curated items, saved, and the month's Ask a farmer session. */
+/** The one sponsor banner for a place (founder, 29 Dec 2026). Picked on the server; the same all day. */
+export function useSponsor(slot: SponsorSlot) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['sponsor', slot, scenario], queryFn: () => call(scenario, () => service.getSponsor(slot)), staleTime: 30 * 60_000, retry: 1 });
+}
+
+export function useHideSponsor() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => call(scenario, () => service.hideSponsor(id)),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['sponsor'] }); },
+  });
+}
+
+/** The Grow shop: a small catalogue that changes rarely, so it is kept for an hour and shown from cache offline. */
+export function useShop() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['shop', scenario], queryFn: () => call(scenario, () => service.getShop()), staleTime: 60 * 60_000, gcTime: 24 * 60 * 60_000 });
+}
+
 export function useLearnHub() {
   const scenario = useScenario();
   return useQuery({ queryKey: ['learn', scenario], queryFn: () => call(scenario, () => service.getLearnHub()) });
@@ -1005,6 +1026,7 @@ export function useUpdateSettings() {
       if ('publicBoards' in patch || 'hideArea' in patch || 'locationPaused' in patch) {
         for (const key of ['privacy', 'me', 'board']) qc.invalidateQueries({ queryKey: [key] });
       }
+      if ('partnerSuggestions' in patch) qc.invalidateQueries({ queryKey: ['sponsor'] });
     },
   });
 }

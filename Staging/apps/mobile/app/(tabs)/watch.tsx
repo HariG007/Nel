@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
   bandCounts, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
-  nearbyPosts, settleFilter, space, sproutQueue, watcherProgress,
+  nearbyPosts, settleFilter, space, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useProgressive } from '../../src/lib/progressive';
@@ -24,6 +24,7 @@ import {
   CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, Txt,
   type Category,
 } from '../../src/ui';
+import { SponsorFeedCard } from '../../src/features/sponsors/SponsorFeedCard';
 
 // Following lives on its own page (the people button, top right); Watch keeps three tabs that do not swipe.
 type Tab = 'today' | 'nearby' | 'discover';
@@ -316,6 +317,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
             />
             {stakeAfter(i) ? (<><Divider /><StakeBlock stake={stakeAfter(i)!} /></>) : null}
+            {tab === 'today' && i === SPONSOR_FEED_AFTER - 1 ? <SponsorFeedCard /> : null}
           </View>
         );
       })}

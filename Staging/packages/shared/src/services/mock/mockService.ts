@@ -36,6 +36,8 @@ import { addDays, dayRange, daysBetween, isMorningWindow, istDayKey, istMinuteOf
 import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '../../domain/harvest.ts';
 import { canChangePlant, canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
+import { cleanShop, type Shop } from '../../domain/shop.ts';
+import { pickSponsor, type SponsorPlacement } from '../../domain/sponsors.ts';
 import {
   boardMonth, isRising, monthStart, pastMonths, pointsToPass, rankWatchers, rewardEligible, scopeState, shownOnBoard, topPercent, HALL_SIZE,
   type BoardScope, type WatcherMonth,
@@ -62,7 +64,7 @@ import type {
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
-  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleSos, sampleSosReplies, sampleChats, sampleExperts, sampleLearn, sampleSession, sampleQuestions,
+  sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleSos, sampleSosReplies, sampleChats, sampleExperts, sampleLearn, sampleSession, sampleQuestions, sampleShop, SHOP_TAG, sampleSponsors, sampleSponsorBanners,
   sampleMe, samplePollSeeds, sampleIdeas, type PollSeed, sampleSettings, sampleStakes, sampleImpactSeed, SAMPLE_COMMUNITY,
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
@@ -136,6 +138,8 @@ function detailOf(g: Grow, today: string): GrowDetail {
 export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
+  /** Brands this grower hid (founder, 29 Dec 2026). */
+  const hiddenSponsors = new Set<string>();
   /** A reveal reaches followers, for a week after the plant ends (PRD 7.2). */
   const visibleReveal = (r: RevealSeed): boolean => {
     const g = growers.get(r.growerId);
@@ -1550,6 +1554,23 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
       return visible;
     }, []),
+    getSponsor: (slot) => run<SponsorPlacement | null>(() => {
+      if (slot !== 'garden' && slot !== 'watch') return fail('validation', 'Something went wrong. Try again.', 'sponsor_slot');
+      const viewer = {
+        userId: me.id, city: me.browseOnly || !me.city ? null : me.city, role: me.role,
+        growing: active().map((g) => g.plantId), partnerSuggestions: settings.partnerSuggestions, hiddenSponsors: [...hiddenSponsors],
+      };
+      return { ok: true, data: pickSponsor(sampleSponsorBanners, sampleSponsors, viewer, slot, today()) };
+    }, null),
+    hideSponsor: (sponsorId) => run<{ hidden: string[] }>(() => {
+      if (!sampleSponsors.some((s) => s.id === sponsorId)) return fail('not_found', 'Something went wrong. Try again.', 'sponsor_gone');
+      if (hiddenSponsors.size < 200) hiddenSponsors.add(sponsorId);
+      return { ok: true, data: { hidden: [...hiddenSponsors] } };
+    }),
+    getShop: () => run<Shop>(
+      () => ({ ok: true, data: { city: me.browseOnly || !me.city ? null : me.city, products: cleanShop(sampleShop, SHOP_TAG), tag: SHOP_TAG } }),
+      { city: null, products: [], tag: SHOP_TAG },
+    ),
     getLearnHub: () => run<LearnHub>(() => {
       const s = session();
       return { ok: true, data: { items: sampleLearn.map(learnItem), savedCount: learnSaved.size, session: s, openQuestions: questions.filter((q) => q.status !== 'answered').length } };

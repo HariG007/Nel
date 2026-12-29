@@ -53,3 +53,5 @@ export * from './domain/help.ts';
 export * from './domain/snapShare.ts';
 export * from './domain/polls.ts';
 export * from './domain/account.ts';
+export * from './domain/shop.ts';
+export * from './domain/sponsors.ts';
