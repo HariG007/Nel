@@ -1005,15 +1005,23 @@ try {
       const again = await btn.getAttribute('aria-label').catch(() => '');
       if (again !== 'Cheered: Love') errors.push(`a tap after taking it back should cheer the green heart (button: ${again})`);
     }
-    // The fourth post, so the sprouts player later still has fresh plants to cheer.
-    const photo = page.locator('[data-testid="cheer-photo"]').nth(3);
+    // The third shared post (snap days are photo-free cards since 29 Dec 2026), so the sprouts player later still
+    // has fresh plants to cheer.
+    const photo = page.locator('[data-testid="cheer-photo"]').nth(2);
     await photo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
     await page.waitForTimeout(300);
     await photo.dblclick().catch(() => errors.push('could not double-tap a post photo'));
     await page.waitForTimeout(250);
     await shot('cheer-double-tap');
     await page.waitForTimeout(900);
-    const second = await page.locator('[data-testid="cheer-button"]').nth(3).getAttribute('aria-label').catch(() => '');
+    // The Cheer button of that same post: the nearest one above the photo in the page.
+    const second = await photo.evaluate((el) => {
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        const b = n.querySelector('[data-testid="cheer-button"]');
+        if (b) return b.getAttribute('aria-label');
+      }
+      return '';
+    }).catch(() => '');
     if (second !== 'Cheered: Love') errors.push(`double-tapping a photo should send the green heart (button: ${second})`);
   }
   // Guessing is gone from the product (23 Dec 2026): no Guess on posts.
@@ -1154,7 +1162,7 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await tapRx('button', /^Arjun, Keerai/);
+  await tapRx('button', /^Arjun\. Keerai\. Snapped today/);
   await page.getByText('Only approved followers see this plant.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a followers-only plant should show the gate'));
   await page.goBack();
   await page.waitForTimeout(500);

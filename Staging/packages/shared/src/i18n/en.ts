@@ -2723,6 +2723,7 @@ export const en = {
   'hub.share': 'Share to feed',
   'hub.share.sub': 'A collage of your snaps, once a week or at a milestone',
   'sh.privacyOne': 'Only this photo leaves your phone, made small. Watchers see your city, never your place.',
+  'journal.title': 'My journal',
 } as const;
 
 export type MessageKey = keyof typeof en;

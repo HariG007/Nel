@@ -58,7 +58,7 @@ export default function JournalScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('jr.title') }} />
+      <Stack.Screen options={{ title: t('journal.title') }} />
       <Screen withTabBar={false} underHeader>
         {!ready ? <LoadingState rows={4} /> : index.entries.length === 0 ? (
           <EmptyState scene="tray" title={t('jr.emptyTitle')} body={t('jr.emptyBody')} action={{ label: t('jr.snap'), onPress: () => router.push('/camera') }} />

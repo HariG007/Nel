@@ -62,7 +62,7 @@ export function AppDrawer() {
       { key: 'insights', icon: 'insights', label: t('mi.drawer'), to: '/my-insights' },
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
       // My journal (founder, 29 Dec 2026): daily snaps live on this phone.
-      { key: 'journal', icon: 'journal-outline', label: t('jr.title'), to: '/journal' },
+      { key: 'journal', icon: 'journal-outline', label: t('journal.title'), to: '/journal' },
       // Care (feeding, Freezes, pause, privacy) moved here from the Garden header (founder, 27 Dec 2026): it is used
       // now and then, the streak every day.
       { key: 'care', icon: 'water-outline', label: t('home.cat.care'), to: '/care' },

@@ -2109,3 +2109,24 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Kept for the phase: the pure rules in `packages/shared/src/domain/sos.ts` and their tests, marked PARKED. Old
   ledger lines for a tip that helped still read correctly in history.
 - Grower chat (Ask a grower) and the Plant Doctor stay.
+
+## 29 Dec 2026: Daily snaps live in an on-phone journal; the feed gets snap-day cards and chosen posts (founder)
+- Every daily snap is saved on the grower's phone in the app's private documents folder (`journal/photos` 1080 px,
+  `journal/thumbs` 400 px, `journal/index.json` swapped in through a temp file). Never the cache folder or the
+  camera's temporary file. App updates and "Clear cache" keep it; uninstall or "Clear storage" removes it.
+- The server never receives a daily photo. A check-in carries the on-phone checks, the capture session and a 64-bit
+  picture fingerprint; the very same image on two days goes to review (exact match only: snaps lined up with the
+  Day 1 outline look alike, and a looser match would catch honest growers). Streak, days and XP stay on the server.
+- The camera's outline guide is the last journal thumbnail, not a server photo.
+- Watch: a snap day is a photo-free "Snapped today · Day N of M" card that followers cheer (cheers, cheer goals and
+  the watcher streak keep working). Photos reach the feed only as a post the grower chooses: a streak milestone
+  (7, 14, 30, 50, 100 days; offered on the result screen, open 3 days), a harvest or level-up, or one free weekly
+  share (IST Monday to Sunday, not saved up). A post is a collage card of 1 to 7 journal photos, first and latest
+  with the days between, swappable; each photo is shrunk to 480 px (at most 60 KB, 200 KB a post). Posts leave the
+  public feed after 90 days. Send a snap stays: the one other way a daily photo leaves the phone, uploaded small
+  when sent and deleted after 30 days.
+- Backup: Android Auto Backup to the grower's own Google account (plugins/withJournalBackup.js): the index, the
+  thumbnails and the settings database; the full photos are left out because Auto Backup skips an app past 25 MB.
+  A restore brings every day back as a thumbnail. My journal warns from 20 MB. Expo Go uses its own backup settings,
+  so this applies to the Play build.
+- Cost: roughly 95% less media than uploading every snap (50k growers × ~1.5 snaps × ~150 KB ≈ 11 GB a day before).
