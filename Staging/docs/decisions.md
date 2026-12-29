@@ -2130,3 +2130,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   A restore brings every day back as a thumbnail. My journal warns from 20 MB. Expo Go uses its own backup settings,
   so this applies to the Play build.
 - Cost: roughly 95% less media than uploading every snap (50k growers × ~1.5 snaps × ~150 KB ≈ 11 GB a day before).
+
+## 30 Dec 2026: Watch cards: flat posts that swipe, a Today digest for people I follow, no weather questions (founder)
+- Shared posts keep the flat refined card (variant 1) and swipe through their photos one at a time (variant 13):
+  a "2 / 4" counter, dots, snapping pages; one photo shows neither.
+- Snap days of people I follow are one card at the top of Today (variant 11): their faces, a green ring and heart
+  once cheered, Cheer all. Followers only: they are the people the watcher chose, so one tap cheering them is a fair
+  shortcut and never reaches strangers. Cheer all sends the green heart to each one not yet cheered, quietly, one
+  after another, stops at the daily cap, and says once how many it reached. A tap on a face cheers that one, or opens
+  the plant once cheered. Up to 7 faces, then "+N". Not following anyone (or nobody has snapped): no card.
+- Snap days of others stay photo-free rows; the weather question cards ("Will it survive?") are gone from Watch.

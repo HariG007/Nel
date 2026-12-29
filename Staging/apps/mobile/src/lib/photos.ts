@@ -15,6 +15,16 @@ export const photos = {
   balcony2: require('../../assets/sample/balcony-2.jpg') as ImageSourcePropType,
 };
 
+/**
+ * A shared post's photo: the sample feed names bundled photos as `sample:<name>`; real posts carry the address
+ * of the small copy the grower uploaded. Anything else (an unknown sample, an empty value) gives null, and the
+ * card shows the plant's art.
+ */
+export function postPhoto(uri: string): ImageSourcePropType | null {
+  if (uri.startsWith('sample:')) return (photos as Record<string, ImageSourcePropType>)[uri.slice(7)] ?? null;
+  return /^(https:|file:|blob:|data:image\/)/.test(uri) ? { uri } : null;
+}
+
 const BY_PLANT: Partial<Record<PlantId, ImageSourcePropType>> = {
   mustard: photos.micro1,
   radish: photos.micro1,

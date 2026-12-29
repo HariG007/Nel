@@ -2728,6 +2728,16 @@ export const en = {
   'jr.plantOne': '1 plant',
   'jr.plantMany': '{n} plants',
   'jr.summary': '{snaps} · {plants} · {size}',
+  'watch.photoOf': 'Photo {page} of {count}. Swipe for more.',
+  'digest.title': '{count} you follow snapped today',
+  'digest.titleOne': '{name} snapped today',
+  'digest.sub': 'Tap a face to cheer one, or cheer them all.',
+  'digest.all': 'Cheer all',
+  'digest.done': 'All cheered',
+  'digest.face': 'Cheer {name}: {plant}, day {n}',
+  'digest.faceOn': '{name}, cheered: {plant}, day {n}. Open the plant',
+  'digest.cheered': 'You cheered {count} growers',
+  'digest.cheeredOne': 'You cheered 1 grower',
 } as const;
 
 export type MessageKey = keyof typeof en;

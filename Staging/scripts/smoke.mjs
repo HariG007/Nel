@@ -1996,10 +1996,34 @@ try {
     await page.waitForTimeout(800);
     await scrollTop();
     await page.getByText('Day 6 and going').first().waitFor({ timeout: 6000 }).catch(() => errors.push('my post should show on Watch with my line'));
-    // Snap days of others are photo-free cards; shared posts carry their milestone.
-    if (!(await page.locator('[data-testid="status-f_2"]').count())) errors.push("Meena's snap day should be a photo-free card");
-    await expectText('Snapped today · Day 3 of 9', 'a snap-day card says the day');
+    // Snap days of people I follow sit in one card at the top with Cheer all (founder, 30 Dec 2026); others' snap
+    // days are photo-free rows; shared posts carry their milestone and swipe through their photos.
+    await scrollTop();
+    const digest = page.locator('[data-testid="today-digest"]:visible').first();
+    await digest.waitFor({ timeout: 6000 }).catch(() => errors.push('Today should open with the snaps of people I follow'));
+    if (!(await page.locator('[data-testid="digest-u_meena"]').count())) errors.push('Meena (followed) should be in the digest');
+    if (await page.locator('[data-testid="status-f_2"]').count()) errors.push("a followed grower's snap day should not also be a row");
+    await shot('watch-digest');
+    if (await page.locator('[data-testid="digest-cheer-all"]:visible').count()) {
+      await page.locator('[data-testid="digest-cheer-all"]').first().click({ timeout: 4000 }).catch(() => errors.push('Cheer all should be tappable'));
+      await page.getByText(/^You cheered [0-9]+ growers?$/).first().waitFor({ timeout: 6000 }).catch(() => errors.push('Cheer all should say how many it cheered'));
+    }
+    await page.getByText('All cheered').first().waitFor({ timeout: 6000 }).catch(() => errors.push('after Cheer all the card should say All cheered'));
+    const face = (await page.locator('[data-testid="digest-u_meena"]').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/^Meena, cheered: /.test(face)) errors.push(`a cheered face should say so (${face})`);
+    await shot('watch-digest-cheered');
+    if (!(await page.locator('[data-testid="status-f_4"]').count())) errors.push("Arjun's snap day (not followed) should be a photo-free row");
+    await expectText('Snapped today · Day 9 of 18', 'a snap-day row says the day');
     await expectText('7-day streak', "Karthik's post carries its milestone");
+    {
+      const strip = page.locator('[data-testid="post-photos"]').first();
+      await strip.scrollIntoViewIfNeeded().catch(() => errors.push("Karthik's post should swipe through its photos"));
+      await expectText('1 / 3', 'the post counts its photos');
+      await strip.evaluate((el) => { el.scrollLeft = el.clientWidth; el.dispatchEvent(new Event('scroll')); }).catch(() => undefined);
+      await page.waitForTimeout(700);
+      await expectText('2 / 3', 'a swipe moves to the next photo');
+      await shot('watch-post-swipe');
+    }
     await shot('watch-status-cards');
     await tap('Garden', 'tab');
     await page.waitForTimeout(300);

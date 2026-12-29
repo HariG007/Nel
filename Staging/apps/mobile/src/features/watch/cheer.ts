@@ -30,8 +30,10 @@ export function useCheerAction() {
   const state = useCheerState();
   const send = useCheer();
   // Resolves true when the cheer counted, false when it did not (the button then goes back).
-  return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction | null): Promise<boolean> => new Promise((resolve) => {
-    const toast = useToast.getState().show;
+  // `quiet`: no toast for each one (Cheer all says once what happened).
+  return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction | null, opts?: { quiet?: boolean }): Promise<boolean> => new Promise((resolve) => {
+    const loud = useToast.getState().show;
+    const toast = (m: string) => { if (!opts?.quiet) loud(m); };
     if (me.data && isOwnPost(item.growerId, me.data.id)) { toast(t('watch.own')); resolve(false); return; }
     const had = state.data?.today.some((c) => c.growId === item.growId) ?? false;
     if (!had && reaction !== null && state.data && state.data.remaining <= 0) { toast(t('watch.cap')); resolve(false); return; }
@@ -45,7 +47,8 @@ export function useCheerAction() {
       onError: (e) => {
         resolve(false);
         const f = failureOf(e);
-        toast(f.code === 'already_today' ? t('watch.already') : f.code === 'daily_cap' ? t('watch.cap') : f.code === 'own_plant' ? t('watch.own') : f.message);
+        // A refusal always says why, quiet or not.
+        loud(f.code === 'already_today' ? t('watch.already') : f.code === 'daily_cap' ? t('watch.cap') : f.code === 'own_plant' ? t('watch.own') : f.message);
       },
     });
   });

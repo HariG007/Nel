@@ -3,13 +3,14 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  bandCounts, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
+  bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
   nearbyPosts, settleFilter, space, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useProgressive } from '../../src/lib/progressive';
 import { useFeed, useFollowRequests, useGarden, useMe, useSetFollow, failureOf } from '../../src/services';
-import { usePrefs } from '../../src/state/prefs';
+import { usePrefs, useToast } from '../../src/state/prefs';
+import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
 import { useDrawer } from '../../src/state/drawer';
 import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
@@ -17,11 +18,11 @@ import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../
 import { FactBlock, InviteBlock, RevealBlock } from '../../src/features/watch/Extras';
 import { CheerGoal } from '../../src/features/watch/CheerGoal';
 import { useT } from '../../src/lib/i18n';
-import { plantPhoto } from '../../src/lib/photos';
+import { plantPhoto, postPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
 import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
 import {
-  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedStatus, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, Txt,
+  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedStatus, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, TodayDigest, Txt,
   type Category,
 } from '../../src/ui';
 import { SponsorFeedCard } from '../../src/features/sponsors/SponsorFeedCard';
@@ -101,7 +102,7 @@ export default function WatchScreen() {
 
 function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
-  onReact: (item: FeedItem, r: CheerReaction | null) => Promise<boolean>;
+  onReact: (item: FeedItem, r: CheerReaction | null, opts?: { quiet?: boolean }) => Promise<boolean>;
 }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -126,7 +127,11 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   const active = (['plant', 'stage', 'language'] as const).filter((k) => filter[k] !== 'all').length;
   // Quick chips: the three plants with the most posts under the other filters, plus the picked one if it is not among them.
   const quickPlants = [...new Set([...facets.plant.slice(0, 3).map((x) => x.key), ...(filter.plant !== 'all' ? [filter.plant] : [])])];
-  const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : data;
+  // Today's snap days from people I follow sit in one digest card at the top (founder, 30 Dec 2026), not as rows.
+  const followSet = useMemo(() => new Set((following ?? []).map((f) => f.growerId)), [following]);
+  const digest = useMemo(() => (tab === 'today' && me ? data.filter((f) => f.kind === 'status' && followSet.has(f.growerId) && f.growerId !== me.id) : []), [tab, me, data, followSet]);
+  const digestIds = useMemo(() => new Set(digest.map((f) => f.id)), [digest]);
+  const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : data.filter((f) => !digestIds.has(f.id));
   // The first posts paint at once; the rest mount just after the tab settles (PRD 17.11).
   const visible = useProgressive(shown.length, `${tab}:${band}:${JSON.stringify(filter)}`);
   const reactions = useReactions();
@@ -192,6 +197,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
           <InfoPill icon="seedling" text={`${t('sugg.growThis')}. ${t('sugg.growBody')}`} onPress={() => router.push('/grow-next')} />
         </Inset>
       ) : null}
+
+      {digest.length ? <Digest items={digest} picks={picks} onReact={onReact} /> : null}
 
       {tab === 'today' ? <RevealBlock /> : null}
 
@@ -315,7 +322,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               photoLabel={`${f.growerNickname}, ${plant}`}
               title={plant}
               dayLabel={f.milestone ? (f.milestone.kind === 'streak' ? t('watch.badge.streak', { n: f.milestone.value }) : f.milestone.kind === 'harvest' ? t('watch.badge.harvest') : t('watch.badge.level', { n: f.milestone.value })) : t('home.dayOf', { n: f.day, total: f.totalDays })}
-              collage={f.photos.length ? f.photos.map((uri) => ({ uri })) : undefined}
+              collage={f.photos.length ? f.photos.map((uri) => postPhoto(uri) ?? plantPhoto(f.plantId)) : undefined}
+              pageLabel={(page, count) => t('watch.photoOf', { page, count })}
               note={f.note || undefined}
               progress={f.day / f.totalDays}
               progressLabel={left === 0 ? t('watch.harvestDay') : left === 1 ? t('watch.toHarvestOne') : t('watch.toHarvest', { count: left })}
@@ -347,6 +355,70 @@ function ChipRow({ children }: { children: ReactNode }) {
     <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
       {children}
     </ScrollView>
+  );
+}
+
+/**
+ * Today's snaps from people I follow (founder, 30 Dec 2026): one card with their faces and Cheer all. Followers
+ * only: they are the people I chose to watch, so one tap cheering them all is a fair shortcut, never a way to
+ * reach strangers. Cheer all sends the green heart to each one not cheered yet, one after another, quietly, and
+ * stops at the daily cap; one line then says how many it reached.
+ */
+function Digest({ items, picks, onReact }: {
+  items: FeedItem[]; picks: Record<string, CheerReaction>; onReact: (item: FeedItem, r: CheerReaction | null, opts?: { quiet?: boolean }) => Promise<boolean>;
+}) {
+  const t = useT();
+  const locale = usePrefs((s) => s.locale);
+  const lite = usePrefs((s) => s.lite);
+  const [busy, setBusy] = useState(false);
+  const guard = useCheerGuard();
+  const cheerAll = async () => {
+    if (busy) return;
+    setBusy(true);
+    tapFeedback('light', lite);
+    let n = 0;
+    try {
+      for (const f of items) {
+        if (picks[f.growId]) continue;
+        const ok = await onReact(f, DEFAULT_CHEER, { quiet: true }).catch(() => false);
+        if (!ok) break;
+        n++;
+      }
+    } finally {
+      setBusy(false);
+    }
+    if (n > 0) {
+      tapFeedback('medium', lite);
+      useToast.getState().show(n === 1 ? t('digest.cheeredOne') : t('digest.cheered', { count: n }));
+    }
+  };
+  const people = items.map((f) => {
+    const plant = getPlant(f.plantId).name[locale];
+    const on = !!picks[f.growId];
+    return {
+      key: f.growerId,
+      name: f.growerNickname,
+      cheered: on,
+      label: on ? t('digest.faceOn', { name: f.growerNickname, plant, n: f.day }) : t('digest.face', { name: f.growerNickname, plant, n: f.day }),
+      onPress: () => {
+        if (on) { router.push({ pathname: '/grow/[id]', params: { id: f.growId } }); return; }
+        if (!guard(f)) return;
+        selectFeedback(lite);
+        void onReact(f, DEFAULT_CHEER);
+      },
+    };
+  });
+  return (
+    <TodayDigest
+      title={items.length === 1 ? t('digest.titleOne', { name: items[0]!.growerNickname }) : t('digest.title', { count: items.length })}
+      sub={t('digest.sub')}
+      people={people}
+      allLabel={t('digest.all')}
+      doneLabel={t('digest.done')}
+      busy={busy}
+      onAll={() => { void cheerAll(); }}
+      testID="today-digest"
+    />
   );
 }
 

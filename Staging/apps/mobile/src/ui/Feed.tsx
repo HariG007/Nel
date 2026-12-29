@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { color as colors, DEFAULT_CHEER, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -6,7 +6,6 @@ import { Txt } from './Text';
 import { Icon } from './Icon';
 import { Avatar } from './Home';
 import { CheerButton, DoubleTapCheer, type CheerControl, type Reaction } from './Cheer';
-import { CollageCard } from './Journal';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -72,6 +71,42 @@ export interface FeedPostProps {
   collage?: readonly ImageSourcePropType[];
   /** The grower's own line under the title. */
   note?: string;
+  /** "Photo 2 of 4", for the swipe-through. */
+  pageLabel?: (page: number, count: number) => string;
+}
+
+/**
+ * A shared post's photos, one at a time (founder, 30 Dec 2026: variant 13): swipe sideways, a quiet "2 / 4" at the
+ * top and dots at the bottom. Pages snap; the page width comes from the photo's own width, so nothing is cropped
+ * twice. A single photo never shows the counter or dots.
+ */
+function SwipePhotos({ sources, pageLabel }: { sources: readonly ImageSourcePropType[]; pageLabel?: (page: number, count: number) => string }) {
+  const [w, setW] = useState(0);
+  const [page, setPage] = useState(0);
+  const n = sources.length;
+  return (
+    <View style={FILL} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+      {w > 0 ? (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          nestedScrollEnabled
+          onMomentumScrollEnd={(e) => setPage(Math.max(0, Math.min(n - 1, Math.round(e.nativeEvent.contentOffset.x / w))))}
+          onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / w); if (i !== page && i >= 0 && i < n) setPage(i); }}
+          scrollEventThrottle={64}
+          accessibilityLabel={pageLabel?.(page + 1, n)}
+          testID="post-photos"
+        >
+          {sources.map((src, i) => <Image key={i} source={src} style={{ width: w, height: w }} resizeMode="cover" />)}
+        </ScrollView>
+      ) : null}
+      <View style={styles.pageCount} pointerEvents="none"><Txt variant="caption" fixed>{`${page + 1} / ${n}`}</Txt></View>
+      <View style={styles.pageDots} pointerEvents="none">
+        {sources.map((_, i) => <View key={i} style={[styles.pageDot, i === page && styles.pageDotOn]} />)}
+      </View>
+    </View>
+  );
 }
 
 /**
@@ -111,7 +146,7 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
             {lite ? (
               <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
             ) : p.collage && p.collage.length > 1 ? (
-              <View style={FILL}><CollageCard sources={p.collage} fallback={p.source} label={p.photoLabel} /></View>
+              <SwipePhotos sources={p.collage} pageLabel={p.pageLabel} />
             ) : (
               <Image source={p.collage?.[0] ?? p.source} style={FILL} resizeMode="cover" />
             )}
@@ -203,6 +238,78 @@ export const FeedStatus = memo(function FeedStatus(p: FeedStatusProps) {
   );
 });
 
+export interface DigestPerson {
+  key: string;
+  name: string;
+  /** The spoken label: who, what plant and day, and what a tap does. */
+  label: string;
+  cheered: boolean;
+  onPress: () => void;
+}
+
+const DIGEST_FACES = 7;
+
+/**
+ * Today's snaps from people you follow, in one card (founder, 30 Dec 2026): who snapped, their faces (a green ring
+ * once cheered), and Cheer all. A tap on a face cheers that grower, or opens their plant once cheered. Past seven
+ * faces a "+N" stands for the rest; Cheer all covers everyone.
+ */
+export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLabel, doneLabel, busy, onAll, testID }: {
+  title: string; sub: string; people: readonly DigestPerson[]; allLabel: string; doneLabel: string; busy?: boolean; onAll: () => void; testID?: string;
+}) {
+  const all = people.length > 0 && people.every((p) => p.cheered);
+  const faces = people.slice(0, DIGEST_FACES);
+  const more = people.length - faces.length;
+  return (
+    <View style={styles.digest} testID={testID}>
+      <View style={styles.digestHead}>
+        <View style={styles.flex}>
+          <Txt variant="h3" numberOfLines={2}>{title}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={2}>{sub}</Txt>
+        </View>
+        {all ? (
+          <View style={styles.digestDone} accessible accessibilityLabel={doneLabel}>
+            <Icon name="checkmark" size={16} tone="accentText" />
+            <Txt variant="smallStrong" tone="accentText" fixed>{doneLabel}</Txt>
+          </View>
+        ) : (
+          <Pressable
+            onPress={onAll}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={allLabel}
+            accessibilityState={{ busy: !!busy }}
+            hitSlop={8}
+            style={({ pressed }) => [styles.digestAll, (pressed || busy) && { opacity: 0.6 }]}
+            testID="digest-cheer-all"
+          >
+            <Icon name="heart" size={16} tone="accentText" />
+            <Txt variant="smallStrong" tone="accentText" fixed>{allLabel}</Txt>
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.faces}>
+        {faces.map((p, i) => (
+          <Pressable
+            key={p.key}
+            onPress={p.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={p.label}
+            accessibilityState={{ selected: p.cheered }}
+            hitSlop={4}
+            style={[styles.face, i > 0 && styles.faceOverlap, p.cheered && styles.faceOn]}
+            testID={`digest-${p.key}`}
+          >
+            <Avatar name={p.name} size={40} />
+            {p.cheered ? <View style={styles.faceHeart}><Icon name="heart" size={11} tone="textOnAccent" /></View> : null}
+          </Pressable>
+        ))}
+        {more > 0 ? <View style={[styles.face, styles.faceOverlap, styles.faceMore]}><Txt variant="smallStrong" fixed>{`+${more}`}</Txt></View> : null}
+      </View>
+    </View>
+  );
+});
+
 /** One suggested grower: avatar, nickname, city band, what they grow, and a Follow button (PRD 3.3). */
 export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFollow, onOpen }: {
   name: string; place: string; detail: string; tag?: string; state: 'none' | 'following' | 'requested';
@@ -275,6 +382,20 @@ const styles = StyleSheet.create({
   bubbleInner: { flex: 1, borderRadius: 30, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   bubbleName: { width: 68 },
   post: { gap: space.sm, paddingVertical: space.md },
+  pageCount: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 9, height: 24, borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
+  pageDots: { position: 'absolute', left: 0, right: 0, bottom: 23, flexDirection: 'row', justifyContent: 'center', gap: 5 },
+  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.surface, opacity: 0.6 },
+  pageDotOn: { width: 16, opacity: 1 },
+  digest: { marginHorizontal: space.gutter, padding: space.md, gap: space.sm + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  digestHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  digestAll: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
+  digestDone: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36 },
+  faces: { flexDirection: 'row', alignItems: 'center' },
+  face: { width: 46, height: 46, borderRadius: 23, borderWidth: 3, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  faceOverlap: { marginLeft: -10 },
+  faceOn: { borderColor: colors.accent },
+  faceHeart: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
+  faceMore: { backgroundColor: colors.surfaceMuted },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter, paddingVertical: space.sm + 2 },
   statusMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
   statusArt: { width: 56, height: 56, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
