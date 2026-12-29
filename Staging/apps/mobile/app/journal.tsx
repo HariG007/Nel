@@ -99,7 +99,7 @@ export default function JournalScreen() {
               label={t('jr.share')}
               icon="share-up-outline"
               full
-              onPress={() => { const id = open.growId; setOpen(null); router.push({ pathname: '/share/[growId]', params: { growId: id } }); }}
+              onPress={() => { const id = open.growId; setOpen(null); router.push({ pathname: '/post/[growId]', params: { growId: id } }); }}
             />
           </View>
         ) : null}

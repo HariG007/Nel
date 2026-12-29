@@ -180,7 +180,7 @@ export default function CheckInResultScreen() {
           <>
             {/* A streak milestone can go to the feed as a collage of this plant's journal (founder, 29 Dec 2026). */}
             {c && c.story.kind === 'grow' && streakMilestone(c.streak) ? (
-              <Button label={t('res.shareMilestone', { n: c.streak })} icon="share-up-outline" size="lg" full variant="secondary" onPress={() => router.push({ pathname: '/share/[growId]', params: { growId: last.growId } })} />
+              <Button label={t('res.shareMilestone', { n: c.streak })} icon="share-up-outline" size="lg" full variant="secondary" onPress={() => router.push({ pathname: '/post/[growId]', params: { growId: last.growId } })} />
             ) : null}
             {harvestReady ? (
               <Button label={t('res.harvestNow')} icon="content-cut" size="lg" full onPress={() => router.replace({ pathname: '/harvest/[id]', params: { id: last.growId } })} />
