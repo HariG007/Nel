@@ -77,7 +77,11 @@ import { checkIntro, FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS, type IntroStory } 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended' | 'maintenance';
 
 /** locale: the language the person reads (the real server gets it from Accept-Language); messages come back in it. */
-export interface MockOptions { scenario: Scenario; latencyMs: number; now: () => Date; locale?: Locale }
+export interface MockOptions {
+  scenario: Scenario; latencyMs: number; now: () => Date; locale?: Locale;
+  /** Send the very same picture on two days to review (on by default). The web preview turns it off: its test camera shows one fixed picture. */
+  reuseCheck?: boolean;
+}
 
 const ERR: Record<'error' | 'offline' | 'suspended' | 'maintenance', ServiceError> = {
   maintenance: { kind: 'maintenance', message: 'Nel is getting a quick tune-up.', retryable: true },
@@ -1426,7 +1430,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       // The same image sent on another day goes to review (founder, 29 Dec 2026: the server never sees the photo).
       const print = typeof capture.print === 'string' && /^[0-9a-f]{16}$/.test(capture.print) ? capture.print : null;
       const seen = prints.get(g.id) ?? [];
-      const reused = isReusedPicture(print, seen.filter((x) => x.day !== day).map((x) => x.print));
+      const reused = options.reuseCheck !== false && isReusedPicture(print, seen.filter((x) => x.day !== day).map((x) => x.print));
       if (print) prints.set(g.id, [...seen.filter((x) => x.day !== day), { day, print }].slice(-120));
 
       if (!g.lastSnapOn || day > g.lastSnapOn) g.lastSnapOn = day;

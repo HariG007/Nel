@@ -187,7 +187,10 @@ export const FeedStatus = memo(function FeedStatus(p: FeedStatusProps) {
           {lite ? <Icon name="leaf" size={22} tone="accentText" /> : <Image source={p.art} style={FILL} resizeMode="cover" />}
         </View>
         <View style={styles.flex}>
-          <Txt variant="bodyStrong" numberOfLines={1}>{p.grower}<Txt variant="small" tone="textMuted">{`  ${p.place}`}</Txt></Txt>
+          <View style={styles.statusName}>
+            <Txt variant="bodyStrong" numberOfLines={1} style={styles.shrink}>{p.grower}</Txt>
+            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{p.place}</Txt>
+          </View>
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{p.plant}</Txt>
           <View style={styles.statusLine}>
             <View style={styles.liveDot} />
@@ -276,6 +279,7 @@ const styles = StyleSheet.create({
   statusMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
   statusArt: { width: 56, height: 56, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusName: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter },
   live: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },

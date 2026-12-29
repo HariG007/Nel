@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -5,7 +6,8 @@ import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
 
 /** One service for the whole app. Phase 6 replaces this line with the Supabase service. */
-export const service = createMockService({ latencyMs: 450 });
+// The web preview's test camera shows one fixed picture, so the reused-picture check is off there only.
+export const service = createMockService({ latencyMs: 450, reuseCheck: Platform.OS !== 'web' });
 
 export class ServiceFailure extends Error {
   kind: ServiceErrorKind;

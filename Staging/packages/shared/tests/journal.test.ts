@@ -163,3 +163,27 @@ test('service: post this week\'s share once (a retry posts once), then the next 
   const after = await svc.getShareState();
   assert.ok(after.ok && after.data.weeklyLeft === 0 && after.data.nextWeeklyOn === '2027-01-04');
 });
+
+test('service: the very same picture on a later day goes to review; turned off for the web preview only', async () => {
+  const run = async (reuseCheck: boolean) => {
+    let now = new Date('2026-12-29T04:00:00.000Z');
+    const s = createMockService({ latencyMs: 0, now: () => now, reuseCheck });
+    const g = await s.getGarden();
+    assert.ok(g.ok);
+    const id = g.data.find((x) => x.status !== 'done_today')?.id ?? g.data[0]!.id;
+    const snap = async (key: string) => {
+      const cap = await s.getCaptureContext();
+      assert.ok(cap.ok);
+      if (!cap.ok) throw new Error('no session');
+      return s.checkIn(id, { session: cap.data.session, capturedAt: now.toISOString(), offline: false, lightOk: true, sharpOk: true, plantFound: true, motionOk: true, clipOk: true, glare: false, anchorScore: 0.9, locationPass: 'pass', print: '0f0f0f0f0f0f0f0f' }, key);
+    };
+    const first = await snap('a');
+    assert.ok(first.ok);
+    now = new Date('2026-12-30T04:00:00.000Z');
+    return snap('b');
+  };
+  const on = await run(true);
+  assert.ok(on.ok && on.data.kind === 'review', JSON.stringify(on));
+  const off = await run(false);
+  assert.ok(off.ok && off.data.kind !== 'review', JSON.stringify(off));
+});
