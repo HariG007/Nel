@@ -2671,7 +2671,6 @@ export const kn: Messages = {
   'shop.plant.clear': 'ಅಳಿಸಿ',
   'shop.plant.clearA11y': 'ಎಲ್ಲಾ ಗಿಡಗಳಿಗಾಗಿ ತೋರಿಸಿ',
   'jr.lead': 'ನಿಮ್ಮ ದಿನದ ಫೋಟೋಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ನೀವು ಹಂಚಿಕೊಳ್ಳುವುದು ಮಾತ್ರ ಹೊರಗೆ ಹೋಗುತ್ತದೆ.',
-  'jr.count': '{photos} ಫೋಟೋ · {plants} ಗಿಡ · {size}',
   'jr.kb': '{n} KB',
   'jr.mb': '{n} MB',
   'jr.backupOk': 'ಸಣ್ಣ ಪ್ರತಿಗಳು Android backup ಮೂಲಕ ನಿಮ್ಮ Google ಖಾತೆಗೆ ಉಳಿಯುತ್ತವೆ.',
@@ -2723,4 +2722,9 @@ export const kn: Messages = {
   'hub.share.sub': 'ನಿಮ್ಮ ಫೋಟೋಗಳ ಕೊಲಾಜ್, ವಾರಕ್ಕೊಮ್ಮೆ ಅಥವಾ ಮೈಲಿಗಲ್ಲಿನಲ್ಲಿ',
   'sh.privacyOne': 'ಈ ಫೋಟೋ ಮಾತ್ರ ಚಿಕ್ಕದಾಗಿ ಫೋನ್‌ನಿಂದ ಹೋಗುತ್ತದೆ. ವೀಕ್ಷಕರು ನಿಮ್ಮ ನಗರ ಮಾತ್ರ ನೋಡುತ್ತಾರೆ.',
   'journal.title': 'ನನ್ನ ದಿನಚರಿ',
+  'jr.snapOne': '1 ಫೋಟೋ',
+  'jr.snapMany': '{n} ಫೋಟೋ',
+  'jr.plantOne': '1 ಗಿಡ',
+  'jr.plantMany': '{n} ಗಿಡ',
+  'jr.summary': '{snaps} · {plants} · {size}',
 };

@@ -198,7 +198,7 @@ export const FeedStatus = memo(function FeedStatus(p: FeedStatusProps) {
           </View>
         </View>
       </Pressable>
-      <CheerButton glass reactions={p.reactions} picked={p.picked} onReact={p.onReact} canCheer={p.canCheer} label={p.cheerLabel} cheeredLabel={p.cheeredLabel} />
+      <CheerButton glass round reactions={p.reactions} picked={p.picked} onReact={p.onReact} canCheer={p.canCheer} label={p.cheerLabel} cheeredLabel={p.cheeredLabel} />
     </View>
   );
 });

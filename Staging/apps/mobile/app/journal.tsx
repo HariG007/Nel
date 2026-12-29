@@ -66,7 +66,7 @@ export default function JournalScreen() {
           <>
             <Card>
               <View style={styles.summary} testID="journal-summary">
-                <Txt variant="bodyStrong">{t('jr.count', { photos: use.photos, plants: use.plants, size: sizeText(t, use.bytes) })}</Txt>
+                <Txt variant="bodyStrong">{t('jr.summary', { snaps: use.photos === 1 ? t('jr.snapOne') : t('jr.snapMany', { n: use.photos }), plants: use.plants === 1 ? t('jr.plantOne') : t('jr.plantMany', { n: use.plants }), size: sizeText(t, use.bytes) })}</Txt>
                 <Txt variant="small" tone="textMuted">{t('jr.lead')}</Txt>
               </View>
             </Card>

@@ -2672,7 +2672,6 @@ export const en = {
   'shop.plant.clear': 'Clear',
   'shop.plant.clearA11y': 'Show things for all plants',
   'jr.lead': 'Your daily snaps stay on this phone. Only what you choose to share leaves it.',
-  'jr.count': '{photos} snaps · {plants} plants · {size}',
   'jr.kb': '{n} KB',
   'jr.mb': '{n} MB',
   'jr.backupOk': 'Small copies back up to your own Google account with Android backup.',
@@ -2724,6 +2723,11 @@ export const en = {
   'hub.share.sub': 'A collage of your snaps, once a week or at a milestone',
   'sh.privacyOne': 'Only this photo leaves your phone, made small. Watchers see your city, never your place.',
   'journal.title': 'My journal',
+  'jr.snapOne': '1 snap',
+  'jr.snapMany': '{n} snaps',
+  'jr.plantOne': '1 plant',
+  'jr.plantMany': '{n} plants',
+  'jr.summary': '{snaps} · {plants} · {size}',
 } as const;
 
 export type MessageKey = keyof typeof en;

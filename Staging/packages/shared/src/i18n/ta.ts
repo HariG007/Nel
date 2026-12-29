@@ -2671,7 +2671,6 @@ export const ta: Messages = {
   'shop.plant.clear': 'அழி',
   'shop.plant.clearA11y': 'எல்லாச் செடிகளுக்கானவற்றையும் காட்டு',
   'jr.lead': 'உங்கள் தினசரி படங்கள் இந்த போனிலேயே இருக்கும். நீங்கள் பகிர்வது மட்டுமே வெளியே போகும்.',
-  'jr.count': '{photos} படங்கள் · {plants} செடிகள் · {size}',
   'jr.kb': '{n} KB',
   'jr.mb': '{n} MB',
   'jr.backupOk': 'சிறு நகல்கள் Android backup மூலம் உங்கள் Google கணக்கில் சேமிக்கப்படும்.',
@@ -2723,4 +2722,9 @@ export const ta: Messages = {
   'hub.share.sub': 'உங்கள் படங்களின் தொகுப்பு, வாரம் ஒரு முறை அல்லது மைல்கல்லில்',
   'sh.privacyOne': 'இந்தப் படம் மட்டுமே சிறிதாக்கப்பட்டு போனிலிருந்து போகும். பார்ப்பவர்கள் உங்கள் நகரத்தை மட்டும் பார்ப்பார்கள்.',
   'journal.title': 'என் பதிவேடு',
+  'jr.snapOne': '1 படம்',
+  'jr.snapMany': '{n} படங்கள்',
+  'jr.plantOne': '1 செடி',
+  'jr.plantMany': '{n} செடிகள்',
+  'jr.summary': '{snaps} · {plants} · {size}',
 };

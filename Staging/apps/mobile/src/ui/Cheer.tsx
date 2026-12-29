@@ -59,7 +59,7 @@ type Tone = 'light' | 'camera';
 /** What a photo's double-tap uses to cheer through the button, so both share one pick, one pop and one burst. */
 export interface CheerControl { cheer: () => void }
 
-export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'heart', tone = 'light', glass = false, canCheer, control, testID = 'cheer' }: {
+export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'heart', tone = 'light', glass = false, round = false, canCheer, control, testID = 'cheer' }: {
   reactions: readonly Reaction[];
   /** Today's pick, from the service (or the caller's state). */
   picked?: string;
@@ -80,6 +80,8 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
    * still says "Cheer" or "Cheered: …"); its tray opens to the left, from the button's right edge.
    */
   glass?: boolean;
+  /** With glass: the same round button on the page instead of on a photo (a solid surface, a hairline edge). */
+  round?: boolean;
   /** Asked before a cheer shows; false (it says why) stops it, so a refused cheer never flashes in. */
   canCheer?: () => boolean;
   /** Filled with a `cheer()` for DoubleTapCheer. */
@@ -315,7 +317,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
           accessibilityActions={[{ name: 'activate' }, ...opts.map((r) => ({ name: r.key, label: r.label }))]}
           onAccessibilityAction={onAction}
           style={[
-            glass ? [styles.glass, on && styles.glassOn] : [styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn)],
+            glass ? [styles.glass, on && styles.glassOn, round && styles.round, round && on && styles.roundOn] : [styles.btn, camera ? styles.btnCamera : styles.btnLight, on && (camera ? styles.btnCameraOn : styles.btnOn)],
             { transform: [{ scale: press }] },
           ]}
           testID={`${testID}-button`}
@@ -629,6 +631,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cheerGlass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.cheerGlassEdge,
   },
   glassOn: { backgroundColor: colors.cheerGlassOn, borderColor: colors.cheerGlassOn },
+  round: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+  roundOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft },
   btnEmoji: { fontSize: EMOJI, lineHeight: Math.round(EMOJI * 1.35), width: Math.round(EMOJI * 1.5), textAlign: 'center', includeFontPadding: false },
   catcher: { position: 'absolute', left: -12, top: -(GAP_UP + TRAY_H + 40), height: GAP_UP + TRAY_H + 40 + BTN_H + 24 },
   tray: {
