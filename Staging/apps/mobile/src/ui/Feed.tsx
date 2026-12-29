@@ -182,22 +182,20 @@ export const FeedStatus = memo(function FeedStatus(p: FeedStatusProps) {
   const lite = usePrefs((s) => s.lite);
   return (
     <View style={styles.status} testID={p.testID}>
-      <Pressable onPress={p.onOpenGrower} accessibilityRole="button" accessibilityLabel={`${p.grower}, ${p.place}`} hitSlop={4}>
-        <Avatar name={p.grower} size={40} />
-      </Pressable>
-      <Pressable onPress={p.onOpenPlant} accessibilityRole="button" accessibilityLabel={`${p.grower}. ${p.plant}. ${p.line}`} style={({ pressed }) => [styles.statusMain, pressed && { opacity: 0.7 }]}>
+      <Pressable onPress={p.onOpenPlant} accessibilityRole="button" accessibilityLabel={`${p.grower}, ${p.place}. ${p.plant}. ${p.line}`} style={({ pressed }) => [styles.statusMain, pressed && { opacity: 0.7 }]}>
         <View style={styles.statusArt}>
-          {lite ? <Icon name="leaf" size={20} tone="accentText" /> : <Image source={p.art} style={FILL} resizeMode="cover" />}
+          {lite ? <Icon name="leaf" size={22} tone="accentText" /> : <Image source={p.art} style={FILL} resizeMode="cover" />}
         </View>
         <View style={styles.flex}>
-          <Txt variant="bodyStrong" numberOfLines={1}>{p.grower} · {p.plant}</Txt>
+          <Txt variant="bodyStrong" numberOfLines={1}>{p.grower}<Txt variant="small" tone="textMuted">{`  ${p.place}`}</Txt></Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{p.plant}</Txt>
           <View style={styles.statusLine}>
             <View style={styles.liveDot} />
-            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{p.line}</Txt>
+            <Txt variant="caption" tone="textMuted" numberOfLines={1} style={styles.shrink}>{p.line}</Txt>
           </View>
         </View>
       </Pressable>
-      <CheerButton reactions={p.reactions} picked={p.picked} onReact={p.onReact} canCheer={p.canCheer} label={p.cheerLabel} cheeredLabel={p.cheeredLabel} />
+      <CheerButton glass reactions={p.reactions} picked={p.picked} onReact={p.onReact} canCheer={p.canCheer} label={p.cheerLabel} cheeredLabel={p.cheeredLabel} />
     </View>
   );
 });
@@ -276,7 +274,7 @@ const styles = StyleSheet.create({
   post: { gap: space.sm, paddingVertical: space.md },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter, paddingVertical: space.sm + 2 },
   statusMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
-  statusArt: { width: 44, height: 44, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  statusArt: { width: 56, height: 56, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter },
   live: { flexDirection: 'row', alignItems: 'center', gap: 6 },

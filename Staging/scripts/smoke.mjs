@@ -1162,7 +1162,7 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await tapRx('button', /^Arjun\. Keerai\. Snapped today/);
+  await tapRx('button', /^Arjun, [^.]+\. Keerai/);
   await page.getByText('Only approved followers see this plant.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a followers-only plant should show the gate'));
   await page.goBack();
   await page.waitForTimeout(500);
