@@ -1270,6 +1270,8 @@ try {
   await tapTop('Following, 2 follow requests');
   await page.getByText('2 follow requests').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Following page should list the follow requests'));
   // Two quiet tabs and one search over both (founder, 30 Dec 2026); from Watch it opens on Following.
+  await page.locator('[data-testid="conn-tab-following"]:visible').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+  await page.locator('[data-testid="conn-u_karthik"]:visible').first().waitFor({ timeout: 8000 }).catch(() => undefined);
   if (!(await page.locator('[data-testid="conn-tab-following"][aria-selected="true"]').count())) errors.push('from Watch, the page should open on Following');
   if (!(await page.locator('[data-testid^="conn-"][data-testid*="_"]:visible').count())) errors.push('Following should list the growers you follow');
   await shot('following-requests');
