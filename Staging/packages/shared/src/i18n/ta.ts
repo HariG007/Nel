@@ -2837,4 +2837,7 @@ export const ta: Messages = {
   'lh.askLive': 'விவசாயியிடம் கேளுங்கள் · இப்போது நேரலை',
   'lh.stepOf': '{total}இல் {n}',
   'lh.sec.learn': 'கற்றல்',
+  'time.dayOne': '1 நாள் முன்',
+  'gt.replies': '{n} பதில்கள்',
+  'gt.replyOne': '1 பதில்',
 };

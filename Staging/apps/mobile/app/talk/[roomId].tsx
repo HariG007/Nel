@@ -8,7 +8,7 @@ import {
 import { failureOf, useHelpTalk, useMe, usePostTalk, useReportTalk, useSolveTalk, useTalkRoom } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
-import { shortDay, shortMonth } from '../../src/lib/dates';
+import { relativeTime, shortDay, shortMonth } from '../../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
 import {
   Button, Chip, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, LoadingState, Note, NoteField, Screen, Sheet, SplitPicture, TalkSummary,
@@ -81,6 +81,8 @@ function Room({ pages, sort, onSort, refreshing, onRefresh, hasMore, loadingMore
     kind: (k: PostKind) => t(`gt.kind.${k}` as MessageKey),
     badge: (b: TalkBadge) => t(`gt.badge.${b}` as MessageKey),
     where: (p) => (p.author.city ? t('gt.where', { city: p.author.city, month: shortMonth(p.month, locale) }) : t('gt.whereNoCity', { month: shortMonth(p.month, locale) })),
+    when: (p) => relativeTime(p.createdAt, t),
+    replies: (n) => (n === 1 ? t('gt.replyOne') : t('gt.replies', { n })),
     helped: (p) => (p.helped > 0 ? String(p.helped) : t('gt.helped')),
     helpedA11y: (p) => (p.myHelped ? t('gt.helpedOnA11y', { n: p.helped }) : t('gt.helpedA11y', { n: p.helped })),
     reply: t('gt.reply'),
@@ -241,6 +243,6 @@ function ReportSheet({ post, onClose }: { post: TalkPost | null; onClose: () => 
 const styles = StyleSheet.create({
   head: { gap: space.sm },
   sorts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  list: { gap: space.sm },
+  list: { gap: space.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

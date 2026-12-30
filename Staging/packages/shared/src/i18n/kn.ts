@@ -2837,4 +2837,7 @@ export const kn: Messages = {
   'lh.askLive': 'ರೈತರನ್ನು ಕೇಳಿ · ಈಗ ನೇರಪ್ರಸಾರ',
   'lh.stepOf': '{total} ರಲ್ಲಿ {n}',
   'lh.sec.learn': 'ಕಲಿಕೆ',
+  'time.dayOne': '1 ದಿನದ ಹಿಂದೆ',
+  'gt.replies': '{n} ಉತ್ತರಗಳು',
+  'gt.replyOne': '1 ಉತ್ತರ',
 };

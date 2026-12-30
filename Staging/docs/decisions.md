@@ -2225,3 +2225,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   which one you see. Learn's filters stay while you switch tabs.
 - `/learn?tab=ask|talk&plant=` opens a tab directly (the plant page's Grow Talk row uses it). `/ask-farmer` and
   `/talk` still work on their own for links and notifications, showing the same panels.
+
+## 30 Dec 2026: Grow Talk posts, Threads layout with room
+
+- Founder's pick: Threads, more spacious and focused on context. Each thread is one white card: the face on a
+  rail joined by a thin line to its replies; name, tick (expert) or "Mentor", and "20h ago" on one line; the
+  context (city and month, the expert's role, and the kind only for a question or Paati says) under it; then the
+  words, symptom chips and the expert's note; then icon actions (helped with its count, reply with its count,
+  report on the right). Grower and New carry no badge. More padding and line height; threads 16 apart.
+- "1 days ago" now reads "1 day ago" everywhere.

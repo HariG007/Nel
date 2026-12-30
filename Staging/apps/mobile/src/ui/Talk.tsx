@@ -80,15 +80,15 @@ export function ExpertNote({ title, verdict, verdictLabel, text, by }: { title: 
   );
 }
 
-const KIND_ICON: Record<PostKind, IconName> = {
-  worked: 'checkmark-circle', try: 'bulb-outline', avoid: 'alert-circle-outline', question: 'help-outline', paati: 'sparkles-outline', note: 'chat-outline',
-};
-const BADGE_TONE: Record<TalkBadge, PillTone> = { expert: 'accent', mentor: 'dark', grower: 'neutral', new: 'neutral' };
 
 export interface TalkPostLabels {
   kind: (k: PostKind) => string;
   badge: (b: TalkBadge) => string;
   where: (p: TalkPost) => string;
+  /** "20h ago": when it was written. */
+  when: (p: TalkPost) => string;
+  /** "2 replies", for the reply button's spoken label. */
+  replies: (n: number) => string;
   helped: (p: TalkPost) => string;
   helpedA11y: (p: TalkPost) => string;
   reply: string;
@@ -134,51 +134,58 @@ function HelpedButton({ on, label, a11y, disabled, onPress, testID }: { on: bool
   );
 }
 
-function TextAction({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
+function IconAction({ icon, label, count, onPress, testID }: { icon: IconName; label: string; count?: string; onPress: () => void; testID?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={({ pressed }) => [styles.action, pressed && styles.pressed]} testID={testID}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={10} style={({ pressed }) => [styles.action, pressed && styles.pressed]} testID={testID}>
       <Icon name={icon} size={18} tone="textMuted" />
-      <Txt variant="small" tone="textMuted" numberOfLines={1}>{label}</Txt>
+      {count ? <Txt variant="small" tone="textMuted" fixed>{count}</Txt> : null}
     </Pressable>
   );
 }
 
-/** One post's body: who and where, the kind, the text, symptom chips, the expert note, and its actions. */
+/**
+ * One post in the Threads layout (founder's pick, 30 Dec 2026): the name and when on one line, the context (city,
+ * month, and the kind only when it matters: a question or Paati says) under it, then the words, any symptom chips
+ * and the expert's note, then quiet icon actions. Only Expert and Mentor carry a badge; everyone else is a name.
+ */
 function PostBody({ post, labels, reply, onHelp, onReply, onReport, onSolve, canSolve }: {
   post: TalkPost; labels: TalkPostLabels; reply: boolean;
   onHelp: (p: TalkPost) => void; onReply?: (p: TalkPost) => void; onReport: (p: TalkPost) => void; onSolve?: (p: TalkPost) => void; canSolve: boolean;
 }) {
+  const expert = post.author.badge === 'expert';
+  const loudKind = post.kind === 'question' || post.kind === 'paati';
+  const context = [labels.where(post), loudKind ? labels.kind(post.kind) : ''].filter(Boolean).join(' · ');
   return (
     <View style={styles.body}>
       <View style={styles.who}>
         <Txt variant="bodyStrong" numberOfLines={1} style={styles.shrink}>{post.author.nickname}</Txt>
-        <Pill label={post.author.org && post.author.badge === 'expert' ? `${labels.badge('expert')} · ${post.author.org}` : labels.badge(post.author.badge)} tone={BADGE_TONE[post.author.badge]} icon={post.author.badge === 'expert' ? 'verified' : undefined} />
-      </View>
-      <Txt variant="caption" tone="textMuted" numberOfLines={1}>{labels.where(post)}</Txt>
-      <View style={styles.kind}>
-        <Icon name={KIND_ICON[post.kind] ?? 'chat-outline'} size={14} tone={post.kind === 'avoid' ? 'warningText' : 'accentText'} />
-        <Txt variant="caption" tone={post.kind === 'avoid' ? 'warningText' : 'accentText'} fixed>{labels.kind(post.kind)}</Txt>
+        {expert ? <Icon name="verified" size={16} tone="accentText" /> : null}
+        {post.author.badge === 'mentor' ? <Txt variant="small" tone="textMuted" fixed>{labels.badge('mentor')}</Txt> : null}
+        <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{`· ${labels.when(post)}`}</Txt>
         {post.solved ? <Pill label={labels.solved} tone="accent" icon="checkmark" /> : null}
       </View>
-      <Txt selectable>{post.text}</Txt>
+      <Txt variant="caption" tone="textMuted" numberOfLines={1}>
+        {expert && post.author.org ? `${post.author.org}${context ? ` · ${context}` : ''}` : context}
+      </Txt>
+      <Txt selectable style={styles.words}>{post.text}</Txt>
       {post.symptoms.length ? (
         <View style={styles.symptoms}>{post.symptoms.map((s) => <Pill key={s.key} label={s.label} tone="neutral" />)}</View>
       ) : null}
       {post.note ? <ExpertNote title={labels.noteTitle} verdict={post.note.verdict} verdictLabel={post.note.verdict ? labels.verdict(post.note.verdict) : ''} text={post.note.text} by={labels.noteBy(post)} /> : null}
       <View style={styles.actions}>
-        <HelpedButton on={post.myHelped} label={labels.helped(post)} a11y={labels.helpedA11y(post)} disabled={post.mine} onPress={() => onHelp(post)} testID={`talk-help-${post.id}`} />
-        {!reply && onReply ? <TextAction icon="reply-outline" label={labels.reply} onPress={() => onReply(post)} testID={`talk-reply-${post.id}`} /> : null}
-        {reply && canSolve && !post.solved && onSolve ? <TextAction icon="checkmark-circle" label={labels.markSolved} onPress={() => onSolve(post)} /> : null}
+        <HelpedButton on={post.myHelped} label={post.helped > 0 ? String(post.helped) : ''} a11y={labels.helpedA11y(post)} disabled={post.mine} onPress={() => onHelp(post)} testID={`talk-help-${post.id}`} />
+        {!reply && onReply ? <IconAction icon="reply-outline" label={`${labels.reply}. ${labels.replies(post.replyCount)}`} count={post.replyCount ? String(post.replyCount) : undefined} onPress={() => onReply(post)} testID={`talk-reply-${post.id}`} /> : null}
+        {reply && canSolve && !post.solved && onSolve ? <IconAction icon="checkmark-circle" label={labels.markSolved} onPress={() => onSolve(post)} /> : null}
         <View style={styles.flex} />
-        {!post.mine ? <TextAction icon="flag-outline" label={labels.report} onPress={() => onReport(post)} testID={`talk-report-${post.id}`} /> : null}
+        {!post.mine ? <IconAction icon="flag-outline" label={labels.report} onPress={() => onReport(post)} testID={`talk-report-${post.id}`} /> : null}
       </View>
     </View>
   );
 }
 
 /**
- * A post and its replies, joined by a thin line from the author's face (Threads). Replies sit under it, smaller;
- * when there are more than came with the thread, a line says how many.
+ * A post and its replies, joined by a thin line from the author's face (Threads), with room to breathe: the words
+ * line up under the name, replies sit one step in with smaller faces, and a line says how many more there are.
  */
 export const TalkThread = memo(function TalkThread({ post, labels, onHelp, onReply, onReport, onSolve, footer }: {
   post: TalkPost; labels: TalkPostLabels;
@@ -190,7 +197,7 @@ export const TalkThread = memo(function TalkThread({ post, labels, onHelp, onRep
     <View style={styles.thread} testID={`talk-post-${post.id}`}>
       <View style={styles.row}>
         <View style={styles.rail}>
-          <Avatar name={post.author.nickname} size={34} />
+          <Avatar name={post.author.nickname} size={36} />
           {post.replies.length ? <View style={styles.line} /> : null}
         </View>
         <PostBody post={post} labels={labels} reply={false} onHelp={onHelp} onReply={onReply} onReport={onReport} canSolve={false} />
@@ -198,7 +205,7 @@ export const TalkThread = memo(function TalkThread({ post, labels, onHelp, onRep
       {post.replies.map((r, i) => (
         <View key={r.id} style={styles.row} testID={`talk-post-${r.id}`}>
           <View style={styles.rail}>
-            <Avatar name={r.author.nickname} size={26} />
+            <Avatar name={r.author.nickname} size={28} />
             {i < post.replies.length - 1 ? <View style={styles.line} /> : null}
           </View>
           <PostBody post={r} labels={labels} reply onHelp={onHelp} onReport={onReport} onSolve={onSolve} canSolve={asker} />
@@ -267,17 +274,17 @@ const styles = StyleSheet.create({
   summaryHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   note: { gap: 4, padding: space.sm, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: colors.accentSoft, marginTop: 2 },
   noteHead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  thread: { gap: space.xs, padding: space.md, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
-  row: { flexDirection: 'row', gap: space.sm },
-  rail: { alignItems: 'center', width: 34 },
-  line: { flex: 1, width: 2, marginTop: 4, borderRadius: 1, backgroundColor: colors.border },
-  body: { flex: 1, minWidth: 0, gap: 4, paddingBottom: 4 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  kind: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
-  symptoms: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 2 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
-  moreReplies: { paddingLeft: 34 + space.sm },
+  thread: { gap: space.md, paddingVertical: space.lg, paddingHorizontal: space.md + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  row: { flexDirection: 'row', gap: space.sm + 2 },
+  rail: { alignItems: 'center', width: 36 },
+  line: { flex: 1, width: 2, marginTop: 6, marginBottom: -space.md + 4, borderRadius: 1, backgroundColor: colors.border },
+  body: { flex: 1, minWidth: 0, gap: 2 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', minHeight: 24 },
+  words: { marginTop: space.xs, lineHeight: 24 },
+  symptoms: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.xs },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
+  moreReplies: { paddingLeft: 36 + space.sm + 2 },
   myth: { gap: space.sm, padding: space.lg, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface, minHeight: 260 },
   reveal: { gap: space.xs, paddingTop: space.xs },
   guesses: { gap: space.xs, marginTop: 'auto' },

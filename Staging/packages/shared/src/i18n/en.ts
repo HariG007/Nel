@@ -2838,6 +2838,9 @@ export const en = {
   'lh.askLive': 'Ask a farmer · live now',
   'lh.stepOf': '{n} of {total}',
   'lh.sec.learn': 'Learn',
+  'time.dayOne': '1 day ago',
+  'gt.replies': '{n} replies',
+  'gt.replyOne': '1 reply',
 } as const;
 
 export type MessageKey = keyof typeof en;

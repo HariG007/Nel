@@ -70,7 +70,8 @@ export function relativeTime(iso: string, t: (key: MessageKey, vars?: Record<str
   if (min < 1) return t('time.now');
   if (min < 60) return t('time.mins', { n: min });
   if (min < 24 * 60) return t('time.hours', { n: Math.floor(min / 60) });
-  return t('time.days', { n: Math.floor(min / (24 * 60)) });
+  const days = Math.floor(min / (24 * 60));
+  return days === 1 ? t('time.dayOne') : t('time.days', { n: days });
 }
 
 const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
