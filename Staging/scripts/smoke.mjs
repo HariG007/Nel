@@ -3002,6 +3002,61 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
+  // Grow Talk (founder, 30 Dec 2026): ten rooms per plant, a room with its picture, summary, thread and expert notes,
+  // helped, a post, a report, and the Paati says myth cards.
+  {
+    await openMenu();
+    await tapTop('Grow Talk');
+    await page.getByText('Asked by beginners. Answered by growers. Checked by experts.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow Talk should open'));
+    await tapTop('Mustard microgreens');
+    await page.waitForTimeout(700);
+    const roomsN = await page.locator('[data-testid^="talk-room-mustard_"]').count();
+    if (roomsN !== 10) errors.push(`mustard should have 10 rooms (${roomsN})`);
+    const day3 = (await page.locator('[data-testid="talk-room-mustard_normal"]').first().getAttribute('aria-label').catch(() => '')) ?? '';
+    if (!/^Question 5, What is normal, day by day: Day 3/.test(day3)) errors.push(`the Day 3 room should read as question 5 (${day3})`);
+    if (!/new$/.test(day3)) errors.push('a room with posts since the last visit should say how many are new');
+    await shot('talk-home');
+    await tapTopSel('[data-testid="talk-room-mustard_normal"]', 'the Day 3 room');
+    await page.locator('[data-testid="talk-picture"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a room should show its reference picture'));
+    await expectText('What growers agree on', 'the checked summary');
+    if (!(await page.locator('[data-testid="talk-note"]').count())) errors.push('a Paati says post should carry the expert note');
+    await expectText('Expert note', 'the note is titled');
+    await shot('talk-room');
+    await tapTopSel('[data-testid="talk-help-tp2"]', 'Helped on a post');
+    await page.waitForTimeout(500);
+    if (!/^You found this helpful/.test((await page.locator('[data-testid="talk-help-tp2"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('Helped should turn on');
+    await tapTop('Write in this room');
+    await page.locator('[data-testid="talk-text"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Write should open the composer'));
+    await tapTop('White fuzz');
+    await tapTop('Worked for me');
+    await page.locator('[data-testid="talk-text"]:visible').first().fill('Misting from the side cleared it by evening.');
+    await shot('talk-compose');
+    await tap('Post', 'button');
+    await page.getByText('Posted', { exact: true }).first().waitFor({ timeout: 6000 }).catch(() => errors.push('a post should go up'));
+    await page.getByText('Misting from the side cleared it by evening.').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the new post should show in the room'));
+    await clearToasts();
+    await tapTopSel('[data-testid="talk-report-tp4"]', 'Report on a post');
+    await tapTop('Spam or fake cheers');
+    await page.getByRole('button', { name: 'Report', exact: true }).last().click({ timeout: 4000 }).catch(() => errors.push('the report sheet should have a Report button'));
+    await page.waitForTimeout(700);
+    if (await page.locator('[data-testid="talk-post-tp4"]').count()) errors.push('a reported post should leave the view');
+    await clearToasts();
+    await page.goBack();
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: /^Paati says: myth or fact\?/ }).first().click({ timeout: 6000 }).catch(() => errors.push('Grow Talk should lead to the myth cards'));
+    await page.locator('[data-testid="myth-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a myth card should show'));
+    await expectText('Soaking seeds in rice water makes them sprout faster.', "the plant's own card comes first");
+    await tapTopSel('[data-testid="myth-guess-myth"]', 'guess Myth');
+    await page.getByText('You got it').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a right guess should say so'));
+    await shot('talk-myths');
+    await tap('Next card', 'button');
+    await page.waitForTimeout(500);
+    if (!(await page.locator('[data-testid="myth-guess-works"]:visible').count())) errors.push('the next card should wait for a guess');
+    await page.goBack();
+    await page.waitForTimeout(500);
+    await page.goBack();
+    await page.waitForTimeout(400);
+  }
   // Part 28 (S50, S51): Settings, then Privacy and data: modes, what others see, people, download my data, history.
   {
     await openMenu();

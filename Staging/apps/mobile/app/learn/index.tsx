@@ -11,7 +11,7 @@ import { useT } from '../../src/lib/i18n';
 import { shortDay } from '../../src/lib/dates';
 import { selectFeedback } from '../../src/lib/haptics';
 import { KIND_ICON, kicker, langLine, learnPhoto, isVideo } from '../../src/features/learn/learnText';
-import { Button, Chip, ChipScroll, EmptyState, ErrorState, LearnRow, LoadingState, Screen, Segmented, SessionCard, Txt } from '../../src/ui';
+import { Button, Chip, ChipScroll, EmptyState, ErrorState, InfoPill, LearnRow, LoadingState, Screen, Segmented, SessionCard, Txt } from '../../src/ui';
 
 type Tab = 'all' | 'saved';
 type Quick = 'mine' | 'season' | 'region' | 'lang';
@@ -52,8 +52,11 @@ export default function LearnHubScreen() {
           <LoadingState rows={4} />
         ) : hub.isError && !data ? (
           <ErrorState failure={failureOf(hub.error)} onRetry={() => hub.refetch()} />
-        ) : data?.session ? (
-          <Session s={data.session} open={data.openQuestions} />
+        ) : data ? (
+          <>
+            {data.session ? <Session s={data.session} open={data.openQuestions} /> : null}
+            <InfoPill icon="chat-outline" text={`${t('gt.title')}: ${t('gt.openSub')}`} onPress={() => router.push(params.plant ? { pathname: '/talk', params: { plant: params.plant } } : '/talk')} />
+          </>
         ) : null}
       </Screen>
     </>

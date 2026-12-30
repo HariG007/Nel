@@ -31,6 +31,7 @@ export const ICON_GLYPHS = {
   'camera-outline': { cp: 0xe412, fill: false }, // photo_camera
   'camera-switch': { cp: 0xefeb, fill: false }, // cameraswitch
   'campaign-outline': { cp: 0xef49, fill: false }, // campaign
+  'cards-outline': { cp: 0xe41d, fill: false }, // style
   'chat': { cp: 0xe0c9, fill: true }, // chat
   'chat-outline': { cp: 0xe0cb, fill: false }, // chat_bubble
   'checklist-outline': { cp: 0xe6b1, fill: false }, // checklist
@@ -56,6 +57,7 @@ export const ICON_GLYPHS = {
   'eye': { cp: 0xe8f4, fill: true }, // visibility
   'eye-off-outline': { cp: 0xe8f5, fill: false }, // visibility_off
   'eye-outline': { cp: 0xe8f4, fill: false }, // visibility
+  'flag-outline': { cp: 0xf0c6, fill: false }, // flag
   'flame': { cp: 0xef55, fill: true }, // local_fire_department
   'flame-outline': { cp: 0xef55, fill: false }, // local_fire_department
   'flash-off-outline': { cp: 0xe3e6, fill: false }, // flash_off
@@ -124,6 +126,8 @@ export const ICON_GLYPHS = {
   'refresh': { cp: 0xe5d5, fill: false }, // refresh
   'remove': { cp: 0xe15b, fill: false }, // remove
   'replay': { cp: 0xe042, fill: false }, // replay
+  'reply-outline': { cp: 0xe15e, fill: false }, // reply
+  'restaurant-outline': { cp: 0xe56c, fill: false }, // restaurant
   'school-outline': { cp: 0xe80c, fill: false }, // school
   'scissors-outline': { cp: 0xe14e, fill: false }, // content_cut
   'search': { cp: 0xef7a, fill: false }, // search
@@ -168,4 +172,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_186c079d', fill: 'NelSymbolsFill_186c079d' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_8ab4c1ed', fill: 'NelSymbolsFill_8ab4c1ed' } as const;

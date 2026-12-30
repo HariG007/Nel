@@ -36,6 +36,11 @@ import { checkDishCaption, harvestGate, HARVEST_AMOUNTS, nextPlantAfter } from '
 import { canChangePlant, canMove, easierPlant, FAIL_REASONS, learningLog, restartBy, restartKeepsStreak } from '../../domain/failure.ts';
 import { nextSlot } from '../../domain/garden.ts';
 import { cleanShop, type Shop } from '../../domain/shop.ts';
+import {
+  badgeFor, canHelp, checkPost, decodeCursor, encodeCursor, isTalkKey, mythGuess, mythsFor, newSince, parseTalkCatalog, pick3, postMonth, rankPosts,
+  talkGate, VERDICTS, type PostKind, type TalkBadge, type Verdict,
+} from '../../domain/talk.ts';
+import { sampleTalkCatalog, SAMPLE_TALK_POSTS } from './talkData.ts';
 import { pickSponsor, type SponsorPlacement } from '../../domain/sponsors.ts';
 import { canShare, shareState, streakMilestoneFor, type Milestone } from '../../domain/share.ts';
 import { isReusedPicture } from '../../domain/journal.ts';
@@ -61,7 +66,7 @@ import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, ShareView, FollowState, Grow, GrowDetail,
-  ChatCandidate, ChatMessage, ChatSummary, ChatThread, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
+  ChatCandidate, ChatMessage, ChatSummary, ChatThread, TalkRooms, TalkRoomCard, TalkPage, TalkPost, MythDeck, MythAnswer, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -187,6 +192,15 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let learnSaved: Set<string>;
   let questions: Array<{ id: string; text: string; plantId: PlantId | null; votes: number; status: 'open' | 'picked' | 'answered'; askedBy: string; at: string; answerId: string | null; myVote: boolean; mine: boolean; masked: boolean }>;
   let qnaVotes: { day: string; count: number };
+  // Grow Talk (founder, 30 Dec 2026). The catalog is server content, read through the same parser the app trusts.
+  type StoredTalk = {
+    id: string; room: string; parent: string | null; kind: PostKind; text: string; createdAt: string; helped: number; solved: boolean;
+    author: { id: string; nickname: string; badge: TalkBadge; org: string | null; city: string | null }; symptoms: string[]; mine: boolean;
+    note: { verdict: Verdict | null; text: string; by: string; org: string; checkedOn: string } | null; hiddenForMe: boolean;
+  };
+  const talkCatalog = parseTalkCatalog(sampleTalkCatalog(), new Set(PLANTS.map((p) => p.id)));
+  let talkPosts: StoredTalk[], talkHelped: Set<string>, talkReported: Set<string>, talkSeen: Map<string, string>, talkLast: Map<string, string>;
+  let talkDay: { day: string; posts: number; helped: number; reports: number }, mythAnswers: Map<string, Verdict>;
   /** When each plant was started (the 48-hour window to swap a wrong pick), and which were swapped already. */
   let startedAt: Map<string, string>, swapped: Set<string>;
   /** The admin Feedback inbox (the console reads it in the admin phase). */
@@ -314,6 +328,19 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       at: new Date(options.now().getTime() - q.daysAgo * 86_400_000).toISOString(), myVote: !!q.myVote, mine: false, masked: false,
     }));
     qnaVotes = { day: '', count: 0 };
+    talkPosts = SAMPLE_TALK_POSTS.map((p) => ({
+      id: p.id, room: p.room, parent: p.parent ?? null, kind: p.kind, text: p.text, helped: p.helped, solved: !!p.solved,
+      createdAt: new Date(options.now().getTime() - p.hoursAgo * 3_600_000).toISOString(),
+      author: { id: p.who.id, nickname: p.who.nickname, badge: p.who.badge, org: 'org' in p.who ? (p.who.org ?? null) : null, city: p.who.city },
+      symptoms: p.symptoms ?? [], mine: false, note: p.note ?? null, hiddenForMe: false,
+    }));
+    talkHelped = new Set();
+    talkReported = new Set();
+    // Mustard's Day 3 room was last opened a day ago, so its newer posts show as new.
+    talkSeen = new Map([['mustard_normal', new Date(options.now().getTime() - 24 * 3_600_000).toISOString()]]);
+    talkLast = new Map();
+    talkDay = { day: '', posts: 0, helped: 0, reports: 0 };
+    mythAnswers = new Map();
     failures = new Map();
     moved = new Set();
     restarts = new Map();
@@ -382,6 +409,44 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     id: q.id, text: q.text, plantId: q.plantId, votes: q.votes, myVote: q.myVote, mine: q.mine, status: q.status,
     askedAt: q.at, askedBy: q.mine ? me.nickname : q.askedBy, answerId: q.answerId, masked: q.masked,
   });
+  const talkToday = () => {
+    if (talkDay.day !== today()) talkDay = { day: today(), posts: 0, helped: 0, reports: 0 };
+    return talkDay;
+  };
+  const talkGateNow = () => {
+    const counted = [...history.values()].reduce((n, rec) => n + Object.values(rec).filter((r) => r.outcome === 'pass' || r.outcome === 'soft_pass').length, 0);
+    return talkGate({ paused: options.scenario === 'suspended', countedSnaps: counted, joinedOn: me.joinedOn ?? null, now: options.now() });
+  };
+  const talkCategory = (key: string, loc: Locale) => {
+    const c = talkCatalog.categories.find((x) => x.key === key);
+    return { key, title: c ? pick3(c.title, loc) : key, icon: c?.icon ?? '' };
+  };
+  const talkCard = (r: (typeof talkCatalog.rooms)[number], number: number, loc: Locale): TalkRoomCard => {
+    const all = talkPosts.filter((p) => p.room === r.id && !p.hiddenForMe);
+    const last = all.reduce<string | null>((m, p) => (!m || p.createdAt > m ? p.createdAt : m), null);
+    return {
+      id: r.id, plantId: r.plantId, category: talkCategory(r.category, loc), number, question: pick3(r.question, loc),
+      posts: all.length, newCount: newSince(all, talkSeen.get(r.id) ?? null), lastAt: last, hasSummary: !!r.summary,
+    };
+  };
+  const talkView = (p: StoredTalk, loc: Locale, withReplies: boolean): TalkPost => {
+    const room = talkCatalog.rooms.find((r) => r.id === p.room);
+    const sym = new Map((room?.symptoms ?? []).map((x) => [x.key, pick3(x.label, loc)]));
+    const kids = withReplies ? talkPosts.filter((x) => x.parent === p.id && !x.hiddenForMe).sort((a, b) => Number(b.solved) - Number(a.solved) || a.createdAt.localeCompare(b.createdAt)) : [];
+    return {
+      id: p.id, roomId: p.room, parentId: p.parent, kind: p.kind, text: p.text,
+      author: { ...p.author, character: null }, month: postMonth(p.createdAt), createdAt: p.createdAt, helped: p.helped, myHelped: talkHelped.has(p.id),
+      mine: p.mine, solved: p.solved, symptoms: p.symptoms.filter((k) => sym.has(k)).map((k) => ({ key: k, label: sym.get(k)! })),
+      note: p.note ? { verdict: p.note.verdict, text: p.note.text, by: { name: p.note.by, org: p.note.org }, checkedOn: p.note.checkedOn } : null,
+      replies: kids.slice(0, 3).map((k) => talkView(k, loc, false)), replyCount: kids.length,
+    };
+  };
+  const mythAnswer = (mythId: string, loc: Locale): MythAnswer | null => {
+    const m = talkCatalog.myths.find((x) => x.id === mythId);
+    const g = mythAnswers.get(mythId);
+    if (!m || !g) return null;
+    return { guess: g, verdict: m.verdict, note: pick3(m.note, loc), by: { name: m.by, org: m.org }, checkedOn: m.checkedOn, result: mythGuess(m.verdict, g) };
+  };
   const votedToday = () => (qnaVotes.day === today() ? qnaVotes.count : 0);
   const startedDay = () => chatsStarted.day;
   const mutualWith = (gid: string) => growers.get(gid)?.follow === 'following' && sampleFollowers.some((f) => f.id === gid);
@@ -1650,6 +1715,123 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       q.myVote = on;
       q.votes = Math.max(0, q.votes + (on ? 1 : -1));
       return { ok: true, data: questionView(q) };
+    }),
+    getTalkRooms: (plantId) => run<TalkRooms>(() => {
+      const loc = options.locale ?? 'en';
+      const mine = [...new Set(active().map((g) => g.plantId))];
+      const plant = plantId ?? mine[0] ?? 'mustard';
+      if (!PLANTS.some((p) => p.id === plant)) return fail('not_found', 'This plant has no rooms yet.', 'talk_plant');
+      const rooms = talkCatalog.rooms.filter((r) => r.plantId === plant).map((r, i) => talkCard(r, i + 1, loc));
+      return { ok: true, data: { plantId: plant, rooms, myPlants: mine, myths: mythsFor(talkCatalog.myths, plant, new Set()).length, catalogVersion: talkCatalog.version } };
+    }, undefined, { whileSuspended: true }),
+    getTalkRoom: (roomId, sort, cursor) => run<TalkPage>(() => {
+      const loc = options.locale ?? 'en';
+      const at = talkCatalog.rooms.findIndex((r) => r.id === roomId);
+      const room = at >= 0 ? talkCatalog.rooms[at]! : null;
+      if (!room || !isTalkKey(roomId)) return fail('not_found', 'This room is no longer here.', 'talk_room');
+      const number = talkCatalog.rooms.filter((r) => r.plantId === room.plantId).findIndex((r) => r.id === roomId) + 1;
+      const card = talkCard(room, number, loc);
+      const top = talkPosts.filter((p) => p.room === roomId && !p.parent && !p.hiddenForMe);
+      const ranked = rankPosts(top.map((p) => ({ ...p, badge: p.author.badge, hasNote: !!p.note, city: p.author.city })), sort === 'city' || sort === 'newest' ? sort : 'helpful', { now: options.now(), city: me.city });
+      const from = decodeCursor(cursor);
+      const size = talkCatalog.limits.pageSize;
+      const page = ranked.slice(from, from + size).map((p) => talkView(p, loc, true));
+      talkSeen.set(roomId, options.now().toISOString());
+      const sym = new Map(room.symptoms.map((x) => [x.key, pick3(x.label, loc)]));
+      return {
+        ok: true,
+        data: {
+          room: {
+            ...card,
+            picture: room.picture ? { normal: pick3(room.picture.normal, loc), problem: pick3(room.picture.problem, loc), ref: room.picture.ref } : null,
+            symptoms: [...sym].map(([key, label]) => ({ key, label })),
+            summary: room.summary ? { text: pick3(room.summary.text, loc), by: { name: room.summary.by, org: room.summary.org }, checkedOn: room.summary.checkedOn } : null,
+          },
+          posts: page, next: from + size < ranked.length ? encodeCursor(from + size) : null, total: ranked.length,
+          gate: talkGateNow(), limits: talkCatalog.limits, postedToday: talkToday().posts, helpedToday: talkToday().helped,
+        },
+      };
+    }, undefined, { whileSuspended: true }),
+    postTalk: (input, key) => run<TalkPost>(() => once(`talk:${key}`, () => {
+      const loc = options.locale ?? 'en';
+      const room = talkCatalog.rooms.find((r) => r.id === input.roomId);
+      if (!room) return fail('not_found', 'This room is no longer here.', 'talk_room');
+      const parent = input.parentId ? talkPosts.find((p) => p.id === input.parentId) : null;
+      if (input.parentId && (!parent || parent.room !== room.id || parent.parent || parent.hiddenForMe)) return fail('not_found', 'That post is no longer here.', 'talk_post');
+      const dayAgo = options.now().getTime() - 86_400_000;
+      const check = checkPost({
+        text: typeof input.text === 'string' ? input.text : '', kind: input.kind, isReply: !!parent, gate: talkGateNow(), limits: talkCatalog.limits, now: options.now(),
+        postedToday: talkToday().posts, lastInRoomAt: talkLast.get(room.id) ?? null,
+        myRecent: talkPosts.filter((p) => p.mine && p.room === room.id && new Date(p.createdAt).getTime() > dayAgo),
+        symptoms: Array.isArray(input.symptoms) ? input.symptoms : [], allowedSymptoms: new Set(room.symptoms.map((x) => x.key)),
+      });
+      if (!check.ok) {
+        const msg = {
+          too_short: 'Write a little more.', too_long: 'Keep it to 280 characters.', daily_cap: 'That is 20 posts today. More tomorrow.',
+          cooldown: 'Wait a few seconds before posting here again.', gate: 'You can post after your first counted snap, or after a week on Nel.',
+          paused: 'Your account is paused while we review a report.', kind: 'That kind of post cannot go there.', duplicate: 'You said nearly the same thing here already.',
+        }[check.reason];
+        const kind = check.reason === 'daily_cap' || check.reason === 'cooldown' ? 'rate_limited' : check.reason === 'paused' ? 'suspended' : 'validation';
+        return fail(kind, msg, `talk_${check.reason}`);
+      }
+      const harvestsHere = [...harvests.values()].filter((h) => h.plantId === room.plantId).length;
+      const helpedPosts = talkPosts.filter((p) => p.mine && p.helped > 0).length;
+      const post: StoredTalk = {
+        id: id('tp'), room: room.id, parent: parent?.id ?? null, kind: input.kind, text: check.text, createdAt: options.now().toISOString(), helped: 0, solved: false,
+        author: { id: me.id, nickname: me.nickname, badge: badgeFor({ expert: false, harvests: harvestsHere, helpedPosts }), org: null, city: me.browseOnly ? null : me.city },
+        symptoms: check.symptoms, mine: true, note: null, hiddenForMe: false,
+      };
+      talkPosts.push(post);
+      talkToday().posts += 1;
+      talkLast.set(room.id, post.createdAt);
+      return { ok: true, data: talkView(post, loc, true) };
+    })),
+    helpTalk: (postId, on) => run<{ id: string; helped: number; myHelped: boolean }>(() => {
+      const p = talkPosts.find((x) => x.id === postId && !x.hiddenForMe);
+      if (!p) return fail('not_found', 'That post is no longer here.', 'talk_post');
+      const already = talkHelped.has(postId);
+      if (already === on) return { ok: true, data: { id: postId, helped: p.helped, myHelped: on } };
+      const check = canHelp({ mine: p.mine, on, already, helpedToday: talkToday().helped, limits: talkCatalog.limits });
+      if (!check.ok) return fail(check.reason === 'daily_cap' ? 'rate_limited' : 'validation', check.reason === 'own' ? 'You cannot mark your own post as helpful.' : 'That is a lot of helpful taps today. More tomorrow.', `talk_help_${check.reason}`);
+      if (on) { talkHelped.add(postId); p.helped += 1; talkToday().helped += 1; } else { talkHelped.delete(postId); p.helped = Math.max(0, p.helped - 1); }
+      return { ok: true, data: { id: postId, helped: p.helped, myHelped: on } };
+    }),
+    markTalkSolved: (postId) => run<{ id: string; parentId: string }>(() => {
+      const p = talkPosts.find((x) => x.id === postId && !x.hiddenForMe);
+      const parent = p?.parent ? talkPosts.find((x) => x.id === p.parent) : null;
+      if (!p || !parent) return fail('not_found', 'That post is no longer here.', 'talk_post');
+      if (!parent.mine || parent.kind !== 'question') return fail('validation', 'Only the person who asked can mark an answer as solved.', 'talk_solve');
+      for (const x of talkPosts) if (x.parent === parent.id) x.solved = x.id === p.id;
+      return { ok: true, data: { id: p.id, parentId: parent.id } };
+    }),
+    reportTalk: (postId, reason) => run<{ id: string }>(() => {
+      const p = talkPosts.find((x) => x.id === postId);
+      if (!p) return fail('not_found', 'That post is no longer here.', 'talk_post');
+      if (p.mine) return fail('validation', 'You cannot report your own post.', 'talk_report_own');
+      if (!['spam', 'unsafe', 'location', 'impersonation', 'self_harm', 'other'].includes(reason)) return fail('validation', 'Pick a reason.', 'talk_report_reason');
+      if (!talkReported.has(postId)) {
+        if (talkToday().reports >= talkCatalog.limits.reportsPerDay) return fail('rate_limited', 'You have reported a lot today. Our team will look at them.', 'talk_report_cap');
+        talkReported.add(postId);
+        talkToday().reports += 1;
+      }
+      // A reported post (and its replies) leaves the reporter's view at once; the team reviews it.
+      for (const x of talkPosts) if (x.id === postId || x.parent === postId) x.hiddenForMe = true;
+      return { ok: true, data: { id: postId } };
+    }),
+    getMyths: (plantId) => run<MythDeck>(() => {
+      const loc = options.locale ?? 'en';
+      const answered = new Set(mythAnswers.keys());
+      const cards = mythsFor(talkCatalog.myths, plantId, answered).map((m) => ({ id: m.id, category: talkCategory(m.category, loc), claim: pick3(m.claim, loc), answered: mythAnswer(m.id, loc) }));
+      const right = [...mythAnswers].filter(([id, g]) => { const m = talkCatalog.myths.find((x) => x.id === id); return m ? mythGuess(m.verdict, g) === 'right' : false; }).length;
+      return { ok: true, data: { cards, answered: cards.filter((c) => c.answered).length, right } };
+    }, { cards: [], answered: 0, right: 0 }),
+    answerMyth: (mythId, guess) => run<MythAnswer>(() => {
+      const loc = options.locale ?? 'en';
+      if (!talkCatalog.myths.some((m) => m.id === mythId)) return fail('not_found', 'This card is no longer here.', 'myth_gone');
+      if (!VERDICTS.includes(guess)) return fail('validation', 'Pick Works, Partly or Myth.', 'myth_guess');
+      // The first guess stands: asking again returns the same answer.
+      if (!mythAnswers.has(mythId)) mythAnswers.set(mythId, guess);
+      return { ok: true, data: mythAnswer(mythId, loc)! };
     }),
     getChats: () => run<ChatSummary[]>(() => {
       const rank = (c: ChatSummary) => (c.status === 'request_in' ? 0 : c.status === 'closed' || c.status === 'declined' ? 2 : 1);

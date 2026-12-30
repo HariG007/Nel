@@ -17,6 +17,7 @@ import type { LedgerEntry } from '../domain/credits.ts';
 import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
+import type { PostGate, PostKind, TalkBadge, TalkLimits, TalkSort, Verdict } from '../domain/talk.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
 import type { SoonGame } from '../domain/splash.ts';
 import type { Shop } from '../domain/shop.ts';
@@ -486,6 +487,35 @@ export interface QnaQuestion {
 export interface LearnHub { items: LearnItem[]; savedCount: number; session: QnaSession | null; openQuestions: number }
 export interface QnaBoard { session: QnaSession; questions: QnaQuestion[]; askedThisMonth: number; votedToday: number; closed: boolean }
 
+/** Grow Talk (founder, 30 Dec 2026): text-only rooms per plant and category. All text comes in the app language. */
+export interface TalkCategory { key: string; title: string; icon: string }
+export interface TalkRoomCard {
+  id: string; plantId: PlantId; category: TalkCategory; number: number; question: string;
+  posts: number; newCount: number; lastAt: string | null; hasSummary: boolean;
+}
+export interface TalkRooms { plantId: PlantId; rooms: TalkRoomCard[]; myPlants: PlantId[]; myths: number; catalogVersion: number }
+export interface TalkExpert { name: string; org: string }
+export interface TalkNote { verdict: Verdict | null; text: string; by: TalkExpert; checkedOn: string }
+export interface TalkAuthor { id: string; nickname: string; badge: TalkBadge; org: string | null; city: string | null; character: string | null }
+export interface TalkPost {
+  id: string; roomId: string; parentId: string | null; kind: PostKind; text: string; author: TalkAuthor;
+  /** "YYYY-MM" on IST: shown as "Chennai · Dec" so a tip is read with its season. */
+  month: string; createdAt: string; helped: number; myHelped: boolean; mine: boolean; solved: boolean;
+  symptoms: Array<{ key: string; label: string }>; note: TalkNote | null;
+  /** Replies to a question or tip (one level), oldest first; at most 3 come with the thread, `replyCount` says how many in all. */
+  replies: TalkPost[]; replyCount: number;
+}
+export interface TalkRoomDetail extends TalkRoomCard {
+  picture: { normal: string; problem: string; ref: string } | null;
+  symptoms: Array<{ key: string; label: string }>;
+  summary: { text: string; by: TalkExpert; checkedOn: string } | null;
+}
+export interface TalkPage { room: TalkRoomDetail; posts: TalkPost[]; next: string | null; total: number; gate: PostGate; limits: TalkLimits; postedToday: number; helpedToday: number }
+export interface TalkPostInput { roomId: string; parentId: string | null; kind: PostKind; text: string; symptoms: string[] }
+export interface MythCard { id: string; category: TalkCategory; claim: string; answered: MythAnswer | null }
+export interface MythAnswer { guess: Verdict; verdict: Verdict; note: string; by: TalkExpert; checkedOn: string; result: 'right' | 'close' | 'wrong' }
+export interface MythDeck { cards: MythCard[]; answered: number; right: number }
+
 /** One chat in Messages (S49). */
 export interface ChatSummary {
   id: string;
@@ -932,6 +962,15 @@ export interface NelService {
   getQnaBoard(): Promise<Result<QnaBoard>>;
   askQuestion(text: string, plantId: PlantId | null, key: string): Promise<Result<QnaQuestion>>;
   voteQuestion(id: string, on: boolean): Promise<Result<QnaQuestion>>;
+  /** Grow Talk: a plant's rooms; a room's posts a page at a time; write (idempotent by key), helped, report; myth cards. */
+  getTalkRooms(plantId: PlantId | null): Promise<Result<TalkRooms>>;
+  getTalkRoom(roomId: string, sort: TalkSort, cursor: string | null): Promise<Result<TalkPage>>;
+  postTalk(input: TalkPostInput, key: string): Promise<Result<TalkPost>>;
+  helpTalk(postId: string, on: boolean): Promise<Result<{ id: string; helped: number; myHelped: boolean }>>;
+  markTalkSolved(postId: string): Promise<Result<{ id: string; parentId: string }>>;
+  reportTalk(postId: string, reason: ReportReason): Promise<Result<{ id: string }>>;
+  getMyths(plantId: PlantId | null): Promise<Result<MythDeck>>;
+  answerMyth(id: string, guess: Verdict): Promise<Result<MythAnswer>>;
   getChats(): Promise<Result<ChatSummary[]>>;
   getChat(chatId: string): Promise<Result<ChatThread>>;
   getChatCandidates(growId: string): Promise<Result<ChatCandidate[]>>;

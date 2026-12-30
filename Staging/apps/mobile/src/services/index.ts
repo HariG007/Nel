@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -724,6 +724,103 @@ export function useVoteQuestion() {
     onMutate: (v) => { put({ id: v.id, myVote: v.on, votes: Math.max(0, v.votes + (v.on ? 1 : -1)) }); },
     onError: (_e, v) => { put({ id: v.id, myVote: !v.on, votes: v.votes }); },
     onSuccess: (q) => put(q),
+  });
+}
+
+/**
+ * Grow Talk (30 Dec 2026). Rooms and posts are server content: kept fresh a minute, a room's posts paged (20).
+ * Helped taps show at once and roll back if refused; a new post goes to the top of the room's first page.
+ */
+export function useTalkRooms(plantId: PlantId | null) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['talkRooms', plantId, scenario], queryFn: () => call(scenario, () => service.getTalkRooms(plantId)), staleTime: 60_000, placeholderData: keepPreviousData });
+}
+
+export function useTalkRoom(roomId: string | undefined, sort: TalkSort) {
+  const scenario = useScenario();
+  return useInfiniteQuery({
+    queryKey: ['talkRoom', roomId, sort, scenario],
+    enabled: !!roomId,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => call(scenario, () => service.getTalkRoom(roomId ?? '', sort, pageParam)),
+    getNextPageParam: (last: TalkPage) => last.next,
+    staleTime: 30_000,
+  });
+}
+
+type TalkPages = { pages: TalkPage[]; pageParams: unknown[] };
+const mapPosts = (data: TalkPages | undefined, fn: (p: TalkPost) => TalkPost): TalkPages | undefined => (data ? {
+  ...data, pages: data.pages.map((pg) => ({ ...pg, posts: pg.posts.map((p) => fn({ ...p, replies: p.replies.map(fn) })) })),
+} : data);
+
+export function usePostTalk() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { input: TalkPostInput; key: string }) => call(scenario, () => service.postTalk(v.input, v.key)),
+    onSuccess: (post) => {
+      qc.setQueriesData<TalkPages>({ queryKey: ['talkRoom', post.roomId] }, (old) => {
+        if (!old || !old.pages.length) return old;
+        if (post.parentId) return mapPosts(old, (p) => (p.id === post.parentId && !p.replies.some((r) => r.id === post.id) ? { ...p, replies: [...p.replies, post], replyCount: p.replyCount + 1 } : p));
+        const [first, ...rest] = old.pages;
+        if (!first || first.posts.some((p) => p.id === post.id)) return old;
+        return { ...old, pages: [{ ...first, posts: [post, ...first.posts], total: first.total + 1, postedToday: first.postedToday + 1 }, ...rest] };
+      });
+      qc.invalidateQueries({ queryKey: ['talkRooms'] });
+    },
+  });
+}
+
+export function useHelpTalk() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  const put = (id: string, helped: number, myHelped: boolean) => qc.setQueriesData<TalkPages>({ queryKey: ['talkRoom'] }, (old) => mapPosts(old, (p) => (p.id === id ? { ...p, helped, myHelped } : p)));
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean; helped: number }) => call(scenario, () => service.helpTalk(v.id, v.on)),
+    onMutate: (v) => put(v.id, Math.max(0, v.helped + (v.on ? 1 : -1)), v.on),
+    onError: (_e, v) => put(v.id, v.helped, !v.on),
+    onSuccess: (r) => put(r.id, r.helped, r.myHelped),
+  });
+}
+
+export function useSolveTalk() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string }) => call(scenario, () => service.markTalkSolved(v.id)),
+    onSuccess: (r) => qc.setQueriesData<TalkPages>({ queryKey: ['talkRoom'] }, (old) => mapPosts(old, (p) => (p.parentId === r.parentId ? { ...p, solved: p.id === r.id } : p))),
+  });
+}
+
+export function useReportTalk() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; reason: ReportReason }) => call(scenario, () => service.reportTalk(v.id, v.reason)),
+    onSuccess: (r) => {
+      // Gone from this person's view at once, replies included; the next load agrees.
+      qc.setQueriesData<TalkPages>({ queryKey: ['talkRoom'] }, (old) => (old ? {
+        ...old, pages: old.pages.map((pg) => ({ ...pg, posts: pg.posts.filter((p) => p.id !== r.id).map((p) => ({ ...p, replies: p.replies.filter((x) => x.id !== r.id) })) })),
+      } : old));
+    },
+  });
+}
+
+export function useMyths(plantId: PlantId | null) {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['myths', plantId, scenario], queryFn: () => call(scenario, () => service.getMyths(plantId)), staleTime: 5 * 60_000 });
+}
+
+export function useAnswerMyth() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; guess: Verdict }) => call(scenario, () => service.answerMyth(v.id, v.guess)),
+    onSuccess: (a, v) => qc.setQueriesData<MythDeck>({ queryKey: ['myths'] }, (old) => (old ? {
+      ...old, cards: old.cards.map((c) => (c.id === v.id ? { ...c, answered: a } : c)),
+      answered: old.answered + (old.cards.find((c) => c.id === v.id)?.answered ? 0 : 1),
+      right: old.right + (a.result === 'right' && !old.cards.find((c) => c.id === v.id)?.answered ? 1 : 0),
+    } : old)),
   });
 }
 

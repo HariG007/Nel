@@ -17,6 +17,17 @@ export function shortDay(day: string, locale: Locale): string {
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** "December 2026" for a "2026-12" month key, in the app language where the phone supports it. */
+/** "Dec" for "2026-12" (short month, in the app language); the raw value if it is not a month. */
+export function shortMonth(month: string, locale: Locale): string {
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m || m < 1 || m > 12) return month;
+  try {
+    return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString(TAG[locale], { month: 'short', timeZone: 'UTC' });
+  } catch {
+    return MONTHS[m - 1] ?? month;
+  }
+}
+
 export function monthLabel(month: string, locale: Locale): string {
   const [y, m] = month.split('-').map(Number);
   if (!y || !m) return month;

@@ -2180,3 +2180,25 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Always at the bottom: above the tab bar and pinned main buttons, higher on the camera, above the keyboard.
   Screen readers hear each new toast once. Lite mode and Reduce Motion skip the motion.
 - Every call now says its kind; an unmarked call is a note, so nothing wears the wrong colour.
+
+## 30 Dec 2026: Grow Talk (Phase 1)
+
+- An open, text-only community: every plant has ten rooms, one per category, in the same order for every plant
+  (seeds, tray and soil, watering, light, what is normal, mould, pests, season, harvest, recipes). Each room has
+  one fixed question, one reference picture (normal next to problem), and an expert-checked "What growers agree on".
+  First called Thinnai; renamed to plain English so every language reads it the same.
+- Founder's picks 1 (thread room), 4 (expert note with a Works / Partly / Myth stamp) and 9 (Paati says cards).
+- Built to change without an app update: categories, questions, pictures, symptom chips, myth cards and limits are
+  server content read through `parseTalkCatalog`, which skips anything it does not understand and clamps every
+  limit to safe bounds. An unknown icon falls back to a plain one; an unknown post kind shows as a note.
+- Posts: 2 to 280 characters, up to 4 lines, cleaned of hidden and direction characters, contacts and links masked.
+  20 a day, 30 s between two posts in one room, no near-copies of your own recent post, idempotent by key.
+  Kinds: Worked for me, Try this, Avoid this, Question, Paati says; replies are one level deep. A question can
+  carry up to 4 symptom chips. Who may post: a counted snap or a week on Nel; never while paused (still reads).
+- Ranking: solved and expert-noted first, then helpful taps weighted by badge (expert, mentor, grower, new),
+  fading by half after 60 days; Newest; My city. 20 posts a page. Helped: never your own, 60 a day, rollback.
+- Safety: report (6 reasons, 10 a day) hides the post and its replies for the reporter at once; no DMs from rooms;
+  only nickname and city shown; a "read the label" note in pest rooms. Ta/kn questions are drafts until reviewed.
+- Encryption: rooms are public by design (anyone may read; moderators and experts must read to keep them safe),
+  so end-to-end encryption does not apply to them. They get TLS in transit, encryption at rest and server-side
+  checks matching the app's. End-to-end encryption belongs to private 1:1 grower chat and is planned there.

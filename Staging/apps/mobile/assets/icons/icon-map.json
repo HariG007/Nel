@@ -644,6 +644,22 @@
     "wifi-off-outline": [
       "wifi_off",
       false
+    ],
+    "restaurant-outline": [
+      "restaurant",
+      false
+    ],
+    "flag-outline": [
+      "flag",
+      false
+    ],
+    "reply-outline": [
+      "reply",
+      false
+    ],
+    "cards-outline": [
+      "style",
+      false
     ]
   }
 }
