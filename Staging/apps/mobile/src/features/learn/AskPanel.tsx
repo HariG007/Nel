@@ -127,7 +127,7 @@ function Start({ b, paused, onAsk }: { b: AskBoard; paused: boolean; onAsk: () =
       <Txt variant="h3" accessibilityRole="header">{t('af.title')}</Txt>
       {paused
         ? <Note icon="lock-closed-outline">{t('af.paused')}</Note>
-        : <Button label={t('af.ask')} icon="chat-outline" full onPress={onAsk} testID="ask-open" />}
+        : <View testID="ask-open"><Button label={t('af.ask')} icon="chat-outline" full onPress={onAsk} /></View>}
     </View>
   );
 }
@@ -280,7 +280,7 @@ function AskSheet({ open, b, myPlants, onClose, onSee }: { open: boolean; b: Ask
       ) : (
         <>
           <Txt variant="small" tone="textMuted">{t('af.note', { n: b.limits.answerWithinDays })}</Txt>
-          <Button label={t('af.send')} icon="send-outline" size="lg" full disabled={!ready} loading={ask.isPending} onPress={() => send(false)} testID="ask-send" />
+          <View testID="ask-send"><Button label={t('af.send')} icon="send-outline" size="lg" full disabled={!ready} loading={ask.isPending} onPress={() => send(false)} /></View>
         </>
       )}
     </Sheet>
@@ -298,6 +298,7 @@ function EditSheet({ q, min, max, onClose }: { q: AskQuestion | null; min: numbe
   return (
     <Sheet visible={!!q} onClose={() => { setFor(null); onClose(); }} title={t('af.editTitle')}>
       <NoteField value={text} onChangeText={setText} placeholder={t('af.placeholder')} max={max} testID="ask-edit-text" />
+      <View testID="ask-edit-save">
       <Button
         label={t('af.save')}
         full
@@ -310,8 +311,8 @@ function EditSheet({ q, min, max, onClose }: { q: AskQuestion | null; min: numbe
             onError: (e) => { useToast.getState().show(failureOf(e).message, 'problem'); setFor(null); onClose(); },
           });
         }}
-        testID="ask-edit-save"
       />
+      </View>
     </Sheet>
   );
 }
@@ -324,7 +325,7 @@ function WithdrawSheet({ q, onClose }: { q: AskQuestion | null; onClose: () => v
       <Txt tone="textMuted">{t('af.withdrawBody')}</Txt>
       <View style={styles.dupActions}>
         <View style={styles.flex}><Button label={t('af.keep')} variant="secondary" full onPress={onClose} /></View>
-        <View style={styles.flex}>
+        <View style={styles.flex} testID="ask-withdraw-yes">
           <Button
             label={t('af.withdrawYes')}
             variant="danger"
@@ -337,7 +338,6 @@ function WithdrawSheet({ q, onClose }: { q: AskQuestion | null; onClose: () => v
                 onError: (e) => { useToast.getState().show(failureOf(e).message, 'problem'); onClose(); },
               });
             }}
-            testID="ask-withdraw-yes"
           />
         </View>
       </View>
