@@ -63,9 +63,7 @@ export function AppDrawer() {
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
       // My journal (founder, 29 Dec 2026): daily snaps live on this phone.
       { key: 'journal', icon: 'journal-outline', label: t('journal.title'), to: '/journal' },
-      // Care (feeding, Freezes, pause, privacy) moved here from the Garden header (founder, 27 Dec 2026): it is used
-      // now and then, the streak every day.
-      { key: 'care', icon: 'water-outline', label: t('home.cat.care'), to: '/care' },
+      // Care moved again (founder, 30 Dec 2026): the info button in the Profile header opens it as a sheet.
       { key: 'learn', icon: 'school-outline', label: t('lh.title'), to: '/learn' },
       // Grow shop (founder, 29 Dec 2026): Nel's picks on Amazon, no prices.
       { key: 'shop', icon: 'bag-outline', label: t('drawer.shop'), to: '/shop' },

@@ -546,6 +546,16 @@ export function useSetMascot() {
   });
 }
 
+/** Your intro answers (who, why, what) from Profile. The server's answer replaces the record; profiles that show you refetch. */
+export function useSaveIntro() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (cards: { who?: string; why?: string; what?: string }) => call(scenario, () => service.saveIntro(cards)),
+    onSuccess: (me) => { qc.setQueryData(['me', scenario], me); qc.invalidateQueries({ queryKey: ['grower'] }); },
+  });
+}
+
 /**
  * Your nickname and city from Edit profile (S46). Saved together; the server's answer replaces the record, and
  * a refusal leaves everything as it was. Lists that show you refetch, so your new name and city show everywhere.

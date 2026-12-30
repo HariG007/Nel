@@ -3,6 +3,7 @@
  * cheers, and report, mute and block. Pure rules; the server applies the same ones.
  */
 import { isCheerReaction, isCustomCheer, type CheerReaction } from './watch.ts';
+import { cleanPostText } from './talk.ts';
 
 export type ProfilePrivacy = 'public' | 'followers' | 'private';
 export type ProfileFollow = 'none' | 'following' | 'requested';
@@ -41,19 +42,49 @@ export type IntroStory =
 
 export type IntroCheck = { ok: true } | { ok: false; reason: 'empty' | 'too_long' | 'contact' | 'video_length'; card?: IntroCard };
 
-/** No phone numbers, links, @handles or e-mail in a public story: no home or contact reveal (PRD 7.9, 16.1). */
-const CONTACT = /(\+?\d[\d\s-]{7,}\d)|(https?:\/\/|www\.)|(@[a-z0-9_.]{2,})|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i;
+/** Each intro answer is at most this many lines (founder, 30 Dec 2026): extra line breaks fold into spaces. */
+export const INTRO_MAX_LINES = 4;
+
+/** No phone numbers, @handles or e-mail in a public story: no home or contact reveal (PRD 7.9, 16.1). */
+const CONTACT = /(\+?\d[\d\s-]{7,}\d)|(@[a-z0-9_.]{2,})|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i;
+/**
+ * No links of any shape: a scheme, www., a bare domain on a common ending ("nel.app", "bit.ly/x"), chat links
+ * (wa.me, t.me), or a link hidden behind a dot written as a word ("nel dot com").
+ */
+const LINK = /([a-z][a-z0-9+.-]*:\/\/)|(\bwww\.)|(\b[a-z0-9-]{2,}\s*(\.|\(dot\)|\[dot\]|\sdot\s)\s*(com|in|net|org|io|app|me|ly|co|xyz|link|site|shop|info|online|store|gg|tv|to|page|bio)\b)|(\b(wa|t)\.me\b)|((javascript|data|vbscript)\s*:)/i;
+/** No markup: HTML tags, Markdown links or images, or template braces. */
+const MARKUP = /(<\s*\/?\s*[a-z!][^>]*>)|(!?\[[^\]]*\]\([^)]*\))|(\{\{|\}\}|\$\{)/i;
+
+/** An answer as it will be saved: Unicode-normalised, invisible and control characters out, spaces folded, 4 lines. */
+export function cleanIntroText(raw: unknown): string {
+  return cleanPostText(typeof raw === 'string' ? raw : '', INTRO_MAX_LINES - 1);
+}
+
+export type IntroFieldCheck = { ok: true; text: string } | { ok: false; reason: 'too_long' | 'link' | 'contact' | 'markup' };
+
+/**
+ * One intro answer, checked the same way here and on the server: cleaned, within INTRO_CARD_MAX characters, and with
+ * no link, contact or markup. Plain words are never blocked (the server stores text as data, never as code, so a
+ * word like "select" is just a word).
+ */
+export function checkIntroField(raw: unknown): IntroFieldCheck {
+  const text = cleanIntroText(raw);
+  if ([...text].length > INTRO_CARD_MAX) return { ok: false, reason: 'too_long' };
+  if (LINK.test(text)) return { ok: false, reason: 'link' };
+  if (CONTACT.test(text)) return { ok: false, reason: 'contact' };
+  if (MARKUP.test(text)) return { ok: false, reason: 'markup' };
+  return { ok: true, text };
+}
 
 export function checkIntro(story: IntroStory): IntroCheck {
   if (story.kind === 'video') {
     return story.seconds >= INTRO_VIDEO_SECONDS.min && story.seconds <= INTRO_VIDEO_SECONDS.max ? { ok: true } : { ok: false, reason: 'video_length' };
   }
-  const filled = INTRO_CARDS.filter((k) => (story.cards[k] ?? '').trim().length > 0);
+  const filled = INTRO_CARDS.filter((k) => cleanIntroText(story.cards[k]).length > 0);
   if (!filled.length) return { ok: false, reason: 'empty' };
   for (const k of filled) {
-    const text = (story.cards[k] ?? '').trim();
-    if (text.length > INTRO_CARD_MAX) return { ok: false, reason: 'too_long', card: k };
-    if (CONTACT.test(text)) return { ok: false, reason: 'contact', card: k };
+    const c = checkIntroField(story.cards[k]);
+    if (!c.ok) return { ok: false, reason: c.reason === 'too_long' ? 'too_long' : 'contact', card: k };
   }
   return { ok: true };
 }

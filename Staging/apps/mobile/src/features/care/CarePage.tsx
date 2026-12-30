@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { MAX_PAUSE_DAYS, space, type Me } from '@nel/shared';
 import { useGarden } from '../../services';
 import { useT } from '../../lib/i18n';
-import { ActionCard, ComingSoonCard, Inset } from '../../ui';
+import { ActionCard, ComingSoonCard, GroupRow, Inset, ListGroup, Sheet, Txt } from '../../ui';
 
 const growNext = () => router.push('/grow-next');
 
@@ -26,3 +26,30 @@ export function CarePage({ me }: { me: Me | undefined }) {
   );
 }
 
+
+/**
+ * Care as a sheet (founder, 30 Dec 2026): opened from the info button in the Profile header instead of the side
+ * panel. The same four, as rows with one line each; a tap closes the sheet and goes there.
+ */
+export function CareSheet({ visible, me, onClose }: { visible: boolean; me: Me | undefined; onClose: () => void }) {
+  const t = useT();
+  const garden = useGarden();
+  const firstGrow = garden.data?.find((g) => g.status !== 'harvested' && g.status !== 'failed');
+  const go = (to: () => void) => { onClose(); to(); };
+  const freezes = me ? t('home.care.freeze.accent', { count: me.streak.freezes }) : undefined;
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t('home.cat.care')}>
+      <Txt variant="small" tone="textMuted">{t('home.care.subtitle')}</Txt>
+      <ListGroup>
+        <GroupRow icon="water-outline" label={t('home.care.feed.title')} sub={t('home.care.feed.accent')} accessibilityLabel={`${t('home.care.feed.title')}. ${t('home.care.feed.body')}`}
+          onPress={() => go(() => (firstGrow ? router.push({ pathname: '/plant/[id]', params: { id: firstGrow.id } }) : growNext()))} testID="care-feed" />
+        <GroupRow icon="snow-outline" label={t('home.care.freeze.title')} sub={freezes} accessibilityLabel={[t('home.care.freeze.title'), t('home.care.freeze.body'), freezes ?? ''].filter(Boolean).join('. ')}
+          onPress={() => go(() => router.push('/streak'))} testID="care-freeze" />
+        <GroupRow icon="airplane" label={t('home.care.pause.title')} sub={t('home.care.pause.accent', { count: MAX_PAUSE_DAYS })} accessibilityLabel={`${t('home.care.pause.title')}. ${t('home.care.pause.body')}`}
+          onPress={() => go(() => router.push('/streak'))} testID="care-pause" />
+        <GroupRow icon="shield-checkmark" label={t('home.care.privacy.title')} sub={t('home.care.privacy.accent')} accessibilityLabel={`${t('home.care.privacy.title')}. ${t('home.care.privacy.body')}`}
+          onPress={() => go(() => router.push('/privacy'))} testID="care-privacy" />
+      </ListGroup>
+    </Sheet>
+  );
+}

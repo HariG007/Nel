@@ -2909,6 +2909,23 @@ export const en = {
   'unlock.left.xpHarvests': '{xp} XP or {count} harvests to go, or',
   'next.slotsLabel': 'Plant slots',
   'next.slotsCount': '{used} of {total}',
+  'profile.careA11y': 'Care: feeding, freezes, travel pause and privacy',
+  'intro.title': 'Your intro',
+  'intro.body': 'Watchers see this on your profile. Links, numbers and handles can\'t go here.',
+  'intro.ph.who': 'A line or two about you',
+  'intro.ph.why': 'What got you growing',
+  'intro.ph.what': 'What is on your balcony now',
+  'intro.err.link': 'Links can\'t go in your intro.',
+  'intro.err.contact': 'Numbers, handles and e-mail stay private.',
+  'intro.err.markup': 'Only plain words here, please.',
+  'intro.save': 'Save',
+  'intro.saved': 'Intro saved',
+  'intro.cleared': 'Intro cleared',
+  'intro.edit': 'Edit',
+  'intro.editA11y': 'Edit your intro',
+  'intro.emptyBody': 'A few short lines so watchers know who is growing.',
+  'intro.write': 'Write your intro',
+  'intro.suggest': 'Try',
 } as const;
 
 export type MessageKey = keyof typeof en;

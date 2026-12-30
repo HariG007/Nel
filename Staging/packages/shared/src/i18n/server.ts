@@ -7,6 +7,8 @@
 import type { Locale } from '../theme/tokens.ts';
 
 const STATIC: Record<string, readonly [ta: string, kn: string]> = {
+  // Intro answers on Profile (30 Dec 2026).
+  "Keep each answer to 140 characters.": ["ஒவ்வொரு பதிலையும் 140 எழுத்துகளுக்குள் வையுங்கள்.", "ಪ್ರತಿ ಉತ್ತರವನ್ನು 140 ಅಕ್ಷರಗಳೊಳಗೆ ಇಡಿ."],
   // Ask a farmer v1 (30 Dec 2026).
   "You already have a question with the farmers. Wait for the answer or take it back.": ["உங்கள் ஒரு கேள்வி ஏற்கனவே விவசாயிகளிடம் உள்ளது. பதிலுக்குக் காத்திருங்கள் அல்லது அதைத் திரும்பப் பெறுங்கள்.", "ನಿಮ್ಮ ಒಂದು ಪ್ರಶ್ನೆ ಈಗಾಗಲೇ ರೈತರ ಬಳಿ ಇದೆ. ಉತ್ತರಕ್ಕೆ ಕಾಯಿರಿ ಅಥವಾ ಅದನ್ನು ಹಿಂಪಡೆಯಿರಿ."],
   "A farmer has answered this already.": ["இதற்கு ஒரு விவசாயி ஏற்கனவே பதில் சொல்லியிருக்கிறார்.", "ಇದಕ್ಕೆ ಒಬ್ಬ ರೈತರು ಈಗಾಗಲೇ ಉತ್ತರಿಸಿದ್ದಾರೆ."],

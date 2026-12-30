@@ -310,11 +310,12 @@ async function openMenu() {
   await page.waitForTimeout(350);
 }
 
-/** Care lives in the side drawer (founder, 27 Dec 2026: it moved there from the Garden header). */
+/** Care is a sheet behind the info button in the Profile header (founder, 30 Dec 2026). */
 async function openCare() {
-  await openMenu();
-  await page.getByRole('button', { name: 'Care', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('the drawer should open Care'));
-  await page.waitForTimeout(500);
+  await openProfile();
+  await tapTopSel('[data-testid="profile-care"]', 'the Care button in the Profile header');
+  await page.locator('[data-testid="care-feed"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the Profile info button should open Care'));
+  await page.waitForTimeout(400);
 }
 
 /** Profile lives in the side drawer (the card at its top). Back returns to the tab. */
@@ -866,11 +867,34 @@ try {
     await page.goBack();
     await page.waitForTimeout(500);
   }
-  await openCare();
-  await page.getByText('Feeding plan', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Care should open from the side panel'));
-  await expectBarTitle('Care', true, 'the Care page');
+  // Care left the side panel (30 Dec 2026): the Profile header's info button opens it as a sheet.
+  await openMenu();
+  if (await page.locator('[data-testid="side-panel"] [aria-label="Care"]').count()) errors.push('Care should no longer be a side-panel item');
+  await tapTopSel('[data-testid="drawer-profile"]', 'the profile card in the drawer');
+  await page.waitForTimeout(500);
+  await tapTopSel('[data-testid="profile-care"]', 'the Care button in the Profile header');
+  await page.locator('[data-testid="care-feed"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the Profile info button should open Care'));
+  await expectText('Feeding plan', 'Care lists feeding');
+  await expectText('Freezes ready', 'Care shows the Freezes');
   await shot('home-care');
-  await scrollShot('home-care', 1);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  // Your intro (30 Dec 2026): a few lines each, no links, numbers or markup, typed or pasted; suggestions when empty.
+  await page.locator('[data-testid="profile-intro"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Profile should show your intro'));
+  if (await page.locator('[data-testid="intro-edit"]:visible').count()) await tapTopSel('[data-testid="intro-edit"]', 'Edit intro');
+  else await tapTopSel('[data-testid="intro-write"]', 'Write your intro');
+  await page.locator('[data-testid="intro-who"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the intro editor should open'));
+  await page.locator('[data-testid="intro-who"]:visible').first().fill('Student in Bengaluru, see nel.app');
+  await page.getByText("Links can't go in your intro.").first().waitFor({ timeout: 4000 }).catch(() => errors.push('a link in the intro should be refused'));
+  if (/nel\.app/.test((await page.locator('[data-testid="intro-who"]:visible').first().inputValue().catch(() => '')) ?? '')) errors.push('a refused link should not stay in the field');
+  await page.locator('[data-testid="intro-who"]:visible').first().fill('Student in Bengaluru. I grow on a small balcony before college.');
+  await page.locator('[data-testid="intro-why"]:visible').first().fill('Calm mornings\nand fresh greens for my family');
+  await shot('intro-edit');
+  await tapTopSel('[data-testid="intro-save"]', 'Save intro');
+  await page.getByText('Intro saved').first().waitFor({ timeout: 6000 }).catch(() => errors.push('the intro should save'));
+  await expectText('I grow on a small balcony before college.', 'the saved intro shows on Profile');
+  await clearToasts();
+  await shot('profile-intro');
   await page.goBack();
   await page.waitForTimeout(500);
   await tapRx('button', /^Growing now\./);

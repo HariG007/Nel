@@ -2280,3 +2280,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   "Both open for good", a perforation, then Cost and Balance after; one line "Or free at <path>" for anyone who came
   from a link or search; Unlock now and Not now. Short of credits: the ticket shows You have and what is missing, and
   the only button closes.
+
+## 30 Dec 2026: Care in the Profile header; editing your intro
+
+- Care (feeding, Freezes, travel pause, privacy) left the side panel. The info button in the Profile header opens
+  it as a sheet: four rows with one line each; a tap closes the sheet and goes there. `/care` stays for old links.
+- Your intro (Who I am, Why I grow, What I'm growing) shows under your card on Profile, as others see it, with Edit.
+  Empty: one line and "Write your intro". The editor has three text areas, each 4 lines and 140 characters at most.
+  A change that brings in a link (any scheme, www., a bare domain, wa.me or t.me, "dot com"), a phone number,
+  handle or e-mail, or markup (HTML, Markdown links, template braces), typed or pasted, is not taken: the field
+  keeps what it had and says why. An empty answer shows a few suggestions from onboarding's choices (tap to fill).
+  Saving all empty clears the intro.
+- Security: the same checks run on the server (`checkIntroField`, `cleanIntroText` in packages/shared). SQL
+  injection is stopped where it can happen, on the server, by never building queries from text (parameters only);
+  words like "select" or "drop" are not blocked, because blocking words breaks normal writing and does not protect
+  anything.

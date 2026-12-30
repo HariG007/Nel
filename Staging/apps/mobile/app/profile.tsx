@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { cityLabel } from '../src/lib/place';
 import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
-import { isVerified, space, verifiedCount, type PrivacyMode } from '@nel/shared';
+import { color as colors, introCards, isVerified, radius, space, verifiedCount, type IntroCard, type MessageKey, type PrivacyMode } from '@nel/shared';
 import { useMe, failureOf } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { monthShortYear } from '../src/lib/dates';
@@ -11,7 +11,11 @@ import { usePrefs } from '../src/state/prefs';
 import { LogoutSheet } from '../src/features/account/LogoutSheet';
 import { MascotSheet, mascotName } from '../src/features/profile/MascotSheet';
 import { ProfileRows } from '../src/features/profile/ProfileParts';
-import { ErrorState, GroupRow, ListGroup, LoadingState, ProfileCard, ProfilePill, Screen, Txt, formatCredits } from '../src/ui';
+import { IntroSheet } from '../src/features/profile/IntroSheet';
+import { CareSheet } from '../src/features/care/CarePage';
+import { Button, ErrorState, GroupRow, IntroList, ListGroup, LoadingState, ProfileCard, ProfilePill, RoundButton, Screen, Txt, formatCredits, type IconName } from '../src/ui';
+
+const INTRO_ICON: Record<IntroCard, IconName> = { who: 'person', why: 'heart', what: 'seedling' };
 
 const PRIVACY_ICON: Record<PrivacyMode, 'people-outline' | 'lock-closed-outline' | 'lock-closed'> = { public: 'people-outline', followers: 'lock-closed-outline', private: 'lock-closed' };
 
@@ -21,6 +25,9 @@ const PRIVACY_ICON: Record<PrivacyMode, 'people-outline' | 'lock-closed-outline'
  * cards and nothing written between them: followers, both streaks, level, badges and impact; credits, boards and
  * verification; help and your account; the staging tools with the version inside their card. The privacy pill
  * opens what others can see ("only your nickname and city"). Opened from the side drawer.
+ *
+ * 30 Dec 2026 (founder): your intro (Who I am, Why I grow, What I'm growing) sits under your card, as others see it,
+ * with Edit (IntroSheet); Care moved from the side panel to the info button in this header, as a sheet.
  */
 export default function ProfileScreen() {
   const t = useT();
@@ -30,10 +37,13 @@ export default function ProfileScreen() {
   const [logout, setLogout] = useState(false);
   const [picking, setPicking] = useState(false);
   const closePicker = useCallback(() => setPicking(false), []);
+  const [care, setCare] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const intro = d ? introCards(d.intro ?? null).map((c) => ({ key: c.key, icon: INTRO_ICON[c.key], title: t(`grower.intro.${c.key}` as MessageKey), text: c.text })) : [];
 
   return (
     <>
-    <Stack.Screen options={{ title: t('tab.profile') }} />
+    <Stack.Screen options={{ title: t('tab.profile'), headerRight: () => <RoundButton icon="info-outline" label={t('profile.careA11y')} onPress={() => setCare(true)} testID="profile-care" /> }} />
     <Screen withTabBar={false} underHeader onRefresh={() => me.refetch()} refreshing={me.isRefetching}>
       {me.isPending ? <LoadingState rows={3} /> : null}
       {me.isError ? <ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} /> : null}
@@ -61,6 +71,22 @@ export default function ProfileScreen() {
                 </>
               )}
             />
+            <View style={styles.intro} testID="profile-intro">
+              <View style={styles.introHead}>
+                <Txt variant="smallStrong" tone="textMuted" accessibilityRole="header" style={styles.flex}>{t('intro.title')}</Txt>
+                {intro.length ? (
+                  <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel={t('intro.editA11y')} hitSlop={10} style={({ pressed }) => [styles.edit, pressed && styles.pressed]} testID="intro-edit">
+                    <Txt variant="smallStrong">{t('intro.edit')}</Txt>
+                  </Pressable>
+                ) : null}
+              </View>
+              {intro.length ? <IntroList items={intro} /> : (
+                <>
+                  <Txt tone="textMuted">{t('intro.emptyBody')}</Txt>
+                  <View testID="intro-write"><Button label={t('intro.write')} variant="secondary" icon="edit-outline" full onPress={() => setEditing(true)} /></View>
+                </>
+              )}
+            </View>
             <ProfileRows me={d} />
             <ListGroup>
               <GroupRow icon="wallet-outline" label={t('wl.title')} value={formatCredits(d.credits)} accessibilityLabel={`${t('wl.title')}: ${formatCredits(d.credits)}`} onPress={() => router.push('/wallet')} />
@@ -93,6 +119,8 @@ export default function ProfileScreen() {
       </View>
     </Screen>
     <LogoutSheet visible={logout} onClose={() => setLogout(false)} />
+    <CareSheet visible={care} me={d} onClose={() => setCare(false)} />
+    {d ? <IntroSheet visible={editing} story={d.intro ?? null} city={d.city} onClose={() => setEditing(false)} /> : null}
     {d ? <MascotSheet visible={picking} current={d.mascot} nickname={d.nickname} city={d.city} onClose={closePicker} /> : null}
     </>
   );
@@ -101,4 +129,9 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   stack: { gap: space.sm },
   version: { paddingVertical: space.sm },
+  flex: { flex: 1, minWidth: 0 },
+  intro: { gap: space.sm, padding: space.md + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  introHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  edit: { minHeight: 32, justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
 });

@@ -79,7 +79,7 @@ import {
 import { followingOrder, nearbyPosts, requestsToShow, type FollowRequest } from '../../domain/discover.ts';
 import { revealFor, revealOpen } from '../../domain/reveal.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
-import { checkIntro, FOLLOW_REQUESTS_PER_DAY, REPORT_REASONS, type IntroStory } from '../../domain/profile.ts';
+import { checkIntro, cleanIntroText, FOLLOW_REQUESTS_PER_DAY, INTRO_CARDS, REPORT_REASONS, type IntroStory } from '../../domain/profile.ts';
 
 export type Scenario = 'normal' | 'slow' | 'empty' | 'error' | 'offline' | 'suspended' | 'maintenance';
 
@@ -913,6 +913,21 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     setMascot: (mascot) => run<Me>(() => {
       if (!isMascot(mascot)) return fail('validation', 'Pick one of the three.', 'mascot_invalid');
       me.mascot = mascot;
+      return me;
+    }),
+
+    saveIntro: (input) => run<Me>(() => {
+      const src = input && typeof input === 'object' ? input : {};
+      const cards: Partial<Record<(typeof INTRO_CARDS)[number], string>> = {};
+      for (const k of INTRO_CARDS) {
+        const v = cleanIntroText((src as Record<string, unknown>)[k]);
+        if (v) cards[k] = v;
+      }
+      if (!Object.keys(cards).length) { me.intro = null; return me; }
+      const story: IntroStory = { kind: 'cards', featured: me.intro?.featured ?? false, cards };
+      const ok = checkIntro(story);
+      if (!ok.ok) return fail('validation', ok.reason === 'too_long' ? 'Keep each answer to 140 characters.' : 'Your intro cannot hold numbers, links or handles.', `intro_${ok.reason}${ok.card ? `:${ok.card}` : ''}`);
+      me.intro = story;
       return me;
     }),
 

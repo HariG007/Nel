@@ -881,6 +881,8 @@ export interface NelService {
   verifyOtp(requestId: string, code: string): Promise<Result<Session>>;
   // Your profile (S46): the mascot, and adding or confirming a number or email for the green tick
   setMascot(mascot: MascotId): Promise<Result<Me>>;
+  /** Your intro answers (who, why, what), checked like onboarding: no links, contacts or markup; all empty clears it. */
+  saveIntro(cards: { who?: string; why?: string; what?: string }): Promise<Result<Me>>;
   /** Your nickname (checkNickname) and city (one of the pilot hubs, the only place anyone sees), from Edit profile. */
   updateProfile(patch: { nickname?: string; city?: string }): Promise<Result<Me>>;
   requestContactCode(kind: ContactKind, value: string): Promise<Result<ContactCodeRequest>>;
