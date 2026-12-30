@@ -62,14 +62,16 @@ export default function LearnHubScreen() {
             ]}
           />
         }
-      >
-        {section === 'learn' ? (
+        // The pinned tabs sit after the page's first block, so each tab's content rides in `after`, under them.
+        after={section === 'learn' ? (
           <LearnPanel quick={quick} only={only} onFilters={() => { selectFeedback(lite); setFiltering(true); }} onClear={() => { setQuick(new Set()); setOnly(null); }} />
         ) : section === 'ask' ? (
           <AskPanel />
         ) : (
           <TalkPanel plant={only} />
         )}
+      >
+        {null}
       </Screen>
       <Filters open={filtering} onClose={() => setFiltering(false)} quick={quick} setQuick={setQuick} only={only} setOnly={setOnly} />
     </>
