@@ -18,6 +18,7 @@ import type { CheerReaction } from '../domain/watch.ts';
 import type { PlantFact, StakePick, StakeWeather } from '../domain/feedExtras.ts';
 import type { DayKey } from '../domain/time.ts';
 import type { PostGate, PostKind, TalkBadge, TalkLimits, TalkSort, Verdict } from '../domain/talk.ts';
+import type { AskLimits, AskState } from '../domain/ask.ts';
 import type { BadgeShelf } from '../domain/badges.ts';
 import type { SoonGame } from '../domain/splash.ts';
 import type { Shop } from '../domain/shop.ts';
@@ -486,6 +487,38 @@ export interface QnaQuestion {
 
 export interface LearnHub { items: LearnItem[]; savedCount: number; session: QnaSession | null; openQuestions: number }
 export interface QnaBoard { session: QnaSession; questions: QnaQuestion[]; askedThisMonth: number; votedToday: number; closed: boolean }
+
+/** Ask a farmer v1 (30 Dec 2026): one question at a time, answered by a verified farmer, readable by everyone. */
+export interface AskFarmer { id: string; name: string; role: string; city: string | null; verified: boolean }
+export interface AskAnswer { by: AskFarmer; text: string; at: string }
+export interface AskQuestion {
+  id: string;
+  text: string;
+  plantId: PlantId | null;
+  /** The grow's day when asked, if it was asked about one of your plants. */
+  day: number | null;
+  /** City only, never finer. */
+  city: string | null;
+  withSnap: boolean;
+  state: AskState;
+  askedAt: string;
+  /** IST day the answer is promised by. */
+  answerBy: string;
+  masked: boolean;
+  answer: AskAnswer | null;
+  helped: boolean;
+}
+export interface AskAnswered { id: string; question: string; plantId: PlantId | null; answer: AskAnswer; meToo: number; myMeToo: boolean; answeredAt: string }
+export interface AskBoard {
+  farmers: AskFarmer[];
+  farmersTotal: number;
+  /** Your open question, or your latest answer until you ask another. */
+  mine: AskQuestion | null;
+  answered: AskAnswered[];
+  limits: AskLimits;
+  paused: boolean;
+}
+export interface AskInput { text: string; plantId: PlantId | null; withSnap: boolean; force?: boolean }
 
 /** Grow Talk (founder, 30 Dec 2026): text-only rooms per plant and category. All text comes in the app language. */
 export interface TalkCategory { key: string; title: string; icon: string }
@@ -962,6 +995,13 @@ export interface NelService {
   getQnaBoard(): Promise<Result<QnaBoard>>;
   askQuestion(text: string, plantId: PlantId | null, key: string): Promise<Result<QnaQuestion>>;
   voteQuestion(id: string, on: boolean): Promise<Result<QnaQuestion>>;
+  /** Ask a farmer v1: the board; ask (idempotent by key); edit or take back before a farmer starts; helped; me too. */
+  getAsk(): Promise<Result<AskBoard>>;
+  askFarmer(input: AskInput, key: string): Promise<Result<AskQuestion>>;
+  editAsk(id: string, text: string): Promise<Result<AskQuestion>>;
+  withdrawAsk(id: string): Promise<Result<{ id: string }>>;
+  helpedAsk(id: string, on: boolean): Promise<Result<AskQuestion>>;
+  meTooAsk(id: string, on: boolean): Promise<Result<AskAnswered>>;
   /** Grow Talk: a plant's rooms; a room's posts a page at a time; write (idempotent by key), helped, report; myth cards. */
   getTalkRooms(plantId: PlantId | null): Promise<Result<TalkRooms>>;
   getTalkRoom(roomId: string, sort: TalkSort, cursor: string | null): Promise<Result<TalkPage>>;

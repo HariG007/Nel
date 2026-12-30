@@ -2961,7 +2961,7 @@ try {
     await page.goBack();
     await page.waitForTimeout(400);
   }
-  // Part 37 (PRD 7.8): Learning Hub (filters, an item, save) and Ask a farmer (duplicate points to an upvote, ask, upvote).
+  // Part 37 (PRD 7.8): Learning Hub (an item, save) and Ask a farmer v1 (answer, me too, duplicate, ask, edit, take back).
   {
     await openMenu();
     await tapTop('Learning Hub');
@@ -2994,17 +2994,43 @@ try {
       if (!ids.slice(0, 2).includes('learn-l_mold')) errors.push(`a saved item should come first: ${ids.slice(0, 3).join(', ')}`);
     }
     await tapTopSel('[data-testid="hub-tab-ask"]', 'the Ask a farmer tab');
-    await page.locator('[data-testid="qna-text"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Ask a farmer should open'));
-    await page.locator('[data-testid="qna-text"]:visible').first().fill('my mustard tray gets white fuzz every monsoon, what am I doing wrong?');
-    await tapTop('Ask');
-    await page.getByText('Someone asked this already. Upvote theirs instead.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a near-copy should point to the question already there'));
-    await page.locator('[data-testid="qna-text"]:visible').first().fill('When should I sow methi in the cool season?');
-    await tapTop('Ask');
-    await page.getByText('Asked. Others can upvote it now.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a new question should post'));
-    await page.getByRole('button', { name: /^Upvote: How deep should a pot be/ }).first().click({ timeout: 5000 }).catch(() => errors.push('a question should have an upvote'));
-    await page.waitForTimeout(500);
-    if (!(await page.getByRole('button', { name: /^Take back upvote: How deep should a pot be/ }).count())) errors.push('the upvote should turn on');
+    // Ask a farmer v1 (founder, 30 Dec 2026): one question at a time; asked, a farmer is looking, answered.
+    // The sample opens on an earlier answer (A2): the question with the farmer's reply under it.
+    await page.locator('[data-testid="ask-answered"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Ask a farmer should open on the earlier answer'));
+    await expectText('Murugan K.', 'the farmer who answered');
+    await tapTopSel('[data-testid="ask-helped"]', 'That helped');
+    await page.waitForTimeout(400);
+    if (!/^You said this answer helped/.test((await page.locator('[data-testid="ask-helped"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('That helped should turn on');
+    await tapTopSel('[data-testid="ask-a-a_moong-metoo"]', 'Me too on an answer');
+    await page.waitForTimeout(400);
+    if (!/^You have this too/.test((await page.locator('[data-testid="ask-a-a_moong-metoo"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('Me too should turn on');
+    await shot('ask-answered');
+    // Ask another: a near-copy of an answered question shows that answer first.
+    await tapTopSel('[data-testid="ask-another"]', 'Ask another');
+    await page.locator('[data-testid="ask-text"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Ask another should open the ask sheet'));
+    await page.locator('[data-testid="ask-text"]:visible').first().fill('How do I stop my moong sprouts smelling sour?');
+    await tapTopSel('[data-testid="ask-send"]', 'Ask');
+    await page.locator('[data-testid="ask-dup"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a near-copy should show the answer already there'));
+    await shot('ask-dup');
+    await page.locator('[data-testid="ask-text"]:visible').first().fill('My radish shoots fall over by day 5. Too little light?');
+    await tapTopSel('[data-testid="ask-send"]', 'Ask');
+    await page.locator('[data-testid="ask-waiting"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a new question should show as waiting'));
+    if (!(await page.locator('[data-testid="ask-steps"]').count())) errors.push('a waiting question should show its three steps');
+    await clearToasts();
     await shot('ask-farmer');
+    await tapTopSel('[data-testid="ask-edit"]', 'Edit');
+    await page.locator('[data-testid="ask-edit-text"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Edit should open'));
+    await page.locator('[data-testid="ask-edit-text"]:visible').first().fill('My radish shoots fall over by day 5. Is it too little light or too much water?');
+    await tapTopSel('[data-testid="ask-edit-save"]', 'Save');
+    await page.getByText('Question updated').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Edit should save'));
+    await expectText('too much water?', 'the edited question');
+    await clearToasts();
+    await tapTopSel('[data-testid="ask-withdraw"]', 'Take back');
+    await tapTopSel('[data-testid="ask-withdraw-yes"]', 'Take back (confirm)');
+    await page.locator('[data-testid="ask-start"]:visible').first().waitFor({ timeout: 6000 }).catch(() => errors.push('after taking it back the page should invite a new question'));
+    await expectText('more answer growers here', 'who answers');
+    await clearToasts();
+    await shot('ask-start');
     await page.goBack();
     await page.waitForTimeout(400);
   }

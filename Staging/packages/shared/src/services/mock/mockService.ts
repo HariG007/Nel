@@ -41,6 +41,8 @@ import {
   talkGate, VERDICTS, type PostKind, type TalkBadge, type Verdict,
 } from '../../domain/talk.ts';
 import { sampleTalkCatalog, SAMPLE_TALK_POSTS } from './talkData.ts';
+import { ASK_FARMER_IDS, ASK_FARMERS_TOTAL, SAMPLE_ASK_ANSWERED, SAMPLE_ASK_MINE } from './askData.ts';
+import { answerByDay, ASK_DEFAULTS, checkAsk, canChangeAsk, orderAnswered, type AskState } from '../../domain/ask.ts';
 import { pickSponsor, type SponsorPlacement } from '../../domain/sponsors.ts';
 import { canShare, shareState, streakMilestoneFor, type Milestone } from '../../domain/share.ts';
 import { isReusedPicture } from '../../domain/journal.ts';
@@ -66,7 +68,7 @@ import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, ShareView, FollowState, Grow, GrowDetail,
-  ChatCandidate, ChatMessage, ChatSummary, ChatThread, TalkRooms, TalkRoomCard, TalkPage, TalkPost, MythDeck, MythAnswer, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
+  ChatCandidate, ChatMessage, ChatSummary, ChatThread, TalkRooms, TalkRoomCard, TalkPage, TalkPost, MythDeck, MythAnswer, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, AskAnswered, AskBoard, AskFarmer, AskQuestion, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -192,6 +194,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let learnSaved: Set<string>;
   let questions: Array<{ id: string; text: string; plantId: PlantId | null; votes: number; status: 'open' | 'picked' | 'answered'; askedBy: string; at: string; answerId: string | null; myVote: boolean; mine: boolean; masked: boolean }>;
   let qnaVotes: { day: string; count: number };
+  type StoredAsk = { id: string; text: string; plantId: PlantId | null; day: number | null; city: string | null; withSnap: boolean; at: string; masked: boolean; answer: { by: string; text: string; at: string } | null; helped: boolean; superseded: boolean; withdrawn: boolean };
+  let askMine: StoredAsk[], askMeToo: Set<string>;
   // Grow Talk (founder, 30 Dec 2026). The catalog is server content, read through the same parser the app trusts.
   type StoredTalk = {
     id: string; room: string; parent: string | null; kind: PostKind; text: string; createdAt: string; helped: number; solved: boolean;
@@ -328,6 +332,15 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       at: new Date(options.now().getTime() - q.daysAgo * 86_400_000).toISOString(), myVote: !!q.myVote, mine: false, masked: false,
     }));
     qnaVotes = { day: '', count: 0 };
+    {
+      const at = new Date(options.now().getTime() - (SAMPLE_ASK_MINE.daysAgo + 1) * 86_400_000).toISOString();
+      askMine = [{
+        id: SAMPLE_ASK_MINE.id, text: SAMPLE_ASK_MINE.question[options.locale ?? 'en'], plantId: SAMPLE_ASK_MINE.plantId, day: SAMPLE_ASK_MINE.day, city: null,
+        withSnap: true, at, masked: false, helped: false, superseded: false, withdrawn: false,
+        answer: { by: SAMPLE_ASK_MINE.by, text: SAMPLE_ASK_MINE.answer[options.locale ?? 'en'], at: new Date(options.now().getTime() - SAMPLE_ASK_MINE.daysAgo * 86_400_000).toISOString() },
+      }];
+      askMeToo = new Set();
+    }
     talkPosts = SAMPLE_TALK_POSTS.map((p) => ({
       id: p.id, room: p.room, parent: p.parent ?? null, kind: p.kind, text: p.text, helped: p.helped, solved: !!p.solved,
       createdAt: new Date(options.now().getTime() - p.hoursAgo * 3_600_000).toISOString(),
@@ -405,6 +418,27 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       liveUrl: null, status: sessionStatus(startsAt, options.now(), sampleSession.minutes), questionsCloseAt: questionsCloseAt(startsAt).toISOString(),
     };
   };
+  const askFarmerOf = (id: string): AskFarmer => {
+    const e = sampleExperts[id]!;
+    return { id, name: e.name, role: e.role[lang()], city: e.city, verified: e.verified };
+  };
+  // The sample's farmers start on a question half an hour after it comes in.
+  const askState = (q: StoredAsk): AskState => (q.answer ? 'answered' : options.now().getTime() - new Date(q.at).getTime() >= 30 * 60_000 ? 'looking' : 'asked');
+  const askView = (q: StoredAsk): AskQuestion => ({
+    id: q.id, text: q.text, plantId: q.plantId, day: q.day, city: q.city, withSnap: q.withSnap, state: askState(q), askedAt: q.at,
+    answerBy: answerByDay(q.at, ASK_DEFAULTS), masked: q.masked, helped: q.helped,
+    answer: q.answer ? { by: askFarmerOf(q.answer.by), text: q.answer.text, at: q.answer.at } : null,
+  });
+  /** Your open question, or your latest answer until you ask another. */
+  const askCurrent = (): StoredAsk | null => {
+    const live = askMine.filter((q) => !q.withdrawn && !q.superseded);
+    return live.find((q) => !q.answer) ?? live.filter((q) => q.answer).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
+  };
+  const askAnsweredList = (): AskAnswered[] => SAMPLE_ASK_ANSWERED.map((a) => {
+    const at = new Date(options.now().getTime() - a.daysAgo * 86_400_000).toISOString();
+    const mine = askMeToo.has(a.id);
+    return { id: a.id, question: a.question[lang()], plantId: a.plantId, answer: { by: askFarmerOf(a.by), text: a.answer[lang()], at }, meToo: a.meToo + (mine ? 1 : 0), myMeToo: mine, answeredAt: at };
+  });
   const questionView = (q: (typeof questions)[number]): QnaQuestion => ({
     id: q.id, text: q.text, plantId: q.plantId, votes: q.votes, myVote: q.myVote, mine: q.mine, status: q.status,
     askedAt: q.at, askedBy: q.mine ? me.nickname : q.askedBy, answerId: q.answerId, masked: q.masked,
@@ -1715,6 +1749,76 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       q.myVote = on;
       q.votes = Math.max(0, q.votes + (on ? 1 : -1));
       return { ok: true, data: questionView(q) };
+    }),
+    getAsk: () => run<AskBoard>(() => {
+      const myPlants = [...grows.values()].filter((g) => g.status !== 'harvested' && g.status !== 'failed').map((g) => g.plantId);
+      const current = askCurrent();
+      return {
+        ok: true,
+        data: {
+          farmers: ASK_FARMER_IDS.map(askFarmerOf), farmersTotal: ASK_FARMERS_TOTAL, mine: current ? askView(current) : null,
+          answered: orderAnswered(askAnsweredList(), myPlants), limits: ASK_DEFAULTS, paused: options.scenario === 'suspended',
+        },
+      };
+    }, undefined, { whileSuspended: true }),
+    askFarmer: (input, key) => run<AskQuestion>(() => once(`ask:${key}`, () => {
+      const open = askMine.filter((q) => !q.withdrawn && !q.answer).length;
+      const check = checkAsk({
+        text: input?.text, paused: options.scenario === 'suspended', openMine: open, limits: ASK_DEFAULTS, force: !!input?.force,
+        answered: askAnsweredList().map((a) => ({ id: a.id, question: a.question })),
+      });
+      if (!check.ok) {
+        const msg = {
+          paused: 'Your account is paused while we review a report.', too_short: 'Write a little more: at least 10 characters.',
+          too_long: 'Keep it to 200 characters.', open: 'You already have a question with the farmers. Wait for the answer or take it back.',
+          duplicate: 'A farmer has answered this already.',
+        }[check.reason];
+        return fail(check.reason === 'paused' ? 'suspended' : check.reason === 'open' ? 'rate_limited' : 'validation', msg, check.reason === 'duplicate' ? `ask_duplicate:${check.duplicateOf}` : `ask_${check.reason}`);
+      }
+      const plantId = input.plantId && PLANTS.some((x) => x.id === input.plantId) ? input.plantId : null;
+      const grow = plantId ? [...grows.values()].find((g) => g.plantId === plantId && g.status !== 'harvested' && g.status !== 'failed') : undefined;
+      for (const q of askMine) if (q.answer) q.superseded = true;
+      const q: StoredAsk = {
+        id: `ask_${options.now().getTime()}_${seq++}`, text: check.text, plantId, day: grow ? grow.day : null, city: me.city ?? null,
+        // Today's snap goes along only if there is one (a counted snap today on that grow).
+        withSnap: !!input.withSnap && !!grow && grow.lastSnapOn === today(), at: options.now().toISOString(), masked: check.masked,
+        answer: null, helped: false, superseded: false, withdrawn: false,
+      };
+      askMine.push(q);
+      return { ok: true, data: askView(q) };
+    })),
+    editAsk: (id, text) => run<AskQuestion>(() => {
+      const q = askMine.find((x) => x.id === id && !x.withdrawn);
+      if (!q) return fail('not_found', 'This question is no longer here.');
+      if (!canChangeAsk({ mine: true, state: askState(q) })) return fail('validation', 'A farmer has started on this question, so it can no longer change.', 'ask_locked');
+      const check = checkAsk({ text, paused: options.scenario === 'suspended', openMine: 0, limits: ASK_DEFAULTS, force: true, answered: [] });
+      if (!check.ok) {
+        const msg = { paused: 'Your account is paused while we review a report.', too_short: 'Write a little more: at least 10 characters.', too_long: 'Keep it to 200 characters.', open: '', duplicate: '' }[check.reason];
+        return fail(check.reason === 'paused' ? 'suspended' : 'validation', msg, `ask_${check.reason}`);
+      }
+      q.text = check.text;
+      q.masked = check.masked;
+      return { ok: true, data: askView(q) };
+    }),
+    withdrawAsk: (id) => run<{ id: string }>(() => {
+      const q = askMine.find((x) => x.id === id && !x.withdrawn);
+      if (!q) return { ok: true, data: { id } };
+      if (!canChangeAsk({ mine: true, state: askState(q) })) return fail('validation', 'A farmer has started on this question, so it can no longer change.', 'ask_locked');
+      q.withdrawn = true;
+      return { ok: true, data: { id } };
+    }),
+    helpedAsk: (id, on) => run<AskQuestion>(() => {
+      const q = askMine.find((x) => x.id === id && !x.withdrawn);
+      if (!q) return fail('not_found', 'This question is no longer here.');
+      if (!q.answer) return fail('validation', 'There is no answer to mark yet.', 'ask_unanswered');
+      q.helped = !!on;
+      return { ok: true, data: askView(q) };
+    }),
+    meTooAsk: (id, on) => run<AskAnswered>(() => {
+      const a = askAnsweredList().find((x) => x.id === id);
+      if (!a) return fail('not_found', 'This question is no longer here.');
+      if (on) askMeToo.add(id); else askMeToo.delete(id);
+      return { ok: true, data: askAnsweredList().find((x) => x.id === id)! };
     }),
     getTalkRooms: (plantId) => run<TalkRooms>(() => {
       const loc = options.locale ?? 'en';

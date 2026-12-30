@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type AskAnswered, type AskBoard, type AskInput, type AskQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -724,6 +724,76 @@ export function useVoteQuestion() {
     onMutate: (v) => { put({ id: v.id, myVote: v.on, votes: Math.max(0, v.votes + (v.on ? 1 : -1)) }); },
     onError: (_e, v) => { put({ id: v.id, myVote: !v.on, votes: v.votes }); },
     onSuccess: (q) => put(q),
+  });
+}
+
+/**
+ * Ask a farmer v1 (30 Dec 2026): one question at a time. Writes update the board at once; Me too and That helped
+ * show straight away and roll back if refused.
+ */
+export function useAskBoard() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['ask', scenario], queryFn: () => call(scenario, () => service.getAsk()), staleTime: 30_000 });
+}
+
+function useAskPut() {
+  const qc = useQueryClient();
+  return {
+    mine: (q: AskQuestion | null) => qc.setQueriesData<AskBoard>({ queryKey: ['ask'] }, (old) => (old ? { ...old, mine: q } : old)),
+    answered: (id: string, f: (a: AskAnswered) => AskAnswered) => qc.setQueriesData<AskBoard>({ queryKey: ['ask'] }, (old) => (old ? { ...old, answered: old.answered.map((a) => (a.id === id ? f(a) : a)) } : old)),
+    refresh: () => qc.invalidateQueries({ queryKey: ['ask'] }),
+  };
+}
+
+export function useAskFarmer() {
+  const scenario = useScenario();
+  const put = useAskPut();
+  return useMutation({
+    mutationFn: (v: AskInput & { key: string }) => call(scenario, () => service.askFarmer({ text: v.text, plantId: v.plantId, withSnap: v.withSnap, force: v.force }, v.key)),
+    onSuccess: (q) => put.mine(q),
+    onSettled: () => put.refresh(),
+  });
+}
+
+export function useEditAsk() {
+  const scenario = useScenario();
+  const put = useAskPut();
+  return useMutation({
+    mutationFn: (v: { id: string; text: string }) => call(scenario, () => service.editAsk(v.id, v.text)),
+    onSuccess: (q) => put.mine(q),
+    onError: () => put.refresh(),
+  });
+}
+
+export function useWithdrawAsk() {
+  const scenario = useScenario();
+  const put = useAskPut();
+  return useMutation({
+    mutationFn: (v: { id: string }) => call(scenario, () => service.withdrawAsk(v.id)),
+    onSuccess: () => put.mine(null),
+    onSettled: () => put.refresh(),
+  });
+}
+
+export function useHelpedAsk() {
+  const scenario = useScenario();
+  const qc = useQueryClient();
+  const set = (on: boolean) => qc.setQueriesData<AskBoard>({ queryKey: ['ask'] }, (old) => (old && old.mine ? { ...old, mine: { ...old.mine, helped: on } } : old));
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean }) => call(scenario, () => service.helpedAsk(v.id, v.on)),
+    onMutate: (v) => set(v.on),
+    onError: (_e, v) => set(!v.on),
+  });
+}
+
+export function useMeTooAsk() {
+  const scenario = useScenario();
+  const put = useAskPut();
+  return useMutation({
+    mutationFn: (v: { id: string; on: boolean; meToo: number }) => call(scenario, () => service.meTooAsk(v.id, v.on)),
+    onMutate: (v) => put.answered(v.id, (a) => ({ ...a, myMeToo: v.on, meToo: Math.max(0, v.meToo + (v.on ? 1 : -1)) })),
+    onError: (_e, v) => put.answered(v.id, (a) => ({ ...a, myMeToo: !v.on, meToo: v.meToo })),
+    onSuccess: (r) => put.answered(r.id, () => r),
   });
 }
 

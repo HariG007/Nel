@@ -112,7 +112,7 @@ export interface TalkPostLabels {
 }
 
 /** The leaf "Helped me" button: fills and gives a small bounce when tapped on. */
-function HelpedButton({ on, label, a11y, disabled, onPress, testID }: { on: boolean; label: string; a11y: string; disabled: boolean; onPress: () => void; testID?: string }) {
+export function HelpedButton({ on, label, a11y, disabled, onPress, testID }: { on: boolean; label: string; a11y: string; disabled: boolean; onPress: () => void; testID?: string }) {
   const lite = usePrefs((s) => s.lite);
   const still = useStill();
   const s = useRef(new Animated.Value(1)).current;

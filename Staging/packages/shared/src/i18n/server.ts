@@ -7,6 +7,11 @@
 import type { Locale } from '../theme/tokens.ts';
 
 const STATIC: Record<string, readonly [ta: string, kn: string]> = {
+  // Ask a farmer v1 (30 Dec 2026).
+  "You already have a question with the farmers. Wait for the answer or take it back.": ["உங்கள் ஒரு கேள்வி ஏற்கனவே விவசாயிகளிடம் உள்ளது. பதிலுக்குக் காத்திருங்கள் அல்லது அதைத் திரும்பப் பெறுங்கள்.", "ನಿಮ್ಮ ಒಂದು ಪ್ರಶ್ನೆ ಈಗಾಗಲೇ ರೈತರ ಬಳಿ ಇದೆ. ಉತ್ತರಕ್ಕೆ ಕಾಯಿರಿ ಅಥವಾ ಅದನ್ನು ಹಿಂಪಡೆಯಿರಿ."],
+  "A farmer has answered this already.": ["இதற்கு ஒரு விவசாயி ஏற்கனவே பதில் சொல்லியிருக்கிறார்.", "ಇದಕ್ಕೆ ಒಬ್ಬ ರೈತರು ಈಗಾಗಲೇ ಉತ್ತರಿಸಿದ್ದಾರೆ."],
+  "A farmer has started on this question, so it can no longer change.": ["ஒரு விவசாயி இந்தக் கேள்வியைப் பார்க்கத் தொடங்கிவிட்டார், அதனால் இனி மாற்ற முடியாது.", "ಒಬ್ಬ ರೈತರು ಈ ಪ್ರಶ್ನೆಯನ್ನು ನೋಡಲು ಶುರು ಮಾಡಿದ್ದಾರೆ, ಹಾಗಾಗಿ ಇನ್ನು ಬದಲಿಸಲಾಗದು."],
+  "There is no answer to mark yet.": ["குறிக்க இன்னும் பதில் இல்லை.", "ಗುರುತಿಸಲು ಇನ್ನೂ ಉತ್ತರವಿಲ್ಲ."],
   // Grow Talk (30 Dec 2026).
   "This plant has no rooms yet.": ["இந்தச் செடிக்கு இன்னும் அறைகள் இல்லை.", "ಈ ಗಿಡಕ್ಕೆ ಇನ್ನೂ ಕೊಠಡಿಗಳಿಲ್ಲ."],
   "This room is no longer here.": ["இந்த அறை இப்போது இல்லை.", "ಈ ಕೊಠಡಿ ಈಗ ಇಲ್ಲ."],

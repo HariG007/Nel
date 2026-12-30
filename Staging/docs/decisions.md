@@ -2248,3 +2248,20 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Learn tab: no "For you" heading and no filters (founder, 30 Dec 2026). One list: saved items first, then the usual
   order (your plants, season, language). The Save toast says it stays at the top of Learn. `?plant=` now only picks
   Grow Talk's plant. An empty list shows the small empty card.
+
+## 30 Dec 2026: Ask a farmer v1, ask, wait, get an answer
+
+- Founder: the monthly live session (date, pick day, YouTube, upvote and question limits, top 10) confused people
+  about what they were seeing and what to do next. v1 is one question at a time, answered by a verified farmer,
+  usually within a few days (the server sends N, default 3), with three states: Asked, A farmer is looking,
+  Answered. The live-session board and its rules stay in the code, switched off, for v2.
+- Screens (founder's picks): E2 at the top when nothing is open (the farmers' faces, "Ask them anything about
+  your plants", one button); W1 while waiting (your question, the three dots with "Answered by <day>", Edit and
+  Take back until a farmer starts); A2 once answered (your question, the farmer's reply under it like a thread,
+  That helped, Ask another). Below, answered questions for everyone as cards (L3) with L2's plant tag, your
+  plants first, each with Me too.
+- Asking: pick the plant (yours first, or Something else), today's snap goes along if that plant was snapped
+  today, the words (10 to 200 characters, contacts masked). A near-copy of an answered question shows that
+  answer first, with See the answer and Ask anyway. Only the city is ever shared.
+- Rules in `packages/shared/src/domain/ask.ts` (tested): clampAskLimits, parseAskState (unknown reads as asked),
+  checkAsk, canChangeAsk, answerByDay (IST), orderAnswered, farmerNames.

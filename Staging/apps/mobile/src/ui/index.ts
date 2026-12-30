@@ -87,5 +87,6 @@ export { BlurText } from './BlurText';
 export { StreakIcon, type StreakIconState } from './StreakIcon';
 export { StreakPill } from './StreakPill';
 export { StreakCalendar } from './StreakCalendar';
-export { SplitPicture, TalkSummary, TalkThread, ExpertNote, VerdictStamp, MythCardView, safeIcon, type TalkPostLabels } from './Talk';
+export { SplitPicture, TalkSummary, TalkThread, ExpertNote, VerdictStamp, MythCardView, HelpedButton, safeIcon, type TalkPostLabels } from './Talk';
+export { AvatarStack, AskSteps, AnsweredCard, type AnsweredCardLabels } from './Ask';
 export { QuietTabs } from './QuietTabs';
