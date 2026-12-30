@@ -5,7 +5,7 @@ import {
   getPlant, isTalkKey, REPORT_REASONS, space, WRITE_KINDS,
   type MessageKey, type PostKind, type ReportReason, type TalkBadge, type TalkPage, type TalkPost, type TalkSort, type Verdict,
 } from '@nel/shared';
-import { failureOf, ServiceFailure, useHelpTalk, useMe, usePostTalk, useReportTalk, useSolveTalk, useTalkRoom } from '../../src/services';
+import { failureOf, useHelpTalk, useMe, usePostTalk, useReportTalk, useSolveTalk, useTalkRoom } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { shortDay, shortMonth } from '../../src/lib/dates';
@@ -33,7 +33,7 @@ export default function TalkRoomScreen() {
       <Stack.Screen options={{ title: t('gt.title') }} />
       {!roomId ? (
         <Screen withTabBar={false} underHeader>
-          <ErrorState failure={new ServiceFailure('not_found', t('gt.emptyRooms'), false)} />
+          <EmptyState title={t('gt.emptyRooms')} body={t('gt.emptyRoomsBody')} />
         </Screen>
       ) : room.isPending ? (
         <Screen withTabBar={false} underHeader><LoadingState rows={5} /></Screen>
