@@ -8,6 +8,7 @@ import { selectFeedback, tapFeedback } from '../lib/haptics';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { useStill } from './Motion';
+import { StatStrip } from './Data';
 import { Txt } from './Text';
 import { SOIL } from '../lib/photos';
 import { PlantTalk } from './PlantTalk';
@@ -49,24 +50,12 @@ export function PlantHeading({ title, subtitle, status }: { title: string; subti
   );
 }
 
-/** The four numbers in one row under the plant and its snaps, equal widths. */
+/** The four numbers under the plant and its snaps: one card, faint rules between them (StatStrip). */
 export function HeroStats({ stats }: { stats: HeroStat[] }) {
   return (
-    <View style={styles.statRow}>
-      {stats.map((s) => <StatTile key={s.label} s={s} />)}
-    </View>
+    <StatStrip stats={stats} />
   );
 }
-
-const StatTile = memo(function StatTile({ s }: { s: HeroStat }) {
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
-      <Icon name={s.icon} size={18} tone={s.tone === 'warning' ? 'warningText' : 'accentText'} />
-      <Txt variant="bodyStrong" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.value}</Txt>
-      <Txt variant="caption" tone="textMuted" align="center" numberOfLines={2}>{s.label}</Txt>
-    </View>
-  );
-});
 
 export type StagePage =
   | { key: string; kind: 'art' }
@@ -683,11 +672,6 @@ const styles = StyleSheet.create({
     marginBottom: 6, ...shadow.photo,
   },
   photoWait: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  statRow: { flexDirection: 'row', gap: space.xs },
-  stat: {
-    flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 20, borderCurve: 'continuous',
-    backgroundColor: colors.surface,
-  },
   artHit: { position: 'absolute', left: 0, right: 0, bottom: ART_BOTTOM, height: ART_H, alignItems: 'center', justifyContent: 'flex-end' },
   artBox: { height: ART_H, aspectRatio: ART_RATIO, maxWidth: '100%' },
   art: { width: '100%', height: '100%' },

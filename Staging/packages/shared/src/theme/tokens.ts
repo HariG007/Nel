@@ -71,6 +71,7 @@ export const color = {
   accent: palette.green500, // streaks, success, active tab, Snap button
   accentText: palette.green700,
   accentSoft: palette.green50,
+  accentTint: palette.green100, // a picked choice's mark: soft green behind a green tick
   today: palette.lime300,
   warning: palette.amber500,
   warningSoft: palette.amber100,

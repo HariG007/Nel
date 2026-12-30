@@ -2159,3 +2159,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Applies everywhere `ChoiceRow` is used: onboarding language and terms, Settings language, Privacy, Notifications
   sheets, Grow shop filter, camera plant picker, harvest, failed, move, feeding, Start journey, guide, swap plant,
   report and delete account. A lone `ChoiceRow` draws its own one-row tray. Chips and the Select menu are unchanged.
+
+## 30 Dec 2026: Softer tick, one-card stat rows
+
+- Choice rows: the picked mark is now a soft green circle (`accentTint`, green 100) with a green tick
+  (`accentText`) instead of Magic Green with a black tick.
+- Rows of numbers are one card (`StatStrip`) with a faint rule between cells that stops short of the edges:
+  the plant page's Day / Cheers / Grew it too / … row, the harvested crop's Days / Check-ins / Streak / XP, and the
+  streak calendar's totals (soft inset fill inside its white card). The Watch impact strip already worked this way.

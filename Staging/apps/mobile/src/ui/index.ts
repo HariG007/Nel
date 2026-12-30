@@ -5,7 +5,7 @@ export { Button, type ButtonVariant } from './Button';
 export { Card, type CardTone } from './Card';
 export { Pill, Chip, type PillTone } from './Pill';
 export { Segmented } from './Segmented';
-export { StatTile, ProgressBar, StreakBars, DayScrubber, DayStrip, type DayDot } from './Data';
+export { StatTile, StatStrip, type StripStat, ProgressBar, StreakBars, DayScrubber, DayStrip, type DayDot } from './Data';
 export { Sheet, SheetFooter, SheetScrollView, ToastHost } from './Overlay';
 export { LoadingState, EmptyState, ErrorState, OfflineBanner, MaintenanceBanner, PermissionState, Banner } from './States';
 export { Screen, Section, Row } from './Screen';

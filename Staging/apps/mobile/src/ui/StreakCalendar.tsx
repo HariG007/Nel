@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { color as colors, radius, space, type StreakCalDay, type StreakDayState, type StreakMonth } from '@nel/shared';
 import { Icon } from './Icon';
 import { StreakIcon } from './StreakIcon';
+import { StatStrip } from './Data';
 import { Txt } from './Text';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 
@@ -69,12 +70,7 @@ export const StreakCalendar = memo(function StreakCalendar({ head, month, title,
         ))}
       </View>
       <View style={styles.totals}>
-        {totals.map((x) => (
-          <View key={x.key} style={styles.total} accessible accessibilityLabel={`${x.value} ${x.label}`} testID={`streak-total-${x.key}`}>
-            <Txt variant="h3" fixed numberOfLines={1}>{String(x.value)}</Txt>
-            <Txt variant="caption" tone="textMuted" numberOfLines={1}>{x.label}</Txt>
-          </View>
-        ))}
+        <StatStrip surface="inset" stats={totals.map((x) => ({ key: x.key, value: String(x.value), label: x.label, testID: `streak-total-${x.key}` }))} />
       </View>
     </View>
   );
@@ -132,6 +128,5 @@ const styles = StyleSheet.create({
   band: { position: 'absolute', top: 3, bottom: 3, borderRadius: (DOT + 4) / 2, backgroundColor: colors.fireBand },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center' },
   todayRing: { borderWidth: 2, borderColor: colors.text },
-  totals: { flexDirection: 'row', gap: space.xs, paddingTop: space.xxs },
-  total: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
+  totals: { paddingTop: space.xxs },
 });

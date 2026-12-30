@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { Fragment, memo, useEffect, useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
 import { Txt } from './Text';
 import { Card } from './Card';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 /** Big number with a small raised unit and a round change chip (the "92% ↗" tiles from the references). */
 export function StatTile({ label, sub, value, unit, delta, tone = 'plain' }: { label: string; sub?: string; value: string; unit?: string; delta?: { text?: string; up: boolean }; tone?: 'plain' | 'tinted' | 'today' }) {
@@ -26,6 +26,40 @@ export function StatTile({ label, sub, value, unit, delta, tone = 'plain' }: { l
     </Card>
   );
 }
+
+export interface StripStat {
+  /** Stable key; the label is used when absent. */
+  key?: string;
+  icon?: IconName;
+  value: string;
+  label: string;
+  tone?: 'accent' | 'warning';
+  testID?: string;
+}
+
+/**
+ * A row of numbers in ONE card (founder, 30 Dec 2026): equal cells split by a faint rule that stops short of the
+ * edges, instead of a tile per number. `surface="card"` is a white card on the page; `"inset"` is the soft fill
+ * used inside a card that is already white. Each cell is read as "label: value". Numbers shrink to fit one line
+ * rather than wrap, and labels wrap to two lines at most, so Large text and Tamil or Kannada never push it wider.
+ */
+export const StatStrip = memo(function StatStrip({ stats, surface = 'card', testID }: { stats: StripStat[]; surface?: 'card' | 'inset'; testID?: string }) {
+  if (!stats.length) return null;
+  return (
+    <View style={[styles.statStrip, surface === 'card' ? styles.statCard : styles.statInset]} testID={testID}>
+      {stats.map((s, i) => (
+        <Fragment key={s.key ?? s.label}>
+          {i > 0 ? <View style={styles.statRule} /> : null}
+          <View style={styles.statCell} accessible accessibilityLabel={`${s.label}: ${s.value}`} testID={s.testID}>
+            {s.icon ? <Icon name={s.icon} size={18} tone={s.tone === 'warning' ? 'warningText' : 'accentText'} /> : null}
+            <Txt variant="bodyStrong" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.statNum}>{s.value}</Txt>
+            <Txt variant="caption" tone="textMuted" align="center" numberOfLines={2}>{s.label}</Txt>
+          </View>
+        </Fragment>
+      ))}
+    </View>
+  );
+});
 
 export function ProgressBar({ value, label, tone = 'accent' }: { value: number; label?: string; tone?: 'accent' | 'dark' }) {
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
@@ -135,6 +169,12 @@ const DOT = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  statStrip: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 12, paddingHorizontal: 2, borderRadius: 20, borderCurve: 'continuous' },
+  statCard: { backgroundColor: colors.surface },
+  statInset: { backgroundColor: colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 10 },
+  statCell: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4 },
+  statRule: { width: 1, marginVertical: 6, backgroundColor: colors.border },
+  statNum: { fontVariant: ['tabular-nums'] },
   strip: { gap: 4, paddingVertical: 4 },
   dayHit: { width: 40, alignItems: 'center', gap: 4, paddingVertical: 6, borderRadius: radius.sm },
   dayOn: { backgroundColor: colors.surface },

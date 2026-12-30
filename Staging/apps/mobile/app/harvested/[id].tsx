@@ -13,7 +13,7 @@ import { shortDay } from '../../src/lib/dates';
 import { glowFrames } from '../../src/features/harvest/frames';
 import {
   Button, Card, DetailRows, ErrorState, FlowSection, GlowUp, Icon, LoadingState, MilestoneCard, NavRows, Note, Pill, Screen, Sheet,
-  StatTile, TextField, Txt, LargeTitle } from '../../src/ui';
+  StatStrip, TextField, Txt, LargeTitle } from '../../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../src/ui/Smooth';
 
 const DISH: SmoothSpec = { radius: radius.md, fill: colors.surface };
@@ -58,12 +58,14 @@ function Reveal({ h }: { h: HarvestResult }) {
         <View style={styles.pillRow}><Pill label={`${t('harvest.stat.amount')}: ${t(`harvest.amount.${h.amount}` as MessageKey)}`} tone="accent" icon="content-cut" /></View>
       </View>
 
-      <View style={styles.stats}>
-        <StatTile label={t('harvest.stat.days')} value={String(h.days)} />
-        <StatTile label={t('harvest.stat.checkIns')} value={String(h.checkIns)} />
-        <StatTile label={t('harvest.stat.streak')} value={String(h.streak)} />
-        <StatTile label={t('harvest.row.xp')} value={`+${h.xp}`} />
-      </View>
+      <StatStrip
+        stats={[
+          { key: 'days', icon: 'calendar-outline', value: String(h.days), label: t('harvest.stat.days') },
+          { key: 'checkIns', icon: 'camera-outline', value: String(h.checkIns), label: t('harvest.stat.checkIns') },
+          { key: 'streak', icon: 'flame', value: String(h.streak), label: t('harvest.stat.streak') },
+          { key: 'xp', icon: 'sparkles-outline', value: `+${h.xp}`, label: t('harvest.row.xp') },
+        ]}
+      />
 
       <Button label={t('harvest.share')} icon="share-outline" size="lg" full onPress={() => router.push({ pathname: '/share/[id]', params: { id: h.growId } })} />
 

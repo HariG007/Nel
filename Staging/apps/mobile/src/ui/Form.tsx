@@ -335,7 +335,7 @@ type ChoiceRowProps = {
 
 /**
  * A big selectable row (radio or checkbox). The whole row is the touch target. Picking it lifts a white card
- * under it and fills the mark green with a tick; a press first sinks it a touch and warms it. Every motion runs
+ * under it and fills the mark soft green with a green tick; a press first sinks it a touch and warms it. Every motion runs
  * on the native driver, and none of it in Lite mode or with Reduce Motion (the end state shows at once).
  */
 export function ChoiceRow(props: ChoiceRowProps) {
@@ -394,7 +394,7 @@ function ChoiceRowInner({ label, sub, selected, onPress, role = 'radio', left, t
         </View>
         <View style={role === 'radio' ? styles.radio : styles.check}>
           <Animated.View style={[role === 'radio' ? styles.radioOn : styles.checkOn, { opacity: card, transform: [{ scale: markIn }] }]}>
-            <Icon name="checkmark" size={15} tone="textOnAccent" />
+            <Icon name="checkmark" size={15} tone="accentText" />
           </Animated.View>
         </View>
       </Animated.View>
@@ -485,8 +485,8 @@ const styles = StyleSheet.create({
   choiceRule: { position: 'absolute', top: 0, left: space.md - 2, right: space.md - 2, height: 1, backgroundColor: colors.wellLine },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   check: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { position: 'absolute', top: -1.5, left: -1.5, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { position: 'absolute', top: -1.5, left: -1.5, width: 24, height: 24, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { position: 'absolute', top: -1.5, left: -1.5, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accentTint, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { position: 'absolute', top: -1.5, left: -1.5, width: 24, height: 24, borderRadius: 7, backgroundColor: colors.accentTint, alignItems: 'center', justifyContent: 'center' },
   or: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', padding: 6, borderWidth: 1, borderColor: colors.border },
   stepBtn: { width: touchTarget, height: touchTarget, borderRadius: touchTarget / 2, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
