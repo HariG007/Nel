@@ -2836,4 +2836,5 @@ export const ta: Messages = {
   'lh.askChip': 'விவசாயியிடம் கேளுங்கள் · {when}',
   'lh.askLive': 'விவசாயியிடம் கேளுங்கள் · இப்போது நேரலை',
   'lh.stepOf': '{total}இல் {n}',
+  'lh.sec.learn': 'கற்றல்',
 };

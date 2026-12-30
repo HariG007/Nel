@@ -1,87 +1,101 @@
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  filterLearn, getPlant, isPlantId, istDayKey, orderLearn, regionOf, seasonOf, space,
-  type LearnHub, type MessageKey, type PlantId, type QnaSession,
+  filterLearn, getPlant, isPlantId, orderLearn, regionOf, seasonOf, space,
+  type LearnHub, type MessageKey, type PlantId,
 } from '@nel/shared';
 import { failureOf, useGarden, useLearnHub, useMe } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
-import { shortDay } from '../../src/lib/dates';
 import { selectFeedback } from '../../src/lib/haptics';
 import { KIND_ICON, kicker, langLine, learnPhoto, isVideo } from '../../src/features/learn/learnText';
-import { Button, Chip, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, LearnRow, LoadingState, RoundButton, Screen, Segmented, Sheet, Txt } from '../../src/ui';
+import { Button, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, LearnRow, LoadingState, QuietTabs, RoundButton, Screen, Sheet, Txt } from '../../src/ui';
+import { AskPanel } from '../../src/features/learn/AskPanel';
+import { TalkPanel } from '../../src/features/talk/TalkPanel';
 
-type Tab = 'all' | 'saved';
-type Quick = 'mine' | 'season' | 'region' | 'lang';
+type Section = 'learn' | 'ask' | 'talk';
+type Quick = 'saved' | 'mine' | 'season' | 'region' | 'lang';
+const SECTIONS: Section[] = ['learn', 'ask', 'talk'];
 
 /**
- * Learning Hub (PRD 7.8; made calm 30 Dec 2026, founder's pick E4). Two small links on top (this month's Ask a
- * farmer, Grow Talk), then For you / Saved with one filter button beside it: the filters (my plants, this season,
- * my region, my language, and the plant it was opened for) live in a sheet, and the button counts how many are on.
- * Rows carry the picture, the title and how long it takes; the language only when it differs from the app's.
+ * Learning Hub (PRD 7.8; 30 Dec 2026). Three quiet tabs, Learn, Ask a farmer and Grow Talk, each the same flow it had
+ * on its own: Learn lists items (opening one goes to the item), Ask a farmer is this month's board, Grow Talk is a
+ * plant's ten rooms (opening one goes to the room, Paati says to the cards). Learn's filters, Saved among them, live
+ * in a sheet behind one button that counts how many are on. `?tab=ask|talk` and `?plant=` open it straight there.
+ * Pull to refresh reloads the tab you are on.
  */
 export default function LearnHubScreen() {
   const t = useT();
-  const params = useLocalSearchParams<{ plant?: string }>();
-  const hub = useLearnHub();
-  const [tab, setTab] = useState<Tab>('all');
+  const params = useLocalSearchParams<{ plant?: string; tab?: string }>();
+  const qc = useQueryClient();
+  const lite = usePrefs((s) => s.lite);
+  const [section, setSection] = useState<Section>(SECTIONS.includes(params.tab as Section) ? (params.tab as Section) : 'learn');
   const [quick, setQuick] = useState<Set<Quick>>(new Set());
   const [only, setOnly] = useState<PlantId | null>(params.plant && isPlantId(params.plant) ? params.plant : null);
   const [filtering, setFiltering] = useState(false);
-  const lite = usePrefs((s) => s.lite);
-  const data = hub.data;
-  const on = quick.size + (only ? 1 : 0);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    setRefreshing(true);
+    qc.invalidateQueries({ queryKey: section === 'learn' ? ['learn'] : section === 'ask' ? ['qna'] : ['talkRooms'] })
+      .catch(() => undefined)
+      .finally(() => setRefreshing(false));
+  };
   return (
     <>
       <Stack.Screen options={{ title: t('lh.title') }} />
       <Screen
         withTabBar={false}
         underHeader
-        onRefresh={() => hub.refetch()}
-        refreshing={hub.isRefetching}
-        sticky={data ? (
-          <View style={styles.bar}>
-            <View style={styles.flex}>
-              <Segmented
-                options={[
-                  { key: 'all' as Tab, label: t('lh.tab.all') },
-                  { key: 'saved' as Tab, label: data.savedCount ? t('lh.tab.savedN', { count: data.savedCount }) : t('lh.tab.saved') },
-                ]}
-                value={tab}
-                onChange={(k) => { selectFeedback(lite); setTab(k); }}
-              />
-            </View>
-            <RoundButton icon="tune" label={on ? t('lh.filtersOn', { n: on }) : t('lh.filters')} badge={on || undefined} onPress={() => { selectFeedback(lite); setFiltering(true); }} testID="learn-filters" />
-          </View>
-        ) : undefined}
-        after={data ? <List hub={data} tab={tab} quick={quick} only={only} onClear={() => { setQuick(new Set()); setOnly(null); }} /> : undefined}
+        onRefresh={refresh}
+        refreshing={refreshing}
+        sticky={
+          <QuietTabs
+            label={t('lh.title')}
+            value={section}
+            onChange={(k) => { selectFeedback(lite); setSection(k); }}
+            options={[
+              { key: 'learn', label: t('lh.sec.learn'), testID: 'hub-tab-learn' },
+              { key: 'ask', label: t('qna.title'), testID: 'hub-tab-ask' },
+              { key: 'talk', label: t('gt.title'), testID: 'hub-tab-talk' },
+            ]}
+          />
+        }
       >
-        {hub.isPending ? (
-          <LoadingState rows={4} />
-        ) : hub.isError && !data ? (
-          <ErrorState failure={failureOf(hub.error)} onRetry={() => hub.refetch()} />
-        ) : data ? (
-          <View style={styles.links}>
-            {data.session ? <SessionLink s={data.session} /> : null}
-            <Chip label={t('gt.title')} icon="chat-outline" onPress={() => router.push(only ? { pathname: '/talk', params: { plant: only } } : '/talk')} testID="talk-link" />
-          </View>
-        ) : null}
+        {section === 'learn' ? (
+          <LearnPanel quick={quick} only={only} onFilters={() => { selectFeedback(lite); setFiltering(true); }} onClear={() => { setQuick(new Set()); setOnly(null); }} />
+        ) : section === 'ask' ? (
+          <AskPanel />
+        ) : (
+          <TalkPanel plant={only} />
+        )}
       </Screen>
       <Filters open={filtering} onClose={() => setFiltering(false)} quick={quick} setQuick={setQuick} only={only} setOnly={setOnly} />
     </>
   );
 }
 
-/** This month's Ask a farmer as one small link: "Ask a farmer · 4 Jan", or "live now". */
-function SessionLink({ s }: { s: QnaSession }) {
+/** Learn: what the list shows (For you or Saved) with the filter button beside it, then the items. */
+function LearnPanel({ quick, only, onFilters, onClear }: { quick: Set<Quick>; only: PlantId | null; onFilters: () => void; onClear: () => void }) {
   const t = useT();
-  const locale = usePrefs((s2) => s2.locale);
-  const at = new Date(s.startsAt);
-  const when = istDayKey(at) === istDayKey(new Date()) ? t('in.today') : shortDay(istDayKey(at), locale);
-  const label = s.status === 'live' ? t('lh.askLive') : t('lh.askChip', { when });
-  return <Chip label={label} icon={s.status === 'live' ? 'live' : 'school-outline'} onPress={() => router.push('/ask-farmer')} accessibilityLabel={`${label}. ${s.title}`} testID="qna-card" />;
+  const hub = useLearnHub();
+  const data = hub.data;
+  const on = quick.size + (only ? 1 : 0);
+  if (hub.isPending) return <LoadingState rows={4} />;
+  if (hub.isError && !data) return <ErrorState failure={failureOf(hub.error)} onRetry={() => hub.refetch()} />;
+  if (!data) return null;
+  return (
+    <View style={styles.list}>
+      <View style={styles.bar}>
+        <Txt variant="smallStrong" tone="textMuted" accessibilityRole="header" style={styles.flex} numberOfLines={1}>
+          {quick.has('saved') ? t('lh.tab.savedN', { count: data.savedCount }) : t('lh.tab.all')}
+        </Txt>
+        <RoundButton icon="tune" label={on ? t('lh.filtersOn', { n: on }) : t('lh.filters')} badge={on || undefined} onPress={onFilters} testID="learn-filters" />
+      </View>
+      <List hub={data} quick={quick} only={only} onClear={onClear} />
+    </View>
+  );
 }
 
 /** The filters, in a sheet: each a checkbox row; the plant the Hub was opened for clears with one tap. */
@@ -91,6 +105,7 @@ function Filters({ open, onClose, quick, setQuick, only, setOnly }: {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const me = useMe();
+  const hub = useLearnHub();
   const garden = useGarden();
   const grows = (garden.data ?? []).some((g) => g.status !== 'harvested' && g.status !== 'failed');
   const season = seasonOf(new Date());
@@ -99,6 +114,7 @@ function Filters({ open, onClose, quick, setQuick, only, setOnly }: {
   return (
     <Sheet visible={open} onClose={onClose} title={t('lh.filters')}>
       <ChoiceGroup radio={false}>
+        <ChoiceRow role="checkbox" label={hub.data?.savedCount ? t('lh.tab.savedN', { count: hub.data.savedCount }) : t('lh.tab.saved')} selected={quick.has('saved')} onPress={() => flip('saved')} />
         {only ? <ChoiceRow role="checkbox" label={getPlant(only).name[locale]} selected onPress={() => setOnly(null)} testLabel={t('lh.clearPlant', { plant: getPlant(only).name[locale] })} /> : null}
         {grows ? <ChoiceRow role="checkbox" label={t('lh.q.mine')} selected={quick.has('mine')} onPress={() => flip('mine')} /> : null}
         <ChoiceRow role="checkbox" label={t(`lh.season.${season}` as MessageKey)} selected={quick.has('season')} onPress={() => flip('season')} />
@@ -113,7 +129,7 @@ function Filters({ open, onClose, quick, setQuick, only, setOnly }: {
   );
 }
 
-function List({ hub, tab, quick, only, onClear }: { hub: LearnHub; tab: Tab; quick: Set<Quick>; only: PlantId | null; onClear: () => void }) {
+function List({ hub, quick, only, onClear }: { hub: LearnHub; quick: Set<Quick>; only: PlantId | null; onClear: () => void }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const me = useMe();
@@ -125,12 +141,13 @@ function List({ hub, tab, quick, only, onClear }: { hub: LearnHub; tab: Tab; qui
   const items = useMemo(() => {
     const base = filterLearn(hub.items, {
       plantId: only, season: quick.has('season') ? season : null, region: quick.has('region') ? region : null,
-      language: quick.has('lang') ? locale : null, savedOnly: tab === 'saved',
+      language: quick.has('lang') ? locale : null, savedOnly: quick.has('saved'),
     });
     const mine = quick.has('mine') && myPlants.length ? base.filter((i) => !i.plantIds.length || i.plantIds.some((p) => myPlants.includes(p))) : base;
     return orderLearn(mine, { myPlants, season, locale });
-  }, [hub.items, only, quick, season, region, locale, tab, myPlants]);
-  const filtered = quick.size > 0 || !!only;
+  }, [hub.items, only, quick, season, region, locale, myPlants]);
+  const savedOnly = quick.has('saved');
+  const filtered = [...quick].some((q) => q !== 'saved') || !!only;
 
   return (
     <View style={styles.list}>
@@ -156,7 +173,7 @@ function List({ hub, tab, quick, only, onClear }: { hub: LearnHub; tab: Tab; qui
             />
           ))}
         </View>
-      ) : tab === 'saved' && !filtered ? (
+      ) : savedOnly && !filtered ? (
         <EmptyState title={t('lh.savedEmpty.title')} body={t('lh.savedEmpty.body')} />
       ) : (
         <View style={styles.none}>
@@ -171,7 +188,6 @@ function List({ hub, tab, quick, only, onClear }: { hub: LearnHub; tab: Tab; qui
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   sheetRow: { flexDirection: 'row', gap: space.xs },
   list: { gap: space.md },
   rows: { gap: space.md },

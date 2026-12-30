@@ -2836,4 +2836,5 @@ export const kn: Messages = {
   'lh.askChip': 'ರೈತರನ್ನು ಕೇಳಿ · {when}',
   'lh.askLive': 'ರೈತರನ್ನು ಕೇಳಿ · ಈಗ ನೇರಪ್ರಸಾರ',
   'lh.stepOf': '{total} ರಲ್ಲಿ {n}',
+  'lh.sec.learn': 'ಕಲಿಕೆ',
 };

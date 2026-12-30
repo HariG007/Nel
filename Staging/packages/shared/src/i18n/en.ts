@@ -2837,6 +2837,7 @@ export const en = {
   'lh.askChip': 'Ask a farmer · {when}',
   'lh.askLive': 'Ask a farmer · live now',
   'lh.stepOf': '{n} of {total}',
+  'lh.sec.learn': 'Learn',
 } as const;
 
 export type MessageKey = keyof typeof en;

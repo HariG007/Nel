@@ -2965,7 +2965,9 @@ try {
   {
     await openMenu();
     await tapTop('Learning Hub');
-    await page.locator('[data-testid="qna-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Learning Hub should open with Ask a farmer on top'));
+    // Three quiet tabs (30 Dec 2026): Learn, Ask a farmer, Grow Talk; no side-menu item for Grow Talk any more.
+    if (!(await page.locator('[data-testid="hub-tab-learn"][aria-selected="true"]').count())) errors.push('the Learning Hub should open on Learn');
+    if (!(await page.locator('[data-testid="hub-tab-ask"]').count()) || !(await page.locator('[data-testid="hub-tab-talk"]').count())) errors.push('the Hub should have Ask a farmer and Grow Talk tabs');
     await page.locator('[data-testid="learn-l_mold"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the pinned item should be listed'));
     await shot('learn-hub');
     // Filters live in a sheet behind one button (founder's pick E4, 30 Dec 2026); the button counts what is on.
@@ -2991,12 +2993,18 @@ try {
     await shot('learn-item');
     await page.goBack();
     await page.waitForTimeout(600);
+    // Saved is a filter now, first in the sheet.
+    await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
     await tapTop('Saved · 2');
+    await tap('Show results', 'button');
     await page.waitForTimeout(500);
     if (!(await page.locator('[data-testid="learn-l_mold"]:visible').count())) errors.push('Saved should list the saved item');
     if (await page.locator('[data-testid="learn-l_keerai"]:visible').count()) errors.push('Saved should hide unsaved items');
-    await tapTop('For you');
-    await tapTopSel('[data-testid="qna-card"]', 'Ask a farmer');
+    await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
+    await tapTop('Saved · 2');
+    await tap('Show results', 'button');
+    await page.waitForTimeout(400);
+    await tapTopSel('[data-testid="hub-tab-ask"]', 'the Ask a farmer tab');
     await page.locator('[data-testid="qna-text"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Ask a farmer should open'));
     await page.locator('[data-testid="qna-text"]:visible').first().fill('my mustard tray gets white fuzz every monsoon, what am I doing wrong?');
     await tapTop('Ask');
@@ -3009,16 +3017,16 @@ try {
     if (!(await page.getByRole('button', { name: /^Take back upvote: How deep should a pot be/ }).count())) errors.push('the upvote should turn on');
     await shot('ask-farmer');
     await page.goBack();
-    await page.waitForTimeout(500);
-    await page.goBack();
     await page.waitForTimeout(400);
   }
   // Grow Talk (founder, 30 Dec 2026): ten rooms per plant, a room with its picture, summary, thread and expert notes,
   // helped, a post, a report, and the Paati says myth cards.
   {
     await openMenu();
-    await tapTop('Grow Talk');
-    await page.getByText('Asked by beginners. Answered by growers. Checked by experts.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow Talk should open'));
+    if (await page.locator('[data-testid="side-panel"] [aria-label="Grow Talk"]').count()) errors.push('Grow Talk should no longer be its own side-menu item');
+    await tapTop('Learning Hub');
+    await tapTopSel('[data-testid="hub-tab-talk"]', 'the Grow Talk tab');
+    await page.locator('[data-testid^="talk-room-"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Grow Talk tab should list rooms'));
     await tapTop('Mustard microgreens');
     await page.waitForTimeout(700);
     const roomsN = await page.locator('[data-testid^="talk-room-mustard_"]').count();

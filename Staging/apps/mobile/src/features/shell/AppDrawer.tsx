@@ -67,8 +67,6 @@ export function AppDrawer() {
       // now and then, the streak every day.
       { key: 'care', icon: 'water-outline', label: t('home.cat.care'), to: '/care' },
       { key: 'learn', icon: 'school-outline', label: t('lh.title'), to: '/learn' },
-      // Grow Talk (founder, 30 Dec 2026): ten rooms per plant, answered by growers, checked by experts.
-      { key: 'talk', icon: 'chat-outline', label: t('gt.title'), to: '/talk' },
       // Grow shop (founder, 29 Dec 2026): Nel's picks on Amazon, no prices.
       { key: 'shop', icon: 'bag-outline', label: t('drawer.shop'), to: '/shop' },
     ],

@@ -2215,3 +2215,13 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   The kicker, summary line and expert card are gone; the question it answers stays, without who asked.
 - Ask a farmer (G1): one header (expert, title, expert name with tick, when; Live pill when live). The how-it-works
   line is gone; "N left" shows only at 1 or 0, upvotes left only at 3 or fewer.
+
+## 30 Dec 2026: Grow Talk moves into the Learning Hub
+
+- The side menu no longer has a Grow Talk item. The Learning Hub has three quiet tabs at the top (words with a
+  sliding underline, no pill): Learn, Ask a farmer, Grow Talk. Each keeps its own flow: Learn opens items, Ask a
+  farmer is this month's board, Grow Talk opens a plant's rooms and the Paati says cards.
+- The For you / Saved toggle is gone: Saved is the first filter in Learn's filter sheet, and the list's header says
+  which one you see. Learn's filters stay while you switch tabs.
+- `/learn?tab=ask|talk&plant=` opens a tab directly (the plant page's Grow Talk row uses it). `/ask-farmer` and
+  `/talk` still work on their own for links and notifications, showing the same panels.

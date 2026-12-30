@@ -88,3 +88,4 @@ export { StreakIcon, type StreakIconState } from './StreakIcon';
 export { StreakPill } from './StreakPill';
 export { StreakCalendar } from './StreakCalendar';
 export { SplitPicture, TalkSummary, TalkThread, ExpertNote, VerdictStamp, MythCardView, safeIcon, type TalkPostLabels } from './Talk';
+export { QuietTabs } from './QuietTabs';
