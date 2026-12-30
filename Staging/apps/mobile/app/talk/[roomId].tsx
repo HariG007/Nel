@@ -3,11 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import {
   getPlant, isTalkKey, REPORT_REASONS, space, WRITE_KINDS,
-  type PostKind, type ReportReason, type TalkBadge, type TalkPage, type TalkPost, type TalkSort, type Verdict,
+  type MessageKey, type PostKind, type ReportReason, type TalkBadge, type TalkPage, type TalkPost, type TalkSort, type Verdict,
 } from '@nel/shared';
-import { failureOf, useHelpTalk, useMe, usePostTalk, useReportTalk, useSolveTalk, useTalkRoom } from '../../src/services';
+import { failureOf, ServiceFailure, useHelpTalk, useMe, usePostTalk, useReportTalk, useSolveTalk, useTalkRoom } from '../../src/services';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { useT, type MessageKey } from '../../src/lib/i18n';
+import { useT } from '../../src/lib/i18n';
 import { shortDay, shortMonth } from '../../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
 import {
@@ -33,13 +33,13 @@ export default function TalkRoomScreen() {
       <Stack.Screen options={{ title: t('gt.title') }} />
       {!roomId ? (
         <Screen withTabBar={false} underHeader>
-          <ErrorState failure={{ kind: 'not_found', message: t('gt.emptyRooms'), retryable: false }} />
+          <ErrorState failure={new ServiceFailure('not_found', t('gt.emptyRooms'), false)} />
         </Screen>
       ) : room.isPending ? (
         <Screen withTabBar={false} underHeader><LoadingState rows={5} /></Screen>
       ) : room.isError && !first ? (
         <Screen withTabBar={false} underHeader><ErrorState failure={failureOf(room.error)} onRetry={() => room.refetch()} /></Screen>
-      ) : first ? (
+      ) : first && room.data ? (
         <Room
           pages={room.data.pages}
           sort={sort}

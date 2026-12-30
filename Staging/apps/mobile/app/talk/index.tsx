@@ -6,7 +6,7 @@ import { failureOf, useTalkRooms } from '../../src/services';
 import { usePrefs } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { selectFeedback } from '../../src/lib/haptics';
-import { Banner, Chip, EmptyState, ErrorState, GroupLabel, GroupRow, InfoPill, ListGroup, LoadingState, Note, Screen, Txt, safeIcon } from '../../src/ui';
+import { Chip, EmptyState, ErrorState, GroupLabel, GroupRow, InfoPill, ListGroup, LoadingState, Note, Screen, Txt, safeIcon } from '../../src/ui';
 
 /**
  * Grow Talk (founder, 30 Dec 2026): one plant at a time, its ten rooms in the same order for every plant. Your
@@ -26,7 +26,7 @@ export default function TalkScreen() {
       <Stack.Screen options={{ title: t('gt.title') }} />
       <Screen withTabBar={false} underHeader onRefresh={() => rooms.refetch()} refreshing={rooms.isRefetching}>
         <Txt tone="textMuted">{t('gt.tagline')}</Txt>
-        {paused ? <Banner icon="lock-closed-outline" title={t('gt.gatePaused')} /> : null}
+        {paused ? <Note icon="lock-closed-outline">{t('gt.gatePaused')}</Note> : null}
         {rooms.isPending ? (
           <LoadingState rows={6} />
         ) : rooms.isError && !d ? (
