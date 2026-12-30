@@ -107,8 +107,9 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   const [index, setIndex] = useState(startAt); // 0..n; n is the "all caught up" page
   const [paused, setPaused] = useState(false); // the grower tapped pause
   const [hold, setHold] = useState(false); // app in the background, another screen on top, or a finger on the pager
-  // A finger on the cheer button, or its tray or emoji picker open: the sprout waits and the pager stays put until
-  // you let go (founder, 30 Dec 2026, like Instagram stories).
+  // A finger on the cheer button, or its tray or emoji picker open: the sprout's clock waits until you let go
+  // (founder, 30 Dec 2026, like Instagram stories). The finger is on the button's own gesture, so the pager cannot
+  // take it meanwhile.
   const [cheering, setCheering] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const pos = useRef(0);
@@ -245,7 +246,6 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         initialScrollIndex={startAt}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         onScroll={onScroll}
-        scrollEnabled={!cheering}
         scrollEventThrottle={32}
         onScrollBeginDrag={() => setHold(true)}
         onScrollEndDrag={() => setHold(false)}
@@ -254,7 +254,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         windowSize={NATIVE ? 3 : 25}
         initialNumToRender={NATIVE ? 2 : n + 1}
         maxToRenderPerBatch={NATIVE ? 2 : n + 1}
-        extraData={[index, playing, paused, picks, playback.loop, cheering]}
+        extraData={[index, playing, paused, picks, playback.loop]}
         accessibilityLabel={t('watch.sprouts')}
       />
 
