@@ -107,7 +107,7 @@ function Filters({ open, onClose, quick, setQuick, only, setOnly }: {
       </ChoiceGroup>
       <View style={styles.sheetRow}>
         <View style={styles.flex}><Button label={t('lh.clear')} variant="secondary" full disabled={!quick.size && !only} onPress={() => { setQuick(new Set()); setOnly(null); }} /></View>
-        <View style={styles.flex}><Button label={t('lh.filterDone')} full onPress={onClose} testID="learn-filters-done" /></View>
+        <View style={styles.flex}><Button label={t('lh.filterDone')} full onPress={onClose} /></View>
       </View>
     </Sheet>
   );

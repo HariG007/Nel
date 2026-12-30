@@ -2971,14 +2971,14 @@ try {
     // Filters live in a sheet behind one button (founder's pick E4, 30 Dec 2026); the button counts what is on.
     await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
     await tapTop('Cool season');
-    await tapTopSel('[data-testid="learn-filters-done"]', 'Show results');
+    await tap('Show results', 'button');
     await page.waitForTimeout(600);
     if (await page.locator('[data-testid="learn-l_heat"]:visible').count()) errors.push('a summer item should hide under Cool season');
     if (!(await page.locator('[aria-label="Filters, 1 on"]').count())) errors.push('the filter button should count the filters on');
     await shot('learn-filtered');
     await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
     await tapTop('Cool season');
-    await tapTopSel('[data-testid="learn-filters-done"]', 'Show results');
+    await tap('Show results', 'button');
     await page.waitForTimeout(500);
     await tapTopSel('[data-testid="learn-l_mold"]', 'the mold item');
     await page.locator('text="Mold or root hairs? The 20-second check" >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('an item should open'));
