@@ -5,7 +5,7 @@ import { canMove, istDayKey, space, type MoveKind } from '@nel/shared';
 import { failureOf, useGrow, useMoveGrow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { useToast } from '../../src/state/prefs';
-import { Button, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, Note, Screen, Txt, LargeTitle } from '../../src/ui';
+import { Button, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, Note, Screen, Txt, LargeTitle } from '../../src/ui';
 
 /**
  * S25 Move my plant (PRD 13, 16.2): twice per crop, 7 days apart. The next snap sets the new spot (no outline to
@@ -55,10 +55,10 @@ export default function MovePlant() {
           <Txt tone="textMuted">{t('move.body')}</Txt>
         </View>
         <FlowSection title={t('move.where')}>
-          <View style={styles.choices} accessibilityRole="radiogroup">
+          <ChoiceGroup>
             <ChoiceRow label={t('move.spot')} sub={t('move.spotSub')} selected={kind === 'spot'} onPress={() => setKind('spot')} />
             <ChoiceRow label={t('move.area')} sub={t('move.areaSub')} selected={kind === 'area'} onPress={() => setKind('area')} />
-          </View>
+          </ChoiceGroup>
           <Txt variant="small" tone="textMuted">{t('move.left', { n: check.left })}</Txt>
         </FlowSection>
         <Note icon="camera-outline">{t('move.how')}</Note>

@@ -8,7 +8,7 @@ import { usePrefs } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { selectFeedback } from '../../lib/haptics';
 import {
-  Button, ChoiceRow, Chip, GroupRow, Journey, ListGroup, Note, QuietNote, Section, Segmented, Sheet, Stepper, Txt, type JourneyStep,
+  Button, ChoiceGroup, ChoiceRow, Chip, GroupRow, Journey, ListGroup, Note, QuietNote, Section, Segmented, Sheet, Stepper, Txt, type JourneyStep,
 } from '../../ui';
 import type { GuideChoice } from './PlantGuideBody';
 
@@ -127,12 +127,12 @@ export function StartJourney({ plant, value, onChange, city = null }: { plant: P
         ) : open === 'feed' ? (
           <View style={styles.body}>
             {options.length ? (
-              <View style={styles.list} accessibilityRole="radiogroup">
+              <ChoiceGroup>
                 {options.map((o) => (
                   <ChoiceRow key={o} label={t(`fert.${o}` as MessageKey)} sub={t(FEED_BODY[o])} selected={value.feed === o} onPress={() => set({ feed: o })} />
                 ))}
                 <Txt variant="caption" tone="textMuted" align="center">{t('fert.fair')}</Txt>
-              </View>
+              </ChoiceGroup>
             ) : note ? (
               <Txt tone="textMuted">{t(`fert.why.${note}` as MessageKey)}</Txt>
             ) : null}
@@ -140,7 +140,7 @@ export function StartJourney({ plant, value, onChange, city = null }: { plant: P
           </View>
         ) : open === 'need' ? (
           <View style={styles.body}>
-            <View style={styles.list}>
+            <ChoiceGroup radio={false}>
               {needs.map((k) => (
                 <ChoiceRow
                   key={k}
@@ -150,7 +150,7 @@ export function StartJourney({ plant, value, onChange, city = null }: { plant: P
                   onPress={() => { selectFeedback(lite); setHave((h) => ({ ...h, [k]: !h[k] })); }}
                 />
               ))}
-            </View>
+            </ChoiceGroup>
             <Txt variant="small" tone="textMuted" align="center">{t('jr.ready', { n: ready, total: needs.length })}</Txt>
             <View style={styles.row}>
               <View style={styles.flex}><Button label={t('guide.share')} variant="secondary" icon="share-outline" full onPress={shareList} /></View>

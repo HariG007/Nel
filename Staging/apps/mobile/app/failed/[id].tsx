@@ -5,7 +5,7 @@ import { FAIL_REASONS, getPlant, space, type FailReason, type MessageKey } from 
 import { failureOf, useFailGrow, useGrow } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
-import { Button, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, NavRows, Note, Screen, Sheet, Txt, LargeTitle } from '../../src/ui';
+import { Button, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, FlowSection, LoadingState, NavRows, Note, Screen, Sheet, Txt, LargeTitle } from '../../src/ui';
 
 
 /**
@@ -57,11 +57,11 @@ export default function CropFailed() {
           <Txt tone="textMuted">{t('fail.body')}</Txt>
         </View>
         <FlowSection title={t('fail.reason')}>
-          <View style={styles.choices} accessibilityRole="radiogroup">
+          <ChoiceGroup>
             {FAIL_REASONS.map((r) => (
               <ChoiceRow key={r} label={t(`fail.reason.${r}` as MessageKey)} selected={reason === r} onPress={() => setReason(r)} />
             ))}
-          </View>
+          </ChoiceGroup>
         </FlowSection>
         <Note icon="flame">{t('fail.keep')}</Note>
         <FlowSection title={t('fail.first')}>

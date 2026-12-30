@@ -11,7 +11,7 @@ import { useT } from '../src/lib/i18n';
 import { selectFeedback } from '../src/lib/haptics';
 import { SHOP_CAT_ICON, shopCatKey, ShopRow } from '../src/features/shop/ShopRow';
 import {
-  Chip, ChipScroll, ChoiceRow, EmptyState, ErrorState, ListGroup, LoadingState, Screen, SearchField, Segmented, Sheet, Txt,
+  Chip, ChipScroll, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, ListGroup, LoadingState, Screen, SearchField, Segmented, Sheet, Txt,
 } from '../src/ui';
 
 /** Rows drawn at once; past this the list asks for a search or a filter (a long catalogue never slows the page). */
@@ -124,10 +124,12 @@ export default function ShopScreen() {
         {body}
       </Screen>
       <Sheet visible={picking} onClose={() => setPicking(false)} title={t('shop.plant.title')}>
-        <ChoiceRow label={t('shop.plant.any')} selected={!activePlant} onPress={() => pickPlant(null)} />
-        {plants.map((id) => (
-          <ChoiceRow key={id} label={getPlant(id).name[locale]} selected={activePlant === id} onPress={() => pickPlant(id)} />
-        ))}
+        <ChoiceGroup>
+          <ChoiceRow label={t('shop.plant.any')} selected={!activePlant} onPress={() => pickPlant(null)} />
+          {plants.map((id) => (
+            <ChoiceRow key={id} label={getPlant(id).name[locale]} selected={activePlant === id} onPress={() => pickPlant(id)} />
+          ))}
+        </ChoiceGroup>
       </Sheet>
     </>
   );

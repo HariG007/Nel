@@ -14,7 +14,7 @@ import { useT } from '../src/lib/i18n';
 import { shortDay } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import {
-  Avatar, Button, Card, ChoiceRow, ErrorState, GroupRow, Icon, ListGroup, LoadingState, Note, Screen, Section, Sheet, SwitchRow, Txt,
+  Avatar, Button, Card, ChoiceGroup, ChoiceRow, ErrorState, GroupRow, Icon, ListGroup, LoadingState, Note, Screen, Section, Sheet, SwitchRow, Txt,
   type IconName,
 } from '../src/ui';
 
@@ -66,7 +66,7 @@ function Body({ c, s }: { c: PrivacyCenter; s: Settings | undefined }) {
   return (
     <>
       <Section title={t('pv.who')}>
-        <View accessibilityRole="radiogroup" style={styles.modes}>
+        <ChoiceGroup>
           {PRIVACY_MODES.map((m) => (
             <ChoiceRow
               key={m}
@@ -77,7 +77,7 @@ function Body({ c, s }: { c: PrivacyCenter; s: Settings | undefined }) {
               left={<View style={[styles.modeIcon, c.mode === m && styles.modeIconOn]}><Icon name={MODE_ICON[m]} size={18} tone={c.mode === m ? 'accentText' : 'textMuted'} /></View>}
             />
           ))}
-        </View>
+        </ChoiceGroup>
         <Note icon="shield-checkmark">{t('pv.never')}</Note>
       </Section>
 

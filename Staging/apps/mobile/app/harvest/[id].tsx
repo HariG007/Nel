@@ -6,7 +6,7 @@ import { failureOf, useGrow, useHarvest } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { plantPhoto } from '../../src/lib/photos';
-import { Button, ChoiceRow, DetailRows, EmptyState, ErrorState, FlowSection, LoadingState, Note, Pill, Screen, Txt, LargeTitle } from '../../src/ui';
+import { Button, ChoiceGroup, ChoiceRow, DetailRows, EmptyState, ErrorState, FlowSection, LoadingState, Note, Pill, Screen, Txt, LargeTitle } from '../../src/ui';
 import { useLocalPhoto } from '../../src/features/journal/local';
 
 /**
@@ -102,11 +102,11 @@ export default function Harvest() {
         </FlowSection>
 
         <FlowSection title={t('harvest.amount')}>
-          <View style={styles.choices} accessibilityRole="radiogroup">
+          <ChoiceGroup>
             {HARVEST_AMOUNTS.map((a) => (
               <ChoiceRow key={a} label={t(`harvest.amount.${a}` as MessageKey)} selected={amount === a} onPress={() => setAmount(a)} />
             ))}
-          </View>
+          </ChoiceGroup>
         </FlowSection>
 
         <View style={styles.cta}>

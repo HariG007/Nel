@@ -10,7 +10,7 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { selectFeedback } from '../src/lib/haptics';
 import {
-  Banner, ChoiceRow, ErrorState, GroupLabel, GroupRow, ListGroup, LoadingState, Note, Screen, Sheet, SwitchRow, Txt, type IconName,
+  Banner, ChoiceGroup, ChoiceRow, ErrorState, GroupLabel, GroupRow, ListGroup, LoadingState, Note, Screen, Sheet, SwitchRow, Txt, type IconName,
 } from '../src/ui';
 
 const CATEGORY_ICON: Record<NotifyCategory, IconName> = {
@@ -132,36 +132,42 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
 
       <Sheet visible={open === 'digest'} onClose={() => setOpen(null)} title={t('nt.digest')}>
         <Txt variant="small" tone="textMuted">{t('nt.digestBody', { time: formatClock(s.digestTime) })}</Txt>
-        {digestTimes.map((x) => (
-          <ChoiceRow key={x} label={formatClock(x)} selected={s.digestTime === x} onPress={() => (s.digestTime === x ? setOpen(null) : pick({ digestTime: x }))} />
-        ))}
+        <ChoiceGroup>
+          {digestTimes.map((x) => (
+            <ChoiceRow key={x} label={formatClock(x)} selected={s.digestTime === x} onPress={() => (s.digestTime === x ? setOpen(null) : pick({ digestTime: x }))} />
+          ))}
+        </ChoiceGroup>
         {hidden ? <Note icon="moon-outline">{t('nt.quietHidden')}</Note> : null}
       </Sheet>
 
       <Sheet visible={open === 'care'} onClose={() => setOpen(null)} title={t('nt.care')}>
         <Txt variant="small" tone="textMuted">{t('nt.careBody', { time: formatClock(s.reminderTime) })}</Txt>
-        {careTimes.map((x) => (
-          <ChoiceRow
-            key={x}
-            label={formatClock(x)}
-            sub={inMorningWindow(x) ? t('rem.double') : undefined}
-            selected={s.reminderTime === x}
-            onPress={() => (s.reminderTime === x ? setOpen(null) : pick({ reminderTime: x }))}
-          />
-        ))}
+        <ChoiceGroup>
+          {careTimes.map((x) => (
+            <ChoiceRow
+              key={x}
+              label={formatClock(x)}
+              sub={inMorningWindow(x) ? t('rem.double') : undefined}
+              selected={s.reminderTime === x}
+              onPress={() => (s.reminderTime === x ? setOpen(null) : pick({ reminderTime: x }))}
+            />
+          ))}
+        </ChoiceGroup>
         {careTimes.length < REMINDER_TIMES.length ? <Note icon="moon-outline">{t('nt.quietHidden')}</Note> : null}
       </Sheet>
 
       <Sheet visible={open === 'quiet'} onClose={() => setOpen(null)} title={t('nt.quiet')}>
         <Txt variant="small" tone="textMuted">{t('nt.quietBody', { start: formatClock(s.quietHours.start), end: formatClock(s.quietHours.end) })}</Txt>
-        {QUIET_CHOICES.map((q) => (
-          <ChoiceRow
-            key={quietKey(q)}
-            label={`${formatClock(q.start)} – ${formatClock(q.end)}`}
-            selected={quietKey(q) === quietKey(s.quietHours)}
-            onPress={() => (quietKey(q) === quietKey(s.quietHours) ? setOpen(null) : pick(timesForQuiet(q, s)))}
-          />
-        ))}
+        <ChoiceGroup>
+          {QUIET_CHOICES.map((q) => (
+            <ChoiceRow
+              key={quietKey(q)}
+              label={`${formatClock(q.start)} – ${formatClock(q.end)}`}
+              selected={quietKey(q) === quietKey(s.quietHours)}
+              onPress={() => (quietKey(q) === quietKey(s.quietHours) ? setOpen(null) : pick(timesForQuiet(q, s)))}
+            />
+          ))}
+        </ChoiceGroup>
       </Sheet>
 
       <Sheet visible={open === 'late'} onClose={() => setOpen(null)} title={t('nt.late.title')}>

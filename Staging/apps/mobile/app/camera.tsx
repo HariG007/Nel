@@ -19,7 +19,7 @@ import { checkSnap, takeHoldFrames } from '../src/features/checkin/capture';
 import { openPhoneSettings, presenceCheck } from '../src/lib/location';
 import { tapFeedback } from '../src/lib/haptics';
 import {
-  Button, CameraBusy, CameraButton, CameraNote, CameraPill, ChoiceRow, EmptyState, ErrorState, GhostLayer, GuideFrame, Icon, LoadingState, Screen, Sheet,
+  Button, CameraBusy, CameraButton, CameraNote, CameraPill, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, GhostLayer, GuideFrame, Icon, LoadingState, Screen, Sheet,
   ShutterButton, Txt,
 } from '../src/ui';
 
@@ -322,15 +322,17 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
       {phase === 'checking' || phase === 'sending' ? <CameraBusy label={t('cam.checking')} /> : null}
 
       <Sheet visible={picker} onClose={() => setPicker(false)} title={t('cam.pick')}>
-        {targets.map((g) => (
-          <ChoiceRow
-            key={g.growId}
-            label={getPlant(g.plantId).name[locale]}
-            sub={t('common.dayOf', { n: g.day, total: g.totalDays })}
-            selected={g.growId === target.growId}
-            onPress={() => { setGrowId(g.growId); setShowGhost(true); setPicker(false); }}
-          />
-        ))}
+        <ChoiceGroup>
+          {targets.map((g) => (
+            <ChoiceRow
+              key={g.growId}
+              label={getPlant(g.plantId).name[locale]}
+              sub={t('common.dayOf', { n: g.day, total: g.totalDays })}
+              selected={g.growId === target.growId}
+              onPress={() => { setGrowId(g.growId); setShowGhost(true); setPicker(false); }}
+            />
+          ))}
+        </ChoiceGroup>
       </Sheet>
 
       <Sheet visible={!!issue} onClose={() => setIssue(null)} title={first ? t(`cam.issue.${first}` as MessageKey) : ''}>

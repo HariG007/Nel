@@ -4,7 +4,7 @@ import { REPORT_REASONS, space, type MessageKey, type ReportReason } from '@nel/
 import { failureOf, useReport } from '../../services';
 import { useT } from '../../lib/i18n';
 import { useToast } from '../../state/prefs';
-import { Button, ChoiceRow, Note, Sheet, SheetFooter, SheetScrollView, SwitchRow, Txt } from '../../ui';
+import { Button, ChoiceGroup, ChoiceRow, Note, Sheet, SheetFooter, SheetScrollView, SwitchRow, Txt } from '../../ui';
 
 /** Report (PRD 16.6): one reason, optionally block too. "Someone may be at risk" shows who to call right away. */
 export function ReportSheet({ visible, target, onClose, onBlock, hideBlock = false }: {
@@ -32,11 +32,11 @@ export function ReportSheet({ visible, target, onClose, onBlock, hideBlock = fal
   return (
     <Sheet visible={visible} onClose={close} title={t('report.title', { name: target.name })} scroll={false}>
       <SheetScrollView style={styles.scroll} contentContainerStyle={styles.sheet} showsVerticalScrollIndicator={false}>
-        <View style={styles.list} accessibilityRole="radiogroup">
+        <ChoiceGroup>
           {REPORT_REASONS.map((r) => (
             <ChoiceRow key={r} label={t(`report.reason.${r}` as MessageKey)} selected={reason === r} onPress={() => setReason(r)} />
           ))}
-        </View>
+        </ChoiceGroup>
         {reason === 'self_harm' ? (
           <Note icon="alert-circle-outline">{`${t('report.helpTitle')} ${t('report.helpBody')}`}</Note>
         ) : null}

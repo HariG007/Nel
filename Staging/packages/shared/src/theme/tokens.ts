@@ -60,6 +60,8 @@ export const color = {
   surfaceMuted: palette.beige50,
   border: palette.beige200,
   borderStrong: palette.beige300,
+  well: palette.beige150, // the sunken tray behind a group of choices; the picked one rises out of it in white
+  wellLine: palette.beige300, // the soft rule between two choices in that tray
   text: palette.black,
   textMuted: palette.grey600,
   textFaint: palette.grey500,

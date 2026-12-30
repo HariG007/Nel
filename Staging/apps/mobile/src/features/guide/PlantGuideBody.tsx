@@ -5,7 +5,7 @@ import {
 } from '@nel/shared';
 import { usePrefs } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
-import { Button, ChoiceRow, Chip, DetailRows, FlowSection, GlowOnce, Icon, Note, Segmented, Stepper, Txt, type IconName } from '../../ui';
+import { Button, ChoiceGroup, ChoiceRow, Chip, DetailRows, FlowSection, GlowOnce, Icon, Note, Segmented, Stepper, Txt, type IconName } from '../../ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
 
 const NEEDS: SmoothSpec = { radius: radius.md, fill: colors.surface };
@@ -73,12 +73,12 @@ export function PlantGuideBody({ plant, value, onChange, city = null }: { plant:
 
       <FlowSection title={options.length ? t('fert.title') : note === 'expert' ? t('home.care.feed.title') : t('fert.none')}>
         {options.length ? (
-          <View style={styles.list} accessibilityRole="radiogroup">
+          <ChoiceGroup>
             {options.map((o) => (
               <ChoiceRow key={o} label={t(`fert.${o}` as MessageKey)} sub={t(FEED_BODY[o])} selected={value.feed === o} onPress={() => set({ feed: o })} />
             ))}
             <Txt variant="small" tone="textMuted">{t('fert.fair')}</Txt>
-          </View>
+          </ChoiceGroup>
         ) : note ? (
           <Txt tone="textMuted">{t(`fert.why.${note}` as MessageKey)}</Txt>
         ) : null}

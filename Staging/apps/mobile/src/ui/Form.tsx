@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { Children, createContext, isValidElement, useContext, useEffect, useRef, useState, type ComponentRef, type ReactElement, type ReactNode } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type KeyboardTypeOptions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { bodyFontFor, color as colors, radius, space, touchTarget, type Locale } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { tapFeedback } from '../lib/haptics';
@@ -296,30 +296,108 @@ export function SelectField<K extends string>({ label, value, groups, onChange, 
   );
 }
 
-/** A big selectable row (radio or checkbox). The whole row is the touch target. */
-export function ChoiceRow({ label, sub, selected, onPress, role = 'radio', left, testLabel, script }: {
+/** Where a row sits in its ChoiceGroup: its place, and whether the row above it is picked (that rule hides). */
+type ChoicePlace = { index: number; prevSelected: boolean };
+const ChoicePlaceContext = createContext<ChoicePlace | null>(null);
+
+/**
+ * Raised pick (30 Dec 2026): a group of choices sits in a soft sunken tray with a faint rule between rows, and
+ * the picked row rises out of it as a white card. Wrap every list of ChoiceRows in this. A ChoiceRow used alone
+ * draws its own one-row tray, so it looks the same anywhere.
+ */
+export function ChoiceGroup({ children, radio = true, label, style, testID }: {
+  children: ReactNode;
+  /** One answer (a radio group). False for a list of checkboxes. */
+  radio?: boolean;
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const rows = Children.toArray(children).filter(isValidElement) as ReactElement<{ selected?: boolean }>[];
+  return (
+    <View accessibilityRole={radio ? 'radiogroup' : undefined} accessibilityLabel={label} style={[styles.well, style]} testID={testID}>
+      {rows.map((row, i) => (
+        <ChoicePlaceContext.Provider key={row.key ?? i} value={{ index: i, prevSelected: i > 0 && !!rows[i - 1]!.props.selected }}>
+          {row}
+        </ChoicePlaceContext.Provider>
+      ))}
+    </View>
+  );
+}
+
+type ChoiceRowProps = {
   label: string; sub?: string; selected: boolean; onPress: () => void; role?: 'radio' | 'checkbox'; left?: ReactNode; testLabel?: string;
   /** Draw the label in this script's font whatever the app language (language names in their own script). */
   script?: Locale;
-}) {
+  /** Shown but not choosable (faded, announced as disabled). */
+  disabled?: boolean;
+};
+
+/**
+ * A big selectable row (radio or checkbox). The whole row is the touch target. Picking it lifts a white card
+ * under it and fills the mark green with a tick; a press first sinks it a touch and warms it. Every motion runs
+ * on the native driver, and none of it in Lite mode or with Reduce Motion (the end state shows at once).
+ */
+export function ChoiceRow(props: ChoiceRowProps) {
+  const place = useContext(ChoicePlaceContext);
+  const row = <ChoiceRowInner {...props} index={place?.index ?? 0} prevSelected={place?.prevSelected ?? false} />;
+  return place ? row : <View style={styles.well}>{row}</View>;
+}
+
+const RISE = { damping: 19, stiffness: 300, mass: 0.9, useNativeDriver: true } as const;
+
+function ChoiceRowInner({ label, sub, selected, onPress, role = 'radio', left, testLabel, script, disabled = false, index, prevSelected }: ChoiceRowProps & ChoicePlace) {
   const lite = usePrefs((s) => s.lite);
+  const still = useStill();
+  const rise = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  const press = useRef(new Animated.Value(0)).current;
+  const rule = useRef(new Animated.Value(selected || prevSelected ? 0 : 1)).current;
+  const showRule = !selected && !prevSelected;
+  useEffect(() => {
+    if (still) { rise.setValue(selected ? 1 : 0); return; }
+    const a = Animated.spring(rise, { toValue: selected ? 1 : 0, ...RISE });
+    a.start();
+    return () => a.stop();
+  }, [selected, still, rise]);
+  useEffect(() => {
+    if (still) { rule.setValue(showRule ? 1 : 0); return; }
+    const a = Animated.timing(rule, { toValue: showRule ? 1 : 0, duration: 160, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [showRule, still, rule]);
+  const sink = (on: boolean) => {
+    if (still) { press.setValue(0); return; }
+    Animated.spring(press, { toValue: on ? 1 : 0, damping: 22, stiffness: 420, mass: 0.6, useNativeDriver: true }).start();
+  };
+  const card = rise.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+  const markIn = rise.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   return (
     <Pressable
-      onPress={() => { tapFeedback('light', lite); onPress(); }}
+      onPress={() => { if (disabled) return; tapFeedback('light', lite); onPress(); }}
+      onPressIn={() => { if (!disabled) sink(true); }}
+      onPressOut={() => sink(false)}
+      disabled={disabled}
       accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
       aria-checked={selected}
       accessibilityLabel={testLabel ?? (sub ? `${label}, ${sub}` : label)}
-      style={({ pressed }) => [styles.choice, { borderColor: selected ? colors.text : colors.border, borderWidth: selected ? 1.5 : 1, opacity: pressed ? 0.85 : 1 }]}
+      style={[styles.choiceHit, disabled && styles.choiceOff]}
     >
-      {left}
-      <View style={styles.flex}>
-        <Txt variant="bodyStrong" style={script && script !== 'en' ? { fontFamily: bodyFontFor(script), fontWeight: '600', lineHeight: 28 } : undefined}>{label}</Txt>
-        {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
-      </View>
-      <View style={[role === 'radio' ? styles.radio : styles.check, selected && styles.markOn]}>
-        {selected ? <Pop><Icon name="checkmark" size={16} tone="textOnAccent" /></Pop> : null}
-      </View>
+      {index > 0 ? <Animated.View pointerEvents="none" style={[styles.choiceRule, { opacity: rule }]} /> : null}
+      <Animated.View style={[styles.choice, { transform: [{ scale: press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) }] }]}>
+        <Animated.View pointerEvents="none" style={[styles.choiceFill, styles.choiceWarm, { opacity: press.interpolate({ inputRange: [0, 1], outputRange: [0, 0.5] }) }]} />
+        <Animated.View pointerEvents="none" style={[styles.choiceFill, styles.choiceCard, { opacity: card, transform: [{ scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]} />
+        {left}
+        <View style={styles.flex}>
+          <Txt variant="bodyStrong" style={script && script !== 'en' ? { fontFamily: bodyFontFor(script), fontWeight: '600', lineHeight: 28 } : undefined}>{label}</Txt>
+          {sub ? <Txt variant="small" tone="textMuted">{sub}</Txt> : null}
+        </View>
+        <View style={role === 'radio' ? styles.radio : styles.check}>
+          <Animated.View style={[role === 'radio' ? styles.radioOn : styles.checkOn, { opacity: card, transform: [{ scale: markIn }] }]}>
+            <Icon name="checkmark" size={15} tone="textOnAccent" />
+          </Animated.View>
+        </View>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -397,10 +475,18 @@ const styles = StyleSheet.create({
   option: { minHeight: Math.max(48, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 10 },
   optionOn: { backgroundColor: colors.accentSoft },
   optionPressed: { backgroundColor: colors.surfaceMuted },
-  choice: { minHeight: Math.max(64, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous' },
-  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  markOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  well: { padding: 4, borderRadius: radius.md + 4, borderCurve: 'continuous', backgroundColor: colors.well },
+  choiceHit: { borderRadius: radius.md, borderCurve: 'continuous' },
+  choiceOff: { opacity: 0.45 },
+  choice: { minHeight: Math.max(56, touchTarget), flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md - 2, paddingVertical: 12, borderRadius: radius.md, borderCurve: 'continuous' },
+  choiceFill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.md, borderCurve: 'continuous' },
+  choiceWarm: { backgroundColor: colors.bgRaised },
+  choiceCard: { backgroundColor: colors.surface },
+  choiceRule: { position: 'absolute', top: 0, left: space.md - 2, right: space.md - 2, height: 1, backgroundColor: colors.wellLine },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { position: 'absolute', top: -1.5, left: -1.5, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { position: 'absolute', top: -1.5, left: -1.5, width: 24, height: 24, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   or: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.md, borderCurve: 'continuous', padding: 6, borderWidth: 1, borderColor: colors.border },
   stepBtn: { width: touchTarget, height: touchTarget, borderRadius: touchTarget / 2, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },

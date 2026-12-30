@@ -10,7 +10,7 @@ import { usePrefs } from '../../src/state/prefs';
 import { useSession } from '../../src/state/session';
 import { CameraScreen, GardenScreen, HallScreen, SignInPreview, WatchScreen } from '../../src/features/onboarding/welcome/PhoneScreens';
 import { Floats, type PhoneBox } from '../../src/features/onboarding/welcome/Floats';
-import { BlurText, Button, ChoiceRow, Icon, Logo, PHONE_RATIO, PhoneFrame, SCREEN_W, Sheet, SwipeButton, Txt, Watermark } from '../../src/ui';
+import { BlurText, Button, ChoiceGroup, ChoiceRow, Icon, Logo, PHONE_RATIO, PhoneFrame, SCREEN_W, Sheet, SwipeButton, Txt, Watermark } from '../../src/ui';
 import { useStill } from '../../src/ui/Motion';
 
 /** Language names in their own script, the English name under the other two. */
@@ -366,11 +366,11 @@ export default function WelcomeScreen() {
       </Animated.View>
 
       <Sheet visible={lang} onClose={() => setLang(false)} title={t('onb.lang.title')}>
-        <View accessibilityRole="radiogroup" style={styles.langs}>
+        <ChoiceGroup>
           {LOCALES.map((l) => (
             <ChoiceRow key={l} label={NAMES[l].label} sub={NAMES[l].sub} script={l} selected={locale === l} onPress={() => setLocale(l)} />
           ))}
-        </View>
+        </ChoiceGroup>
         <Button label={t('common.done')} full onPress={() => setLang(false)} />
       </Sheet>
     </View>

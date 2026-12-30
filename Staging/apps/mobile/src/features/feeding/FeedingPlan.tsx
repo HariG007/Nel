@@ -5,7 +5,7 @@ import { failureOf, useMarkFed, useMarkPotted, useSetFertiliser } from '../../se
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
-import { Button, ChoiceRow, DetailRows, FlowSection, Note, Pill, Row, Txt } from '../../ui';
+import { Button, ChoiceGroup, ChoiceRow, DetailRows, FlowSection, Note, Pill, Row, Txt } from '../../ui';
 
 /**
  * The Feeding plan (PRD 4.4), shown inside the Feeding sheet (S58) beside the recipes and the one sponsored card,
@@ -35,20 +35,20 @@ export function FeedingPlan({ g }: { g: GrowDetail }) {
   if (state === 'expert') return <Note icon="shield-checkmark">{t('fert.why.expert')}</Note>;
   if (state === 'in_water') {
     return (
-      <View style={styles.stack}>
+      <ChoiceGroup>
         <Note icon="water-outline">{t('fert.why.regrow')}</Note>
         <Button label={t('hub.feed.potted')} variant="secondary" icon="plant-outline" loading={potted.isPending} onPress={() => potted.mutate({ growId: g.id }, { onError: onErr })} />
-      </View>
+      </ChoiceGroup>
     );
   }
   if (state === 'choose' || switching) {
     return (
       <FlowSection title={t('fert.title')}>
-        <View style={styles.stack}>
+        <ChoiceGroup>
           {(['natural', 'artificial', 'later'] as const).map((c) => (
             <ChoiceRow key={c} label={t(`fert.${c}` as MessageKey)} sub={t(`fert.${c}Body` as MessageKey)} selected={g.feeding.choice === c} onPress={() => choose(c)} />
           ))}
-        </View>
+        </ChoiceGroup>
         <Txt variant="small" tone="textMuted">{t('hub.feed.neverStreak')}</Txt>
         {switching ? <Button label={t('common.cancel')} variant="secondary" onPress={() => setSwitching(false)} /> : null}
       </FlowSection>

@@ -13,7 +13,7 @@ import { shortDay } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import { useKnownMe } from '../src/features/account/knownMe';
 import { forgetOnThisPhone } from '../src/features/account/leave';
-import { Button, ChoiceRow, FlowScreen, GroupRow, Icon, ListGroup, Reveal, Scene, TextField, Txt, type IconName } from '../src/ui';
+import { Button, ChoiceGroup, ChoiceRow, FlowScreen, GroupRow, Icon, ListGroup, Reveal, Scene, TextField, Txt, type IconName } from '../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
 
 const ALT_CARD: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
@@ -172,11 +172,11 @@ export default function DeleteAccount() {
           </>
         }
       >
-        <View style={styles.list}>
+        <ChoiceGroup>
           {LEAVE_REASONS.map((r) => (
             <ChoiceRow key={r} label={t(`del.reason.${r}`)} selected={reason === r} onPress={() => { selectFeedback(lite); setReason(reason === r ? null : r); privacy.reset(); }} />
           ))}
-        </View>
+        </ChoiceGroup>
         {alt && altInfo ? (
           <Reveal key={alt}>
             <View style={styles.alt} testID="leave-alternative">

@@ -5,7 +5,7 @@ import { failureOf, useCatalog, useChangePlant } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
-import { Button, ChoiceRow, ErrorState, LoadingState, Sheet, SheetFooter, SheetScrollView, Txt } from '../../ui';
+import { Button, ChoiceGroup, ChoiceRow, ErrorState, LoadingState, Sheet, SheetFooter, SheetScrollView, Txt } from '../../ui';
 
 /**
  * Started the wrong plant (PRD 16.5): within 48 hours of starting, swap it once for another open plant. The day
@@ -51,10 +51,12 @@ export function SwapPlantSheet({ g, visible, onClose }: { g: GrowDetail; visible
         ) : options.length === 0 ? (
           <Txt tone="textMuted">{t('swap.none')}</Txt>
         ) : (
-          <SheetScrollView style={styles.list} contentContainerStyle={styles.listInner} accessibilityRole="radiogroup">
-            {options.map((o) => (
-              <ChoiceRow key={o.plant.id} label={o.plant.name[locale]} sub={t(`plant.line.${o.plant.id}` as MessageKey)} selected={pick === o.plant.id} onPress={() => setPick(o.plant.id)} />
-            ))}
+          <SheetScrollView style={styles.list} contentContainerStyle={styles.listInner}>
+            <ChoiceGroup>
+              {options.map((o) => (
+                <ChoiceRow key={o.plant.id} label={o.plant.name[locale]} sub={t(`plant.line.${o.plant.id}` as MessageKey)} selected={pick === o.plant.id} onPress={() => setPick(o.plant.id)} />
+              ))}
+            </ChoiceGroup>
           </SheetScrollView>
         )}
         <SheetFooter style={styles.footer}>

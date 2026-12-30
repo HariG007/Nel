@@ -2148,3 +2148,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Times open in a short sheet of radio rows. Times inside quiet hours are left out of the sheet, with one line
   saying so, instead of greyed chips. Double XP moves from every chip label to a small line under the time.
 - What the digest includes and instant alerts share one group; the battery guide stays last. Rules unchanged.
+
+## 30 Dec 2026: Choices are a "raised pick"
+
+- Founder picked variant 6 of 10. Every radio and checkbox list (`ChoiceRow`) now sits in a soft sunken tray
+  (`well`, beige 150) inside `ChoiceGroup`, with a faint 1 px rule (`wellLine`) between rows. The picked row rises
+  out of the tray as a white card, and the rules beside it fade away.
+- Motion (native driver only): the card springs in from 96%, the mark fills green with a small overshoot, a press
+  sinks the row to 98% and warms it. Lite mode and Reduce Motion show the end state at once.
+- Applies everywhere `ChoiceRow` is used: onboarding language and terms, Settings language, Privacy, Notifications
+  sheets, Grow shop filter, camera plant picker, harvest, failed, move, feeding, Start journey, guide, swap plant,
+  report and delete account. A lone `ChoiceRow` draws its own one-row tray. Chips and the Select menu are unchanged.

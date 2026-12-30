@@ -10,7 +10,7 @@ import { shortDay } from '../src/lib/dates';
 import { selectFeedback } from '../src/lib/haptics';
 import { LogoutSheet } from '../src/features/account/LogoutSheet';
 import {
-  Banner, Button, ChoiceRow, GroupRow, ListGroup, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
+  Banner, Button, ChoiceGroup, ChoiceRow, GroupRow, ListGroup, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
 } from '../src/ui';
 
 const PERMS: Array<{ key: ConsentKey; icon: IconName }> = [
@@ -123,11 +123,11 @@ export default function SettingsScreen() {
 
       <Sheet visible={lang} onClose={() => setLang(false)} title={t('st.language')}>
         <Txt variant="small" tone="textMuted">{t('st.languageSub')}</Txt>
-        <View accessibilityRole="radiogroup" style={styles.langs}>
+        <ChoiceGroup>
           {LOCALES.map((l) => (
             <ChoiceRow key={l} label={LOCALE_LABEL[l]} sub={LANG_SUB[l]} script={l} selected={p.locale === l} onPress={() => pickLanguage(l)} />
           ))}
-        </View>
+        </ChoiceGroup>
       </Sheet>
       <LogoutSheet visible={logout} onClose={() => setLogout(false)} />
     </>
