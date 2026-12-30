@@ -107,12 +107,15 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
   const [index, setIndex] = useState(startAt); // 0..n; n is the "all caught up" page
   const [paused, setPaused] = useState(false); // the grower tapped pause
   const [hold, setHold] = useState(false); // app in the background, another screen on top, or a finger on the pager
+  // A finger on the cheer button, or its tray or emoji picker open: the sprout waits and the pager stays put until
+  // you let go (founder, 30 Dec 2026, like Instagram stories).
+  const [cheering, setCheering] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const pos = useRef(0);
   const indexRef = useRef(startAt);
   const list = useRef<FlatList<Sprout | 'end'>>(null);
   const atEnd = index >= n;
-  const playing = !paused && !hold && !atEnd;
+  const playing = !paused && !hold && !cheering && !atEnd;
   const running = playing && playback.autoAdvance;
   const still = lite || reduceMotion || !playback.autoAdvance;
 
@@ -212,6 +215,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         onTogglePause={() => setPaused((p) => !p)}
         onReact={(key) => cheer(item, key as CheerReaction | null)}
         canCheer={() => guard(item)}
+        onCheerEngage={setCheering}
         onGrow={() => grow(item)}
       />
     );
@@ -241,6 +245,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         initialScrollIndex={startAt}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         onScroll={onScroll}
+        scrollEnabled={!cheering}
         scrollEventThrottle={32}
         onScrollBeginDrag={() => setHold(true)}
         onScrollEndDrag={() => setHold(false)}
@@ -249,7 +254,7 @@ function Player({ queue, startAt, onClose }: { queue: Sprout[]; startAt: number;
         windowSize={NATIVE ? 3 : 25}
         initialNumToRender={NATIVE ? 2 : n + 1}
         maxToRenderPerBatch={NATIVE ? 2 : n + 1}
-        extraData={[index, playing, paused, picks, playback.loop]}
+        extraData={[index, playing, paused, picks, playback.loop, cheering]}
         accessibilityLabel={t('watch.sprouts')}
       />
 
@@ -288,10 +293,10 @@ const REASON: Record<SproutReason, MessageKey> = {
 };
 
 /** One sprout, full screen: its loop, who and where (city and band only), the plant, cheers and actions. */
-function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, canCheer, onGrow }: {
+function SproutSlide({ sprout: s, width, height, insets, reserve, active, playing, loop, paused, position, picked, reactions, onTogglePause, onReact, canCheer, onCheerEngage, onGrow }: {
   sprout: Sprout; width: number; height: number; insets: { top: number; bottom: number }; reserve: number; active: boolean; playing: boolean; loop: boolean;
   paused: boolean; position: string; picked?: CheerReaction; reactions: ReturnType<typeof useReactions>;
-  onTogglePause: () => void; onReact: (key: string | null) => Promise<boolean>; canCheer: () => boolean; onGrow: () => void;
+  onTogglePause: () => void; onReact: (key: string | null) => Promise<boolean>; canCheer: () => boolean; onCheerEngage: (engaged: boolean) => void; onGrow: () => void;
 }) {
   const t = useT();
   const locale = usePrefs((st) => st.locale);
@@ -351,6 +356,7 @@ function SproutSlide({ sprout: s, width, height, insets, reserve, active, playin
             picked={picked}
             onReact={onReact}
             canCheer={canCheer}
+            onEngage={active ? onCheerEngage : undefined}
             tone="camera"
             label={t('watch.cheerBtn')}
             cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}

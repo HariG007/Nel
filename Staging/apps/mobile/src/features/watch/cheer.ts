@@ -21,8 +21,8 @@ export function useCheersToday() {
 /**
  * Cheer a plant (PRD 6.3, 6.4), change today's cheer, or take it back with null (like LinkedIn, 24 Dec 2026). Quick
  * checks run first so the answer is instant; the service decides (one counted cheer per plant a day, the daily cap,
- * never your own). A new cheer gets one toast (the watcher-streak day its own); a change or taking it back is quiet:
- * the button itself shows it.
+ * never your own). A cheer that goes through is quiet (founder, 30 Dec 2026): the button itself pops and bursts, like
+ * Instagram and LinkedIn; only a refusal says why.
  */
 export function useCheerAction() {
   const t = useT();
@@ -38,12 +38,7 @@ export function useCheerAction() {
     const had = state.data?.today.some((c) => c.growId === item.growId) ?? false;
     if (!had && reaction !== null && state.data && state.data.remaining <= 0) { toast(t('watch.cap')); resolve(false); return; }
     send.mutate({ growId: item.growId, growerId: item.growerId, reaction, key: `cheer:${item.growId}:${Date.now().toString(36)}` }, {
-      onSuccess: (r) => {
-        resolve(true);
-        if (!r.counted) return;
-        if (r.streakDay) toast(r.state.watcherStreak.current === 1 ? t('watch.streakDayOne') : t('watch.streakDay', { count: r.state.watcherStreak.current }), 'done');
-        else toast(t('watch.cheered', { name: item.growerNickname }), 'done');
-      },
+      onSuccess: () => resolve(true),
       onError: (e) => {
         resolve(false);
         const f = failureOf(e);

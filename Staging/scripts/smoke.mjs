@@ -1358,11 +1358,36 @@ try {
     if (!at) errors.push('the sprout on screen should have a Cheer button');
     else await page.mouse.click(at.x, at.y);
   }
-  // A plain cheer says "You cheered …"; the day's third grower says the watcher streak instead.
-  await page.getByText(/^(You cheered |Watcher streak: |Watcher streak started)/).first().waitFor({ timeout: 4000 }).catch(async () => {
+  // A cheer is quiet (30 Dec 2026): the button turns to "Cheered", and no toast says so.
+  await page.locator('[data-testid="cheer-button"][aria-label^="Cheered: "]').first().waitFor({ timeout: 4000 }).catch(async () => {
     const said = await page.evaluate(() => (document.body.innerText.match(/[^\n]*(cheer|Cheer|limit|own)[^\n]*/g) ?? []).slice(0, 6).join(' | '));
     errors.push(`cheering in the player should count (${said})`);
   });
+  if (await page.getByText(/^(You cheered [A-Z]|Watcher streak: |Watcher streak started)/).count()) errors.push('a cheer should not raise a toast');
+  // Holding the cheer button holds the sprout (30 Dec 2026, like Instagram): no next sprout until you let go.
+  {
+    const at = await page.evaluate(() => {
+      for (const el of document.querySelectorAll('[data-testid="cheer-button"]')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.left >= 0 && r.right <= innerWidth + 1) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return null;
+    });
+    if (at) {
+      const before = await sproutAt();
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.waitForTimeout(3800);
+      const during = await sproutAt();
+      await shot('sprouts-cheer-hold');
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      if (during !== before) errors.push(`holding the cheer button should hold the sprout (${before} then ${during})`);
+      // Let go on the button: the tray stays for a tap; a tap on the button closes it.
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(400);
+    }
+  }
   await shot('sprouts-cheered');
   {
     // Swipe while paused, so the 3-second clock cannot move the pager at the same moment.

@@ -59,7 +59,7 @@ type Tone = 'light' | 'camera';
 /** What a photo's double-tap uses to cheer through the button, so both share one pick, one pop and one burst. */
 export interface CheerControl { cheer: () => void }
 
-export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'heart', tone = 'light', glass = false, round = false, canCheer, control, testID = 'cheer' }: {
+export const CheerButton = memo(function CheerButton({ reactions, picked, onReact, label, cheeredLabel, defaultKey = 'heart', tone = 'light', glass = false, round = false, canCheer, control, onEngage, testID = 'cheer' }: {
   reactions: readonly Reaction[];
   /** Today's pick, from the service (or the caller's state). */
   picked?: string;
@@ -86,6 +86,11 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   canCheer?: () => boolean;
   /** Filled with a `cheer()` for DoubleTapCheer. */
   control?: { current: CheerControl | null };
+  /**
+   * True from the moment a finger touches the button until it is lifted and the tray and emoji picker are closed
+   * (founder, 30 Dec 2026): a story player holds its clock and its swipes meanwhile, like Instagram.
+   */
+  onEngage?: (engaged: boolean) => void;
   testID?: string;
 }) {
   const lite = usePrefs((s) => s.lite);
@@ -118,6 +123,7 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   const hotRef = useRef(-1);
   const openRef = useRef(false);
   const [dragging, setDragging] = useState(false);       // the finger is still down from the hold: the tray lets it through
+  const [touching, setTouching] = useState(false);       // a finger is on the button (before a tap or a hold decides)
   // The button's place on screen, taken from its unscaled wrapper when a hold starts (the post may have scrolled);
   // the tray's place follows from it, as the tray sits a fixed gap above the button's left edge.
   const wrapRef = useRef<ComponentRef<typeof View> | null>(null);
@@ -127,6 +133,18 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
   useEffect(() => () => { alive.current = false; clearTimeout(idle.current); if (closeOpen === closeSelf.current) closeOpen = null; }, []);
   // The service's answer replaces the optimistic one.
   useEffect(() => { setPending(undefined); }, [picked]);
+  // Engaged while touched, held, the tray is open or the picker is up. Letting go waits a moment before saying so,
+  // so the hand-over from the tap to the hold (one frame apart) never lets a story clock slip forward.
+  const engaged = touching || dragging || open || picker;
+  const engageRef = useRef(onEngage);
+  engageRef.current = onEngage;
+  useEffect(() => {
+    if (!engageRef.current) return undefined;
+    if (engaged) { engageRef.current(true); return undefined; }
+    const id = setTimeout(() => engageRef.current?.(false), 160);
+    return () => clearTimeout(id);
+  }, [engaged]);
+  useEffect(() => () => { engageRef.current?.(false); }, []);
 
   const closeSelf = useRef(() => {});
   closeSelf.current = () => {
@@ -246,8 +264,8 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
     const tap = Gesture.Tap()
       .runOnJS(true)
       .maxDuration(HOLD_MS)
-      .onBegin(() => Animated.timing(press, { toValue: 0.95, duration: 90, useNativeDriver: NATIVE }).start())
-      .onFinalize(() => Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start())
+      .onBegin(() => { setTouching(true); Animated.timing(press, { toValue: 0.95, duration: 90, useNativeDriver: NATIVE }).start(); })
+      .onFinalize(() => { setTouching(false); Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start(); })
       .onEnd((_e, ok) => {
         if (!ok) return;
         if (openRef.current) { closeSelf.current(); return; }
@@ -278,7 +296,9 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
         else if (i === -2) { hotRef.current = -1; setHot(-1); }   // let go on the button: the tray stays for a tap
         else closeSelf.current();
       })
+      .onBegin(() => setTouching(true))
       .onFinalize(() => {
+        setTouching(false);
         setDragging(false);
         Animated.spring(press, { toValue: 1, friction: 5, tension: 260, useNativeDriver: NATIVE }).start();
       });

@@ -2308,3 +2308,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - New service call getConnections (followers and following, city only); rule searchPeople in packages/shared.
 - The sample service keeps the Profile counts in step with the lists (followers you have, growers you follow), so
   the row and the page always agree; a fresh account starts with none, and approving a request adds that person.
+
+## 30 Dec 2026: Quiet cheers; holding the cheer button holds the story
+
+- A cheer that goes through raises no toast any more (neither "You cheered" nor the watcher-streak line): the button
+  pops and bursts, like Instagram and LinkedIn. Refusals (your own plant, the daily cap, already today) still say why.
+  Cheer all keeps its one summary line, since it changes many cards at once.
+- Today's Sprouts: a finger on the cheer button, or its tray or emoji picker open, holds the 3-second clock and the
+  pager (CheerButton `onEngage`); letting go resumes from where it stopped. Before, a hold let the clock run out and
+  jumped to the next grower's sprout.
