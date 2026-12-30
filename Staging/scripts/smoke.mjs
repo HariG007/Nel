@@ -1359,10 +1359,19 @@ try {
     else await page.mouse.click(at.x, at.y);
   }
   // A cheer is quiet (30 Dec 2026): the button turns to "Cheered", and no toast says so.
-  await page.locator('[data-testid="cheer-button"][aria-label^="Cheered: "]').first().waitFor({ timeout: 4000 }).catch(async () => {
-    const said = await page.evaluate(() => (document.body.innerText.match(/[^\n]*(cheer|Cheer|limit|own)[^\n]*/g) ?? []).slice(0, 6).join(' | '));
-    errors.push(`cheering in the player should count (${said})`);
-  });
+  {
+    // The button on the sprout on screen (the web keeps every sprout's page mounted).
+    const onScreen = () => page.evaluate(() => {
+      for (const el of document.querySelectorAll('[data-testid="cheer-button"]')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.left >= 0 && r.right <= innerWidth + 1) return el.getAttribute('aria-label') ?? '';
+      }
+      return '';
+    });
+    let label = await onScreen();
+    for (let i = 0; i < 8 && !label.startsWith('Cheered: '); i++) { await page.waitForTimeout(250); label = await onScreen(); }
+    if (!label.startsWith('Cheered: ')) errors.push(`cheering in the player should count (${label})`);
+  }
   if (await page.getByText(/^(You cheered [A-Z]|Watcher streak: |Watcher streak started)/).count()) errors.push('a cheer should not raise a toast');
   // Holding the cheer button holds the sprout (30 Dec 2026, like Instagram): no next sprout until you let go.
   {
