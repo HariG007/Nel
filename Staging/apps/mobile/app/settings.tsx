@@ -41,7 +41,7 @@ export default function SettingsScreen() {
 
   const save = (patch: Partial<Settings>) => {
     selectFeedback(p.lite);
-    update.mutate(patch, { onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed')); } });
+    update.mutate(patch, { onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed'), 'problem'); } });
   };
   const pickLanguage = (l: Locale) => {
     setLang(false);
@@ -144,7 +144,7 @@ function Permissions({ c }: { c: Consents }) {
   const apply = (key: ConsentKey, v: boolean) => {
     selectFeedback(lite);
     const next = { camera: c.camera, location: c.location, notifications: c.notifications, storage: c.storage, [key]: v };
-    set.mutate(next, { onError: (err) => useToast.getState().show(failureOf(err).kind === 'suspended' ? failureOf(err).message : t('st.failed')) });
+    set.mutate(next, { onError: (err) => useToast.getState().show(failureOf(err).kind === 'suspended' ? failureOf(err).message : t('st.failed'), 'problem') });
   };
   const change = (key: ConsentKey, v: boolean) => {
     if (key === 'camera' && !v) { setAskCamera(true); return; }

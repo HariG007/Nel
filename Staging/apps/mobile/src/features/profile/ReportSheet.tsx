@@ -22,11 +22,11 @@ export function ReportSheet({ visible, target, onClose, onBlock, hideBlock = fal
     if (!reason) return;
     report.mutate({ targetId: target.id, reason, key: key.current }, {
       onSuccess: () => {
-        useToast.getState().show(t('report.done'));
+        useToast.getState().show(t('report.done'), 'done');
         if (alsoBlock) onBlock();
         close();
       },
-      onError: (e) => useToast.getState().show(failureOf(e).message),
+      onError: (e) => useToast.getState().show(failureOf(e).message, 'problem'),
     });
   };
   return (

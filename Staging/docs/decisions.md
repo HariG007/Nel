@@ -2167,3 +2167,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Rows of numbers are one card (`StatStrip`) with a faint rule between cells that stops short of the edges:
   the plant page's Day / Cheers / Grew it too / … row, the harvested crop's Days / Check-ins / Streak / XP, and the
   streak calendar's totals (soft inset fill inside its white card). The Watch impact strip already worked this way.
+
+## 30 Dec 2026: Toasts, "Title and line" with a stack
+
+- Founder picked variant 6 of 10. A toast is a white card rising from the bottom: a soft tile with the kind's icon
+  (done: green tick, problem: amber, note: grey), a title, an optional second line or button, and a close button.
+- Lifetime 5 s, or 6 s with a second line, a button or a problem. Timers pause while the toast is held or the
+  stack is open, then resume. The same message again refreshes the card instead of stacking a copy. At most 4 kept.
+- Several at once stack: newest in front with a "+N" count, up to two plates peeking behind. A new one pushes the
+  front back; when the front goes, the next rises out of the stack. Tap the stack to open it as a list (Clear all,
+  Show less); a single toast closes on tap; swipe down throws one away.
+- Always at the bottom: above the tab bar and pinned main buttons, higher on the camera, above the keyboard.
+  Screen readers hear each new toast once. Lite mode and Reduce Motion skip the motion.
+- Every call now says its kind; an unmarked call is a note, so nothing wears the wrong colour.

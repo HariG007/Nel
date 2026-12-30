@@ -141,7 +141,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
   const helped = (yes: boolean) => {
     setAnswered(yes);
     report(phase.symptom, phase.problem, yes);
-    if (yes) toast(t('doctor.thanks'));
+    if (yes) toast(t('doctor.thanks'), 'done');
   };
 
   return (

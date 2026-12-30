@@ -2743,4 +2743,8 @@ export const kn: Messages = {
   'nt.offline': 'ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆಯೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
   'digest.subOne': 'ಮುಖವನ್ನು ತಟ್ಟಿ, ಅಥವಾ ಇಲ್ಲಿಂದಲೇ ಹುರಿದುಂಬಿಸಿ.',
   'digest.allOne': 'ಹುರಿದುಂಬಿಸಿ',
+  'toast.clearAll': 'ಎಲ್ಲವನ್ನೂ ತೆರವುಗೊಳಿಸಿ',
+  'toast.less': 'ಕಡಿಮೆ ತೋರಿಸಿ',
+  'toast.more': 'ಇನ್ನೂ {count}',
+  'toast.openHint': 'ಎಲ್ಲಾ ಸಂದೇಶಗಳನ್ನು ತೋರಿಸುತ್ತದೆ',
 };

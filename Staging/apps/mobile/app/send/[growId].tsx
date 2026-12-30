@@ -105,7 +105,7 @@ function Picker({ snap, people, dailyLeft }: { snap: SnapToSend; people: SnapTar
       onError: (err) => {
         const f = failureOf(err);
         // The same key is kept, so trying again cannot send twice.
-        useToast.getState().show(f.kind === 'offline' || f.kind === 'network' ? t('sn.offline') : f.code === 'snap_daily_limit' ? t('sn.daily') : f.kind === 'suspended' ? f.message : t('sn.failed'));
+        useToast.getState().show(f.kind === 'offline' || f.kind === 'network' ? t('sn.offline') : f.code === 'snap_daily_limit' ? t('sn.daily') : f.kind === 'suspended' ? f.message : t('sn.failed'), 'problem');
       },
     });
   };

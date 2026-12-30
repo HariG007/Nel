@@ -41,15 +41,15 @@ export default function QueueScreen() {
   const now = Date.now();
 
   const sendNow = async () => {
-    if (offline) { toast(t('queue.offlineNow')); return; }
+    if (offline) { toast(t('queue.offlineNow'), 'problem'); return; }
     setBusy(true);
     const s = await syncQueue().finally(() => setBusy(false));
     if (s.sent > 0) {
-      toast(s.sent === 1 ? t('queue.sentOne') : t('queue.sentMany', { n: s.sent }));
+      toast(s.sent === 1 ? t('queue.sentOne') : t('queue.sentMany', { n: s.sent }), 'done');
       qc.invalidateQueries({ queryKey: ['garden'] });
       qc.invalidateQueries({ queryKey: ['me'] });
     } else if (s.offline) {
-      toast(t('queue.offlineNow'));
+      toast(t('queue.offlineNow'), 'problem');
     }
   };
 

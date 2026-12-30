@@ -25,7 +25,7 @@ export function useRepairFlow(repair: RepairState) {
   const running = useRef(false);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
-  const toast = (m: string) => useToast.getState().show(m);
+  const toast = (m: string) => useToast.getState().show(m, 'problem');
 
   const run = async () => {
     if (running.current || repair.status !== 'available' || !repair.missedDay) return;
@@ -58,7 +58,7 @@ export function useRepairFlow(repair: RepairState) {
         setBusy('finishing');
         const info = await finish.mutateAsync({ sessionId: session.sessionId, key: `repairDone:${session.sessionId}` });
         successFeedback(lite);
-        toast(t('repair.done', { n: info.streak.current }));
+        useToast.getState().show(t('repair.done', { n: info.streak.current }), 'done');
       }
     } catch (e) {
       if (alive.current) toast(failureOf(e).message);

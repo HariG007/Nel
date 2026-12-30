@@ -77,13 +77,13 @@ export default function StartPlant() {
   const submit = () => {
     start.mutate({ input: { plantId: plant.id, ...planOf(plant, choice), ...(inspirer.data ? { inspiredBy: inspirer.data.id } : {}) }, key: key.current }, {
       onSuccess: (grow) => {
-        toast(t('start.done', { plant: name }));
+        toast(t('start.done', { plant: name }), 'done');
         router.replace({ pathname: '/plant/[id]', params: { id: grow.id } });
       },
       onError: (e) => {
         const f = failureOf(e);
         catalog.refetch();
-        toast(f.code === 'slots_full' ? t('start.full', { total: c.slots.total }) : f.code === 'plant_locked' ? t('start.locked', { plant: name }) : f.message);
+        toast(f.code === 'slots_full' ? t('start.full', { total: c.slots.total }) : f.code === 'plant_locked' ? t('start.locked', { plant: name }) : f.message, 'problem');
       },
     });
   };

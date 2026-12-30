@@ -77,18 +77,18 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
   const access = profileAccess({ privacy: g.privacy, follow: g.follow, blocked: g.blocked });
   const action = followAction({ privacy: g.privacy, follow: g.follow });
   const place = g.city ? t('grower.area', { city: cityLabel(g.city), band: g.band ? t(DISTANCE_BAND[g.band]) : '' }).replace(/ · $/, '') : t('grower.areaHidden');
-  const fail = (e: unknown) => toast(failureOf(e).message);
+  const fail = (e: unknown) => toast(failureOf(e).message, 'problem');
 
   const setFollow = (on: boolean) => follow.mutate({ id: g.id, on }, {
-    onSuccess: (st) => { setDialog(null); if (st === 'following') toast(t('grower.followed', { name })); if (st === 'requested') toast(t('grower.requestSent', { name })); },
+    onSuccess: (st) => { setDialog(null); if (st === 'following') toast(t('grower.followed', { name }), 'done'); if (st === 'requested') toast(t('grower.requestSent', { name }), 'done'); },
     onError: fail,
   });
   const setBlock = (on: boolean) => block.mutate({ id: g.id, on }, {
-    onSuccess: () => { setDialog(null); toast(on ? t('grower.blockedToast', { name }) : t('grower.unblocked', { name })); },
+    onSuccess: () => { setDialog(null); toast(on ? t('grower.blockedToast', { name }) : t('grower.unblocked', { name }), 'done'); },
     onError: fail,
   });
   const setMute = (on: boolean) => mute.mutate({ id: g.id, on }, {
-    onSuccess: () => { setDialog(null); toast(on ? t('grower.muted', { name }) : t('grower.unmutedToast', { name })); },
+    onSuccess: () => { setDialog(null); toast(on ? t('grower.muted', { name }) : t('grower.unmutedToast', { name }), 'done'); },
     onError: fail,
   });
 

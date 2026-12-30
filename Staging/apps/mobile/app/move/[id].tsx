@@ -38,11 +38,11 @@ export default function MovePlant() {
     attempt.current += 1;
     move.mutate({ growId: g.id, kind, key: `${g.id}:move:${g.movesUsed}:${attempt.current}` }, {
       onSuccess: () => {
-        toast(t('move.saved'));
+        toast(t('move.saved'), 'done');
         if (router.canGoBack()) router.back();
         else router.replace({ pathname: '/plant/[id]', params: { id: g.id } });
       },
-      onError: (e) => toast(failureOf(e).message),
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   };
 

@@ -80,7 +80,7 @@ function Thread({ th, dialog, setDialog, onLeave }: { th: ChatThread; dialog: Di
   const mine = (garden.data ?? []).find((g) => g.plantId === c.plantId && g.status !== 'harvested' && g.status !== 'failed');
   const snapOk = !!mine && canAttachSnap(mine.lastSnapOn, new Date());
   const capped = th.sentToday >= CHAT_MESSAGES_PER_DAY;
-  const fail = (e: unknown) => toast(failureOf(e).message);
+  const fail = (e: unknown) => toast(failureOf(e).message, 'problem');
 
   const post = (body: { text: string; chip: QuickQuestion | null }) => {
     if (send.isPending) return;
@@ -92,7 +92,7 @@ function Thread({ th, dialog, setDialog, onLeave }: { th: ChatThread; dialog: Di
     });
   };
   const respond = (accept: boolean) => answer.mutate({ chatId: c.id, accept }, {
-    onSuccess: () => toast(accept ? t('chat.accepted') : t('chat.declinedToast', { name })),
+    onSuccess: () => toast(accept ? t('chat.accepted') : t('chat.declinedToast', { name }), 'done'),
     onError: fail,
   });
   const markHelped = (m: ChatMessage) => helped.mutate({ chatId: c.id, messageId: m.id }, {
@@ -100,7 +100,7 @@ function Thread({ th, dialog, setDialog, onLeave }: { th: ChatThread; dialog: Di
     onError: fail,
   });
   const setMuted = (on: boolean) => mute.mutate({ chatId: c.id, muted: on }, {
-    onSuccess: () => { setDialog(null); toast(on ? t('chat.mutedToast') : t('chat.unmutedToast')); },
+    onSuccess: () => { setDialog(null); toast(on ? t('chat.mutedToast') : t('chat.unmutedToast'), 'done'); },
     onError: fail,
   });
   const doBlock = () => block.mutate({ id: c.peer.id, on: true }, {

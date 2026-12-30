@@ -70,7 +70,7 @@ function Ideas({ list }: { list: NonNullable<ReturnType<typeof useIdeas>['data']
   const up = useUpvoteIdea();
   const toggle = (id: string, on: boolean) => {
     selectFeedback(lite);
-    up.mutate({ id, on }, { onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('pl.failed')); } });
+    up.mutate({ id, on }, { onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('pl.failed'), 'problem'); } });
   };
   return (
     <View style={styles.card}>

@@ -30,12 +30,12 @@ export function SwapPlantSheet({ g, visible, onClose }: { g: GrowDetail; visible
     attempt.current += 1;
     change.mutate({ growId: g.id, plantId: pick, key: `${g.id}:swap:${pick}:${attempt.current}` }, {
       onSuccess: (next) => {
-        useToast.getState().show(t('swap.done', { plant: options.find((o) => o.plant.id === next.plantId)?.plant.name[locale] ?? '' }));
+        useToast.getState().show(t('swap.done', { plant: options.find((o) => o.plant.id === next.plantId)?.plant.name[locale] ?? '' }), 'done');
         close();
       },
       onError: (e) => {
         const f = failureOf(e);
-        useToast.getState().show(f.code === 'swap_late' ? t('swap.late') : f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('swap.failed'));
+        useToast.getState().show(f.code === 'swap_late' ? t('swap.late') : f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('swap.failed'), 'problem');
       },
     });
   };

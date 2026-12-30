@@ -32,7 +32,7 @@ export const ShopRow = memo(function ShopRow({ product, tag }: { product: ShopPr
   const open = useCallback(async () => {
     tapFeedback('light', lite);
     const r = await openShopProduct(product, tag);
-    if (r === 'failed') useToast.getState().show(t('shop.openFailed'));
+    if (r === 'failed') useToast.getState().show(t('shop.openFailed'), 'problem');
   }, [product, tag, lite, t]);
   return (
     <GroupRow

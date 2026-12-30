@@ -184,7 +184,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
     // Offline: keep it on the phone; it sends by itself when the app is back online (PRD 13.2, 16.3).
     if (ctx.offline) {
       const queue = useQueue.getState();
-      if (queueRoom(queue.items.length) === 'full') { setPhase('idle'); toast(t('queue.full')); return; }
+      if (queueRoom(queue.items.length) === 'full') { setPhase('idle'); toast(t('queue.full'), 'problem'); return; }
       const id = `q_${ctx.session}_${target.growId}_${attempt.current}`;
       queue.add({
         id, key: `${ctx.session}:${target.growId}:offline:${attempt.current}`, growId: target.growId, plantId: target.plantId, day: target.day,
@@ -210,7 +210,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
     } catch (e) {
       setPhase('idle');
       if (e instanceof ServiceFailure && e.code === 'session_expired') { toast(t('cam.expired')); onExpired(); return; }
-      toast(failureOf(e).message);
+      toast(failureOf(e).message, 'problem');
     }
   };
 
@@ -230,7 +230,7 @@ function LiveCamera({ ctx, onExpired }: { ctx: CameraContext; onExpired: () => v
     const snap = await checkSnap(uris, target, hasGhost ? ghostPx.current : null, width);
     if (!snap) {
       setPhase('idle');
-      toast(t('cam.saveFailed'));
+      toast(t('cam.saveFailed'), 'problem');
       return;
     }
     const { assessment: a, photo, clipOk } = snap;

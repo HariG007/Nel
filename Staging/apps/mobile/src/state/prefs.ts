@@ -106,21 +106,104 @@ export const usePrefs = create<PrefsState>()(
   ),
 );
 
-/** Toast messages, shown at the bottom above the tab bar. */
+/**
+ * Toast messages (founder's pick "Title and line", 30 Dec 2026). A queue, newest first:
+ *
+ * - Each toast lives 5 s, or 6 s when it carries a second line, a button or a problem. Timers pause while the
+ *   person holds a toast or has the stack open, and pick up where they left off.
+ * - The same title again does not stack: it refreshes that toast and brings it to the front.
+ * - At most MAX_TOASTS are kept; the oldest goes first. A toast leaves in two steps (`leaving`, then removed)
+ *   so the host can play its exit.
+ * - `kind` says what it is: done (green tick), problem (amber) or note (grey). Unmarked calls are notes, so a
+ *   message never wears the wrong colour.
+ */
+export type ToastKind = 'done' | 'problem' | 'note';
+export interface ToastAction { label: string; onPress: () => void }
+export interface ToastItem { id: number; title: string; body?: string; kind: ToastKind; action?: ToastAction; leaving: boolean }
+export interface ToastOptions { kind?: ToastKind; body?: string; action?: ToastAction }
+
 interface ToastState {
-  message: string | null;
-  show: (m: string) => void;
+  items: ToastItem[];
+  paused: boolean;
+  show: (title: string, opts?: ToastKind | ToastOptions) => void;
+  dismiss: (id: number) => void;
   clear: () => void;
+  pause: (on: boolean) => void;
 }
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
+export const MAX_TOASTS = 4;
+export const TOAST_MS = 5000;
+export const TOAST_LONG_MS = 6000;
+const TOAST_EXIT_MS = 260;
 
-export const useToast = create<ToastState>((set) => ({
-  message: null,
-  show: (message) => {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ message });
-    toastTimer = setTimeout(() => set({ message: null }), 2600);
-  },
-  clear: () => set({ message: null }),
-}));
+let nextToast = 1;
+/** Per toast: its timer, when that timer started and how long it still had to run. */
+const toastClock = new Map<number, { timer?: ReturnType<typeof setTimeout>; started: number; left: number }>();
+
+function stopClock(id: number) {
+  const c = toastClock.get(id);
+  if (c?.timer) clearTimeout(c.timer);
+  toastClock.delete(id);
+}
+
+export const useToast = create<ToastState>((set, get) => {
+  const run = (id: number) => {
+    const c = toastClock.get(id);
+    if (!c || get().paused) return;
+    if (c.timer) clearTimeout(c.timer);
+    c.started = Date.now();
+    c.timer = setTimeout(() => get().dismiss(id), Math.max(0, c.left));
+  };
+  return {
+    items: [],
+    paused: false,
+    show: (title, opts) => {
+      const text = typeof title === 'string' ? title.trim() : '';
+      if (!text) return;
+      const o: ToastOptions = typeof opts === 'string' ? { kind: opts } : opts ?? {};
+      const kind: ToastKind = o.kind === 'done' || o.kind === 'problem' ? o.kind : 'note';
+      const body = typeof o.body === 'string' && o.body.trim() ? o.body.trim() : undefined;
+      const life = body || o.action || kind === 'problem' ? TOAST_LONG_MS : TOAST_MS;
+      const items = get().items.filter((x) => !x.leaving);
+      const same = items.find((x) => x.title === text && x.body === body);
+      const id = same?.id ?? nextToast++;
+      const item: ToastItem = { id, title: text, body, kind, action: o.action, leaving: false };
+      const rest = items.filter((x) => x.id !== id);
+      const keep = [item, ...rest].slice(0, MAX_TOASTS);
+      for (const x of rest.slice(MAX_TOASTS - 1)) stopClock(x.id);
+      stopClock(id);
+      toastClock.set(id, { started: Date.now(), left: life });
+      set({ items: [...keep, ...get().items.filter((x) => x.leaving)] });
+      run(id);
+    },
+    dismiss: (id) => {
+      stopClock(id);
+      const items = get().items;
+      if (!items.some((x) => x.id === id && !x.leaving)) return;
+      set({ items: items.map((x) => (x.id === id ? { ...x, leaving: true } : x)) });
+      setTimeout(() => {
+        const left = get().items.filter((x) => x.id !== id);
+        set({ items: left, ...(left.some((x) => !x.leaving) ? {} : { paused: false }) });
+      }, TOAST_EXIT_MS);
+    },
+    clear: () => {
+      for (const id of [...toastClock.keys()]) stopClock(id);
+      set({ items: [], paused: false });
+    },
+    pause: (on) => {
+      if (on === get().paused) return;
+      if (on) {
+        const now = Date.now();
+        for (const c of toastClock.values()) {
+          if (c.timer) clearTimeout(c.timer);
+          c.timer = undefined;
+          c.left = Math.max(800, c.left - (now - c.started));
+        }
+        set({ paused: true });
+      } else {
+        set({ paused: false });
+        for (const id of toastClock.keys()) run(id);
+      }
+    },
+  };
+});

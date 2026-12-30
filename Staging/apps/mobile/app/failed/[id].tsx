@@ -44,7 +44,7 @@ export default function CropFailed() {
     setConfirm(false);
     failGrow.mutate({ growId: g.id, reason }, {
       onSuccess: (r) => router.replace({ pathname: '/learned/[id]', params: { id: r.growId } }),
-      onError: (e) => toast(failureOf(e).message),
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   };
 

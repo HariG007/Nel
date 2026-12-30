@@ -240,7 +240,7 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
             attempt.current += 1;
             resume.mutate({ key: `resume:${today}:${attempt.current}` }, {
               onSuccess: () => toast(t('streak.pause.ended')),
-              onError: (e) => toast(failureOf(e).message),
+              onError: (e) => toast(failureOf(e).message, 'problem'),
             });
           }}
         />
@@ -280,8 +280,8 @@ function Pause({ s, onSaved }: { s: StreakInfo; onSaved: () => void }) {
           if (pause.isPending) return;
           attempt.current += 1;
           pause.mutate({ days, start, key: `pause:${today}:${attempt.current}` }, {
-            onSuccess: () => { toast(t('streak.pause.saved')); onSaved(); },
-            onError: (e) => toast(failureOf(e).message),
+            onSuccess: () => { toast(t('streak.pause.saved'), 'done'); onSaved(); },
+            onError: (e) => toast(failureOf(e).message, 'problem'),
           });
         }}
       />

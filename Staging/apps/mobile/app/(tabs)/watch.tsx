@@ -389,7 +389,7 @@ function Digest({ items, picks, onReact }: {
     }
     if (n > 0) {
       tapFeedback('medium', lite);
-      useToast.getState().show(n === 1 ? t('digest.cheeredOne') : t('digest.cheered', { count: n }));
+      useToast.getState().show(n === 1 ? t('digest.cheeredOne') : t('digest.cheered', { count: n }), 'done');
     }
   };
   const people = items.map((f) => {

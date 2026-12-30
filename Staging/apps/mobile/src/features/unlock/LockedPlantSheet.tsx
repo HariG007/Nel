@@ -43,7 +43,7 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
     if (!entry) return;
     setError(null);
     unlock.mutate({ plantId: entry.plant.id, key: key.current }, {
-      onSuccess: () => { toast(t('unlock.done', names)); onClose(); },
+      onSuccess: () => { toast(t('unlock.done', names), 'done'); onClose(); },
       onError: (e) => {
         const f = failureOf(e);
         setError(f.code === 'not_enough_credits' ? t('unlock.errCredits') : f.code === 'already_open' ? t('unlock.errOpen') : f.message);

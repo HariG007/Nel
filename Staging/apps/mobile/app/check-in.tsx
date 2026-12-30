@@ -89,15 +89,15 @@ export default function CheckInResultScreen() {
     setLocalStage(s);
     if (outcome.kind === 'queued' && last.queueId) {
       useQueue.getState().setStage(last.queueId, s); // sent with the snap when it uploads
-      toast(t('res.stage.saved'));
+      toast(t('res.stage.saved'), 'done');
       return;
     }
     setStage.mutate({ growId: last.growId, stage: s }, {
       onSuccess: (r) => {
         if (r.milestone === 'first_leaves') setLeaves(true);
-        toast(t('res.stage.saved'));
+        toast(t('res.stage.saved'), 'done');
       },
-      onError: (e) => { setLocalStage(before); toast(failureOf(e).message); },
+      onError: (e) => { setLocalStage(before); toast(failureOf(e).message, 'problem'); },
     });
   };
 
@@ -169,7 +169,7 @@ export default function CheckInResultScreen() {
         outcome.kind === 'rejected' && outcome.reason !== 'already_today' ? (
           <>
             <Button label={t('res.retake')} icon="camera" size="lg" full onPress={retake} />
-            <Button label={t('res.mistake')} variant="ghost" full onPress={() => toast(t('res.mistakeSent'))} />
+            <Button label={t('res.mistake')} variant="ghost" full onPress={() => toast(t('res.mistakeSent'), 'done')} />
           </>
         ) : outcome.kind === 'queued' ? (
           <>

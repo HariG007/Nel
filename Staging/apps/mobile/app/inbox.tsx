@@ -56,8 +56,8 @@ export default function InboxScreen() {
     if (!unread || markAll.isPending) return;
     tapFeedback('light', lite);
     markAll.mutate(undefined, {
-      onSuccess: () => useToast.getState().show(t('in.marked')),
-      onError: () => useToast.getState().show(t('nt.failed')),
+      onSuccess: () => useToast.getState().show(t('in.marked'), 'done'),
+      onError: () => useToast.getState().show(t('nt.failed'), 'problem'),
     });
   };
   // The tabs show once the inbox answered (or failed), so Messages stays reachable when updates cannot load.

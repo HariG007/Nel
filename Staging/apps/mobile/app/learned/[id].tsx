@@ -46,10 +46,10 @@ function Log({ f }: { f: FailResult }) {
     if (start.isPending) return;
     start.mutate({ input: { plantId, mode: 'today', restartOf: f.growId }, key: `${f.growId}:restart:${plantId}` }, {
       onSuccess: (g) => {
-        toast(t('learn.started'));
+        toast(t('learn.started'), 'done');
         router.replace({ pathname: '/plant/[id]', params: { id: g.id } });
       },
-      onError: (e) => toast(failureOf(e).message),
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   };
 

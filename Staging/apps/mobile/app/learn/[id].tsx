@@ -28,8 +28,8 @@ export default function LearnItemScreen() {
     if (!it) return;
     selectFeedback(lite);
     save.mutate({ id: it.id, on: !it.saved }, {
-      onSuccess: (x) => useToast.getState().show(x.saved ? t('lh.savedToast') : t('lh.unsavedToast')),
-      onError: (e) => useToast.getState().show(failureOf(e).message),
+      onSuccess: (x) => useToast.getState().show(x.saved ? t('lh.savedToast') : t('lh.unsavedToast'), 'done'),
+      onError: (e) => useToast.getState().show(failureOf(e).message, 'problem'),
     });
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
@@ -70,7 +70,7 @@ function Item({ it }: { it: LearnItem }) {
   const yt = youtubeId(it.videoUrl);
   const mode = videoMode({ lite, online: !offline && connection !== 'offline' });
   const links = yt ? youtubeLinks(yt, locale) : null;
-  const play = () => { if (links) Linking.openURL(links.watch).catch(() => useToast.getState().show(t('lh.cannotOpen'))); };
+  const play = () => { if (links) Linking.openURL(links.watch).catch(() => useToast.getState().show(t('lh.cannotOpen'), 'problem')); };
   const lang = langLine(it, locale, t);
   const question = it.answers ? qna.data?.questions.find((q) => q.id === it.answers) : undefined;
 

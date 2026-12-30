@@ -83,7 +83,7 @@ export default function SearchScreen() {
     return e?.state === 'locked' ? `${t('search.locked')} · ${kind}` : kind;
   };
   const toggleFollow = (g: GrowerHit) => {
-    follow.mutate({ id: g.id, on: g.follow === 'none' }, { onError: (e) => toast(failureOf(e).message) });
+    follow.mutate({ id: g.id, on: g.follow === 'none' }, { onError: (e) => toast(failureOf(e).message, 'problem') });
   };
   const live = sheet ? entries.find((e) => e.plant.id === sheet.plant.id && e.state === 'locked') ?? null : null;
 

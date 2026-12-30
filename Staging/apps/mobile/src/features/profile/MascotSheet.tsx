@@ -53,14 +53,14 @@ export const MascotSheet = memo(function MascotSheet({ visible, current, nicknam
     if (!check.ok) { setTried(true); return; }
     if (!patch.nickname && !patch.city) { onClose(); return; }
     save.mutate(patch, {
-      onSuccess: () => { toast(t('profile.edit.saved')); onClose(); },
-      onError: (e) => toast(failureOf(e).message),
+      onSuccess: () => { toast(t('profile.edit.saved'), 'done'); onClose(); },
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   };
   const pick = (id: MascotId) => {
     if (id === current) return;
     selectFeedback(lite);
-    set.mutate(id, { onError: (e) => toast(failureOf(e).message) });
+    set.mutate(id, { onError: (e) => toast(failureOf(e).message, 'problem') });
   };
   return (
     <Sheet visible={visible} onClose={onClose} title={t('profile.edit.title')}>

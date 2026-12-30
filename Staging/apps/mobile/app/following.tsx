@@ -30,7 +30,7 @@ export default function FollowingScreen() {
     const on = (states[id] ?? 'following') === 'none';
     follow.mutate({ id, on }, {
       onSuccess: (st) => setStates((m) => ({ ...m, [id]: st })),
-      onError: (e) => toast(failureOf(e).message),
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   };
   const discover = () => {

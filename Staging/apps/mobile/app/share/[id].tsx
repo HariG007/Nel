@@ -43,14 +43,14 @@ function ShareBody({ h }: { h: HarvestResult }) {
   const text = shareText({ plantName: getPlant(h.plantId).name.en, days: h.days, streak: h.streak, nickname, link });
 
   const whatsapp = () => {
-    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => toast(t('share.failed')));
+    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => toast(t('share.failed'), 'problem'));
   };
   const more = async () => {
     try {
       const r = await Share.share({ message: text });
-      if (r.action === Share.sharedAction) toast(t('share.done'));
+      if (r.action === Share.sharedAction) toast(t('share.done'), 'done');
     } catch {
-      toast(t('share.failed'));
+      toast(t('share.failed'), 'problem');
     }
   };
 

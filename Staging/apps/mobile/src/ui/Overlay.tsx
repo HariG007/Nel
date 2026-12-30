@@ -2,13 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type C
 import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePathname } from 'expo-router';
-import { color as colors, radius, shadow, space, zIndex } from '@nel/shared';
-import { usePrefs, useToast } from '../state/prefs';
+import { color as colors, radius, space } from '@nel/shared';
+import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
-import { HEADER_BAR, OnSurfaceProvider } from './Shell';
+import { OnSurfaceProvider } from './Shell';
 
 /** The iOS sheet curve for the panel; a strong ease-out for the scrim. Both run on the native driver. */
 const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
@@ -385,29 +384,6 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   );
 }
 
-/**
- * Rendered once at the root. Sits above the tab bar on tab screens; on full-screen flows (no tab bar, a main
- * button pinned at the bottom) it sits at the top so it never covers that button.
- */
-export function ToastHost() {
-  const message = useToast((s) => s.message);
-  const clear = useToast((s) => s.clear);
-  const insets = useSafeAreaInsets();
-  const path = usePathname();
-  const top = path.startsWith('/onboarding') || path.startsWith('/camera') || path.startsWith('/check-in') || path.startsWith('/grow-next');
-  if (!message) return null;
-  return (
-    <Pressable
-      onPress={clear}
-      accessibilityLiveRegion="polite"
-      accessibilityRole="alert"
-      style={[styles.toast, top ? { top: insets.top + HEADER_BAR + space.xxs } : { bottom: 104 + insets.bottom }]}
-    >
-      <Txt variant="small" tone="textOnPrimary">{message}</Txt>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   backdropWrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.overlay },
@@ -418,5 +394,4 @@ const styles = StyleSheet.create({
   scrollBody: { gap: space.md, paddingBottom: space.lg },
   footer: { backgroundColor: colors.surface, zIndex: 1 },
   footerFill: { position: 'absolute', left: -space.lg, right: -space.lg, top: 0, bottom: -480, backgroundColor: colors.surface },
-  toast: { position: 'absolute', left: space.md, right: space.md, backgroundColor: colors.primary, borderRadius: radius.md, padding: space.md, zIndex: zIndex.toast, ...shadow.float },
 });

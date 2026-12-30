@@ -323,7 +323,7 @@ function YourPlace({ board }: { board: Board }) {
     const text = t(board.who === 'grower' ? 'lb.share.grower' : 'lb.share.watcher', { rank: mine.rank, total: board.rows.length, board: boardName, month: monthLabel(board.month, locale) });
     try {
       const r = await Share.share({ message: `${text}${climb} ${t('lb.share.invite')} ${createURL('/leaderboards')}` });
-      if (r.action === Share.sharedAction) show(t('share.done'));
+      if (r.action === Share.sharedAction) show(t('share.done'), 'done');
     } catch {
       // the share sheet was closed
     }
@@ -410,8 +410,8 @@ function JoinSheet({ kind, current, onClose }: { kind: 'society' | 'college' | n
   const go = (groupId: string | null, name: string) => {
     if (!kind) return;
     joinM.mutate({ kind, groupId }, {
-      onSuccess: () => { show(groupId ? t('lb.join.done', { name }) : t('lb.join.left', { name })); onClose(); },
-      onError: (e) => show(failureOf(e).message),
+      onSuccess: () => { show(groupId ? t('lb.join.done', { name }) : t('lb.join.left', { name }), 'done'); onClose(); },
+      onError: (e) => show(failureOf(e).message, 'problem'),
     });
   };
   return (

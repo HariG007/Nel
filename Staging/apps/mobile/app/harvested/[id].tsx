@@ -157,7 +157,7 @@ function Dish({ h }: { h: HarvestResult }) {
     if (msg || !photo) return;
     attempt.current += 1;
     add.mutate({ growId: h.growId, caption, photoUri: photo, key: `${h.growId}:dish:${attempt.current}` }, {
-      onSuccess: () => toast(t('harvest.dish.posted')),
+      onSuccess: () => toast(t('harvest.dish.posted'), 'done'),
       onError: (e) => setError(failureOf(e).message),
     });
   };

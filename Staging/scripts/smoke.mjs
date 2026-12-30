@@ -325,6 +325,16 @@ async function openProfile() {
 }
 
 /** Preview controls, from the drawer's staging group. Back returns to the tab. */
+/** Closes every toast on screen (they stay 5 to 6 s now and can sit over a button the next step needs). */
+async function clearToasts() {
+  for (let i = 0; i < 6; i++) {
+    const x = page.locator('[data-testid="toast"] [aria-label="Close"]:visible').first();
+    if (!(await x.count())) break;
+    await x.click({ timeout: 2000 }).catch(() => undefined);
+    await page.waitForTimeout(320);
+  }
+}
+
 async function openDev() {
   await openMenu();
   // Preview controls sit at the foot of the drawer, below the fold since the profile card leads it (27 Dec 2026):
@@ -1878,7 +1888,7 @@ try {
   }, null, { timeout: 15000 }).catch(() => errors.push('shutter never became ready (camera did not start)'));
   await hold(700);
   await page.getByText('Hold the button for the full 3 seconds.').first().waitFor({ timeout: 4000 }).catch(() => errors.push('a short hold should say "hold for the full 3 seconds"'));
-  await page.waitForTimeout(3600); // let the toast clear
+  await clearToasts(); // the short-hold note would sit over the shutter
   {
     // A full hold, with a picture taken halfway through (the shutter turns green and the bar fills).
     const box = await shutter.boundingBox();
@@ -2066,11 +2076,30 @@ try {
   await page.getByText('1 snap waiting to send').first().waitFor({ timeout: 6000 }).catch(() => errors.push('garden should show the waiting snap'));
   await shot('garden-queued');
   // Let the "still offline" toast go first: it sits over the bottom of the menu, where Preview controls is.
-  await page.getByText('You are still offline.', { exact: false }).first().waitFor({ state: 'hidden', timeout: 8000 }).catch(() => undefined);
+  await clearToasts();
   await openDev();
   await page.getByLabel('Normal', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('Preview controls should open (Normal)'));
   await tap('Normal');
   await page.getByText('Your offline snap was sent and counted.').first().waitFor({ timeout: 10000 }).catch(() => errors.push('back online, the queued snap should send by itself'));
+  {
+    // Toasts (founder's pick "Title and line", 30 Dec 2026): several at once stack, newest in front with a count;
+    // a tap opens them as a list with Clear all.
+    await tap('Weather pause: off');
+    await page.waitForTimeout(250);
+    await tap('Update: none');
+    await page.waitForTimeout(700);
+    if ((await page.locator('[data-testid="toast"]:visible').count()) !== 1) errors.push('stacked toasts should show one card in front');
+    await expectText('This version is the latest', 'the newest toast is in front');
+    if (!(await page.getByText(/^\+[1-9]$/).count())) errors.push('the front toast should count the ones behind it');
+    await shot('toast-stack');
+    await page.getByRole('alert', { name: /^This version is the latest/ }).first().click({ timeout: 4000 }).catch(() => errors.push('tapping the stack should open it'));
+    await page.waitForTimeout(500);
+    if ((await page.locator('[data-testid="toast"]:visible').count()) < 2) errors.push('the open stack should list every toast');
+    await shot('toast-list');
+    await tap('Clear all');
+    await page.waitForTimeout(500);
+    if (await page.locator('[data-testid="toast"]:visible').count()) errors.push('Clear all should remove every toast');
+  }
   await page.goBack();
   await tap('Garden', 'tab');
   await page.waitForTimeout(800);

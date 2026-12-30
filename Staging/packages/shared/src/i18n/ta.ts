@@ -2743,4 +2743,8 @@ export const ta: Messages = {
   'nt.offline': 'இணையம் இல்லாமலும் வேலை செய்யும்',
   'digest.subOne': 'முகத்தைத் தட்டுங்கள், அல்லது இங்கிருந்தே உற்சாகப்படுத்துங்கள்.',
   'digest.allOne': 'உற்சாகம்',
+  'toast.clearAll': 'அனைத்தையும் அழி',
+  'toast.less': 'குறைவாகக் காட்டு',
+  'toast.more': 'இன்னும் {count}',
+  'toast.openHint': 'எல்லா செய்திகளையும் காட்டும்',
 };

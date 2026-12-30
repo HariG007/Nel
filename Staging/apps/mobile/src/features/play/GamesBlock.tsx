@@ -56,7 +56,7 @@ export function SoonGames({ soon }: { soon: GamesHub['soon'] }) {
   const interest = useGameInterest();
   const notify = (id: SoonGame) => {
     tapFeedback('light');
-    interest.mutate(id, { onError: (e) => useToast.getState().show(failureOf(e).message) });
+    interest.mutate(id, { onError: (e) => useToast.getState().show(failureOf(e).message, 'problem') });
   };
   return (
     <View style={styles.list}>

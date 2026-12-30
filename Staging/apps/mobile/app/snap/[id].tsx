@@ -50,7 +50,7 @@ function Body({ id }: { id: string }) {
   // A received snap's cheer can change or be taken back (null), like any cheer.
   const cheer = (k: string | null) => new Promise<boolean>((resolve) => {
     const next = k === null ? null : (k as CheerReaction);
-    react.mutate(next, { onSuccess: () => resolve(true), onError: (err) => { resolve(false); useToast.getState().show(failureOf(err).message); } });
+    react.mutate(next, { onSuccess: () => resolve(true), onError: (err) => { resolve(false); useToast.getState().show(failureOf(err).message, 'problem'); } });
   });
   return (
     <>

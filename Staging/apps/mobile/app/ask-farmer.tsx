@@ -58,19 +58,19 @@ function Board({ b }: { b: QnaBoard }) {
     if (ask.isPending || !text.trim()) return;
     attempt.current += 1;
     ask.mutate({ text, plantId: null, key: `qna:${attempt.current}:${text.length}` }, {
-      onSuccess: (q) => { tapFeedback('light', lite); setText(''); setFlash(q.id); useToast.getState().show(q.masked ? t('qna.askedMasked') : t('qna.asked')); },
+      onSuccess: (q) => { tapFeedback('light', lite); setText(''); setFlash(q.id); useToast.getState().show(q.masked ? t('qna.askedMasked') : t('qna.asked'), 'done'); },
       onError: (e) => {
         const f = failureOf(e);
         // A near-copy: point at the question already there, so one tap upvotes it.
         const dup = f.code?.startsWith('qna_duplicate:') ? f.code.slice('qna_duplicate:'.length) : null;
         if (dup) setFlash(dup);
-        useToast.getState().show(f.message);
+        useToast.getState().show(f.message, 'problem');
       },
     });
   };
   const toggleVote = (q: QnaQuestion) => {
     selectFeedback(lite);
-    vote.mutate({ id: q.id, on: !q.myVote, votes: q.votes }, { onError: (e) => useToast.getState().show(failureOf(e).message) });
+    vote.mutate({ id: q.id, on: !q.myVote, votes: q.votes }, { onError: (e) => useToast.getState().show(failureOf(e).message, 'problem') });
   };
   const meta = (q: QnaQuestion) => [q.mine ? t('qna.you') : q.askedBy, q.plantId ? getPlant(q.plantId).name[locale] : '', relativeTime(q.askedAt, t)].filter(Boolean).join(' · ');
   const badge = (q: QnaQuestion) => (q.status === 'answered'
@@ -88,7 +88,7 @@ function Board({ b }: { b: QnaBoard }) {
       />
       <ExpertLine name={s.expert.name} role={[s.expert.role, s.expert.city].filter(Boolean).join(' · ')} verified={s.expert.verified} verifiedLabel={t('lh.verified')} />
       {s.status === 'live' && s.liveUrl ? (
-        <Button label={t('qna.watchLive')} icon="live" full onPress={() => { Linking.openURL(s.liveUrl ?? '').catch(() => useToast.getState().show(t('lh.cannotOpen'))); }} />
+        <Button label={t('qna.watchLive')} icon="live" full onPress={() => { Linking.openURL(s.liveUrl ?? '').catch(() => useToast.getState().show(t('lh.cannotOpen'), 'problem')); }} />
       ) : (
         <Txt variant="small" tone="textMuted">{s.status === 'done' ? t('qna.doneBody') : t('qna.howBody')}</Txt>
       )}

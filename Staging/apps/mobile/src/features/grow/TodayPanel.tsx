@@ -40,7 +40,7 @@ export function TodayPanel({ g }: { g: GrowDetail }) {
   });
 
   const toggle = (task: CareTask, done: boolean) => {
-    markCare.mutate({ task, done }, { onError: (e) => toast(failureOf(e).message) });
+    markCare.mutate({ task, done }, { onError: (e) => toast(failureOf(e).message, 'problem') });
   };
   const snap = () => router.push({ pathname: '/camera', params: { growId: g.id } });
 

@@ -44,7 +44,7 @@ export default function PlantsScreen() {
     }
     if (picked.length >= SLOTS) {
       tapFeedback('medium', lite);
-      useToast.getState().show(t('onb.pick.full', { count: SLOTS }));
+      useToast.getState().show(t('onb.pick.full', { count: SLOTS }), 'problem');
       return;
     }
     setPicked([...picked, id]);

@@ -80,7 +80,7 @@ export default function VerifyContact() {
         setLocked(false);
         setError(null);
         setStep('code');
-        if (again) useToast.getState().show(t('onb.otp.resent'));
+        if (again) useToast.getState().show(t('onb.otp.resent'), 'done');
       },
       onError: (e) => setError(words(failureOf(e))),
     });
@@ -105,7 +105,7 @@ export default function VerifyContact() {
         successFeedback(lite);
         const all = isVerified(m.contact);
         leaving.current = setTimeout(() => {
-          useToast.getState().show(all ? t('vf.nowVerified') : t(kind === 'phone' ? 'vf.donePhone' : 'vf.doneEmail'));
+          useToast.getState().show(all ? t('vf.nowVerified') : t(kind === 'phone' ? 'vf.donePhone' : 'vf.doneEmail'), 'done');
           if (router.canGoBack()) router.back(); else router.replace('/verify');
         }, 560);
       },

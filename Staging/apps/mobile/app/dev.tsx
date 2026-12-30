@@ -97,7 +97,7 @@ export default function DevPanel() {
           <Chip label={t('pl.dev.prompt')} icon="checklist-outline" selected={false} onPress={() => { devPollPrompt(true, qc); useToast.getState().show('The poll card is due in My Garden'); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
           <Chip label={t('pv.dev.expired')} icon="hourglass-outline" selected={false} onPress={() => { devExport('expired', qc); useToast.getState().show('Data export link ran out'); }} />
-          <Chip label={t('rv.replay')} icon="leaderboard-outline" selected={false} onPress={() => { revealSession.reset(); useToast.getState().show(t('rv.replayed')); }} />
+          <Chip label={t('rv.replay')} icon="leaderboard-outline" selected={false} onPress={() => { revealSession.reset(); useToast.getState().show(t('rv.replayed'), 'done'); }} />
         </Row>
       </Section>
       <Section title="Streak splash (next snap)">
@@ -150,7 +150,7 @@ export default function DevPanel() {
             p.setScenario('normal');
             p.setClock('now');
             qc.invalidateQueries().catch(() => undefined);
-            useToast.getState().show('Sample data reset');
+            useToast.getState().show('Sample data reset', 'done');
           }}
         />
       </Card>

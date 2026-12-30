@@ -66,7 +66,7 @@ function Reveal({ r }: { r: HarvestReveal }) {
     try {
       await Share.share({ message: `${t('reveal.shareText', { name: g.nickname, plant, n: r.days })} ${createURL(`/reveal/${r.growId}`)}` });
     } catch {
-      toast(t('share.failed'));
+      toast(t('share.failed'), 'problem');
     }
   };
 

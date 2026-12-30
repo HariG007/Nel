@@ -59,7 +59,7 @@ export default function Harvest() {
     if (!amount) return;
     harvest.mutate({ growId: g.id, amount }, {
       onSuccess: (r) => router.replace({ pathname: '/harvested/[id]', params: { id: r.growId } }),
-      onError: (e) => toast(failureOf(e).message),
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   };
 

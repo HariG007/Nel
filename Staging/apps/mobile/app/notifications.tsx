@@ -58,7 +58,7 @@ function Body({ s, grower, notifOff }: { s: Settings; grower: boolean; notifOff:
     update.mutate(patch, {
       onError: (err) => {
         const f = failureOf(err);
-        useToast.getState().show(f.code === 'digest_time' || f.code === 'reminder_time' ? t('nt.digestQuiet') : f.kind === 'suspended' ? f.message : t('nt.failed'));
+        useToast.getState().show(f.code === 'digest_time' || f.code === 'reminder_time' ? t('nt.digestQuiet') : f.kind === 'suspended' ? f.message : t('nt.failed'), 'problem');
       },
       onSuccess: () => {
         if (patch.digestTime || patch.reminderTime) useToast.getState().show(t('nt.fromTomorrow'));

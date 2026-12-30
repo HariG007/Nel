@@ -36,7 +36,7 @@ export function FeedbackSync() {
     const run = () => {
       if (usePrefs.getState().scenario === 'offline' || useOutbox.getState().items.length === 0) return;
       flush().then((n) => {
-        if (n > 0) useToast.getState().show(translate(usePrefs.getState().locale, 'fb.sentLater'));
+        if (n > 0) useToast.getState().show(translate(usePrefs.getState().locale, 'fb.sentLater'), 'done');
       }).catch(() => undefined);
     };
     run();

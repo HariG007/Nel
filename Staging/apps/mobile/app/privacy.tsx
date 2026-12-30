@@ -55,11 +55,11 @@ function Body({ c, s }: { c: PrivacyCenter; s: Settings | undefined }) {
   const update = useUpdateSettings();
   const [people, setPeople] = useState<null | 'blocked' | 'muted'>(null);
   const [clearing, setClearing] = useState(false);
-  const fail = (err: unknown) => { const f = failureOf(err); useToast.getState().show(f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed')); };
+  const fail = (err: unknown) => { const f = failureOf(err); useToast.getState().show(f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed'), 'problem'); };
   const pick = (m: PrivacyMode) => {
     if (m === c.mode || setMode.isPending) return;
     selectFeedback(lite);
-    setMode.mutate(m, { onSuccess: () => useToast.getState().show(t('pv.modeSaved', { mode: t(`pv.${m}`) })), onError: fail });
+    setMode.mutate(m, { onSuccess: () => useToast.getState().show(t('pv.modeSaved', { mode: t(`pv.${m}`) }), 'done'), onError: fail });
   };
   const save = (patch: Partial<Settings>) => { selectFeedback(lite); update.mutate(patch, { onError: fail }); };
   const boards = s ? s.publicBoards : c.publicBoards;
@@ -142,8 +142,8 @@ function ExportCard({ req }: { req: ExportRequest | null }) {
     if (!can || ask.isPending) return;
     tapFeedback('light', lite);
     ask.mutate(undefined, {
-      onSuccess: () => useToast.getState().show(t('pv.exportAsked')),
-      onError: (err) => { const f = failureOf(err); useToast.getState().show(f.code?.startsWith('export_') || f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed')); },
+      onSuccess: () => useToast.getState().show(t('pv.exportAsked'), 'done'),
+      onError: (err) => { const f = failureOf(err); useToast.getState().show(f.code?.startsWith('export_') || f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed'), 'problem'); },
     });
   };
   return (
@@ -189,8 +189,8 @@ function PeopleSheet({ what, list, onClose }: { what: null | 'blocked' | 'muted'
     if (!what) return;
     selectFeedback(lite);
     unhide.mutate({ id: p.id, what }, {
-      onSuccess: () => useToast.getState().show(t(what === 'blocked' ? 'pv.unblocked' : 'pv.unmuted', { name: p.nickname })),
-      onError: () => useToast.getState().show(t('st.failed')),
+      onSuccess: () => useToast.getState().show(t(what === 'blocked' ? 'pv.unblocked' : 'pv.unmuted', { name: p.nickname }), 'done'),
+      onError: () => useToast.getState().show(t('st.failed'), 'problem'),
     });
   };
   return (
@@ -228,8 +228,8 @@ function ClearSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
   const go = () => {
     if (clear.isPending) return;
     clear.mutate(undefined, {
-      onSuccess: () => { tapFeedback('medium', lite); useToast.getState().show(t('pv.history.done')); onClose(); },
-      onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed')); },
+      onSuccess: () => { tapFeedback('medium', lite); useToast.getState().show(t('pv.history.done'), 'done'); onClose(); },
+      onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'suspended' || f.kind === 'offline' ? f.message : t('st.failed'), 'problem'); },
     });
   };
   return (

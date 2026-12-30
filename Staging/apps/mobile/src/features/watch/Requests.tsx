@@ -20,8 +20,8 @@ export function FollowRequestsBlock({ inset = true }: { inset?: boolean } = {}) 
   const busy = answer.isPending ? answer.variables?.id : undefined;
   const act = (id: string, name: string, approve: boolean) =>
     answer.mutate({ id, approve }, {
-      onSuccess: () => toast(approve ? t('requests.approved', { name }) : t('requests.declined', { name })),
-      onError: (e) => toast(failureOf(e).message),
+      onSuccess: () => toast(approve ? t('requests.approved', { name }) : t('requests.declined', { name }), 'done'),
+      onError: (e) => toast(failureOf(e).message, 'problem'),
     });
   return (
     <View style={[styles.wrap, inset && styles.inset]}>

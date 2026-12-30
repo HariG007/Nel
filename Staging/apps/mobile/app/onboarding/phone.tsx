@@ -110,7 +110,7 @@ export default function SignInScreen() {
             if (leaving.current) return;
             leaving.current = true;
             signIn(s.userId);
-            useToast.getState().show(t('onb.signedIn'));
+            useToast.getState().show(t('onb.signedIn'), 'done');
             afterSignIn();
           }, 620);
         },
@@ -138,7 +138,7 @@ export default function SignInScreen() {
         setOtp({ ...otp, requestId: r.requestId, maskedPhone: r.maskedPhone, sentAt: Date.now(), resendInSec: r.resendInSec });
         setNow(Date.now());
         resetCode();
-        useToast.getState().show(t('onb.otp.resent'));
+        useToast.getState().show(t('onb.otp.resent'), 'done');
       },
       onError: (e) => setCodeError(otpErrorText(failureOf(e), t)),
     });

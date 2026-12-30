@@ -2744,6 +2744,10 @@ export const en = {
   'nt.offline': 'Works offline',
   'digest.subOne': 'Tap the face, or cheer from here.',
   'digest.allOne': 'Cheer',
+  'toast.clearAll': 'Clear all',
+  'toast.less': 'Show less',
+  'toast.more': '{count} more',
+  'toast.openHint': 'Shows all messages',
 } as const;
 
 export type MessageKey = keyof typeof en;

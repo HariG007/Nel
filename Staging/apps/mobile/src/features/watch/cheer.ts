@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { CHEER_EMOJI, CHEER_REACTIONS, isOwnPost, type CheerReaction, type MessageKey } from '@nel/shared';
 import { failureOf, useCheer, useCheerState, useMe } from '../../services';
 import { useT } from '../../lib/i18n';
-import { useToast } from '../../state/prefs';
+import { useToast, type ToastKind } from '../../state/prefs';
 import type { Reaction } from '../../ui';
 
 /** The five cheers, in the app language, each with its emoji (PRD 6.3, 8.4). */
@@ -33,7 +33,7 @@ export function useCheerAction() {
   // `quiet`: no toast for each one (Cheer all says once what happened).
   return (item: { growId: string; growerId: string; growerNickname: string }, reaction: CheerReaction | null, opts?: { quiet?: boolean }): Promise<boolean> => new Promise((resolve) => {
     const loud = useToast.getState().show;
-    const toast = (m: string) => { if (!opts?.quiet) loud(m); };
+    const toast = (m: string, kind: ToastKind = 'note') => { if (!opts?.quiet) loud(m, kind); };
     if (me.data && isOwnPost(item.growerId, me.data.id)) { toast(t('watch.own')); resolve(false); return; }
     const had = state.data?.today.some((c) => c.growId === item.growId) ?? false;
     if (!had && reaction !== null && state.data && state.data.remaining <= 0) { toast(t('watch.cap')); resolve(false); return; }
@@ -41,14 +41,14 @@ export function useCheerAction() {
       onSuccess: (r) => {
         resolve(true);
         if (!r.counted) return;
-        if (r.streakDay) toast(r.state.watcherStreak.current === 1 ? t('watch.streakDayOne') : t('watch.streakDay', { count: r.state.watcherStreak.current }));
-        else toast(t('watch.cheered', { name: item.growerNickname }));
+        if (r.streakDay) toast(r.state.watcherStreak.current === 1 ? t('watch.streakDayOne') : t('watch.streakDay', { count: r.state.watcherStreak.current }), 'done');
+        else toast(t('watch.cheered', { name: item.growerNickname }), 'done');
       },
       onError: (e) => {
         resolve(false);
         const f = failureOf(e);
         // A refusal always says why, quiet or not.
-        loud(f.code === 'already_today' ? t('watch.already') : f.code === 'daily_cap' ? t('watch.cap') : f.code === 'own_plant' ? t('watch.own') : f.message);
+        loud(f.code === 'already_today' ? t('watch.already') : f.code === 'daily_cap' ? t('watch.cap') : f.code === 'own_plant' ? t('watch.own') : f.message, 'problem');
       },
     });
   });

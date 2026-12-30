@@ -70,10 +70,10 @@ export default function ShareScreen() {
       };
       await post.mutateAsync({ input, uris: small.map((x) => x.uri), key });
       tapFeedback('medium', lite);
-      useToast.getState().show(t('sh.posted'));
+      useToast.getState().show(t('sh.posted'), 'done');
       router.back();
     } catch (e) {
-      useToast.getState().show(e instanceof Error && e.message === 'photo' ? t('sh.photoFailed') : failureOf(e).message);
+      useToast.getState().show(e instanceof Error && e.message === 'photo' ? t('sh.photoFailed') : failureOf(e).message, 'problem');
     } finally {
       setBusy(false);
     }

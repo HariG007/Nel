@@ -41,10 +41,10 @@ export function useCertificateFile(c: Certificate, lang: Locale, html: string | 
       if (out.kind === 'saved') {
         if (out.dirUri) setCertDir(out.dirUri);
         successFeedback(lite);
-        toast(out.folder ? t('cert.saved', { folder: out.folder }) : t('cert.savedPlain'));
+        toast(out.folder ? t('cert.saved', { folder: out.folder }) : t('cert.savedPlain'), 'done');
       }
     } catch (e) {
-      toast(e instanceof CertFileError && e.reason === 'no_share' ? t('cert.noShare') : t('cert.failed'));
+      toast(e instanceof CertFileError && e.reason === 'no_share' ? t('cert.noShare') : t('cert.failed'), 'problem');
     } finally {
       running.current = false;
       if (alive.current) setBusy(null);

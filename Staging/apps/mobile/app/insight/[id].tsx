@@ -256,7 +256,7 @@ function FeedingBody({ d, saved, plantName }: { d: PlantInsights; saved: string 
           text={card.product}
           onBuy={() => (card.url ? Linking.openURL(card.url).catch(() => undefined) : toast(t('ins.partner.sample')))}
           onNotInterested={() => { usePartners.getState().notNow(d.plantId); toast(t('ins.partner.notShown', { plant: plantName })); }}
-          onHide={() => { usePartners.getState().hide(card.partnerId); toast(t('ins.partner.hidden')); }}
+          onHide={() => { usePartners.getState().hide(card.partnerId); toast(t('ins.partner.hidden'), 'done'); }}
         />
       ) : null}
       {f.recipes.length ? (

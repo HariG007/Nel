@@ -66,7 +66,7 @@ export function QueueSync() {
       syncQueue().then((s) => {
         if (s.sent > 0) {
           const locale = usePrefs.getState().locale;
-          useToast.getState().show(s.sent === 1 ? translate(locale, 'queue.sentOne') : translate(locale, 'queue.sentMany', { n: s.sent }));
+          useToast.getState().show(s.sent === 1 ? translate(locale, 'queue.sentOne') : translate(locale, 'queue.sentMany', { n: s.sent }), 'done');
           qc.invalidateQueries({ queryKey: ['garden'] });
           qc.invalidateQueries({ queryKey: ['me'] });
           qc.invalidateQueries({ queryKey: ['streakInfo'] });

@@ -28,7 +28,7 @@ export function PollBlock({ poll, onDismiss, testID }: { poll: Poll; onDismiss?:
       onSettled: () => setBusy(null),
       onError: (err) => {
         const f = failureOf(err);
-        useToast.getState().show(f.code === 'already_voted' ? t('pl.votedAlready') : f.code === 'poll_closed' ? t('pl.closedNow') : f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('pl.failed'));
+        useToast.getState().show(f.code === 'already_voted' ? t('pl.votedAlready') : f.code === 'poll_closed' ? t('pl.closedNow') : f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('pl.failed'), 'problem');
       },
     });
   };
@@ -36,8 +36,8 @@ export function PollBlock({ poll, onDismiss, testID }: { poll: Poll; onDismiss?:
     const on = !poll.notifyMe;
     selectFeedback(lite);
     notify.mutate({ pollId: poll.id, on }, {
-      onSuccess: () => { if (on) useToast.getState().show(t('pl.notified')); },
-      onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('pl.failed')); },
+      onSuccess: () => { if (on) useToast.getState().show(t('pl.notified'), 'done'); },
+      onError: (err) => { const f = failureOf(err); useToast.getState().show(f.kind === 'offline' || f.kind === 'suspended' ? f.message : t('pl.failed'), 'problem'); },
     });
   };
   const th = poll.threshold;

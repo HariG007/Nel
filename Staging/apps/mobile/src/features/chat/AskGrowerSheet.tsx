@@ -54,11 +54,11 @@ export function AskGrowerSheet({ grow, visible, onClose, preset, tag: presetTag 
     attempt.current += 1;
     start.mutate({ input: { growId: grow.id, growerId: who.id, tag, chip, text: text.trim(), attachSnap: snap && snapOk }, key: `${grow.id}:${who.id}:${attempt.current}` }, {
       onSuccess: (chat) => {
-        useToast.getState().show(t('chat.askSent', { name: who.nickname }));
+        useToast.getState().show(t('chat.askSent', { name: who.nickname }), 'done');
         onClose();
         router.push({ pathname: '/chat/[id]', params: { id: chat.id } });
       },
-      onError: (e) => useToast.getState().show(failureOf(e).message),
+      onError: (e) => useToast.getState().show(failureOf(e).message, 'problem'),
     });
   };
 

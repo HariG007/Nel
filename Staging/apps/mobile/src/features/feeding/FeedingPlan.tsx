@@ -22,10 +22,10 @@ export function FeedingPlan({ g }: { g: GrowDetail }) {
   const setFert = useSetFertiliser();
   const fed = useMarkFed();
   const potted = useMarkPotted();
-  const onErr = (e: unknown) => toast(failureOf(e).message);
+  const onErr = (e: unknown) => toast(failureOf(e).message, 'problem');
 
   const choose = (c: FertiliserChoice) => setFert.mutate({ growId: g.id, choice: c }, {
-    onSuccess: () => { setSwitching(false); toast(t('hub.feed.saved')); },
+    onSuccess: () => { setSwitching(false); toast(t('hub.feed.saved'), 'done'); },
     onError: onErr,
   });
 
@@ -67,7 +67,7 @@ export function FeedingPlan({ g }: { g: GrowDetail }) {
         ]}
       />
       <Row gap={space.xs} wrap>
-        <Button label={t('hub.feed.markFed')} icon="checkmark" loading={fed.isPending} onPress={() => fed.mutate({ growId: g.id }, { onSuccess: () => toast(t('hub.feed.fedToast')), onError: onErr })} />
+        <Button label={t('hub.feed.markFed')} icon="checkmark" loading={fed.isPending} onPress={() => fed.mutate({ growId: g.id }, { onSuccess: () => toast(t('hub.feed.fedToast'), 'done'), onError: onErr })} />
         <Button label={t('hub.feed.switch')} variant="secondary" onPress={() => setSwitching(true)} />
       </Row>
       <Txt variant="small" tone="textMuted">{t('hub.feed.neverStreak')}</Txt>
