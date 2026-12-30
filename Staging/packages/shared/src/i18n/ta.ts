@@ -2840,4 +2840,7 @@ export const ta: Messages = {
   'time.dayOne': '1 நாள் முன்',
   'gt.replies': '{n} பதில்கள்',
   'gt.replyOne': '1 பதில்',
+  'gt.short': 'சுருக்கமான பதில்',
+  'gt.checkedShort': 'சரிபார்த்தவர் {name} · {date}',
+  'gt.sortLabel': 'பதிவுகளை வரிசைப்படுத்து',
 };

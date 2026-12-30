@@ -2840,4 +2840,7 @@ export const kn: Messages = {
   'time.dayOne': '1 ದಿನದ ಹಿಂದೆ',
   'gt.replies': '{n} ಉತ್ತರಗಳು',
   'gt.replyOne': '1 ಉತ್ತರ',
+  'gt.short': 'ಸಂಕ್ಷಿಪ್ತ ಉತ್ತರ',
+  'gt.checkedShort': 'ಪರಿಶೀಲಿಸಿದವರು {name} · {date}',
+  'gt.sortLabel': 'ಪೋಸ್ಟ್‌ಗಳನ್ನು ವಿಂಗಡಿಸಿ',
 };

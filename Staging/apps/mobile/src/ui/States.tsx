@@ -83,7 +83,19 @@ function Message({ scene, icon, perk, wind, title, body, children }: { scene?: S
  * Nothing here yet: a sprout in its pot with a breeze passing now and then (a seed tray for an empty garden). `icon` is kept for callers; the
  * scene carries the mood, the words carry the meaning.
  */
-export function EmptyState({ title, body, action, scene = 'sprout' }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: IconName; scene?: SceneKind }) {
+export function EmptyState({ title, body, action, scene = 'sprout', compact = false, icon }: { title: string; body: string; action?: { label: string; onPress: () => void }; icon?: IconName; scene?: SceneKind; compact?: boolean }) {
+  // Compact: a small card for an empty list inside a page that has more above it (a room with no posts yet),
+  // so the empty part never pushes past a pinned button.
+  if (compact) {
+    return (
+      <View style={styles.compact} accessible accessibilityLabel={`${title}. ${body}`} testID="empty-compact">
+        <Icon name={icon ?? 'seedling'} size={20} tone="accentText" />
+        <Txt variant="bodyStrong" align="center">{title}</Txt>
+        <Txt variant="small" tone="textMuted" align="center">{body}</Txt>
+        {action ? <Button style={styles.centered} label={action.label} variant="secondary" onPress={action.onPress} /> : null}
+      </View>
+    );
+  }
   return (
     <Message scene={scene} wind={scene === 'sprout'} title={title} body={body}>
       {action ? <Button style={styles.centered} label={action.label} onPress={action.onPress} /> : null}
@@ -206,6 +218,7 @@ export function PermissionState({ kind }: { kind: 'camera' }) {
 }
 
 const styles = StyleSheet.create({
+  compact: { alignItems: 'center', gap: 6, paddingVertical: space.lg, paddingHorizontal: space.lg, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
   stack: { gap: space.md },
   skel: { ...smoothBox(SKEL), overflow: 'hidden' },
   band: { position: 'absolute', top: 0, bottom: 0, left: 0 },

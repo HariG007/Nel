@@ -2968,6 +2968,10 @@ try {
     // Three quiet tabs (30 Dec 2026): Learn, Ask a farmer, Grow Talk; no side-menu item for Grow Talk any more.
     if (!(await page.locator('[data-testid="hub-tab-learn"][aria-selected="true"]').count())) errors.push('the Learning Hub should open on Learn');
     if (!(await page.locator('[data-testid="hub-tab-ask"]').count()) || !(await page.locator('[data-testid="hub-tab-talk"]').count())) errors.push('the Hub should have Ask a farmer and Grow Talk tabs');
+    {
+      const ws = await page.evaluate(() => ['learn', 'ask', 'talk'].map((k) => { const el = [...document.querySelectorAll(`[data-testid="hub-tab-${k}"]`)].find((x) => x.getBoundingClientRect().width > 0); return el ? Math.round(el.getBoundingClientRect().width) : 0; }));
+      if (ws.some((w) => !w) || Math.max(...ws) - Math.min(...ws) > 2) errors.push(`the Hub's three tabs should share the width equally: ${ws.join(', ')}`);
+    }
     await page.locator('[data-testid="learn-l_mold"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the pinned item should be listed'));
     await shot('learn-hub');
     // Filters live in a sheet behind one button (founder's pick E4, 30 Dec 2026); the button counts what is on.
@@ -3037,7 +3041,8 @@ try {
     await shot('talk-home');
     await tapTopSel('[data-testid="talk-room-mustard_normal"]', 'the Day 3 room');
     await page.locator('[data-testid="talk-picture"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a room should show its reference picture'));
-    await expectText('What growers agree on', 'the checked summary');
+    await expectText('Short answer', 'the checked short answer');
+    if (!(await page.locator('[data-testid="talk-sort-newest"]').count())) errors.push('a room should sort with quiet tabs');
     if (!(await page.locator('[data-testid="talk-note"]').count())) errors.push('a Paati says post should carry the expert note');
     await expectText('Expert note', 'the note is titled');
     await shot('talk-room');

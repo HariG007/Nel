@@ -11,7 +11,7 @@ import { useT } from '../../src/lib/i18n';
 import { relativeTime, shortDay, shortMonth } from '../../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
 import {
-  Button, Chip, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, LoadingState, Note, NoteField, Screen, Sheet, SplitPicture, TalkSummary,
+  Button, Chip, ChoiceGroup, ChoiceRow, EmptyState, ErrorState, LoadingState, Note, NoteField, QuietTabs, Screen, Sheet, SplitPicture, TalkSummary,
   TalkThread, Txt, type TalkPostLabels,
 } from '../../src/ui';
 
@@ -115,20 +115,26 @@ function Room({ pages, sort, onSort, refreshing, onRefresh, hasMore, loadingMore
   return (
     <Screen withTabBar={false} underHeader onRefresh={onRefresh} refreshing={refreshing} footer={footer}>
       <View style={styles.head}>
-        <Txt variant="small" tone="textMuted">{`${plantName} · ${t('gt.number', { n: r.number, total: 10 })} · ${r.category.title}`}</Txt>
+        <Txt variant="small" tone="textMuted">{`${plantName} · ${t('gt.number', { n: r.number, total: 10 })}`}</Txt>
         <Txt variant="h2" accessibilityRole="header">{r.question}</Txt>
+      </View>
+      <View style={styles.answer}>
+        <TalkSummary
+          title={t('gt.short')}
+          text={r.summary ? r.summary.text : null}
+          by={r.summary ? t('gt.checkedShort', { name: r.summary.by.name, date: date(r.summary.checkedOn) }) : t('gt.noSummary')}
+          a11yBy={r.summary ? t('gt.checkedBy', { name: r.summary.by.name, org: r.summary.by.org, date: date(r.summary.checkedOn) }) : undefined}
+        />
         {r.picture ? <SplitPicture normal={r.picture.normal} problem={r.picture.problem} normalTag={t('gt.normal')} problemTag={t('gt.problem')} /> : null}
-        {r.summary ? (
-          <TalkSummary title={t('gt.agree')} text={r.summary.text} by={t('gt.checkedBy', { name: r.summary.by.name, org: r.summary.by.org, date: date(r.summary.checkedOn) })} />
-        ) : (
-          <Note icon="verified-outline">{t('gt.noSummary')}</Note>
-        )}
         {r.category.key === 'pests' ? <Note icon="alert-circle-outline">{t('gt.chem')}</Note> : null}
       </View>
 
-      <View style={styles.sorts} accessibilityRole="radiogroup">
-        {sorts.map((s) => <Chip key={s} label={t(`gt.sort.${s}` as MessageKey)} selected={s === sort} onPress={() => { if (s !== sort) { selectFeedback(lite); onSort(s); } }} />)}
-      </View>
+      <QuietTabs
+        label={t('gt.sortLabel')}
+        value={sort}
+        onChange={(s) => { selectFeedback(lite); onSort(s); }}
+        options={sorts.map((s) => ({ key: s, label: t(`gt.sort.${s}` as MessageKey), testID: `talk-sort-${s}` }))}
+      />
 
       {posts.length ? (
         <View style={styles.list}>
@@ -146,7 +152,7 @@ function Room({ pages, sort, onSort, refreshing, onRefresh, hasMore, loadingMore
           {hasMore ? <Button label={t('gt.loadMore')} variant="secondary" loading={loadingMore} full onPress={onMore} /> : null}
         </View>
       ) : (
-        <EmptyState title={t('gt.emptyTitle')} body={t('gt.emptyBody')} />
+        <EmptyState compact icon="chat-outline" title={t('gt.emptyTitle')} body={t('gt.emptyBody')} />
       )}
 
       {page.gate === 'ok' ? <Txt variant="small" tone="textMuted" align="center">{t('gt.left', { n: left })}</Txt> : null}
@@ -241,8 +247,8 @@ function ReportSheet({ post, onClose }: { post: TalkPost | null; onClose: () => 
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space.sm },
-  sorts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  head: { gap: space.xs },
+  answer: { gap: space.sm },
   list: { gap: space.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

@@ -52,6 +52,7 @@ export default function LearnHubScreen() {
         refreshing={refreshing}
         sticky={
           <QuietTabs
+            fill
             label={t('lh.title')}
             value={section}
             onChange={(k) => { selectFeedback(lite); setSection(k); }}

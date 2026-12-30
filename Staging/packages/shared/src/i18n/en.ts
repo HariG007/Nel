@@ -2841,6 +2841,9 @@ export const en = {
   'time.dayOne': '1 day ago',
   'gt.replies': '{n} replies',
   'gt.replyOne': '1 reply',
+  'gt.short': 'Short answer',
+  'gt.checkedShort': 'Checked by {name} · {date}',
+  'gt.sortLabel': 'Sort posts',
 } as const;
 
 export type MessageKey = keyof typeof en;

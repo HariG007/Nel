@@ -2234,3 +2234,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   words, symptom chips and the expert's note; then icon actions (helped with its count, reply with its count,
   report on the right). Grower and New carry no badge. More padding and line height; threads 16 apart.
 - "1 days ago" now reads "1 day ago" everywhere.
+
+## 30 Dec 2026: Grow Talk room top, answer first; Hub tabs fill the width
+
+- Founder's pick (variant 2, answer first): the line above the question is the plant and "1 of 10"; under the question
+  a white card leads with "Short answer", the checked text a step larger (new `lead` type, 17/25), and "Checked by
+  name · date" with a tick (the org stays in the spoken label). Normal and Problem become two soft tags under it. The
+  sort is quiet underline tabs, like the Hub's. No summary yet: the same card says so.
+- A room with no posts shows a small empty card (EmptyState `compact`), not the big pot, so nothing slides under the
+  pinned Write button.
+- Learning Hub: Learn, Ask a farmer and Grow Talk share the width equally (QuietTabs `fill`); labels shrink a little
+  rather than cut off in Large text, Tamil and Kannada.

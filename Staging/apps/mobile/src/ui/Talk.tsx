@@ -20,34 +20,44 @@ import { Pop, useStill } from './Motion';
 /** An icon name the server sent, if the app has it; otherwise the fallback (content can add categories any day). */
 export const safeIcon = (name: string, fallback: IconName = 'chat-outline'): IconName => (name in ICON_GLYPHS ? (name as IconName) : fallback);
 
-/** One picture per room: what normal looks like on the left, the problem on the right. */
+/**
+ * What normal looks like and what the problem looks like, as two soft tags under the short answer (founder's pick,
+ * 30 Dec 2026: answer first). Long words wrap inside the tag; read as one line by a screen reader.
+ */
 export const SplitPicture = memo(function SplitPicture({ normal, problem, normalTag, problemTag }: { normal: string; problem: string; normalTag: string; problemTag: string }) {
   return (
-    <View style={styles.split} accessible accessibilityRole="image" accessibilityLabel={`${normalTag}: ${normal}. ${problemTag}: ${problem}.`} testID="talk-picture">
-      <View style={[styles.half, styles.halfOk]}>
-        <Icon name="seedling" size={22} tone="accentText" />
-        <Txt variant="caption" tone="accentText" fixed>{normalTag}</Txt>
-        <Txt variant="smallStrong" tone="accentText" align="center" numberOfLines={2}>{normal}</Txt>
+    <View style={styles.looks} accessible accessibilityRole="image" accessibilityLabel={`${normalTag}: ${normal}. ${problemTag}: ${problem}.`} testID="talk-picture">
+      <View style={[styles.look, styles.lookOk]}>
+        <Icon name="seedling" size={14} tone="accentText" />
+        <Txt variant="small" tone="accentText" style={styles.shrink}>{`${normalTag} · ${normal}`}</Txt>
       </View>
-      <View style={[styles.half, styles.halfBad]}>
-        <Icon name="alert-circle-outline" size={22} tone="warningText" />
-        <Txt variant="caption" tone="warningText" fixed>{problemTag}</Txt>
-        <Txt variant="smallStrong" tone="warningText" align="center" numberOfLines={2}>{problem}</Txt>
+      <View style={[styles.look, styles.lookBad]}>
+        <Icon name="alert-circle-outline" size={14} tone="warningText" />
+        <Txt variant="small" tone="warningText" style={styles.shrink}>{`${problemTag} · ${problem}`}</Txt>
       </View>
     </View>
   );
 });
 
-/** "What growers agree on": the expert-checked summary at the top of a room. */
-export function TalkSummary({ title, text, by }: { title: string; text: string; by: string }) {
+/**
+ * The short answer at the top of a room: a label, the expert-checked text set a step larger, and who checked it.
+ * With no summary yet it says so in the same card, so the page keeps its shape.
+ */
+export function TalkSummary({ title, text, by, a11yBy }: { title: string; text: string | null; by: string; a11yBy?: string }) {
   return (
-    <View style={styles.summary} accessible accessibilityLabel={`${title}. ${text}. ${by}`}>
-      <View style={styles.summaryHead}>
-        <Icon name="verified" size={16} tone="accentText" />
-        <Txt variant="smallStrong" tone="accentText" style={styles.flex}>{title}</Txt>
-      </View>
-      <Txt>{text}</Txt>
-      <Txt variant="small" tone="textMuted">{by}</Txt>
+    <View style={styles.summary} accessible accessibilityLabel={[title, text ?? by, text ? a11yBy ?? by : ''].filter(Boolean).join('. ')} testID="talk-summary">
+      <Txt variant="small" tone="textMuted">{title}</Txt>
+      {text ? (
+        <>
+          <Txt variant="lead" selectable>{text}</Txt>
+          <View style={styles.summaryBy}>
+            <Icon name="verified" size={14} tone="accentText" />
+            <Txt variant="small" tone="textMuted" style={styles.shrink}>{by}</Txt>
+          </View>
+        </>
+      ) : (
+        <Txt tone="textMuted">{by}</Txt>
+      )}
     </View>
   );
 }
@@ -266,12 +276,12 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.6 },
   off: { opacity: 0.45 },
-  split: { flexDirection: 'row', minHeight: 104, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' },
-  half: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, padding: space.sm },
-  halfOk: { backgroundColor: colors.accentSoft },
-  halfBad: { backgroundColor: colors.warningSoft },
-  summary: { gap: 6, padding: space.sm + 2, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surfaceMuted },
-  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  looks: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  look: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
+  lookOk: { backgroundColor: colors.accentSoft },
+  lookBad: { backgroundColor: colors.warningSoft },
+  summary: { gap: space.xs, paddingVertical: space.md + 2, paddingHorizontal: space.md + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  summaryBy: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   note: { gap: 4, padding: space.sm, borderRadius: radius.sm, borderCurve: 'continuous', backgroundColor: colors.accentSoft, marginTop: 2 },
   noteHead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   thread: { gap: space.md, paddingVertical: space.lg, paddingHorizontal: space.md + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },

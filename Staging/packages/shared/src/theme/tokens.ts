@@ -339,6 +339,7 @@ export const text = {
   h1: { size: 30, lineHeight: 36, family: 'display', tracking: -0.6 },
   h2: { size: 22, lineHeight: 28, family: 'display', tracking: -0.3 },
   h3: { size: 17, lineHeight: 22, family: 'bodySemibold', tracking: -0.2 },
+  lead: { size: 17, lineHeight: 25, family: 'body', tracking: -0.1 }, // a short answer read first
   body: { size: 15, lineHeight: 22, family: 'body', tracking: 0 },
   bodyStrong: { size: 15, lineHeight: 22, family: 'bodySemibold', tracking: -0.1 },
   small: { size: 13, lineHeight: 18, family: 'body', tracking: 0 },
