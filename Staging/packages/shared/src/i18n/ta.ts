@@ -2859,7 +2859,6 @@ export const ta: Messages = {
   'af.step.asked': 'கேட்கப்பட்டது',
   'af.step.looking': 'ஒரு விவசாயி பார்க்கிறார்',
   'af.step.answered': 'பதில் வந்தது',
-  'af.by': '{date}-க்குள்',
   'af.edit': 'திருத்து',
   'af.withdraw': 'திரும்பப் பெறு',
   'af.helped': 'அது உதவியது',
@@ -2897,4 +2896,5 @@ export const ta: Messages = {
   'af.withdrawYes': 'திரும்பப் பெறு',
   'af.keep': 'வைத்திரு',
   'af.withdrawn': 'கேள்வி திரும்பப் பெறப்பட்டது',
+  'af.byLine': 'பொதுவாக {date}-க்குள் பதில் வரும்',
 };

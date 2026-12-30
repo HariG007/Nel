@@ -27,13 +27,14 @@ export function AvatarStack({ names, size = 36 }: { names: readonly string[]; si
 
 /**
  * Asked › A farmer is looking › Answered. Done steps are green, the current one amber and in full text, the rest
- * muted; the last label carries the promised day. Read as one line by a screen reader.
+ * muted; the promised day sits on the line under them. Read as one line by a screen reader.
  */
 export function AskSteps({ state, labels, by }: { state: AskState; labels: [asked: string, looking: string, answered: string]; by: string }) {
   const step = askStep(state);
-  const a11y = `${labels[step]}. ${labels[2]} ${by}`;
+  const a11y = step === 2 ? labels[2] : `${labels[step]}. ${by}`;
   return (
-    <View style={styles.steps} accessible accessibilityLabel={a11y} testID="ask-steps">
+    <View style={styles.stepsWrap} accessible accessibilityLabel={a11y} testID="ask-steps">
+    <View style={styles.steps}>
       {labels.map((l, i) => {
         const done = i < step || step === 2;
         const now = i === step && step !== 2;
@@ -42,11 +43,13 @@ export function AskSteps({ state, labels, by }: { state: AskState; labels: [aske
             {i ? <Txt variant="small" tone="textMuted" fixed>›</Txt> : null}
             <View style={[styles.dot, done ? styles.dotDone : now ? styles.dotNow : styles.dotOff]} />
             <Txt variant={now ? 'smallStrong' : 'small'} tone={done ? 'accentText' : now ? 'text' : 'textMuted'} numberOfLines={1}>
-              {i === 2 && step !== 2 ? `${l} ${by}` : l}
+              {l}
             </Txt>
           </View>
         );
       })}
+    </View>
+    {step !== 2 ? <Txt variant="small" tone="textMuted">{by}</Txt> : null}
     </View>
   );
 }
@@ -101,6 +104,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
   stack: { flexDirection: 'row', alignItems: 'center' },
+  stepsWrap: { gap: 4 },
   steps: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 6, rowGap: 4 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },

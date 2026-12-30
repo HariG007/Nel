@@ -15,6 +15,12 @@ const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left:
 /**
  * Round avatar: the person's mascot when we know it (no photos of people are ever used), else their initial.
  */
+/** The first letter of the name, skipping a title ("Dr. Kavitha" is K). */
+export function initialOf(name: string): string {
+  const n = name.trim().replace(/^(Dr|Mr|Mrs|Ms|Prof)\.?\s+/i, '');
+  return [...(n || name.trim())][0]?.toUpperCase() ?? '';
+}
+
 export function Avatar({ name, size = 44, mascot }: { name: string; size?: number; mascot?: MascotId }) {
   if (mascot) {
     return (
@@ -25,7 +31,7 @@ export function Avatar({ name, size = 44, mascot }: { name: string; size?: numbe
   }
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={name}>
-      {name.trim() ? <Txt variant="bodyStrong" tone="textOnPrimary">{name.trim().slice(0, 1).toUpperCase()}</Txt> : <Icon name="person" size={size / 2.4} tone="textOnPrimary" />}
+      {name.trim() ? <Txt variant="bodyStrong" tone="textOnPrimary">{initialOf(name)}</Txt> : <Icon name="person" size={size / 2.4} tone="textOnPrimary" />}
     </View>
   );
 }

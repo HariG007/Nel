@@ -2860,7 +2860,6 @@ export const en = {
   'af.step.asked': 'Asked',
   'af.step.looking': 'A farmer is looking',
   'af.step.answered': 'Answered',
-  'af.by': 'by {date}',
   'af.edit': 'Edit',
   'af.withdraw': 'Take back',
   'af.helped': 'That helped',
@@ -2898,6 +2897,7 @@ export const en = {
   'af.withdrawYes': 'Take back',
   'af.keep': 'Keep it',
   'af.withdrawn': 'Question taken back',
+  'af.byLine': 'Usually answered by {date}',
 } as const;
 
 export type MessageKey = keyof typeof en;

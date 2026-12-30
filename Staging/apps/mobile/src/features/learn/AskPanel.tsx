@@ -151,7 +151,7 @@ function Waiting({ q, onEdit, onWithdraw }: { q: AskQuestion; onEdit: () => void
         {q.withSnap ? <Icon name="image-outline" size={16} tone="textMuted" /> : null}
       </View>
       <Txt selectable>{q.text}</Txt>
-      <AskSteps state={q.state} labels={[t('af.step.asked'), t('af.step.looking'), t('af.step.answered')]} by={t('af.by', { date: shortDay(q.answerBy, locale) })} />
+      <AskSteps state={q.state} labels={[t('af.step.asked'), t('af.step.looking'), t('af.step.answered')]} by={t('af.byLine', { date: shortDay(q.answerBy, locale) })} />
       {change ? (
         <View style={styles.actions}>
           <TextAction label={t('af.edit')} onPress={onEdit} testID="ask-edit" />
@@ -272,9 +272,9 @@ function AskSheet({ open, b, myPlants, onClose, onSee }: { open: boolean; b: Ask
           <Txt variant="smallStrong" tone="accentText">{t('af.dupTitle')}</Txt>
           <Txt variant="bodyStrong">{dup.question}</Txt>
           <Txt variant="small" tone="textMuted" numberOfLines={2}>{dup.answer.text}</Txt>
-          <View style={styles.dupActions}>
-            <View style={styles.flex}><Button label={t('af.dupSee')} full onPress={() => { reset(); onSee(dup.id); }} /></View>
-            <View style={styles.flex}><Button label={t('af.dupAnyway')} variant="secondary" full loading={ask.isPending} onPress={() => send(true)} /></View>
+          <View style={styles.dupStack}>
+            <Button label={t('af.dupSee')} full onPress={() => { reset(); onSee(dup.id); }} />
+            <Button label={t('af.dupAnyway')} variant="secondary" full loading={ask.isPending} onPress={() => send(true)} />
           </View>
         </View>
       ) : (
@@ -359,5 +359,6 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   answer: { marginTop: 4 },
   dup: { gap: 6, padding: space.md, borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.accentSoft },
+  dupStack: { gap: space.xs, marginTop: space.xs },
   dupActions: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
 });

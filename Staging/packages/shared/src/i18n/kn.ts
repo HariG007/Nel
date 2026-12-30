@@ -2859,7 +2859,6 @@ export const kn: Messages = {
   'af.step.asked': 'ಕೇಳಲಾಗಿದೆ',
   'af.step.looking': 'ಒಬ್ಬ ರೈತರು ನೋಡುತ್ತಿದ್ದಾರೆ',
   'af.step.answered': 'ಉತ್ತರ ಬಂದಿದೆ',
-  'af.by': '{date} ರೊಳಗೆ',
   'af.edit': 'ತಿದ್ದಿ',
   'af.withdraw': 'ಹಿಂಪಡೆಯಿರಿ',
   'af.helped': 'ಅದು ಸಹಾಯವಾಯಿತು',
@@ -2897,4 +2896,5 @@ export const kn: Messages = {
   'af.withdrawYes': 'ಹಿಂಪಡೆಯಿರಿ',
   'af.keep': 'ಇರಲಿ',
   'af.withdrawn': 'ಪ್ರಶ್ನೆ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
+  'af.byLine': 'ಸಾಮಾನ್ಯವಾಗಿ {date} ರೊಳಗೆ ಉತ್ತರ ಬರುತ್ತದೆ',
 };
