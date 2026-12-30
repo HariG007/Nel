@@ -313,12 +313,16 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
 /** One suggested grower: avatar, nickname, city band, what they grow, and a Follow button (PRD 3.3). */
 export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFollow, onOpen }: {
   name: string; place: string; detail: string; tag?: string; state: 'none' | 'following' | 'requested';
-  labels: { follow: string; following: string; requested: string }; onFollow: () => void; onOpen: () => void;
+  labels: { follow: string; following: string; requested: string };
+  /** Leave out for someone who cannot be followed (a watcher): the row then has no button. */
+  onFollow?: () => void;
+  /** Leave out when there is no profile to open (a watcher): the row is then plain, not a button. */
+  onOpen?: () => void;
 }) {
   const on = state !== 'none';
-  return (
-    <View style={styles.sugg}>
-      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={[name, tag, place, detail].filter(Boolean).join(', ')} style={styles.suggMain}>
+  const a11y = [name, tag, place, detail].filter(Boolean).join(', ');
+  const body = (
+    <>
         <Avatar name={name} size={44} />
         <View style={styles.flex}>
           <View style={styles.nameRow}>
@@ -328,8 +332,16 @@ export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFo
           <Txt variant="small" tone="textMuted" numberOfLines={2}>{place}</Txt>
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
         </View>
-      </Pressable>
-      <Pressable
+    </>
+  );
+  return (
+    <View style={styles.sugg}>
+      {onOpen ? (
+        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={a11y} style={styles.suggMain}>{body}</Pressable>
+      ) : (
+        <View accessible accessibilityLabel={a11y} style={styles.suggMain}>{body}</View>
+      )}
+      {onFollow ? <Pressable
         onPress={onFollow}
         accessibilityRole="button"
         accessibilityLabel={`${on ? (state === 'following' ? labels.following : labels.requested) : labels.follow}: ${name}`}
@@ -340,7 +352,7 @@ export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFo
         {/* Following is a quiet tick (its words are in the label), so long Tamil and Kannada words never crowd the name. */}
         {on ? <Icon name="checkmark" size={16} tone="text" /> : null}
         {state === 'following' ? null : <Txt variant="smallStrong" tone={on ? 'text' : 'textOnPrimary'} numberOfLines={1}>{on ? labels.requested : labels.follow}</Txt>}
-      </Pressable>
+      </Pressable> : null}
     </View>
   );
 }

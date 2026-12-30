@@ -85,7 +85,7 @@ export default function WatchScreen() {
               icon="people-outline"
               label={pending === 0 ? t('following.title') : pending === 1 ? t('following.a11yOne') : t('following.a11y', { count: pending })}
               badge={pending}
-              onPress={() => router.push('/following')}
+              onPress={() => router.push({ pathname: '/following', params: { tab: 'following' } })}
             />
           </>
         ),

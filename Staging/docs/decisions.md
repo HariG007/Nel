@@ -2295,3 +2295,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   injection is stopped where it can happen, on the server, by never building queries from text (parameters only);
   words like "select" or "drop" are not blocked, because blocking words breaks normal writing and does not protect
   anything.
+
+## 30 Dec 2026: Intro as an accordion; Followers and following with tabs and search
+
+- Profile: Your intro is an accordion, closed by default (remembered per phone like other accordions). Its summary
+  is your first answer, or "Not written yet"; inside, the three answers and one Edit your intro button.
+- Followers and following (opened from the Profile row on Followers, from Watch's people button on Following):
+  follow requests first, then two equal quiet tabs "Followers · N" and "Following · N", and one search over both
+  lists (nickname or city, every word must match, names that start with it first). Search results come from both
+  lists, each row tagged Follows you, Following, or Follows each other. Followers you don't follow yet have
+  Follow back; watchers have no button and no profile to open. Unfollowing keeps the row until you leave.
+- New service call getConnections (followers and following, city only); rule searchPeople in packages/shared.

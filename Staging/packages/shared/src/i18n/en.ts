@@ -2926,6 +2926,20 @@ export const en = {
   'intro.emptyBody': 'A few short lines so watchers know who is growing.',
   'intro.write': 'Write your intro',
   'intro.suggest': 'Try',
+  'intro.emptyShort': 'Not written yet',
+  'conn.followersN': 'Followers · {n}',
+  'conn.followingN': 'Following · {n}',
+  'conn.search': 'Search followers and following',
+  'conn.clear': 'Clear search',
+  'conn.mutual': 'Follows each other',
+  'conn.followsYou': 'Follows you',
+  'conn.followBack': 'Follow back',
+  'conn.noCity': 'City hidden',
+  'conn.results': '{n} found',
+  'conn.noneTitle': 'No one found',
+  'conn.noneBody': 'No follower or grower you follow matches "{q}".',
+  'conn.noFollowers': 'No followers yet',
+  'conn.noFollowersBody': 'Keep snapping: watchers follow growers they see every day.',
 } as const;
 
 export type MessageKey = keyof typeof en;

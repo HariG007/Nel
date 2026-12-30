@@ -879,8 +879,10 @@ try {
   await shot('home-care');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
-  // Your intro (30 Dec 2026): a few lines each, no links, numbers or markup, typed or pasted; suggestions when empty.
+  // Your intro (30 Dec 2026): an accordion, closed by default; a few lines each, no links, numbers or markup.
   await page.locator('[data-testid="profile-intro"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Profile should show your intro'));
+  if ((await page.locator('[data-testid="profile-intro-head"]').first().getAttribute('aria-expanded').catch(() => null)) !== 'false') errors.push('Your intro should start closed');
+  await openAcc('profile-intro', 'Your intro');
   if (await page.locator('[data-testid="intro-edit"]:visible').count()) await tapTopSel('[data-testid="intro-edit"]', 'Edit intro');
   else await tapTopSel('[data-testid="intro-write"]', 'Write your intro');
   await page.locator('[data-testid="intro-who"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the intro editor should open'));
@@ -1267,8 +1269,9 @@ try {
   await clipShot('watch-people-badge', 0, 140);
   await tapTop('Following, 2 follow requests');
   await page.getByText('2 follow requests').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Following page should list the follow requests'));
-  await expectText('Growers you follow', 'the followed growers on the Following page');
-  if (await page.getByText('Growers you follow, newest check-in first.').count()) errors.push('the Following lead line should be gone');
+  // Two quiet tabs and one search over both (founder, 30 Dec 2026); from Watch it opens on Following.
+  if (!(await page.locator('[data-testid="conn-tab-following"][aria-selected="true"]').count())) errors.push('from Watch, the page should open on Following');
+  if (!(await page.locator('[data-testid^="conn-"][data-testid*="_"]:visible').count())) errors.push('Following should list the growers you follow');
   await shot('following-requests');
   await tap('Approve Suresh', 'button');
   await page.getByText('Suresh now follows you').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Approve should say Suresh now follows you'));
@@ -1278,6 +1281,18 @@ try {
   await page.waitForTimeout(600);
   if (await page.getByText(/follow requests?$/).locator(':visible').count()) errors.push('the requests card should go once both are answered');
   await shot('following');
+  await tapTopSel('[data-testid="conn-tab-followers"]', 'the Followers tab');
+  await page.waitForTimeout(400);
+  if (!(await page.locator('[data-testid="conn-w_anitha"]:visible').count())) errors.push('Followers should list a watcher who follows you');
+  await page.locator('[data-testid="conn-search"]:visible').first().fill('chennai');
+  await page.waitForTimeout(400);
+  await expectText('found', 'the search says how many it found');
+  if (!(await page.locator('[data-testid="conn-u_meena"]:visible').count())) errors.push('searching a city should find people in it');
+  if (await page.locator('[data-testid="conn-u_karthik"]:visible').count()) errors.push('searching Chennai should not show a Bengaluru grower');
+  await shot('following-search');
+  await page.locator('[data-testid="conn-search"]:visible').first().fill('zzzz');
+  await expectText('No one found', 'an empty search says so');
+  await page.locator('[data-testid="conn-search"]:visible').first().fill('');
   await page.goBack();
   await page.waitForTimeout(500);
   await page.getByLabel('Following', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('with no requests left the people button should drop its badge'));

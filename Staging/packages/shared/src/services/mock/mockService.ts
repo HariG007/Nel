@@ -68,7 +68,7 @@ import { dailyVoice, plantVoice } from '../../domain/voice.ts';
 import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type CheerReaction } from '../../domain/watch.ts';
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, ShareView, FollowState, Grow, GrowDetail,
-  ChatCandidate, ChatMessage, ChatSummary, ChatThread, TalkRooms, TalkRoomCard, TalkPage, TalkPost, MythDeck, MythAnswer, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, AskAnswered, AskBoard, AskFarmer, AskQuestion, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
+  ChatCandidate, ChatMessage, ChatSummary, ChatThread, TalkRooms, TalkRoomCard, TalkPage, TalkPost, MythDeck, MythAnswer, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, Connections, ConnectionPerson, AskAnswered, AskBoard, AskFarmer, AskQuestion, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
   ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
@@ -2089,6 +2089,21 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (was === 'following' && g.follow === 'none') { me.following -= 1; g.followers -= 1; }
       return { ok: true, data: g.follow };
     }),
+    getConnections: () => run<Connections>(() => {
+      const plantOf = (gid: string) => {
+        const g = growers.get(gid);
+        const p = g?.plants.find((x) => x.status !== 'harvested' && x.status !== 'failed');
+        return p ? { plantId: p.plantId, day: p.day, totalDays: p.totalDays } : null;
+      };
+      const followerIds = new Set(sampleFollowers.map((f) => f.id));
+      const followers: ConnectionPerson[] = sampleFollowers
+        .filter((f) => !growers.get(f.id)?.blocked)
+        .map((f) => ({ id: f.id, nickname: f.nickname, city: f.city, role: f.role, follow: growers.get(f.id)?.follow ?? 'none', followsYou: true, plant: f.role === 'grower' ? plantOf(f.id) : null }));
+      const following: ConnectionPerson[] = [...growers.values()]
+        .filter((g) => g.follow === 'following' && !g.blocked)
+        .map((g) => ({ id: g.id, nickname: g.nickname, city: g.city, role: 'grower' as const, follow: g.follow, followsYou: followerIds.has(g.id), plant: plantOf(g.id) }));
+      return { ok: true, data: { followers, following } };
+    }, { followers: [], following: [] }),
     getFollowRequests: () => run<FollowRequest[]>(() => requestsToShow(followRequests, me.privacy), []),
     answerFollowRequest: (rid, approve) => run<{ followers: number }>(() => {
       const r = followRequests.find((x) => x.id === rid);

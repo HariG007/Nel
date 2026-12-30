@@ -64,3 +64,29 @@ test('sample service: save, refuse a link, clear', async () => {
   assert.ok(odd.ok && odd.data.intro === null, 'nothing to save clears the story');
   assert.notEqual(localizeServerMessage('Keep each answer to 140 characters.', 'ta'), 'Keep each answer to 140 characters.');
 });
+
+test('people search: every word in name or city, names that start with it first, empty returns all', async () => {
+  const { searchPeople } = await import('../src/domain/profile.ts');
+  const ppl = [
+    { nickname: 'Meena', city: 'Chennai' }, { nickname: 'Karthik', city: 'Bengaluru' }, { nickname: 'Ameen', city: 'Madurai' },
+    { nickname: 'Ravi', city: 'Chennai' }, { nickname: 'Bala', city: null },
+  ];
+  assert.equal(searchPeople(ppl, '').length, 5);
+  assert.equal(searchPeople(ppl, 42).length, 5);
+  assert.deepEqual(searchPeople(ppl, 'mee').map((p) => p.nickname), ['Meena', 'Ameen']);
+  assert.deepEqual(searchPeople(ppl, 'chennai').map((p) => p.nickname), ['Meena', 'Ravi']);
+  assert.deepEqual(searchPeople(ppl, '  RAVI   chen ').map((p) => p.nickname), ['Ravi']);
+  assert.deepEqual(searchPeople(ppl, 'zzz'), []);
+});
+
+test('sample service: followers and following, with who follows back', async () => {
+  const svc = createMockService({ latencyMs: 0 });
+  const c = await svc.getConnections();
+  assert.ok(c.ok);
+  if (!c.ok) return;
+  assert.ok(c.data.followers.length > 0 && c.data.following.length > 0);
+  assert.ok(c.data.followers.every((p) => p.followsYou));
+  assert.ok(c.data.following.every((p) => p.follow === 'following'));
+  const w = c.data.followers.find((p) => p.role === 'watcher');
+  assert.ok(w && w.plant === null);
+});

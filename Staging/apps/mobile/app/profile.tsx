@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { cityLabel } from '../src/lib/place';
 import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
-import { color as colors, introCards, isVerified, radius, space, verifiedCount, type IntroCard, type MessageKey, type PrivacyMode } from '@nel/shared';
+import { introCards, isVerified, space, verifiedCount, type IntroCard, type MessageKey, type PrivacyMode } from '@nel/shared';
 import { useMe, failureOf } from '../src/services';
 import { useT } from '../src/lib/i18n';
 import { monthShortYear } from '../src/lib/dates';
@@ -13,7 +13,7 @@ import { MascotSheet, mascotName } from '../src/features/profile/MascotSheet';
 import { ProfileRows } from '../src/features/profile/ProfileParts';
 import { IntroSheet } from '../src/features/profile/IntroSheet';
 import { CareSheet } from '../src/features/care/CarePage';
-import { Button, ErrorState, GroupRow, IntroList, ListGroup, LoadingState, ProfileCard, ProfilePill, RoundButton, Screen, Txt, formatCredits, type IconName } from '../src/ui';
+import { Accordion, Button, ErrorState, GroupRow, IntroList, ListGroup, LoadingState, ProfileCard, ProfilePill, RoundButton, Screen, Txt, formatCredits, type IconName } from '../src/ui';
 
 const INTRO_ICON: Record<IntroCard, IconName> = { who: 'person', why: 'heart', what: 'seedling' };
 
@@ -71,22 +71,15 @@ export default function ProfileScreen() {
                 </>
               )}
             />
-            <View style={styles.intro} testID="profile-intro">
-              <View style={styles.introHead}>
-                <Txt variant="smallStrong" tone="textMuted" accessibilityRole="header" style={styles.flex}>{t('intro.title')}</Txt>
-                {intro.length ? (
-                  <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel={t('intro.editA11y')} hitSlop={10} style={({ pressed }) => [styles.edit, pressed && styles.pressed]} testID="intro-edit">
-                    <Txt variant="smallStrong">{t('intro.edit')}</Txt>
-                  </Pressable>
-                ) : null}
+            {/* Your intro folds away (founder, 30 Dec 2026): closed by default, its first answer as the summary. */}
+            <Accordion id="profile-intro" icon="person-outline" title={t('intro.title')} summary={intro[0]?.text ?? t('intro.emptyShort')} testID="profile-intro">
+              <View style={styles.intro}>
+                {intro.length ? <IntroList items={intro} /> : <Txt tone="textMuted">{t('intro.emptyBody')}</Txt>}
+                <View testID={intro.length ? 'intro-edit' : 'intro-write'}>
+                  <Button label={intro.length ? t('intro.editA11y') : t('intro.write')} variant="secondary" icon="edit-outline" full onPress={() => setEditing(true)} />
+                </View>
               </View>
-              {intro.length ? <IntroList items={intro} /> : (
-                <>
-                  <Txt tone="textMuted">{t('intro.emptyBody')}</Txt>
-                  <View testID="intro-write"><Button label={t('intro.write')} variant="secondary" icon="edit-outline" full onPress={() => setEditing(true)} /></View>
-                </>
-              )}
-            </View>
+            </Accordion>
             <ProfileRows me={d} />
             <ListGroup>
               <GroupRow icon="wallet-outline" label={t('wl.title')} value={formatCredits(d.credits)} accessibilityLabel={`${t('wl.title')}: ${formatCredits(d.credits)}`} onPress={() => router.push('/wallet')} />
@@ -129,9 +122,5 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   stack: { gap: space.sm },
   version: { paddingVertical: space.sm },
-  flex: { flex: 1, minWidth: 0 },
-  intro: { gap: space.sm, padding: space.md + 2, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
-  introHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  edit: { minHeight: 32, justifyContent: 'center' },
-  pressed: { opacity: 0.6 },
+  intro: { gap: space.md },
 });

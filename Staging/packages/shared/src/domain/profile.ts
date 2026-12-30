@@ -4,6 +4,7 @@
  */
 import { isCheerReaction, isCustomCheer, type CheerReaction } from './watch.ts';
 import { cleanPostText } from './talk.ts';
+import { normalizeSearch } from './search.ts';
 
 export type ProfilePrivacy = 'public' | 'followers' | 'private';
 export type ProfileFollow = 'none' | 'following' | 'requested';
@@ -146,4 +147,25 @@ export const INSPIRATION_DAY = 3;
 /** Inspiration XP needs distinct accounts and devices, Day 3 reached, and is paid once per new plant (PRD 6.6). */
 export function inspirationEarned(o: { inspirerId: string; starterId: string; sameDevice: boolean; newPlantDay: number; alreadyPaid: boolean }): boolean {
   return o.inspirerId !== o.starterId && !o.sameDevice && o.newPlantDay >= INSPIRATION_DAY && !o.alreadyPaid;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Followers and following (founder, 30 Dec 2026): one search over both lists.
+
+export interface PersonLike { nickname: string; city: string | null }
+
+/**
+ * People whose nickname or city matches every word of the query (case, accents and extra spaces ignored), names
+ * that start with the query first, then the rest in their own order. An empty query returns the list as it is.
+ */
+export function searchPeople<T extends PersonLike>(people: readonly T[], query: unknown): T[] {
+  const q = normalizeSearch(typeof query === 'string' ? query.slice(0, 60) : '');
+  if (!q) return [...people];
+  const words = q.split(' ').filter(Boolean);
+  const hits = people.filter((p) => {
+    const hay = normalizeSearch(`${p.nickname} ${p.city ?? ''}`);
+    return words.every((w) => hay.includes(w));
+  });
+  const starts = (p: T) => (normalizeSearch(p.nickname).startsWith(q) ? 0 : 1);
+  return hits.map((p, i) => ({ p, i })).sort((a, b) => starts(a.p) - starts(b.p) || a.i - b.i).map((x) => x.p);
 }

@@ -626,8 +626,15 @@ export function useAnswerFollowRequest() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['followRequests'] });
       qc.invalidateQueries({ queryKey: ['me'] });
+      qc.invalidateQueries({ queryKey: ['connections'] });
     },
   });
+}
+
+/** Your followers and the people you follow (S10). Refreshed after a follow change or an answered request. */
+export function useConnections() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['connections', scenario], queryFn: () => call(scenario, () => service.getConnections()), staleTime: 30_000 });
 }
 
 export function useSetFollow() {
@@ -642,6 +649,7 @@ export function useSetFollow() {
       qc.invalidateQueries({ queryKey: ['catalog'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: ['grower'] });
+      qc.invalidateQueries({ queryKey: ['connections'] });
       qc.invalidateQueries({ queryKey: ['plantPage'] });
       // Reveals go to followers: following someone can bring theirs into Watch, unfollowing takes it away.
       qc.invalidateQueries({ queryKey: ['reveals'] });

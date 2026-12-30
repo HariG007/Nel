@@ -600,6 +600,21 @@ export interface GrowerHit {
   plant: { plantId: PlantId; day: number; totalDays: number } | null;
 }
 
+/** Someone in your followers or following list. City only, never finer. */
+export interface ConnectionPerson {
+  id: string;
+  nickname: string;
+  city: string | null;
+  role: 'grower' | 'watcher';
+  /** Your follow towards them (watchers have no plants to follow: always none). */
+  follow: FollowState;
+  /** They follow you. */
+  followsYou: boolean;
+  /** What they grow now, for the row's second line. */
+  plant: { plantId: PlantId; day: number; totalDays: number } | null;
+}
+export interface Connections { followers: ConnectionPerson[]; following: ConnectionPerson[] }
+
 export interface GrowerProfile {
   id: string;
   nickname: string;
@@ -1029,6 +1044,8 @@ export interface NelService {
   getFollowRequests(): Promise<Result<FollowRequest[]>>;
   /** Approve (they become a follower) or decline (silently: they are not told). */
   answerFollowRequest(id: string, approve: boolean): Promise<Result<{ followers: number }>>;
+  /** Your followers and the people you follow (S10, 30 Dec 2026). */
+  getConnections(): Promise<Result<Connections>>;
   getPlantPage(growId: string): Promise<Result<PlantPage>>;
   /** One counted cheer per plant per day; the first 3 distinct growers make the watcher-streak day. */
   /** Cheer a plant, or change today's cheer, or take it back with null (domain/watch cheerChange). */
