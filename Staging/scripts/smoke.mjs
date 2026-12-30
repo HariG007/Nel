@@ -2587,6 +2587,7 @@ try {
   await tap('Pause my garden', 'button');
   await page.getByText(/^Garden paused until /).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause should save and show on the card'));
   await shot('streak-paused');
+  await clearToasts(); // "Paused. Enjoy the trip." sits over the pause row
   await tapTopSel('[data-testid="row-pause"]', 'the pause row while paused');
   await page.getByText('Your garden is paused').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the pause sheet should show the paused days'));
   await tap('End pause early', 'button');

@@ -87,7 +87,9 @@ export function ToastHost() {
   const hold = (on: boolean) => { holding.current = on; pause(on || open); };
 
   return (
-    <View pointerEvents="box-none" style={[styles.host, { bottom }]} accessibilityLiveRegion="polite">
+    <View pointerEvents="box-none" style={styles.layer}>
+      {open ? <Scrim label={t('toast.less')} onPress={() => { selectFeedback(lite); setOpen(false); }} /> : null}
+      <View pointerEvents="box-none" style={[styles.host, { bottom }]} accessibilityLiveRegion="polite">
       {open ? (
         <View style={styles.list}>
           <View style={styles.listBar}>
@@ -141,7 +143,25 @@ export function ToastHost() {
           ) : null}
         </View>
       )}
+      </View>
     </View>
+  );
+}
+
+/** Behind the open list: a soft veil that fades in, so the list reads on any screen; a tap folds the list. */
+function Scrim({ label, onPress }: { label: string; onPress: () => void }) {
+  const still = useStill();
+  const o = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) return;
+    const a = Animated.timing(o, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [still, o]);
+  return (
+    <Animated.View style={[styles.scrim, { opacity: o }]}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.fill} />
+    </Animated.View>
   );
 }
 
@@ -285,7 +305,10 @@ function ToastCard({ item, enter, exitFrom, lift = 0, more = 0, moreLabel, hint,
 }
 
 const styles = StyleSheet.create({
-  host: { position: 'absolute', left: space.md, right: space.md, zIndex: zIndex.toast },
+  layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: zIndex.toast },
+  scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
+  fill: { flex: 1 },
+  host: { position: 'absolute', left: space.md, right: space.md },
   stack: { justifyContent: 'flex-end' },
   out: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   list: { gap: space.xs },
