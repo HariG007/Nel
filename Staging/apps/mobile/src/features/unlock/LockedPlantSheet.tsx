@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
-import { color as colors, getPlant, radius, space, tierPlants, typicalDays, type CatalogEntry, type MessageKey } from '@nel/shared';
+import { StyleSheet, View } from 'react-native';
+import { color as colors, radius, space, type CatalogEntry } from '@nel/shared';
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
-import { plantArt, plantArtLocked, plantArtRatio } from '../../lib/photos';
-import { Button, Icon, LockedStage, ProgressBar, Sheet, SheetScrollView, SmoothFill, Txt, smoothBox, type SmoothSpec } from '../../ui';
-import { tierNames, unlockPath, unlockProgress } from './text';
+import { Button, Sheet, Txt } from '../../ui';
+import { tierNames, unlockPath } from './text';
 
 /**
- * A locked plant (PRD 4.3, 22.8.2; made calmer 24 Dec 2026). It opens on the plant, softly blurred with its lock
- * (LockedStage), then two panels: the free path with the grower's progress, and an early unlock with credits (it
- * opens the whole tier for good, after a confirm step, PRD 10.2). The confirm step
- * shows what the credits buy (the two plants) and the balance before and after, in one line each.
+ * Unlock early with credits (PRD 10.2; founder's pick C6 "ticket", no plant pictures, 30 Dec 2026). The locked card
+ * already says how far the free way in has come, so this is only the confirm: a ticket with what opens (the tier's
+ * two plants, for good), a perforation, then the cost and the balance after. One line under it keeps the free way
+ * in for anyone who arrives from a link or search. Short of credits: the ticket shows what is missing and the button
+ * just closes. A retried tap after a dropped connection never spends twice (one key per opening).
  */
 export function LockedPlantSheet({ entry, credits, onClose }: {
   entry: CatalogEntry | null; credits: number; onClose: () => void;
@@ -21,26 +21,25 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
   const unlock = useUnlockWithCredits();
-  const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // One key per sheet opening: a retry after a dropped connection never spends twice.
   const key = useRef('');
   const plantId = entry?.plant.id;
   useEffect(() => {
-    setConfirm(false);
     setError(null);
-    key.current = `${plantId ?? ''}:${Date.now().toString(36)}`;
+    key.current = `${plantId ?? ''}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 6)}`;
   }, [plantId]);
 
   const u = entry?.unlock;
   const visible = !!entry && !!u;
-  const name = entry ? entry.plant.name[locale] : '';
   const names = u ? tierNames(u.tier, locale) : { a: '', b: '' };
-  const short = u ? Math.max(0, u.credits - credits) : 0;
+  const cost = u?.credits ?? 0;
+  const have = Number.isFinite(credits) ? Math.max(0, credits) : 0;
+  const short = Math.max(0, cost - have);
+  const after = have - cost;
   const close = () => { if (!unlock.isPending) onClose(); };
 
   const spend = () => {
-    if (!entry) return;
+    if (!entry || short > 0 || unlock.isPending) return;
     setError(null);
     unlock.mutate({ plantId: entry.plant.id, key: key.current }, {
       onSuccess: () => { toast(t('unlock.done', names), 'done'); onClose(); },
@@ -52,98 +51,74 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
   };
 
   return (
-    <Sheet visible={visible} onClose={close} title={confirm && u ? t('unlock.confirmTitle', { count: u.credits }) : name} scroll={false}>
-      {entry && u ? (
-        confirm ? (
-          // What the credits buy, at a glance: the two plants that open, and the balance before and after.
-          <View style={styles.body}>
-            <View style={styles.pair}>
-              {tierPlants(u.tier).map((id) => (
-                <View key={id} style={styles.pick}>
-                  <View style={styles.pickTile}>
-                    <SmoothFill {...TILE} />
-                    <Image source={plantArt(id, 'thumb')} style={{ height: 78, width: Math.min(78 * plantArtRatio(id), 84) }} resizeMode="contain" accessibilityIgnoresInvertColors />
-                  </View>
-                  <Txt variant="smallStrong" align="center" numberOfLines={2}>{getPlant(id).name[locale]}</Txt>
+    <Sheet visible={visible} onClose={close} title={t('unlock.early')} scroll={false}>
+      {u ? (
+        <View style={styles.body}>
+          <View style={styles.ticket} accessible accessibilityLabel={short > 0
+            ? `${t('unlock.opensBoth', names)}. ${t('unlock.creditsShort', { have, count: short })}`
+            : t('unlock.confirmBody', { ...names, from: have, to: after })} testID="unlock-ticket">
+            <View style={styles.top}>
+              <Txt variant="h3">{names.a}</Txt>
+              {names.b ? <Txt variant="h3">{names.b}</Txt> : null}
+              <Txt variant="small" tone="textMuted">{t('unlock.forGood')}</Txt>
+            </View>
+            <View style={styles.perf} importantForAccessibility="no-hide-descendants">
+              <View style={[styles.notch, styles.notchL]} />
+              <View style={styles.dashes}>{DASHES.map((i) => <View key={i} style={styles.dash} />)}</View>
+              <View style={[styles.notch, styles.notchR]} />
+            </View>
+            <View style={styles.rows}>
+              <View style={styles.row}>
+                <Txt tone="textMuted">{t('unlock.cost')}</Txt>
+                <Txt variant="bodyStrong" fixed>{t('unlock.short.credits', { count: cost.toLocaleString('en-IN') })}</Txt>
+              </View>
+              {short > 0 ? (
+                <View style={styles.row}>
+                  <Txt tone="textMuted">{t('unlock.youHave')}</Txt>
+                  <Txt variant="bodyStrong" fixed>{have.toLocaleString('en-IN')}</Txt>
                 </View>
-              ))}
-            </View>
-            <View style={styles.balance} accessible accessibilityLabel={t('unlock.confirmBody', { ...names, from: credits, to: credits - u.credits })} testID="unlock-balance">
-              <SmoothFill {...PANEL} />
-              <Icon name="wallet-outline" size={18} tone="textMuted" />
-              <Txt variant="h3" fixed>{credits.toLocaleString('en-IN')}</Txt>
-              <Icon name="arrow-forward" size={16} tone="textFaint" />
-              <Txt variant="h3" tone="accentText" fixed>{(credits - u.credits).toLocaleString('en-IN')}</Txt>
-              <Txt variant="small" tone="textMuted">{t('unlock.creditsUnit')}</Txt>
-            </View>
-            <Txt variant="small" tone="textMuted" align="center">{t('unlock.confirmNote')}</Txt>
-            {error ? <Txt variant="small" tone="danger" align="center" accessibilityLiveRegion="polite">{error}</Txt> : null}
-            <View style={styles.actions}>
-              <Button label={t('unlock.confirmYes')} full loading={unlock.isPending} onPress={spend} />
-              <Button label={t('unlock.confirmNo')} variant="ghost" full disabled={unlock.isPending} onPress={() => { setConfirm(false); setError(null); }} />
+              ) : (
+                <View style={styles.row}>
+                  <Txt tone="textMuted">{t('unlock.after')}</Txt>
+                  <Txt variant="bodyStrong" tone="accentText" fixed>{after.toLocaleString('en-IN')}</Txt>
+                </View>
+              )}
             </View>
           </View>
-        ) : (
-          <SheetScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <LockedStage art={plantArtLocked(entry.plant.id)} artRatio={plantArtRatio(entry.plant.id)} label={t('start.locked', { plant: name })} testID="locked-stage" />
-            <Txt variant="small" tone="textMuted" align="center">{`${t(`plant.line.${entry.plant.id}` as MessageKey)} · ${t('home.next.days', { count: typicalDays(entry.plant) })}`}</Txt>
-
-            {/* Two ways in, each one panel: free by growing (with how far along), or early with credits. */}
-            <View style={styles.option} testID="unlock-free">
-              <SmoothFill {...PANEL} />
-              <View style={styles.optHead}>
-                <View style={styles.disc}><Icon name="seedling-outline" size={16} tone="accentText" /></View>
-                <View style={styles.flex}>
-                  <Txt variant="smallStrong" tone="textMuted">{t('unlock.free')}</Txt>
-                  <Txt variant="bodyStrong">{t('home.next.unlockAt', { path: unlockPath(t, u.tier) })}</Txt>
-                </View>
-              </View>
-              <ProgressBar value={u.ratio} label={unlockProgress(t, u)} />
-              <Txt variant="caption" tone="textMuted">{unlockProgress(t, u)}</Txt>
-            </View>
-
-            <View style={styles.option} testID="unlock-early">
-              <SmoothFill {...PANEL} />
-              <View style={styles.optHead}>
-                <View style={styles.disc}><Icon name="wallet-outline" size={16} tone="accentText" /></View>
-                <View style={styles.flex}>
-                  <Txt variant="smallStrong" tone="textMuted">{t('unlock.early')}</Txt>
-                  <Txt variant="bodyStrong">{t('unlock.opensBoth', names)}</Txt>
-                </View>
-              </View>
-              <Button
-                label={t('unlock.creditsBtn', { count: u.credits })}
-                variant={short > 0 ? 'secondary' : 'primary'}
-                icon="lock-open-outline"
-                full
-                disabled={short > 0}
-                onPress={() => setConfirm(true)}
-              />
-              <Txt variant="caption" tone="textMuted" align="center">
-                {short > 0 ? t('unlock.creditsShort', { have: credits, count: short }) : t('unlock.creditsHaveShort', { count: credits })}
-              </Txt>
-            </View>
-
-          </SheetScrollView>
-        )
+          <Txt variant="small" tone="textMuted" align="center">
+            {short > 0 ? t('unlock.creditsShort', { have, count: short }) : t('unlock.orFree', { path: unlockPath(t, u.tier) })}
+          </Txt>
+          {error ? <Txt variant="small" tone="danger" align="center" accessibilityLiveRegion="polite">{error}</Txt> : null}
+          <View style={styles.actions}>
+            {short > 0 ? (
+              <Button label={t('unlock.close')} full onPress={close} />
+            ) : (
+              <>
+                <View testID="unlock-yes"><Button label={t('unlock.confirmYes')} full loading={unlock.isPending} onPress={spend} /></View>
+                <Button label={t('unlock.confirmNo')} variant="ghost" full disabled={unlock.isPending} onPress={close} />
+              </>
+            )}
+          </View>
+        </View>
       ) : null}
     </Sheet>
   );
 }
 
-const PANEL: SmoothSpec = { radius: radius.md, fill: colors.surfaceMuted };
-const TILE: SmoothSpec = { radius: radius.md, fill: colors.accentSoft };
+const DASHES = Array.from({ length: 18 }, (_, i) => i);
+const NOTCH = 20;
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0, flexShrink: 1 },
   body: { gap: space.md },
-  flex: { flex: 1, minWidth: 0 },
-  option: { ...smoothBox(PANEL), padding: space.md, gap: space.sm },
-  optHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  disc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
-  pair: { flexDirection: 'row', justifyContent: 'center', gap: space.lg, paddingTop: space.xs },
-  pick: { width: 112, alignItems: 'center', gap: space.xs },
-  pickTile: { ...smoothBox(TILE), width: 96, height: 96, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
-  balance: { ...smoothBox(PANEL), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingVertical: space.sm, paddingHorizontal: space.md },
+  ticket: { borderRadius: radius.md + 8, borderCurve: 'continuous', backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  top: { gap: 2, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
+  perf: { height: NOTCH, justifyContent: 'center' },
+  dashes: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: NOTCH },
+  dash: { width: 8, height: 2, borderRadius: 1, backgroundColor: colors.borderStrong },
+  notch: { position: 'absolute', width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  notchL: { left: -NOTCH / 2 },
+  notchR: { right: -NOTCH / 2 },
+  rows: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   actions: { gap: space.xs },
 });

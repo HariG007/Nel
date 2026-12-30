@@ -2898,6 +2898,17 @@ export const en = {
   'af.keep': 'Keep it',
   'af.withdrawn': 'Question taken back',
   'af.byLine': 'Usually answered by {date}',
+  'unlock.forGood': 'Both open for good',
+  'unlock.cost': 'Cost',
+  'unlock.youHave': 'You have',
+  'unlock.after': 'Balance after',
+  'unlock.orFree': 'Or free at {path}',
+  'unlock.cardBtn': 'Unlock · {count} credits',
+  'unlock.left.xp': '{xp} XP to go, or',
+  'unlock.left.xpHarvest': '{xp} XP or 1 harvest to go, or',
+  'unlock.left.xpHarvests': '{xp} XP or {count} harvests to go, or',
+  'next.slotsLabel': 'Plant slots',
+  'next.slotsCount': '{used} of {total}',
 } as const;
 
 export type MessageKey = keyof typeof en;

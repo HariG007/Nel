@@ -5,22 +5,24 @@ import { typicalDays, type Catalog, type CatalogEntry, type Plant } from '@nel/s
 import { failureOf, useCatalog } from '../src/services';
 import { usePrefs } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
-import { plantArt, plantArtLocked, plantArtRatio, plantPhoto } from '../src/lib/photos';
+import { plantArt, plantArtLocked, plantArtRatio, plantTile } from '../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../src/lib/plantCategory';
 import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
-import { unlockPath, unlockProgress } from '../src/features/unlock/text';
+import { unlockLeft, unlockProgress } from '../src/features/unlock/text';
 import {
-  Banner, Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, QuietNote, Screen, SectionHeader, useCardWidth,
+  Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, QuietNote, Screen, SectionHeader, SlotMeter, useCardWidth,
 } from '../src/ui';
 
 /** Open plants first by how they opened (launch, earned), then by speed. */
 const VIA_ORDER = { launch: 0, earned: 1 } as const;
 
 /**
- * S20 Grow next: the deep-dive behind "Growing now" on Home and the Start a plant card. Plants you can start (each
- * opens its guide), your plant slots, and plants that unlock as you grow (PRD 2.4, 4.3). A locked plant opens a sheet
- * with the free path first, then an early unlock with credits (PRD 10.2). `?plant=` (from a share
- * link or the next-plant suggestion after a harvest or a failed crop) opens that plant straight away.
+ * S20 Grow next: the deep-dive behind "Growing now" on Home and the Start a plant card. Your plant slots as a quiet
+ * meter, plants you can start (each opens its guide), and plants that unlock as you grow (PRD 2.4, 4.3). Cards show
+ * each plant's art on a tile in its pot's colour (founder's pick 12, 30 Dec 2026). A locked card carries everything:
+ * a ring with the lock showing how far the free way in has come, what is left, and one credits button that opens
+ * the confirm ticket (PRD 10.2); there is no second sheet. `?plant=` (from a share link or the next-plant
+ * suggestion after a harvest or a failed crop) opens that plant straight away: its guide, or the confirm.
  */
 export default function GrowNextScreen() {
   const t = useT();
@@ -80,18 +82,13 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
   const live = shown?.state === 'locked' ? shown : null;
   useEffect(() => { if (sheet && !live) setSheet(null); }, [sheet, live]);
 
-  const slotLine = `${t('garden.slots', { used, total })}${
-    next ? ` ${next.orFirstHarvest ? t('garden.slots.nextOr', { n: next.slot, xp: next.xp.toLocaleString('en-IN') }) : t('garden.slots.next', { n: next.slot, xp: next.xp.toLocaleString('en-IN') })}` : ''
-  }`;
+  const nextLine = next ? (next.orFirstHarvest ? t('garden.slots.nextOr', { n: next.slot, xp: next.xp.toLocaleString('en-IN') }) : t('garden.slots.next', { n: next.slot, xp: next.xp.toLocaleString('en-IN') })) : '';
+  const slotLine = full && !next ? t('next.fullBody') : nextLine;
 
   return (
     <>
       <Inset>
-        {full ? (
-          <Banner tone="accent" icon="seedling-outline" title={t('next.fullTitle')} body={`${t('next.fullBody')} ${slotLine}`} actionLabel={t('next.myGarden')} onPress={() => router.navigate('/garden')} />
-        ) : (
-          <InfoPill icon="seedling-outline" text={slotLine} />
-        )}
+        <SlotMeter used={used} total={total} upcoming={!!next} label={t('next.slotsLabel')} count={t('next.slotsCount', { used, total })} line={slotLine} />
       </Inset>
 
       <View style={styles.block}>
@@ -109,9 +106,9 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
                 <PlantPhotoCard
                   key={p.id}
                   width={cardW}
-                  photo={plantPhoto(p.id)}
                   art={plantArt(p.id)}
                   artRatio={plantArtRatio(p.id)}
+                  tile={plantTile(p.id)}
                   title={name}
                   sub={detail(p)}
                   chip={chip}
@@ -133,21 +130,20 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
             {locked.map((e) => {
               const name = e.plant.name[locale];
               const u = e.unlock;
-              const sub = u ? t('home.next.unlockAt', { path: unlockPath(t, u.tier) }) : detail(e.plant);
+              const sub = u ? unlockLeft(t, u) : detail(e.plant);
               const progress = u ? unlockProgress(t, u) : '';
               return (
                 <LockedPhotoCard
                   key={e.plant.id}
                   width={cardW}
-                  photo={plantPhoto(e.plant.id)}
-                  art={plantArt(e.plant.id)}
-                  softArt={plantArtLocked(e.plant.id)}
+                  art={plantArtLocked(e.plant.id)}
                   artRatio={plantArtRatio(e.plant.id)}
+                  tile={plantTile(e.plant.id, true)}
                   title={name}
                   sub={sub}
                   progress={u?.ratio ?? 0}
                   progressLabel={progress}
-                  primary={{ label: u ? t('unlock.short.credits', { count: u.credits }) : t('home.next.lockedBadge'), onPress: () => setSheet(e) }}
+                  primary={{ label: u ? t('unlock.cardBtn', { count: u.credits.toLocaleString('en-IN') }) : t('home.next.lockedBadge'), onPress: () => setSheet(e), testID: `next-unlock-${e.plant.id}` }}
                   onPress={() => setSheet(e)}
                   a11yLabel={[name, t('home.next.lockedBadge'), sub, progress].filter(Boolean).join('. ')}
                   testID={`next-locked-${e.plant.id}`}

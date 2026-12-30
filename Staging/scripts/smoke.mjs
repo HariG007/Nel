@@ -2649,36 +2649,33 @@ try {
   await page.goBack(); // and out of Care
   await page.waitForTimeout(400);
 
-  // S20 Grow next and the locked sheet (PRD 2.4, 4.3, 10.2). The first harvest opened slot 3 and Tier 1. No Sprout+.
+  // S20 Grow next, locked cards and the credits ticket (PRD 2.4, 4.3, 10.2). The first harvest opened slot 3 and Tier 1. No Sprout+.
   await tap('Garden', 'tab');
   await tapRx('button', /^Start a plant\./);
   await page.getByText('Start this week').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should open from the Start a plant card'));
-  if (!(await page.locator(':text-matches("Plant slots: [0-9] of 3 used"):visible').count())) errors.push('the first harvest should open a third plant slot');
+  if (!/^Plant slots: [0-9] of 3\./.test((await page.locator('[data-testid="slot-meter"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('the first harvest should open a third plant slot');
   {
     const label = await page.locator('[role="button"][aria-label^="Tulsi (holy basil)."]:visible').first().getAttribute('aria-label').catch(() => '');
     if (!label || /Locked$/.test(label)) errors.push(`tulsi should be open after the first harvest (${label})`);
   }
-  // Open plants are photo cards with a frosted panel; locked ones are softly blurred with a lock and one way in.
+  // Cards are the plant's art on a tile in its pot's colour (pick 12); a locked one carries a ring with the lock,
+  // what is left on the free way in, and one credits button (pick L2). No second sheet.
   {
-    if (!(await page.locator('[data-testid^="next-open-"]:visible').count())) errors.push('open plants should show as photo cards');
-    if (!(await page.locator('[data-testid^="next-locked-"] [data-testid="locked-card-lock"]').count())) errors.push('locked plants should show the lock');
+    if (!(await page.locator('[data-testid^="next-open-"]:visible').count())) errors.push('open plants should show as cards');
+    if (!(await page.locator('[data-testid^="next-locked-"] [data-testid="locked-ring"]').count())) errors.push('locked plants should show the ring with the lock');
     if (await page.getByRole('button', { name: 'Sprout+: Okra (bhendi)', exact: true }).count()) errors.push('a locked card should not offer Sprout+');
-    if (!(await page.getByRole('button', { name: /^\d[\d,]* credits: Okra \(bhendi\)$/ }).count())) errors.push('a locked card should offer the credits unlock');
+    if (!(await page.getByRole('button', { name: /^Unlock · \d[\d,]* credits: Okra \(bhendi\)$/ }).count())) errors.push('a locked card should offer the credits unlock');
+    await expectText('XP to go, or', 'what is left on the free way in');
     await page.locator('[data-testid^="next-locked-"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
     await page.waitForTimeout(600);
     await shot('grow-next-cards');
   }
+  // Short of credits: the ticket says what is missing and only closes (pick C6, no plant pictures).
   await tapRx('button', /^Okra \(bhendi\)\./);
-  await page.getByText('Free way to unlock').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a locked plant should open its sheet'));
-  await expectText('Unlocks at 3,000 XP', 'the free path comes first');
+  await page.locator('[data-testid="unlock-ticket"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a locked plant should open the ticket'));
   await expectText('more to unlock early', 'credits short of the tier price');
-  {
-    const off = await page.getByRole('button', { name: 'Unlock for 500 credits', exact: true }).first().getAttribute('aria-disabled').catch(() => null);
-    if (off !== 'true') errors.push(`the credits unlock should wait for enough credits (aria-disabled=${off})`);
-  }
-  // The locked plant is drawn soft, with the lock over it.
-  if (!(await page.locator('[data-testid="locked-stage"] [data-testid="locked-art"]').count()) || !(await page.locator('[data-testid="locked-lock"]').count())) errors.push('a locked plant should show blurred with its lock');
-  await page.waitForTimeout(900);
+  if (await page.locator('[data-testid="unlock-yes"]:visible').count()) errors.push('short of credits, the ticket should offer no Unlock now');
+  await page.waitForTimeout(700);
   await shot('locked-sheet');
   if (await page.getByRole('button', { name: /Sprout\+/ }).count()) errors.push('the locked sheet should offer no Sprout+');
   // Close the sheet by its backdrop (a tap above the panel).
@@ -2733,17 +2730,18 @@ try {
   // Back on the sample garden (both slots in use, 120 credits): unlock Tier 1 early with credits; its guide then waits
   // for a free slot.
   await tapRx('button', /^Start a plant\./);
-  await page.getByText('All your plant slots are in use').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should say when every slot is in use'));
-  await tapRx('button', /^Tulsi \(holy basil\)\./);
-  await tap('Unlock for 100 credits', 'button');
-  await page.getByText('Spend 100 credits?').first().waitFor({ timeout: 5000 }).catch(() => errors.push('spending credits should ask first'));
+  await page.locator('[data-testid="slot-meter"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should show the slot meter'));
+  if (!/2 of 2/.test((await page.locator('[data-testid="slot-meter"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('the slot meter should say every slot is in use');
+  if (await page.getByText('All your plant slots are in use').count()) errors.push('the full-slots banner should be gone');
+  await tapTopSel('[data-testid="next-unlock-tulsi"]', 'Unlock on the Tulsi card');
+  await page.locator('[data-testid="unlock-ticket"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('spending credits should ask first'));
   {
-    const bal = await page.locator('[data-testid="unlock-balance"]').first().getAttribute('aria-label').catch(() => null);
+    const bal = await page.locator('[data-testid="unlock-ticket"]').first().getAttribute('aria-label').catch(() => null);
     if (!/from 120 to 20/.test(bal ?? '')) errors.push(`the confirm step should show the balance before and after (${bal})`);
     if (!(await page.getByText('Wheatgrass', { exact: true }).count())) errors.push('the confirm step should show both plants it opens');
   }
   await shot('unlock-confirm');
-  await tap('Unlock now', 'button');
+  await tapTopSel('[data-testid="unlock-yes"]', 'Unlock now');
   await page.getByText('Tulsi (holy basil) and Wheatgrass are open for good').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open the whole tier'));
   await page.waitForTimeout(600);
   await tapRx('button', /^Tulsi \(holy basil\)\./);

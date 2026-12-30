@@ -1,5 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { PlantId, TalkAnchor } from '@nel/shared';
+import { color as colors, type PlantId, type TalkAnchor } from '@nel/shared';
 
 /**
  * Sample photos (Unsplash License: free to use, no attribution required). Source pages are listed in
@@ -68,6 +68,21 @@ const ART_BY_PLANT: Partial<Record<PlantId, { full: ImageSourcePropType; thumb: 
   methi: { full: require('../../assets/plants/methi.webp'), thumb: require('../../assets/plants/methi-thumb.webp'), ratio: 1132 / 1252 },
   moong: { full: require('../../assets/plants/moong.webp'), thumb: require('../../assets/plants/moong-thumb.webp'), ratio: 966 / 1253 },
 };
+/**
+ * The tile behind a plant's art (founder's pick 12, 30 Dec 2026): a soft wash of its own pot's colour. Plants still
+ * on the shared sprout art stand in its clay pot. A locked plant's tile is a quiet neutral.
+ */
+const TILE_BY_PLANT: Partial<Record<PlantId, string>> = {
+  moong: colors.tileBlue,
+  methi: colors.tileYellow,
+  coriander: colors.tileSand,
+  radish: colors.tileSand,
+};
+export function plantTile(id: PlantId, locked = false): string {
+  if (locked) return colors.tileLocked;
+  return TILE_BY_PLANT[id] ?? colors.tileClay;
+}
+
 /**
  * The soil bed the pot stands in, and the grains in front of the pot's foot (drawn over it), pre-rendered by
  * scripts/build-soil.py at 1x, 2x and 3x: one small image each, nothing drawn on the phone.

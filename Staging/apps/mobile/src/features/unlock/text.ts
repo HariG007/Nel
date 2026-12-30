@@ -22,3 +22,11 @@ export function tierNames(tier: 1 | 2 | 3 | 4, locale: Locale): { a: string; b: 
   const [a = '', b = ''] = tierPlants(tier).map((id) => getPlant(id).name[locale]);
   return { a, b };
 }
+
+/** "180 XP to go, or" / "180 XP or 1 harvest to go, or": what is left on the free way in, leading to the credits button. */
+export function unlockLeft(t: T, u: NonNullable<CatalogEntry['unlock']>): string {
+  const xp = n(Math.max(0, u.xp.need - u.xp.have));
+  if (!u.harvests) return t('unlock.left.xp', { xp });
+  const h = Math.max(0, u.harvests.need - u.harvests.have);
+  return h === 1 ? t('unlock.left.xpHarvest', { xp }) : t('unlock.left.xpHarvests', { xp, count: h });
+}

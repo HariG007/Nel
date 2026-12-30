@@ -2265,3 +2265,18 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   answer first, with See the answer and Ask anyway. Only the city is ever shared.
 - Rules in `packages/shared/src/domain/ask.ts` (tested): clampAskLimits, parseAskState (unknown reads as asked),
   checkAsk, canChangeAsk, answerByDay (IST), orderAnswered, farmerNames.
+
+## 30 Dec 2026: Grow next cards, locked cards, slot meter, credits ticket
+
+- Cards (founder's pick 12, inset tile): a white card with the plant's own art on an inset tile washed in its pot's
+  colour (tokens tileBlue, tileYellow, tileSand, tileClay; plants on the shared sprout art take clay). No photos,
+  so Lite mode looks the same.
+- Locked cards (pick L2, with the lock in the ring): a quiet neutral tile (tileLocked) with the softened art, a ring
+  in the corner that fills with progress on the free way in, the lock inside it, "180 XP to go, or", and one dark
+  button "Unlock · 100 credits". The old locked sheet (free path panel plus early unlock panel) is gone.
+- Slot banner replaced by a meter (S4): "Plant slots" and "2 of 2", one segment per slot and a grey one for the next
+  slot, then one muted line on how it opens. Not tappable and does not go to the garden.
+- Credits confirm (pick C6, ticket, no plant pictures): title "Unlock early"; a ticket with the two plant names and
+  "Both open for good", a perforation, then Cost and Balance after; one line "Or free at <path>" for anyone who came
+  from a link or search; Unlock now and Not now. Short of credits: the ticket shows You have and what is missing, and
+  the only button closes.

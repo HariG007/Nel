@@ -45,6 +45,12 @@ export const palette = {
   silver600: '#6B737C',
   bronze300: '#F0C29B',
   bronze700: '#7A4520',
+  // Plant tiles (Grow next, founder's pick 12, 30 Dec 2026): a soft wash of each pot's own colour behind its art.
+  tileBlue: '#E3EDF5',
+  tileYellow: '#FAEFD3',
+  tileSand: '#F3EDE3',
+  tileClay: '#F8E7DD',
+  tileLocked: '#EFECE5',
 } as const;
 
 export type ColorName = keyof typeof palette;
@@ -71,6 +77,11 @@ export const color = {
   accent: palette.green500, // streaks, success, active tab, Snap button
   accentText: palette.green700,
   accentSoft: palette.green50,
+  tileBlue: palette.tileBlue,
+  tileYellow: palette.tileYellow,
+  tileSand: palette.tileSand,
+  tileClay: palette.tileClay,
+  tileLocked: palette.tileLocked,
   accentTint: palette.green100, // a picked choice's mark: soft green behind a green tick
   today: palette.lime300,
   warning: palette.amber500,
