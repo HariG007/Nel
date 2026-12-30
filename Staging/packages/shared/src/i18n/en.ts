@@ -2122,7 +2122,7 @@ export const en = {
   'lh.saved': 'Saved',
   'lh.save': 'Save',
   'lh.unsave': 'Remove from saved',
-  'lh.savedToast': 'Saved. Find it under Saved.',
+  'lh.savedToast': 'Saved. It stays at the top of Learn.',
   'lh.unsavedToast': 'Removed from saved',
   'lh.savedEmpty.title': 'Nothing saved yet',
   'lh.savedEmpty.body': 'Tap the bookmark on anything worth keeping.',
@@ -2844,6 +2844,8 @@ export const en = {
   'gt.short': 'Short answer',
   'gt.checkedShort': 'Checked by {name} · {date}',
   'gt.sortLabel': 'Sort posts',
+  'lh.emptyTitle': 'Nothing here yet',
+  'lh.emptyBody': 'New lessons from growers and experts arrive every week.',
 } as const;
 
 export type MessageKey = keyof typeof en;

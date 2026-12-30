@@ -2245,3 +2245,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   pinned Write button.
 - Learning Hub: Learn, Ask a farmer and Grow Talk share the width equally (QuietTabs `fill`); labels shrink a little
   rather than cut off in Large text, Tamil and Kannada.
+- Learn tab: no "For you" heading and no filters (founder, 30 Dec 2026). One list: saved items first, then the usual
+  order (your plants, season, language). The Save toast says it stays at the top of Learn. `?plant=` now only picks
+  Grow Talk's plant. An empty list shows the small empty card.

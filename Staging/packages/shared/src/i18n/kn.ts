@@ -2121,7 +2121,7 @@ export const kn: Messages = {
   'lh.saved': 'ಉಳಿಸಲಾಗಿದೆ',
   'lh.save': 'ಉಳಿಸಿ',
   'lh.unsave': 'ಉಳಿಸಿದ್ದರಿಂದ ತೆಗೆಯಿರಿ',
-  'lh.savedToast': 'ಉಳಿಸಲಾಗಿದೆ. ಉಳಿಸಿದವುಗಳಲ್ಲಿ ನೋಡಿ.',
+  'lh.savedToast': 'ಉಳಿಸಲಾಗಿದೆ. ಕಲಿಕೆ ವಿಭಾಗದ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ.',
   'lh.unsavedToast': 'ಉಳಿಸಿದ್ದರಿಂದ ತೆಗೆಯಲಾಗಿದೆ',
   'lh.savedEmpty.title': 'ಇನ್ನೂ ಏನನ್ನೂ ಉಳಿಸಿಲ್ಲ',
   'lh.savedEmpty.body': 'ಇಟ್ಟುಕೊಳ್ಳಬೇಕಾದುದರ ಮೇಲೆ ಬುಕ್‌ಮಾರ್ಕ್ ಒತ್ತಿ.',
@@ -2843,4 +2843,6 @@ export const kn: Messages = {
   'gt.short': 'ಸಂಕ್ಷಿಪ್ತ ಉತ್ತರ',
   'gt.checkedShort': 'ಪರಿಶೀಲಿಸಿದವರು {name} · {date}',
   'gt.sortLabel': 'ಪೋಸ್ಟ್‌ಗಳನ್ನು ವಿಂಗಡಿಸಿ',
+  'lh.emptyTitle': 'ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ',
+  'lh.emptyBody': 'ಬೆಳೆಗಾರರು ಮತ್ತು ತಜ್ಞರ ಹೊಸ ಪಾಠಗಳು ಪ್ರತಿ ವಾರ ಬರುತ್ತವೆ.',
 };

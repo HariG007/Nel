@@ -2974,18 +2974,9 @@ try {
     }
     await page.locator('[data-testid="learn-l_mold"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the pinned item should be listed'));
     await shot('learn-hub');
-    // Filters live in a sheet behind one button (founder's pick E4, 30 Dec 2026); the button counts what is on.
-    await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
-    await tapTop('Cool season');
-    await tap('Show results', 'button');
-    await page.waitForTimeout(600);
-    if (await page.locator('[data-testid="learn-l_heat"]:visible').count()) errors.push('a summer item should hide under Cool season');
-    if (!(await page.locator('[aria-label="Filters, 1 on"]').count())) errors.push('the filter button should count the filters on');
-    await shot('learn-filtered');
-    await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
-    await tapTop('Cool season');
-    await tap('Show results', 'button');
-    await page.waitForTimeout(500);
+    // No heading and no filters on Learn (founder, 30 Dec 2026): just the list under the tabs.
+    if (await page.locator('[data-testid="learn-filters"]').count()) errors.push('Learn should have no filter button');
+    if (await page.getByText('For you', { exact: true }).count()) errors.push('Learn should have no For you heading');
     await tapTopSel('[data-testid="learn-l_mold"]', 'the mold item');
     await page.locator('text="Mold or root hairs? The 20-second check" >> visible=true').first().waitFor({ timeout: 8000 }).catch(() => errors.push('an item should open'));
     await expectText('In Kannada, with subtitles', 'the spoken language and subtitles');
@@ -2993,21 +2984,15 @@ try {
     if (!(await page.locator('[data-testid="learn-steps"]').count())) errors.push('an item should show its text as step cards');
     await expectText('1 of 3', 'each card says where it is');
     await tapTopSel('[data-testid="learn-save"]', 'Save');
-    await page.getByText('Saved. Find it under Saved.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Save should confirm'));
+    await page.getByText('Saved. It stays at the top of Learn.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Save should confirm'));
     await shot('learn-item');
     await page.goBack();
     await page.waitForTimeout(600);
-    // Saved is a filter now, first in the sheet.
-    await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
-    await tapTop('Saved · 2');
-    await tap('Show results', 'button');
-    await page.waitForTimeout(500);
-    if (!(await page.locator('[data-testid="learn-l_mold"]:visible').count())) errors.push('Saved should list the saved item');
-    if (await page.locator('[data-testid="learn-l_keerai"]:visible').count()) errors.push('Saved should hide unsaved items');
-    await tapTopSel('[data-testid="learn-filters"]', 'the filter button');
-    await tapTop('Saved · 2');
-    await tap('Show results', 'button');
-    await page.waitForTimeout(400);
+    // Saved items lead the list.
+    {
+      const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="learn-l_"]')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.getAttribute('data-testid')));
+      if (!ids.slice(0, 2).includes('learn-l_mold')) errors.push(`a saved item should come first: ${ids.slice(0, 3).join(', ')}`);
+    }
     await tapTopSel('[data-testid="hub-tab-ask"]', 'the Ask a farmer tab');
     await page.locator('[data-testid="qna-text"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Ask a farmer should open'));
     await page.locator('[data-testid="qna-text"]:visible').first().fill('my mustard tray gets white fuzz every monsoon, what am I doing wrong?');
