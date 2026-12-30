@@ -2360,7 +2360,7 @@ export const en = {
   'jr.things': '{count} things',
   'jr.ready': '{n} of {total} ready',
   'profile.followRow': 'Followers and following',
-  'profile.followA11y': '{followers} followers, {following} following. Opens who you follow',
+  'profile.followA11y': '{followers} followers, {following} following. Opens both lists',
   'profile.levelShort': 'Level {n}',
   'profile.impactTitle': 'Your impact',
   'profile.since': 'Since {date}',

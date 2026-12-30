@@ -2306,3 +2306,5 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   lists, each row tagged Follows you, Following, or Follows each other. Followers you don't follow yet have
   Follow back; watchers have no button and no profile to open. Unfollowing keeps the row until you leave.
 - New service call getConnections (followers and following, city only); rule searchPeople in packages/shared.
+- The sample service keeps the Profile counts in step with the lists (followers you have, growers you follow), so
+  the row and the page always agree; a fresh account starts with none, and approving a request adds that person.

@@ -68,7 +68,7 @@ export function ProfileRows({ me }: { me: Me }) {
           label={t('profile.followRow')}
           extra={count(`${n(me.followers)} · ${n(me.following)}`)}
           accessibilityLabel={t('profile.followA11y', { followers: n(me.followers), following: n(me.following) })}
-          onPress={() => router.push('/following')}
+          onPress={() => router.push({ pathname: '/following', params: { tab: 'followers' } })}
           testID="row-follows"
         />
         <GroupRow

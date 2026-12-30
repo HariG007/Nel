@@ -196,6 +196,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let qnaVotes: { day: string; count: number };
   type StoredAsk = { id: string; text: string; plantId: PlantId | null; day: number | null; city: string | null; withSnap: boolean; at: string; masked: boolean; answer: { by: string; text: string; at: string } | null; helped: boolean; superseded: boolean; withdrawn: boolean };
   let askMine: StoredAsk[], askMeToo: Set<string>;
+  /** Who follows you (S10): the sample's followers, then anyone whose request you approve. A fresh account starts empty. */
+  let myFollowers: Map<string, { id: string; nickname: string; city: string | null; role: 'grower' | 'watcher' }>;
   // Grow Talk (founder, 30 Dec 2026). The catalog is server content, read through the same parser the app trusts.
   type StoredTalk = {
     id: string; room: string; parent: string | null; kind: PostKind; text: string; createdAt: string; helped: number; solved: boolean;
@@ -265,6 +267,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     stakes = sampleStakes(options.now());
     reveals = sampleReveals(options.now());
     followRequests = sampleFollowRequests(options.now());
+    myFollowers = new Map(sampleFollowers.map((f) => [f.id, { ...f }]));
     userReports = [];
     watcherDays = new Set();
     inspirations = [];
@@ -896,6 +899,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
         me.following = 0;
+        myFollowers.clear();
         for (const g of growers.values()) g.follow = 'none';
         onboarded = true;
       }
@@ -991,6 +995,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       settleStreak(); // the streak as of now: this month's Freeze, and any day missed since
       syncBadges();
       me.plantsGrown = grows.size;
+      // The counts on Profile are the lists' own lengths, so the row and the page always agree.
+      me.following = [...growers.values()].filter((g) => g.follow === 'following' && !g.blocked).length;
+      me.followers = [...myFollowers.keys()].filter((id) => !growers.get(id)?.blocked).length;
       me.lastHarvestOn = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => endedOn.get(g.id) ?? '').filter(Boolean).sort().at(-1) ?? null;
       return me;
     }),
@@ -2095,8 +2102,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         const p = g?.plants.find((x) => x.status !== 'harvested' && x.status !== 'failed');
         return p ? { plantId: p.plantId, day: p.day, totalDays: p.totalDays } : null;
       };
-      const followerIds = new Set(sampleFollowers.map((f) => f.id));
-      const followers: ConnectionPerson[] = sampleFollowers
+      const followerIds = new Set(myFollowers.keys());
+      const followers: ConnectionPerson[] = [...myFollowers.values()]
         .filter((f) => !growers.get(f.id)?.blocked)
         .map((f) => ({ id: f.id, nickname: f.nickname, city: f.city, role: f.role, follow: growers.get(f.id)?.follow ?? 'none', followsYou: true, plant: f.role === 'grower' ? plantOf(f.id) : null }));
       const following: ConnectionPerson[] = [...growers.values()]
@@ -2109,7 +2116,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const r = followRequests.find((x) => x.id === rid);
       if (!r || me.privacy === 'public') return fail('not_found', 'This request is no longer open.', 'request_gone');
       followRequests = followRequests.filter((x) => x.id !== rid);
-      if (approve) me.followers += 1;
+      if (approve && !myFollowers.has(r.fromId)) {
+        myFollowers.set(r.fromId, { id: r.fromId, nickname: r.nickname, city: r.city, role: growers.has(r.fromId) ? 'grower' : 'watcher' });
+        me.followers += 1;
+      }
       return { ok: true, data: { followers: me.followers } };
     }),
     getPlantPage: (growId) => run<PlantPage>(() => {
