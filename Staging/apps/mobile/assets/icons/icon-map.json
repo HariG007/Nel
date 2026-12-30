@@ -660,6 +660,10 @@
     "cards-outline": [
       "style",
       false
+    ],
+    "tune": [
+      "tune",
+      false
     ]
   }
 }

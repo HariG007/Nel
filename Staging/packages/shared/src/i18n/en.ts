@@ -2832,6 +2832,11 @@ export const en = {
   'gtm.emptyBody': 'Experts are checking more old wisdom. Come back soon.',
   'gtm.back': 'Back to Grow Talk',
   'gtm.guessA11y': 'Guess: {v}',
+  'lh.filtersOn': 'Filters, {n} on',
+  'lh.filterDone': 'Show results',
+  'lh.askChip': 'Ask a farmer · {when}',
+  'lh.askLive': 'Ask a farmer · live now',
+  'lh.stepOf': '{n} of {total}',
 } as const;
 
 export type MessageKey = keyof typeof en;

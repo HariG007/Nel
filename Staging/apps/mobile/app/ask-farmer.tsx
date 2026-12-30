@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
-  formatIstClock, getPlant, istDayKey, QNA_MAX_CHARS, QNA_PER_MONTH, QNA_VOTES_PER_DAY, space,
+  color as colors, formatIstClock, getPlant, istDayKey, QNA_MAX_CHARS, QNA_PER_MONTH, QNA_VOTES_PER_DAY, radius, space,
   type QnaBoard, type QnaQuestion,
 } from '@nel/shared';
 import { failureOf, useAskQuestion, useQnaBoard, useVoteQuestion } from '../src/services';
@@ -10,7 +10,7 @@ import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { shortDay, relativeTime } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
-import { Button, ErrorState, ExpertLine, LoadingState, Note, NoteField, Pill, QuestionRow, Screen, Section, SessionCard, Txt } from '../src/ui';
+import { Avatar, Button, ErrorState, Icon, LoadingState, Note, NoteField, Pill, QuestionRow, Screen, Section, Txt } from '../src/ui';
 
 /**
  * Ask a farmer (PRD 7.8): this month's session with a local farmer or horticulture student. People ask short
@@ -79,19 +79,22 @@ function Board({ b }: { b: QnaBoard }) {
 
   return (
     <View style={styles.page}>
-      <SessionCard
-        kicker={s.status === 'live' ? t('qna.liveNow') : s.status === 'done' ? t('qna.done') : t('qna.kicker')}
-        title={s.title}
-        expert={s.expert.role}
-        when={when}
-        live={s.status === 'live'}
-      />
-      <ExpertLine name={s.expert.name} role={[s.expert.role, s.expert.city].filter(Boolean).join(' · ')} verified={s.expert.verified} verifiedLabel={t('lh.verified')} />
+      {/* One header (founder's pick G1, 30 Dec 2026): who, what and when together; no separate expert card. */}
+      <View style={styles.header} accessible accessibilityLabel={[s.status === 'live' ? t('qna.liveNow') : s.status === 'done' ? t('qna.done') : t('qna.kicker'), s.title, s.expert.name, s.expert.verified ? t('lh.verified') : '', s.expert.role, when].filter(Boolean).join('. ')}>
+        <Avatar name={s.expert.name} size={44} />
+        <View style={styles.flex}>
+          <Txt variant="bodyStrong" numberOfLines={2}>{s.title}</Txt>
+          <View style={styles.by}>
+            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{s.expert.name}</Txt>
+            {s.expert.verified ? <Icon name="verified" size={14} tone="accentText" /> : null}
+            <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{` · ${when}`}</Txt>
+          </View>
+        </View>
+        {s.status === 'live' ? <Pill label={t('qna.liveNow')} tone="accent" icon="live" /> : null}
+      </View>
       {s.status === 'live' && s.liveUrl ? (
         <Button label={t('qna.watchLive')} icon="live" full onPress={() => { Linking.openURL(s.liveUrl ?? '').catch(() => useToast.getState().show(t('lh.cannotOpen'), 'problem')); }} />
-      ) : (
-        <Txt variant="small" tone="textMuted">{s.status === 'done' ? t('qna.doneBody') : t('qna.howBody')}</Txt>
-      )}
+      ) : s.status === 'done' ? <Txt variant="small" tone="textMuted">{t('qna.doneBody')}</Txt> : null}
 
       {b.closed ? (
         <Note icon="lock-closed-outline">{t('qna.closed')}</Note>
@@ -100,14 +103,14 @@ function Board({ b }: { b: QnaBoard }) {
           <NoteField value={text} onChangeText={setText} placeholder={t('qna.placeholder')} max={QNA_MAX_CHARS} testID="qna-text" />
           <View style={styles.askRow}>
             <Txt variant="small" tone="textMuted" style={styles.flex}>
-              {left ? t('qna.left', { n: left, close: day(new Date(s.questionsCloseAt)) }) : t('qna.noneLeft')}
+              {!left ? t('qna.noneLeft') : left <= 1 ? t('qna.left', { n: left, close: day(new Date(s.questionsCloseAt)) }) : ''}
             </Txt>
             <Button label={t('qna.ask')} disabled={!left || text.trim().length < 10} loading={ask.isPending} onPress={send} />
           </View>
         </View>
       )}
 
-      <Section title={t('qna.board')} action={<Txt variant="small" tone="textMuted">{t('qna.votesLeft', { n: votesLeft })}</Txt>}>
+      <Section title={t('qna.board')} action={votesLeft <= 3 ? <Txt variant="small" tone="textMuted">{t('qna.votesLeft', { n: votesLeft })}</Txt> : undefined}>
         <View>
           {b.questions.map((q) => (
             <QuestionRow
@@ -135,6 +138,9 @@ const styles = StyleSheet.create({
   page: { gap: space.md },
   flex: { flex: 1 },
   ask: { gap: space.xs },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  by: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shrink: { flexShrink: 1 },
   askRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   badge: { paddingTop: 4 },
 });

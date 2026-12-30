@@ -1,7 +1,9 @@
-import { memo, type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { memo, useState, type ReactNode } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { color as colors, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
+import { useSystemFlag } from '../lib/a11y';
+import { selectFeedback } from '../lib/haptics';
 import { Avatar } from './Home';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Text';
@@ -14,8 +16,8 @@ const SESSION: SmoothSpec = { radius: radius.group, fill: colors.surface };
  * how long, the title, who made it with a verified tick. Ask a farmer is one quiet card; questions carry an upvote.
  */
 
-export const LearnRow = memo(function LearnRow({ source, icon, kicker, title, expert, verified, verifiedLabel, lang, saved, savedLabel, video, onPress, testID }: {
-  source: ImageSourcePropType; icon: IconName; kicker: string; title: string; expert: string; verified: boolean; verifiedLabel: string;
+export const LearnRow = memo(function LearnRow({ source, icon, kicker, meta, title, expert, verified, verifiedLabel, lang, saved, savedLabel, video, onPress, testID }: {
+  source: ImageSourcePropType; icon: IconName; kicker: string; meta: string; title: string; expert: string; verified: boolean; verifiedLabel: string;
   lang?: string; saved?: boolean; savedLabel: string; video?: boolean; onPress: () => void; testID?: string;
 }) {
   const lite = usePrefs((s) => s.lite);
@@ -32,20 +34,71 @@ export const LearnRow = memo(function LearnRow({ source, icon, kicker, title, ex
         {video && !lite ? <View style={styles.play}><Icon name="play" size={14} tone="textOnPrimary" /></View> : null}
       </View>
       <View style={styles.flex}>
-        <View style={styles.kickerRow}>
-          <Txt variant="caption" tone="textMuted" numberOfLines={1} style={styles.shrink}>{kicker}</Txt>
-          {saved ? <Icon name="bookmark" size={14} tone="accentText" /> : null}
-        </View>
         <Txt variant="bodyStrong" numberOfLines={2}>{title}</Txt>
         <View style={styles.by}>
-          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{expert}</Txt>
-          {verified ? <Icon name="verified" size={14} tone="accentText" /> : null}
-          {lang ? <Txt variant="small" tone="textFaint" numberOfLines={1} style={styles.shrink}>{`· ${lang}`}</Txt> : null}
+          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{lang ? `${meta} · ${lang}` : meta}</Txt>
+          {saved ? <Icon name="bookmark" size={14} tone="accentText" /> : null}
         </View>
       </View>
     </Pressable>
   );
 });
+
+/**
+ * An item's text as cards, one idea each (founder's pick F3, 30 Dec 2026): swipe across, dots show where you are.
+ * Every card is as tall as the tallest, so the page never jumps. With a screen reader on, the cards stack as a
+ * plain list instead, read in order. The dots move when a swipe settles, never on every frame.
+ */
+export function StepCards({ steps, stepLabel, testID }: { steps: string[]; stepLabel: (n: number, total: number) => string; testID?: string }) {
+  const { width } = useWindowDimensions();
+  const reader = useSystemFlag('screenReader');
+  const lite = usePrefs((s) => s.lite);
+  const [page, setPage] = useState(0);
+  const total = steps.length;
+  if (!total) return null;
+  const cardW = Math.max(240, width - space.gutter * 2);
+  if (reader || total === 1) {
+    return (
+      <View style={styles.stepsCol} testID={testID}>
+        {steps.map((p, i) => (
+          <View key={i} style={styles.step}>
+            {total > 1 ? <Txt variant="caption" tone="textMuted">{stepLabel(i + 1, total)}</Txt> : null}
+            <Txt>{p}</Txt>
+          </View>
+        ))}
+      </View>
+    );
+  }
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const i = Math.max(0, Math.min(total - 1, Math.round(e.nativeEvent.contentOffset.x / (cardW + space.xs))));
+    if (i !== page) { selectFeedback(lite); setPage(i); }
+  };
+  return (
+    <View style={styles.stepsWrap} testID={testID}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardW + space.xs}
+        decelerationRate="fast"
+        disableIntervalMomentum
+        onMomentumScrollEnd={settle}
+        onScrollEndDrag={settle}
+        contentContainerStyle={styles.stepsRow}
+        style={styles.stepsBleed}
+      >
+        {steps.map((p, i) => (
+          <View key={i} style={[styles.step, { width: cardW }]} accessible accessibilityLabel={`${stepLabel(i + 1, total)}. ${p}`}>
+            <Txt variant="caption" tone="textMuted">{stepLabel(i + 1, total)}</Txt>
+            <Txt>{p}</Txt>
+          </View>
+        ))}
+      </ScrollView>
+      <View style={styles.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {steps.map((_, i) => <View key={i} style={[styles.dotStep, i === page && styles.dotOn]} />)}
+      </View>
+    </View>
+  );
+}
 
 /** Who made an item: avatar, name with the verified tick, role and city. */
 export function ExpertLine({ name, role, verified, verifiedLabel }: { name: string; role: string; verified: boolean; verifiedLabel: string }) {
@@ -145,7 +198,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   thumb: { width: 84, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   play: { position: 'absolute', left: 6, bottom: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.photoGlass, alignItems: 'center', justifyContent: 'center' },
-  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepsWrap: { gap: space.sm },
+  stepsBleed: { marginHorizontal: -space.gutter, flexGrow: 0 },
+  stepsRow: { gap: space.xs, paddingHorizontal: space.gutter, alignItems: 'stretch' },
+  stepsCol: { gap: space.sm },
+  step: { gap: space.xs, padding: space.lg, minHeight: 150, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dotStep: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
+  dotOn: { width: 18, backgroundColor: colors.text },
   by: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   expert: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   media: { aspectRatio: 16 / 9, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

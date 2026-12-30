@@ -9,11 +9,11 @@ import { useConnection } from '../../src/lib/network';
 import { selectFeedback } from '../../src/lib/haptics';
 import { ReportSheet } from '../../src/features/profile/ReportSheet';
 import { kicker, langLine, learnPhoto, isVideo } from '../../src/features/learn/learnText';
-import { EmptyState, ErrorState, ExpertLine, LearnMedia, LoadingState, Note, RoundButton, Screen, Txt } from '../../src/ui';
+import { EmptyState, ErrorState, Icon, LearnMedia, LoadingState, Note, RoundButton, Screen, StepCards, Txt } from '../../src/ui';
 
 /**
- * One Learning Hub item (PRD 7.8): the media, title, who made it (verified experts carry the tick), the language and
- * subtitles, and the short text. Videos open on YouTube (embedded links only from YouTube); in Lite mode the photo
+ * One Learning Hub item (PRD 7.8; founder's pick F3, 30 Dec 2026): the media, the title, one line for who made it
+ * (verified tick), how long and the language when it differs, then the text as swipeable cards, one idea each. Videos open on YouTube (embedded links only from YouTube); in Lite mode the photo
  * is not loaded and the button is a plain link, so nothing plays or downloads until the person chooses. Save sits in
  * the header; Report sits at the end.
  */
@@ -87,35 +87,22 @@ function Item({ it }: { it: LearnItem }) {
       {video && yt && mode === 'link' ? <Note icon="data-saver">{t('lh.liteVideo')}</Note> : null}
 
       <View style={styles.head}>
-        <Txt variant="caption" tone="textMuted">{`${kicker(it, t)}${it.pinned ? ` · ${t('lh.pinned')}` : ''}`}</Txt>
         <Txt variant="h2" accessibilityRole="header">{it.title}</Txt>
-        <Txt tone="textMuted">{it.summary}</Txt>
+        <View style={styles.by} accessible accessibilityLabel={[it.expert.name, it.expert.verified ? t('lh.verified') : '', it.expert.role, t('lh.minutes', { n: it.minutes }), lang].filter(Boolean).join('. ')}>
+          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{it.expert.name}</Txt>
+          {it.expert.verified ? <Icon name="verified" size={14} tone="accentText" /> : null}
+          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.shrink}>{[t('lh.minutes', { n: it.minutes }), lang].filter(Boolean).map((x) => ` · ${x}`).join('')}</Txt>
+        </View>
       </View>
-
-      <ExpertLine
-        name={it.expert.name}
-        role={[it.expert.role, it.expert.city].filter(Boolean).join(' · ')}
-        verified={it.expert.verified}
-        verifiedLabel={t('lh.verified')}
-      />
-      {lang ? <Txt variant="small" tone="textMuted">{lang}</Txt> : null}
 
       {question ? (
         <View style={styles.q}>
           <Txt variant="caption" tone="accentText">{t('lh.answers')}</Txt>
           <Txt variant="bodyStrong">{`“${question.text}”`}</Txt>
-          <Txt variant="small" tone="textMuted">{t('lh.askedBy', { name: question.askedBy })}</Txt>
         </View>
       ) : null}
 
-      <View style={styles.body}>
-        {it.body.map((p, i) => (
-          <View key={i} style={styles.para}>
-            <View style={styles.num}><Txt variant="smallStrong" tone="accentText" fixed>{i + 1}</Txt></View>
-            <Txt style={styles.flex}>{p}</Txt>
-          </View>
-        ))}
-      </View>
+      <StepCards steps={it.body} stepLabel={(n, total) => t('lh.stepOf', { n, total })} testID="learn-steps" />
 
       <Txt variant="small" tone="textMuted">{t('lh.draft')}</Txt>
       <Pressable onPress={() => setReporting(true)} accessibilityRole="button" accessibilityLabel={t('lh.report')} hitSlop={10} style={styles.report}>
@@ -130,9 +117,8 @@ const styles = StyleSheet.create({
   page: { gap: space.md },
   head: { gap: 4 },
   flex: { flex: 1 },
-  body: { gap: space.sm },
-  para: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
-  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  by: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shrink: { flexShrink: 1 },
   q: { gap: 2, paddingLeft: space.sm, borderLeftWidth: 2, borderLeftColor: colors.accent },
   report: { alignSelf: 'flex-start', paddingVertical: space.xs },
 });

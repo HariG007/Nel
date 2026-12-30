@@ -58,7 +58,7 @@ export {
 } from './Viz';
 export { Drop, Cloud, SeedlingPot } from './Game';
 export { ChatRow, ChatPin, ChatDay, ChatBubble, ChatComposer, type BubbleProps } from './Chat';
-export { LearnRow, ExpertLine, LearnMedia, SessionCard, QuestionRow } from './Learn';
+export { LearnRow, ExpertLine, LearnMedia, SessionCard, QuestionRow, StepCards } from './Learn';
 export { HeroStats, PlantHeading, PlantStage, StageThumbs, TodayCard, CheckRow, SentRow, CropCalendar, type CalDay, type HeroStat, type StagePage, type StageThumb, type WeekCell, type WeekState } from './PlantStage';
 export { Confetti, StreakSplash, CONFETTI_TONES, type SplashDay, type SplashTheme } from './Celebrate';
 export { Accordion } from './Accordion';

@@ -158,6 +158,7 @@ export const ICON_GLYPHS = {
   'trending-up': { cp: 0xe8e5, fill: false }, // trending_up
   'trophy': { cp: 0xea23, fill: true }, // trophy
   'trophy-outline': { cp: 0xea23, fill: false }, // trophy
+  'tune': { cp: 0xe429, fill: false }, // tune
   'verified': { cp: 0xef76, fill: true }, // verified
   'verified-outline': { cp: 0xef76, fill: false }, // verified
   'volume-high-outline': { cp: 0xe050, fill: false }, // volume_up
@@ -172,4 +173,4 @@ export const ICON_GLYPHS = {
 export type IconName = keyof typeof ICON_GLYPHS;
 
 /** Font family names, versioned by the glyph set so a phone never draws icons from an older cached font. */
-export const ICON_FONT = { outline: 'NelSymbols_8ab4c1ed', fill: 'NelSymbolsFill_8ab4c1ed' } as const;
+export const ICON_FONT = { outline: 'NelSymbols_2f1d4625', fill: 'NelSymbolsFill_2f1d4625' } as const;

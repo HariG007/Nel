@@ -2831,4 +2831,9 @@ export const kn: Messages = {
   'gtm.emptyBody': 'ತಜ್ಞರು ಇನ್ನಷ್ಟು ಹಳೆಯ ಜ್ಞಾನ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದಾರೆ. ಬೇಗ ಬನ್ನಿ.',
   'gtm.back': 'ಬೆಳೆ ಮಾತಿಗೆ ಹಿಂತಿರುಗಿ',
   'gtm.guessA11y': 'ಊಹೆ: {v}',
+  'lh.filtersOn': 'ಫಿಲ್ಟರ್‌ಗಳು, {n} ಆನ್',
+  'lh.filterDone': 'ಫಲಿತಾಂಶ ತೋರಿಸಿ',
+  'lh.askChip': 'ರೈತರನ್ನು ಕೇಳಿ · {when}',
+  'lh.askLive': 'ರೈತರನ್ನು ಕೇಳಿ · ಈಗ ನೇರಪ್ರಸಾರ',
+  'lh.stepOf': '{total} ರಲ್ಲಿ {n}',
 };

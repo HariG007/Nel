@@ -2202,3 +2202,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Encryption: rooms are public by design (anyone may read; moderators and experts must read to keep them safe),
   so end-to-end encryption does not apply to them. They get TLS in transit, encryption at rest and server-side
   checks matching the app's. End-to-end encryption belongs to private 1:1 grower chat and is planned there.
+
+## 30 Dec 2026: Learning Hub, less text (founder's picks E4, F3, G1)
+
+- Hub list (E4): this month's Ask a farmer and Grow Talk are two small links on top. For you / Saved sits with one
+  filter button beside it; the filters (the plant it was opened for, my plants, this season, my region, my
+  language) are checkbox rows in a sheet, and the button counts how many are on. Rows show the picture, the title
+  and the minutes; the language only when it differs from the app's. Kind and expert stay in the spoken label.
+  The footer line about contributors moved out of the list.
+- Item (F3): the title, one line for the expert (verified tick), minutes and language, then the text as swipeable
+  cards, one idea each, with dots. Cards share the tallest height; with a screen reader they stack as a list.
+  The kicker, summary line and expert card are gone; the question it answers stays, without who asked.
+- Ask a farmer (G1): one header (expert, title, expert name with tick, when; Live pill when live). The how-it-works
+  line is gone; "N left" shows only at 1 or 0, upvotes left only at 3 or fewer.
