@@ -1285,12 +1285,15 @@ try {
   await shot('following');
   await tapTopSel('[data-testid="conn-tab-followers"]', 'the Followers tab');
   await page.waitForTimeout(400);
-  if (!(await page.locator('[data-testid="conn-w_anitha"]:visible').count())) errors.push('Followers should list a watcher who follows you');
-  await page.locator('[data-testid="conn-search"]:visible').first().fill('chennai');
+  // This account is new: its only follower is the one it just approved (Suresh); Kavya was declined.
+  if (!(await page.locator('[data-testid="conn-u_suresh"]:visible').count())) errors.push('Followers should list the approved follower');
+  if (await page.locator('[data-testid="conn-u_kavya"]:visible').count()) errors.push('a declined request should not become a follower');
+  // One search over both lists: a grower you follow shows up from the Followers tab.
+  await page.locator('[data-testid="conn-search"]:visible').first().fill('karth');
   await page.waitForTimeout(400);
   await expectText('found', 'the search says how many it found');
-  if (!(await page.locator('[data-testid="conn-u_meena"]:visible').count())) errors.push('searching a city should find people in it');
-  if (await page.locator('[data-testid="conn-u_karthik"]:visible').count()) errors.push('searching Chennai should not show a Bengaluru grower');
+  if (!(await page.locator('[data-testid="conn-u_karthik"]:visible').count())) errors.push('the search should look in Following too');
+  if (await page.locator('[data-testid="conn-u_suresh"]:visible').count()) errors.push('the search should leave out people who do not match');
   await shot('following-search');
   await page.locator('[data-testid="conn-search"]:visible').first().fill('zzzz');
   await expectText('No one found', 'an empty search says so');
