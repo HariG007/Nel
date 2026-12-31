@@ -328,6 +328,7 @@ export const font = {
   bodySemibold: 'Jakarta-SemiBold',
   tamil: 'NotoSansTamil',
   kannada: 'NotoSansKannada',
+  hand: 'NelHand', // Lora italic: the day written on a print (Latin script only)
 } as const;
 
 export type Locale = 'en' | 'ta' | 'kn';
@@ -381,6 +382,7 @@ export const shadow = {
   ember: { boxShadow: '0 0 0 1.5px rgba(255,138,40,0.62), 0 0 18px 2px rgba(255,110,26,0.38)' }, // the streak pill's halo in its moment
   cardLift: { boxShadow: '0 16px 28px -8px rgba(19,120,64,0.38), 0 2px 6px rgba(17,17,17,0.10)' },
   photo: { boxShadow: '0 16px 30px -12px rgba(17,17,17,0.32), 0 2px 8px rgba(17,17,17,0.08)' }, // a snap standing on the plant's podium
+  polaroid: { boxShadow: '0 10px 22px -12px rgba(17,17,17,0.26), 0 1px 3px rgba(17,17,17,0.06)' }, // a print lying on the page: light, never clipped
 } as const;
 
 export const motion = {

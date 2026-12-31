@@ -91,3 +91,4 @@ export { SplitPicture, TalkSummary, TalkThread, ExpertNote, VerdictStamp, MythCa
 export { AvatarStack, AskSteps, AnsweredCard, type AnsweredCardLabels } from './Ask';
 export { QuietTabs } from './QuietTabs';
 export { WeekStrip, CareRing, PlantInsightRow, type StripDay, type RingPart } from './Week';
+export { PrintFan, ShareComposer, type PrintCard } from './Polaroid';

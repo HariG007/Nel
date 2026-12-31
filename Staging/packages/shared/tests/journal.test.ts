@@ -135,7 +135,12 @@ test('a post holds 1 to 7 small photos from different days, under 200 KB, for my
   assert.equal(no({ ...base, photos: ph(2).map((p) => ({ ...p, width: 2000 })) }), 'bad_collage');
   assert.equal(no({ ...base, photos: ph(2, 70_000) }), 'too_big');
   assert.equal(no({ ...base, photos: ph(7, 58_000) }), 'too_big');
-  assert.equal(no({ ...base, caption: 'x'.repeat(121) }), 'caption');
+  assert.equal(no({ ...base, caption: 'x'.repeat(201) }), 'caption');
+  assert.equal(no({ ...base, caption: 'x'.repeat(200) }), 'ok');
+  assert.equal(no({ ...base, caption: 'a\nb\nc\nd\ne\nf' }), 'ok'); // lines past 4 fold into spaces
+  assert.equal(no({ ...base, caption: 'see nel dot app' }), 'caption_link');
+  assert.equal(no({ ...base, caption: 'call +91 98450 12345' }), 'caption_contact');
+  assert.equal(no({ ...base, caption: '<b>hi</b>' }), 'caption_markup');
   assert.equal(no({ ...base, kind: 'milestone', milestoneId: 'g1:streak:30' }), 'milestone_gone');
   assert.equal(no(base, ['g1']), 'ok');
   assert.equal(canShare(base, { ...s, weeklyLeft: 0 }, ['g1']).ok, false);

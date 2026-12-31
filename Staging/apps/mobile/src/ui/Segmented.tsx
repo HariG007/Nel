@@ -18,7 +18,9 @@ export interface SegmentedProps<K extends string> {
 export function Segmented<K extends string>({ options, value, onChange }: SegmentedProps<K>) {
   const lite = usePrefs((s) => s.lite);
   const [w, setW] = useState(0);
-  const index = Math.max(0, options.findIndex((o) => o.key === value));
+  // A value that is none of the options (the grower's own pick) shows no bubble.
+  const found = options.findIndex((o) => o.key === value);
+  const index = Math.max(0, found);
   const segW = options.length > 0 && w > 0 ? (w - PAD * 2) / options.length : 0;
   const x = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
@@ -36,7 +38,7 @@ export function Segmented<K extends string>({ options, value, onChange }: Segmen
 
   return (
     <View style={styles.track} accessibilityRole="tablist" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {segW > 0 ? (
+      {segW > 0 && found >= 0 ? (
         <Animated.View pointerEvents="none" style={[styles.bubble, { width: segW, transform: [{ translateX: x }] }]} />
       ) : null}
       {options.map((o) => {

@@ -2328,3 +2328,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
 ## 31 Dec 2026: Share to feed moves to the plant page header
 - The "Share to feed" row is gone from More for this plant. A share button sits in the plant page header beside ⋯ (growing plants only), with a dot when a milestone for this plant is waiting to be posted. The journal's and the check-in result's share buttons still open the same screen (`/post/[growId]`).
+
+## 31 Dec 2026: Share to feed is a fan of prints with ready sets (variants 11A + 4 + 2)
+- The post's photos show as prints fanned on the page (first and a middle one behind, the latest in front, "+N" past three), with a light shadow and room around it so it is never cut off.
+- Under the fan, a switch picks a ready set: First + latest, Highlights (first, latest and one between), Every day (or 7 spread over the grow). Sets that would pick the same photos are not offered twice. "Choose days" (or tapping the fan) opens a bottom sheet with a checkbox a day; at 7 the rest rest, and the last photo cannot be unticked. Photos always show oldest first (the post is a growth story), so there is no dragging.
+- The line and Post are pinned at the bottom: a text area of 3 lines growing to 4, then scrolling. The line is now up to 200 characters on 4 lines (was 120), and is checked like other public text: no links, contacts or markup, here as you type and on the server (`checkShareCaption`).

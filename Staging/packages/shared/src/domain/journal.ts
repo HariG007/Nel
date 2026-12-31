@@ -176,6 +176,60 @@ export function pickCollage(entries: readonly JournalEntry[], want = COLLAGE_MAX
   return out.filter((x, i) => out.indexOf(x) === i);
 }
 
+/**
+ * Ready sets for a collage (founder, 31 Dec 2026): the first and the latest; highlights (the first, the latest and
+ * one between); every day (all of them, or seven spread over the grow when there are more). Always oldest first.
+ */
+export type CollagePreset = 'ends' | 'highlights' | 'every';
+export const COLLAGE_PRESETS: readonly CollagePreset[] = ['ends', 'highlights', 'every'];
+const PRESET_SIZE: Record<CollagePreset, number> = { ends: 2, highlights: 3, every: COLLAGE_MAX };
+
+export function presetCollage(entries: readonly JournalEntry[], preset: CollagePreset): JournalEntry[] {
+  return pickCollage(entries, PRESET_SIZE[preset] ?? COLLAGE_MAX);
+}
+
+const sameIds = (a: readonly JournalEntry[], b: readonly JournalEntry[]) => a.length === b.length && a.every((x, i) => x.id === b[i]!.id);
+
+/**
+ * The ready sets worth offering for these entries: a set that would pick the same photos as an earlier one is left
+ * out (with two snaps, "highlights" and "every day" are just "first and latest"). None with fewer than two snaps.
+ */
+export function collagePresets(entries: readonly JournalEntry[]): CollagePreset[] {
+  const out: Array<{ k: CollagePreset; list: JournalEntry[] }> = [];
+  for (const k of COLLAGE_PRESETS) {
+    const list = presetCollage(entries, k);
+    if (list.length >= 2 && !out.some((o) => sameIds(o.list, list))) out.push({ k, list });
+  }
+  return out.map((o) => o.k);
+}
+
+/** Which offered set these photos are, or null for the grower's own pick. */
+export function presetOf(picked: readonly JournalEntry[], entries: readonly JournalEntry[]): CollagePreset | null {
+  const mine = sortByDay(picked);
+  return collagePresets(entries).find((k) => sameIds(presetCollage(entries, k), mine)) ?? null;
+}
+
+const sortByDay = (list: readonly JournalEntry[]) => list.slice().sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+
+export type CollageToggle = { ok: true; picked: JournalEntry[] } | { ok: false; reason: 'max' | 'min'; picked: JournalEntry[] };
+
+/**
+ * Ticks or unticks one photo: the collage stays oldest first, between 1 and COLLAGE_MAX photos, one a day, and only
+ * from these entries (a stale id is dropped).
+ */
+export function toggleCollage(picked: readonly JournalEntry[], entry: JournalEntry, entries: readonly JournalEntry[]): CollageToggle {
+  const known = new Set(entries.map((e) => e.id));
+  const now = sortByDay(picked.filter((p, i) => known.has(p.id) && picked.findIndex((q) => q.id === p.id) === i));
+  if (!known.has(entry.id)) return { ok: true, picked: now };
+  if (now.some((p) => p.id === entry.id)) {
+    if (now.length <= 1) return { ok: false, reason: 'min', picked: now };
+    return { ok: true, picked: now.filter((p) => p.id !== entry.id) };
+  }
+  if (now.length >= COLLAGE_MAX) return { ok: false, reason: 'max', picked: now };
+  const sameDay = now.find((p) => p.day === entry.day);
+  return { ok: true, picked: sortByDay([...now.filter((p) => p !== sameDay), entry]) };
+}
+
 /** Swaps one collage photo for another of the same plant, keeping the order by day and no repeats. */
 export function swapCollage(picked: readonly JournalEntry[], slot: number, next: JournalEntry): JournalEntry[] {
   if (slot < 0 || slot >= picked.length || picked.some((x, i) => i !== slot && x.id === next.id)) return [...picked];

@@ -44,7 +44,7 @@ import { sampleTalkCatalog, SAMPLE_TALK_POSTS } from './talkData.ts';
 import { ASK_FARMER_IDS, ASK_FARMERS_TOTAL, SAMPLE_ASK_ANSWERED, SAMPLE_ASK_MINE } from './askData.ts';
 import { answerByDay, ASK_DEFAULTS, checkAsk, canChangeAsk, orderAnswered, type AskState } from '../../domain/ask.ts';
 import { pickSponsor, type SponsorPlacement } from '../../domain/sponsors.ts';
-import { canShare, shareState, streakMilestoneFor, type Milestone } from '../../domain/share.ts';
+import { canShare, checkShareCaption, shareState, streakMilestoneFor, type Milestone } from '../../domain/share.ts';
 import { isReusedPicture } from '../../domain/journal.ts';
 import {
   boardMonth, isRising, monthStart, pastMonths, pointsToPass, rankWatchers, rewardEligible, scopeState, shownOnBoard, topPercent, HALL_SIZE,
@@ -1667,7 +1667,10 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
           not_yours: 'This plant was not found.',
           too_big: 'These photos are too big to post. Try fewer.',
           bad_collage: 'Pick 1 to 7 photos from different days.',
-          caption: 'Keep the line under 120 characters.',
+          caption: 'Keep the line to 200 characters and 4 lines.',
+          caption_link: 'Links can’t go in a post. Take it out to post.',
+          caption_contact: 'Phone numbers, emails and @handles can’t go in a post.',
+          caption_markup: 'Plain words only: no code or formatting.',
         };
         return fail('validation', msg[check.reason], `share_${check.reason}`);
       }
@@ -1682,7 +1685,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         caption: say('Your plant shared its story.'), cheers: 0, loopUrl: null, loop: [], vitality: 80, welcomeCrew: false,
         postedAt: options.now().toISOString(), stage: g.stage, language: me.locale,
         kind: m ? 'milestone' : 'weekly', photos: photoUris.slice(0, 7), milestone: m ? { kind: m.kind, value: m.value } : null,
-        note: input.caption.trim(),
+        note: (() => { const c = checkShareCaption(input.caption); return c.ok ? c.text : ''; })(),
       };
       feed.unshift(item);
       return { ok: true, data: item };

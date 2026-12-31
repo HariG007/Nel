@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { Lora_500Medium_Italic } from '@expo-google-fonts/lora/500Medium_Italic';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -56,6 +57,7 @@ export default function RootLayout() {
     [ICON_FONT.outline]: require('../assets/icons/NelSymbols.ttf'),
     [ICON_FONT.fill]: require('../assets/icons/NelSymbolsFill.ttf'),
     [font.kannada]: NotoSansKannada_400Regular,
+    [font.hand]: Lora_500Medium_Italic,
   });
   const hydrated = useHydrated(); // saved language, display settings and first-launch progress
   // The opening moment plays once per cold start; the app is already mounted under it.

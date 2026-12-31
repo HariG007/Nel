@@ -77,6 +77,19 @@ export function checkIntroField(raw: unknown): IntroFieldCheck {
   return { ok: true, text };
 }
 
+/**
+ * Any short public text (an intro answer, a feed post's line): cleaned to at most `maxLines` lines, within `maxChars`,
+ * with no link, contact or markup. The same check runs on the server.
+ */
+export function checkPublicText(raw: unknown, maxChars: number, maxLines: number): IntroFieldCheck {
+  const text = cleanPostText(typeof raw === 'string' ? raw : '', Math.max(0, maxLines - 1));
+  if ([...text].length > maxChars) return { ok: false, reason: 'too_long' };
+  if (LINK.test(text)) return { ok: false, reason: 'link' };
+  if (CONTACT.test(text)) return { ok: false, reason: 'contact' };
+  if (MARKUP.test(text)) return { ok: false, reason: 'markup' };
+  return { ok: true, text };
+}
+
 export function checkIntro(story: IntroStory): IntroCheck {
   if (story.kind === 'video') {
     return story.seconds >= INTRO_VIDEO_SECONDS.min && story.seconds <= INTRO_VIDEO_SECONDS.max ? { ok: true } : { ok: false, reason: 'video_length' };

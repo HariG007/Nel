@@ -2073,7 +2073,14 @@ try {
     await page.locator('[data-testid="share-collage"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Share to feed should show the collage'));
     await expectText('Weekly share', "with no milestone, this week's share is used");
     await expectText('Only this photo leaves your phone', 'the share says only the card leaves the phone');
+    // The line is public: a link is caught as you type and Post waits (founder, 31 Dec 2026).
+    await page.locator('[data-testid="share-caption"]').first().fill('see www.nel.app');
+    await page.waitForTimeout(300);
+    await expectText('Links can’t go in a post', 'a link in the line is caught as you type');
+    await shot('share-line-error');
     await page.locator('[data-testid="share-caption"]').first().fill('Day 6 and going');
+    await page.waitForTimeout(300);
+    if (await page.getByText('Links can’t go in a post').count()) errors.push('the link warning should go once the link is gone');
     await shot('share');
     await tap('Post to feed', 'button');
     await page.getByText('Posted to the feed').first().waitFor({ timeout: 8000 }).catch(() => errors.push('posting should confirm'));

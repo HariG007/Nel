@@ -9,6 +9,7 @@
 import { addDays, type DayKey } from './time.ts';
 import { weekStart } from './wallet.ts';
 import { COLLAGE_MAX } from './journal.ts';
+import { checkPublicText } from './profile.ts';
 
 export const MILESTONE_DAYS = [7, 14, 30, 50, 100] as const;
 export type MilestoneKind = 'streak' | 'harvest' | 'level';
@@ -23,7 +24,9 @@ export const SHARE_PHOTO_PX = 480;
 /** A whole collage is at most this big (about 60 to 120 KB in practice). */
 export const SHARE_MAX_BYTES = 200 * 1024;
 export const SHARE_PHOTO_MAX_BYTES = 60 * 1024;
-export const SHARE_CAPTION_MAX = 120;
+/** A post's line: up to 200 characters on up to 4 lines (founder, 31 Dec 2026: room for a short passage). */
+export const SHARE_CAPTION_MAX = 200;
+export const SHARE_CAPTION_LINES = 4;
 /** Posts leave the public feed after this many days (they stay in the grower's own journal). */
 export const FEED_POST_DAYS = 90;
 
@@ -77,7 +80,14 @@ export interface ShareInput {
 
 export type ShareCheck =
   | { ok: true }
-  | { ok: false; reason: 'no_weekly' | 'milestone_gone' | 'not_yours' | 'too_big' | 'bad_collage' | 'caption' };
+  | { ok: false; reason: 'no_weekly' | 'milestone_gone' | 'not_yours' | 'too_big' | 'bad_collage' | 'caption' | 'caption_link' | 'caption_contact' | 'caption_markup' };
+
+/** A post's line as it will be shown: cleaned, 4 lines at most, no link, contact or markup (it is public). */
+export function checkShareCaption(raw: unknown) {
+  return checkPublicText(raw, SHARE_CAPTION_MAX, SHARE_CAPTION_LINES);
+}
+
+const CAPTION_REASON = { too_long: 'caption', link: 'caption_link', contact: 'caption_contact', markup: 'caption_markup' } as const;
 
 /** Whether a post may go to the feed. */
 export function canShare(input: ShareInput, s: ShareState, myGrows: readonly string[]): ShareCheck {
@@ -90,7 +100,9 @@ export function canShare(input: ShareInput, s: ShareState, myGrows: readonly str
     if (!(p.bytes > 0 && p.bytes <= SHARE_PHOTO_MAX_BYTES)) return { ok: false, reason: 'too_big' };
   }
   if (ph.reduce((s, p) => s + p.bytes, 0) > SHARE_MAX_BYTES) return { ok: false, reason: 'too_big' };
-  if (typeof input.caption !== 'string' || [...input.caption].length > SHARE_CAPTION_MAX) return { ok: false, reason: 'caption' };
+  if (typeof input.caption !== 'string') return { ok: false, reason: 'caption' };
+  const line = checkShareCaption(input.caption);
+  if (!line.ok) return { ok: false, reason: CAPTION_REASON[line.reason] };
   if (input.kind === 'milestone') {
     const m = s.milestones.find((x) => x.id === input.milestoneId);
     return m && m.growId === input.growId ? { ok: true } : { ok: false, reason: 'milestone_gone' };
