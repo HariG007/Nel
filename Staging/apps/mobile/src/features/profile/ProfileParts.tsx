@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { color as colors, getPlant, istDayKey, ladderTable, levelFor, nextLevelOpens, radius, space, streakNote, type BadgeItem, type GateNeed, type LevelView, type Locale, type Me, type MessageKey, type Streak } from '@nel/shared';
+import { color as colors, istDayKey, ladderTable, levelFor, radius, space, streakNote, type BadgeItem, type GateNeed, type LevelView, type Me, type MessageKey, type Streak } from '@nel/shared';
 import { useBadges, useCheerState, useImpact } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
 import { usePrefs } from '../../state/prefs';
 import { tapFeedback } from '../../lib/haptics';
 import { useWatchNav } from '../../state/watchNav';
-import { BadgeGrid, BadgeTile, Button, GroupRow, Icon, ListGroup, Sheet, SheetScrollView, SoilTrough, Sticker, StickerShowcase, Txt } from '../../ui';
+import { BadgeGrid, BadgeTile, Button, GroupRow, Icon, ListGroup, Sheet, SheetScrollView, Sticker, StickerShowcase, Txt } from '../../ui';
 
 const n = (v: number) => v.toLocaleString('en-IN');
 
@@ -27,7 +27,7 @@ export function ProfileRows({ me }: { me: Me }) {
   const impact = useImpact();
   const shelf = useBadges();
   const openWatch = useWatchNav((s) => s.open);
-  const [sheet, setSheet] = useState<'level' | 'impact' | 'badges' | BadgeItem | null>(null);
+  const [sheet, setSheet] = useState<'impact' | 'badges' | BadgeItem | null>(null);
   const [fromAll, setFromAll] = useState(false);
   const [landing] = useState(() => new Set<string>());
 
@@ -60,7 +60,7 @@ export function ProfileRows({ me }: { me: Me }) {
   const closeAll = () => { setSheet(null); setFromAll(false); };
   const back = () => { if (open && fromAll) { setSheet('badges'); return; } closeAll(); };
   const count = (v: string) => <Txt variant="bodyStrong" fixed style={styles.count}>{v}</Txt>;
-  const sheetTitle = sheet === 'level' ? t('profile.level', { n: lv.n, name: lv.name }) : sheet === 'impact' ? t('profile.impactTitle') : open ? name(open) : t('profile.badges');
+  const sheetTitle = sheet === 'impact' ? t('profile.impactTitle') : open ? name(open) : t('profile.badges');
 
   return (
     <>
@@ -94,7 +94,7 @@ export function ProfileRows({ me }: { me: Me }) {
           label={t('profile.levelShort', { n: lv.n })}
           extra={<View style={styles.xp}><Txt variant="caption" tone="accentText" fixed>{t('profile.xp', { xp: n(xp) })}</Txt></View>}
           accessibilityLabel={`${t('profile.level', { n: lv.n, name: lv.name })}. ${t('profile.xp', { xp: n(xp) })}. ${toNext}`}
-          onPress={() => setSheet('level')}
+          onPress={() => router.push('/climb')}
           testID="row-level"
         />
         <GroupRow
@@ -127,9 +127,7 @@ export function ProfileRows({ me }: { me: Me }) {
       </ListGroup>
 
       <Sheet visible={sheet !== null} onClose={closeAll} title={sheetTitle} scroll={sheet !== 'badges'}>
-        {sheet === 'level' ? (
-          <LevelSheet me={me} onClose={closeAll} />
-        ) : sheet === 'impact' ? (
+        {sheet === 'impact' ? (
           <View style={styles.sheet}>
             <View style={styles.impactRow}>
               {([['seedling-outline', me.plantsGrown, t('profile.impact.plants')], ['scissors-outline', me.harvests, t('profile.impact.harvests')], ['heart-outline', helped, t('impact.helped')]] as const).map(([ic, v, l]) => (
@@ -192,11 +190,6 @@ function joinList(items: string[], and: string): string {
   return `${items.slice(0, -1).join(', ')} ${and} ${items.at(-1)}`;
 }
 
-/** A plant's everyday name, without the note in brackets ("Tulsi (holy basil)" is "Tulsi"). */
-function plantShort(id: Parameters<typeof getPlant>[0], locale: Locale): string {
-  return getPlant(id).name[locale].replace(/\s*\(.*\)\s*$/, '');
-}
-
 /**
  * The grower's level: the server's (XP floor and gate, never lower than reached), or for an older server the level by
  * XP alone, so the row never breaks.
@@ -225,52 +218,6 @@ export function needList(t: T, needs: readonly GateNeed[]): string {
     return t('profile.lv.need.streak', { n: g.need });
   });
   return joinList(words, t('profile.lv.and'));
-}
-
-/**
- * The Level sheet (founder's pick, 24 Dec 2026): a glass jar on its side that holds soil up to your XP, with
- * sprouts along it; this level and the next at its two ends; the XP and what is left; what the next level opens.
- */
-function LevelSheet({ me, onClose }: { me: Me; onClose: () => void }) {
-  const t = useT();
-  const locale = usePrefs((p) => p.locale);
-  const xp = Math.max(0, Math.floor(me.xp));
-  const view = levelView(me);
-  const lv = { n: view.n, name: chapterName(t, view.n), progress: view.progress };
-  const next = view.maxed ? null : { n: view.n + 1, name: chapterName(t, view.n + 1), minXp: view.nextAt ?? xp };
-  // What the next XP point opens, only when it is the level above yours (a gate can hold you below it).
-  const opensRaw = nextLevelOpens(xp, me.harvests, me.permanentUnlocks);
-  const opens = opensRaw && next && opensRaw.level === next.n ? opensRaw : null;
-  const slotWord = (k: number) => (k === 3 ? t('profile.lv.slot3') : k === 4 ? t('profile.lv.slot4') : t('profile.lv.slot5'));
-  const things = opens ? [...opens.plants.map((id) => plantShort(id, locale)), ...(opens.slot ? [slotWord(opens.slot)] : [])] : [];
-  const line = !next
-    ? t('profile.topLevel')
-    : view.waiting ? t('profile.lv.waiting', { n: next.n, list: needList(t, view.needs) })
-      : things.length ? t('profile.lv.opens', { n: next.n, list: joinList(things, t('profile.lv.and')) }) : t('profile.lv.reach', { n: next.n, name: next.name });
-  const need = next ? next.minXp : xp;
-  return (
-    <View style={styles.lvSheet}>
-      <SoilTrough progress={lv.progress} accessibilityLabel={next ? t('profile.lv.a11y', { xp: n(xp), need: n(need), name: next.name }) : t('profile.topLevel')} />
-      <View style={styles.lvEnds}>
-        <Txt variant="caption" tone="accentText">{lv.name}</Txt>
-        {next ? <Txt variant="caption" tone="textMuted">{t('profile.lv.nextAt', { name: next.name, xp: n(next.minXp) })}</Txt> : null}
-      </View>
-      <View style={styles.lvNums}>
-        <View style={styles.levelTop}>
-          <Txt variant="h1" fixed>{n(xp)}</Txt>
-          <Txt variant="unit" tone="textMuted">{next ? t('profile.lv.ofXp', { xp: n(need) }) : t('profile.lv.xp')}</Txt>
-        </View>
-        {next ? <Txt variant="small" tone="textMuted">{t('profile.lv.toGo', { xp: n(need - xp) })}</Txt> : null}
-      </View>
-      <View style={styles.lvRule} />
-      <View style={styles.lvOpens}>
-        <View style={styles.lvDot}><Icon name={opens && next ? 'lock-closed' : 'trophy'} size={16} tone="textMuted" /></View>
-        <Txt variant="smallStrong" style={styles.lvFlex}>{line}</Txt>
-      </View>
-      <Button label={t('climb.open')} full onPress={() => { onClose(); router.push('/climb'); }} />
-      <Button label={t('common.close')} variant="secondary" full onPress={onClose} />
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({

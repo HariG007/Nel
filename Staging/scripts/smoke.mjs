@@ -786,6 +786,7 @@ try {
     if (!(await page.getByRole('button', { name: l, exact: true }).count())) errors.push(`the drawer should open ${l}`);
   }
   if (!(await page.getByRole('button', { name: 'Inbox', exact: true }).count())) errors.push('the drawer should open the inbox');
+  if (!(await page.getByRole('button', { name: /^Your climb/ }).count())) errors.push('the drawer should open Your climb');
   // No subscription anywhere (founder, 29 Dec 2026).
   if (await page.getByRole('button', { name: /Sprout\+/ }).count()) errors.push('the drawer should have no Sprout+');
   if (!(await page.locator('[data-testid="drawer-profile"]:visible').count())) errors.push('the drawer should open your profile from its top card');
@@ -1808,14 +1809,9 @@ try {
     await page.getByText(/^[0-9]+ of 10$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should count earned badges'));
     await scrollShot('profile', 3);
     await scrollTop();
+    // The level row opens Your climb (1 Jan 2027): brick steps, the vine, you as a pin above your step, one card.
     await tapTopSel('[data-testid="row-level"]', 'the level row');
-    await page.getByRole('progressbar', { name: /^[0-9,]+ of [0-9,]+ XP to \S+$/ }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should show the soil jar toward the next level'));
-    await page.getByText(/^[0-9,]+ to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say how far Level 2 is'));
-    await page.getByText(/^(Level 2 opens |Next is Level 2)/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say what Level 2 opens'));
-    await shot('profile-level');
-    // Your climb (1 Jan 2027): brick steps, the vine, you as a pin above your step, one card about the next level.
-    await tap('See your climb', 'button');
-    await page.locator('[data-testid="climb-scene"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See your climb should open the climb'));
+    await page.locator('[data-testid="climb-scene"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the level row should open Your climb'));
     await page.waitForTimeout(1800); // the steps rise, the vine grows in, the pin drops
     {
       const steps = await page.locator('[data-testid^="climb-step-"]:visible').count();

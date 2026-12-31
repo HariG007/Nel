@@ -11,6 +11,9 @@ the rank settles. Quiet and round: no hard attacks, peaks at -6 dBFS, played at 
 
 refresh.m4a (0.35 s), after a pull to refresh: one soft water drop.
 
+climb.m4a (1.7 s), as Your climb opens: a soft felt-mallet note as each of the six steps bounces in, rising
+through a pentatonic scale (you hear the climb), then the pin landing: a low soft thump and two plucked tine notes.
+
 Writes apps/mobile/assets/sounds/*.m4a.
 """
 import os, subprocess, tempfile
@@ -120,6 +123,53 @@ def refresh():
     return out
 
 
+
+def mallet(t, f, start, level, decay=0.16):
+    """A felt mallet on a wooden bar: the bar's own uneven overtones (1, 3.9, 9.2: a marimba's, not a synth's), a
+    short woody knock of filtered noise at the strike, quick decay. Soft attack, so it never clicks."""
+    x = np.clip(t - start, 0, None)
+    on = (t >= start).astype(float)
+    tone = (np.sin(2 * np.pi * f * x) * np.exp(-x / decay)
+            + 0.22 * np.sin(2 * np.pi * f * 3.9 * x) * np.exp(-x / (decay * 0.28))
+            + 0.06 * np.sin(2 * np.pi * f * 9.2 * x) * np.exp(-x / (decay * 0.12)))
+    att = np.clip(x / 0.004, 0, 1)
+    knock = band(rng.standard_normal(len(t)), 300, 1800) * np.exp(-x / 0.008) * 0.35
+    return (tone * att + knock) * on * level
+
+
+def tine(t, f, start, level, decay=0.55):
+    """A plucked metal tine (a small thumb piano): fundamental, a bright partial at 5.9x that fades fast, and a soft
+    pluck at the start."""
+    x = np.clip(t - start, 0, None)
+    on = (t >= start).astype(float)
+    tone = (np.sin(2 * np.pi * f * x) * np.exp(-x / decay)
+            + 0.18 * np.sin(2 * np.pi * f * 5.9 * x) * np.exp(-x / 0.05)
+            + 0.08 * np.sin(2 * np.pi * f * 2.0 * x) * np.exp(-x / (decay * 0.5)))
+    return tone * np.clip(x / 0.003, 0, 1) * on * level
+
+
+def climb():
+    """climb.m4a (1.7 s), timed to Your climb's entrance (src/features/climb/ClimbScene.tsx): the steps bounce in
+    85 ms apart and each lands about 90 ms after it starts, so each gets a quiet felt-mallet note there, rising through
+    G major pentatonic (G4 A4 B4 D5 E5 G5) and a touch softer at the top; the pin lands about 1.07 s in: a low, soft
+    thump (it settles) and two plucked tine notes a sixth apart (B5 then G6, 60 ms later). A small room, no pads, no
+    sweeps. Peaks at -9 dBFS, then played at the app's low cue volume."""
+    dur = 1.7
+    t = np.arange(int(SR * dur)) / SR
+    out = np.zeros_like(t)
+    for i, f in enumerate((392.0, 440.0, 493.88, 587.33, 659.25, 783.99)):
+        out += mallet(t, f, 0.09 + i * 0.085, 0.30 - i * 0.02)
+    land = 1.07
+    x = np.clip(t - land, 0, None)
+    thump = np.sin(2 * np.pi * (96 + 40 * np.exp(-x / 0.03)) * x) * np.exp(-x / 0.07) * (t >= land) * np.clip(x / 0.006, 0, 1)
+    out += lowpass(thump, 900) * 0.30
+    out += tine(t, 987.77, land + 0.01, 0.27)
+    out += tine(t, 1567.98, land + 0.07, 0.18, decay=0.45)
+    out = room(out, seconds=0.9, wet=0.18)
+    out *= np.clip((dur - t) / 0.25, 0, 1) ** 2
+    out = out / np.max(np.abs(out)) * 10 ** (-9 / 20)
+    return out
+
 def write(name, x):
     os.makedirs(OUT, exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype('<i2')
@@ -136,3 +186,4 @@ def write(name, x):
 if __name__ == '__main__':
     write('reveal', reveal())
     write('refresh', refresh())
+    write('climb', climb())

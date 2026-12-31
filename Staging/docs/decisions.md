@@ -2450,3 +2450,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   background; Lite mode and Reduce Motion show the final scene.
 - 1 Jan 2027: the smoke's Hall of Fame and board-month texts follow the real clock (CI ran past midnight IST on New
   Year and still expected November 2026), and the insights day-pick check taps a snapped day (a missed day has no bar).
+- 1 Jan 2027: Your climb is easy to find: a "Your climb" row in the drawer (with your level), and Profile's Level row
+  opens it directly (the climb shows everything the old level sheet did, so that sheet is retired). The steps bounce in
+  one by one (a spring that overshoots and settles, 85 ms apart), and a short sound plays with them
+  (`climb.m4a`, scripts/build-sounds.py): a soft felt-mallet note as each step lands, rising through G major
+  pentatonic, then the pin landing (a low soft thump and two plucked tine notes), with one light haptic. Real bar and
+  tine overtones, not pure tones; quiet, mixed under other audio; silent with sounds off, in Lite mode or Reduce Motion.

@@ -6,7 +6,8 @@ import Svg, { Circle, Defs, G, LinearGradient as SvgGradient, Path, RadialGradie
 import { color as colors, radius, space, type PathNode } from '@nel/shared';
 import { Avatar, Txt, useStill } from '../../ui';
 import { CLIMB } from '../../ui/climbGeometry';
-import { selectFeedback } from '../../lib/haptics';
+import { selectFeedback, tapFeedback } from '../../lib/haptics';
+import { playCue } from '../../lib/sound';
 import { usePrefs } from '../../state/prefs';
 import { ART_HEIGHT, LEAF_PATH, LEAF_VEINS, STAND_Y, stepBox, vineShape, type VineLeaf } from './vine';
 
@@ -47,6 +48,8 @@ const PIN_H = 70;
 const GAP = 8;
 const RING = 50;
 const AVATAR = 38;
+/** The gap between two steps starting to bounce in (the sound's notes follow it). */
+const STAGGER = 85;
 const PIN_PATH = 'M29,68 C29,68 4,44 4,27 A25,25 0 0 1 54,27 C54,44 29,68 29,68Z';
 
 export interface ClimbSceneProps {
@@ -84,7 +87,7 @@ export const ClimbScene = memo(function ClimbScene(p: ClimbSceneProps) {
   const s = box.w > 0 && box.h > 0 ? Math.min(box.w / CLIMB.width, box.h / (ART_HEIGHT + head), 1.4) : 0;
   const left = (box.w - CLIMB.width * s) / 2;
   const top = box.h - (ART_HEIGHT + head) * s;
-  const motion = useClimbMotion(still, p.playKey, count);
+  const motion = useClimbMotion(still, lite, p.playKey, count);
 
   const anchor = p.onAnchor;
   useEffect(() => {
@@ -108,7 +111,7 @@ export const ClimbScene = memo(function ClimbScene(p: ClimbSceneProps) {
         return (
           <Animated.View
             key={st.n}
-            style={[styles.abs, { left: x, top: y, width: w, height: h, opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [36 * s, 0] }) }] }]}
+            style={[styles.abs, { left: x, top: y, width: w, height: h, opacity: rise.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [48 * s, 0] }) }] }]}
           >
             <Pressable
               onPress={() => select(i)}
@@ -269,7 +272,7 @@ const Vine = memo(function Vine({ you, w, h }: { you: number; w: number; h: numb
  * Every value the scene animates, on the native driver. The entrance plays when the screen opens and when playKey
  * changes; the float and the glow loop only while the screen is focused and the app is in front.
  */
-function useClimbMotion(still: boolean, playKey: string, count: number) {
+function useClimbMotion(still: boolean, lite: boolean, playKey: string, count: number) {
   const rise = useRef(Array.from({ length: 6 }, () => new Animated.Value(still ? 1 : 0))).current;
   const vine = useRef(new Animated.Value(still ? 1 : 0)).current;
   const drop = useRef(new Animated.Value(still ? 1 : 0)).current;
@@ -284,18 +287,24 @@ function useClimbMotion(still: boolean, playKey: string, count: number) {
       return;
     }
     rise.forEach((v) => v.setValue(0)); vine.setValue(0); drop.setValue(0); shine.setValue(0);
+    // The steps bounce in one by one (a spring that overshoots a little and settles), 85 ms apart; the climb's
+    // sound (scripts/build-sounds.py) is timed to this: a soft note as each step lands, then the pin.
     const steps = rise.slice(0, count).map((v, i) => Animated.sequence([
-      Animated.delay(i * 70),
-      Animated.spring(v, { toValue: 1, tension: 120, friction: 14, useNativeDriver: true }),
+      Animated.delay(i * STAGGER),
+      Animated.spring(v, { toValue: 1, tension: 170, friction: 9, useNativeDriver: true }),
     ]));
+    const pinAt = count * STAGGER + 380;
     const a = Animated.parallel([
       ...steps,
-      Animated.sequence([Animated.delay(count * 70 + 160), Animated.timing(vine, { toValue: 1, duration: 520, easing: ease, useNativeDriver: true })]),
-      Animated.sequence([Animated.delay(count * 70 + 360), Animated.spring(drop, { toValue: 1, tension: 150, friction: 9, useNativeDriver: true })]),
-      Animated.sequence([Animated.delay(count * 70 + 240), Animated.timing(shine, { toValue: 1, duration: 1200, easing: Easing.bezier(0.77, 0, 0.175, 1), useNativeDriver: true })]),
+      Animated.sequence([Animated.delay(count * STAGGER + 160), Animated.timing(vine, { toValue: 1, duration: 520, easing: ease, useNativeDriver: true })]),
+      Animated.sequence([Animated.delay(pinAt), Animated.spring(drop, { toValue: 1, tension: 150, friction: 9, useNativeDriver: true })]),
+      Animated.sequence([Animated.delay(count * STAGGER + 240), Animated.timing(shine, { toValue: 1, duration: 1200, easing: Easing.bezier(0.77, 0, 0.175, 1), useNativeDriver: true })]),
     ]);
+    const cue = playCue('climb');
     a.start();
-    return () => a.stop();
+    // One light tap as the pin lands on your step (the same moment as its sound).
+    const landed = setTimeout(() => tapFeedback('light', lite), pinAt + 180);
+    return () => { a.stop(); clearTimeout(landed); cue.fade(); };
   }, [playKey, still, count]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Loops: only while this screen is in front and the app is active. Stopped (and reset) otherwise.
