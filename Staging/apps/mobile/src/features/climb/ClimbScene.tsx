@@ -76,12 +76,14 @@ export const ClimbScene = memo(function ClimbScene(p: ClimbSceneProps) {
     const { width, height } = e.nativeEvent.layout;
     setBox((b) => (Math.abs(b.w - width) < 0.5 && Math.abs(b.h - height) < 0.5 ? b : { w: width, h: height }));
   }, []);
-  // Fit the art (and the room above it) to the space given, never larger than drawn.
-  const s = box.w > 0 && box.h > 0 ? Math.min(box.w / CLIMB.width, box.h / (ART_HEIGHT + HEAD), 1.4) : 0;
-  const left = (box.w - CLIMB.width * s) / 2;
-  const top = box.h - (ART_HEIGHT + HEAD) * s;
   const count = Math.min(STEP_ART.length, p.steps.length);
   const you = Math.max(0, Math.min(count - 1, p.you));
+  // Room above the art only for what stands above the tallest step: the pin on a low step needs none, so the
+  // steps grow to fill the space. Then fit the art to the space given, never larger than 1.4x its drawn size.
+  const head = Math.max(12, HEAD - (CLIMB.fronts[count - 1]! - CLIMB.fronts[you]!));
+  const s = box.w > 0 && box.h > 0 ? Math.min(box.w / CLIMB.width, box.h / (ART_HEIGHT + head), 1.4) : 0;
+  const left = (box.w - CLIMB.width * s) / 2;
+  const top = box.h - (ART_HEIGHT + head) * s;
   const motion = useClimbMotion(still, p.playKey, count);
 
   const anchor = p.onAnchor;
@@ -94,14 +96,14 @@ export const ClimbScene = memo(function ClimbScene(p: ClimbSceneProps) {
   if (!s || !count) return <View style={styles.fill} onLayout={onLayout} testID="climb-scene" />;
   const you0 = stepBox(you);
   const pinX = left + you0.cx * s - PIN_W / 2;
-  const tread = top + (HEAD + you0.y - CLIMB.top * 0.35) * s;
-  const pinTop = top + (HEAD + you0.y - CLIMB.top) * s - GAP - PIN_H;
+  const tread = top + (head + you0.y - CLIMB.top * 0.35) * s;
+  const pinTop = top + (head + you0.y - CLIMB.top) * s - GAP - PIN_H;
   return (
     <View style={styles.fill} onLayout={onLayout} testID="climb-scene">
       {p.steps.slice(0, count).map((st, i) => {
         const b = stepBox(i);
         const w = b.w * s; const h = (CLIMB.top + CLIMB.fronts[i]!) * s;
-        const x = left + b.x * s; const y = top + (HEAD + b.y - CLIMB.top) * s;
+        const x = left + b.x * s; const y = top + (head + b.y - CLIMB.top) * s;
         const rise = motion.rise[i]!;
         return (
           <Animated.View
@@ -113,6 +115,7 @@ export const ClimbScene = memo(function ClimbScene(p: ClimbSceneProps) {
               accessibilityRole="button"
               accessibilityLabel={p.stepLabel(st)}
               accessibilityState={{ selected: p.selected === i }}
+              aria-selected={p.selected === i}
               style={styles.fill}
               testID={`climb-step-${st.n}`}
             >
@@ -135,12 +138,12 @@ export const ClimbScene = memo(function ClimbScene(p: ClimbSceneProps) {
       })}
       <Image
         source={PLINTH}
-        style={[styles.abs, { left, top: top + (HEAD + STAND_Y - CLIMB.plinthTop) * s, width: CLIMB.width * s, height: (CLIMB.plinthTop + CLIMB.plinthFront + CLIMB.plinthShadow) * s }]}
+        style={[styles.abs, { left, top: top + (head + STAND_Y - CLIMB.plinthTop) * s, width: CLIMB.width * s, height: (CLIMB.plinthTop + CLIMB.plinthFront + CLIMB.plinthShadow) * s }]}
         accessibilityIgnoresInvertColors
       />
       <Animated.View
         pointerEvents="none"
-        style={[styles.abs, { left, top: top + HEAD * s, width: CLIMB.width * s, height: ART_HEIGHT * s, opacity: motion.vine, transform: [{ translateY: motion.vine.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}
+        style={[styles.abs, { left, top: top + head * s, width: CLIMB.width * s, height: ART_HEIGHT * s, opacity: motion.vine, transform: [{ translateY: motion.vine.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }]}
       >
         <Vine you={you} w={CLIMB.width * s} h={ART_HEIGHT * s} />
       </Animated.View>

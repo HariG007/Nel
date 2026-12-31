@@ -1988,7 +1988,7 @@ try {
     await page.waitForTimeout(500);
     // A certificate not saved yet puts a dot on the Hall of Fame button.
     await tapTop('Hall of Fame. A certificate is waiting for you.');
-    await page.getByText(HOF.month).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Hall of Fame should list last month'));
+    await page.getByText(HOF.month, { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Hall of Fame should list last month'));
     // Your certificate (also last month) can show before the months do: wait for a winner card.
     await page.getByText('Winner', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => undefined);
     if ((await page.getByText('Winner', { exact: true }).count()) < 3) errors.push('each Hall of Fame month should show its winner');
