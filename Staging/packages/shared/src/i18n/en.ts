@@ -2982,6 +2982,7 @@ export const en = {
   'mi.plantMetaNone': 'Day {day} of {total} · no snaps yet',
   'mi.startPlant': 'Start a plant',
   'mi.plantsNone': 'No plants yet',
+  'hub.shareMilestone': 'Share to feed: a milestone is waiting',
 } as const;
 
 export type MessageKey = keyof typeof en;

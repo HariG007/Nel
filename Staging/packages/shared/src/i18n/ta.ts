@@ -2981,4 +2981,5 @@ export const ta: Messages = {
   'mi.plantMetaNone': '{total}-இல் நாள் {day} · இன்னும் ஸ்னாப் இல்லை',
   'mi.startPlant': 'ஒரு செடியைத் தொடங்கு',
   'mi.plantsNone': 'இன்னும் செடிகள் இல்லை',
+  'hub.shareMilestone': 'ஃபீடில் பகிர்: ஒரு மைல்கல் காத்திருக்கிறது',
 };

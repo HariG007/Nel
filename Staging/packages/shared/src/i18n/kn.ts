@@ -2981,4 +2981,5 @@ export const kn: Messages = {
   'mi.plantMetaNone': '{total} ರಲ್ಲಿ ದಿನ {day} · ಇನ್ನೂ ಸ್ನ್ಯಾಪ್ ಇಲ್ಲ',
   'mi.startPlant': 'ಒಂದು ಗಿಡ ಶುರು ಮಾಡಿ',
   'mi.plantsNone': 'ಇನ್ನೂ ಗಿಡಗಳಿಲ್ಲ',
+  'hub.shareMilestone': 'ಫೀಡ್‌ಗೆ ಹಂಚಿ: ಒಂದು ಮೈಲಿಗಲ್ಲು ಕಾಯುತ್ತಿದೆ',
 };

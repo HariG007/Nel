@@ -2362,6 +2362,9 @@ try {
   const misted = await page.getByRole('checkbox', { name: /^Mist the tray/ }).first().getAttribute('aria-checked').catch(() => null);
   if (misted !== 'true') errors.push(`ticking a care step should stay ticked, aria-checked=${misted}`);
   await scrollShot('hub-mustard', 1);
+  // Share to feed is the header's share button (founder, 31 Dec 2026), not a row in More for this plant.
+  if (!(await page.locator('[data-testid="plant-share"]').count())) errors.push('the plant page header should have a Share to feed button');
+  if (await page.getByRole('button', { name: /^Share to feed\. A collage/ }).count()) errors.push('Share to feed should no longer be a row on the plant page');
   // The rare actions sit in the header's ⋯ menu.
   await page.getByRole('button', { name: 'More options', exact: true }).first().click({ timeout: 8000 }).catch(() => errors.push('no ⋯ menu on the plant page'));
   {

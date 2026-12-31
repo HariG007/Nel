@@ -2325,3 +2325,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - "Ready" is the guide's window as dates (`readyWindow`: cycle min to max), not one promised day.
 - The week from the server is parsed without trust (`parseMyWeek`): bad payloads hide the card, never crash the page. Inputs are capped (2,000 care records, 500 check-ins).
 - Data export removed from this page; a camera button shares a screenshot of it (react-native-view-shot, MIT, in Expo Go). Web says to use the phone's own screenshot.
+
+## 31 Dec 2026: Share to feed moves to the plant page header
+- The "Share to feed" row is gone from More for this plant. A share button sits in the plant page header beside ⋯ (growing plants only), with a dot when a milestone for this plant is waiting to be posted. The journal's and the check-in result's share buttons still open the same screen (`/post/[growId]`).

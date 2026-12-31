@@ -6,7 +6,7 @@ import {
   getPlant, harvestIn, istDayKey, plantRun, space,
   type GrowDetail, type InsightTopic, type MessageKey,
 } from '@nel/shared';
-import { failureOf, useGrow, useHarvestResult, usePlantInsights } from '../../src/services';
+import { failureOf, useGrow, useHarvestResult, usePlantInsights, useShareState } from '../../src/services';
 import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { SwapPlantSheet } from '../../src/features/grow/SwapPlantSheet';
 import { PlantHero } from '../../src/features/grow/PlantHero';
@@ -43,6 +43,8 @@ export default function PlantHub() {
   useEffect(() => () => useChrome.getState().titleAfter(path, null), [path]);
   const [swap, setSwap] = useState(false);
   const g = grow.data;
+  const share = useShareState();
+  const milestoneWaiting = !!g && !!share.data?.milestones?.some((m) => m.growId === g.id);
   const ended = g ? g.status === 'harvested' || g.status === 'failed' : true;
   const qc = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
@@ -64,8 +66,20 @@ export default function PlantHub() {
         options={{
           title: titled ? name : '',
           headerTitle: () => null,
+          // Share to feed lives in the header (founder, 31 Dec 2026), beside ⋯; a dot when a milestone is waiting to be posted.
           headerRight: g && !ended
-            ? () => <RoundButton icon="more" label={t('hub.menu')} onPress={() => setMenu(true)} />
+            ? () => (
+              <View style={styles.headerActions}>
+                <RoundButton
+                  icon="share-up-outline"
+                  label={milestoneWaiting ? t('hub.shareMilestone') : t('hub.share')}
+                  dot={milestoneWaiting}
+                  onPress={() => router.push({ pathname: '/post/[growId]', params: { growId: g.id } })}
+                  testID="plant-share"
+                />
+                <RoundButton icon="more" label={t('hub.menu')} onPress={() => setMenu(true)} />
+              </View>
+            )
             : undefined,
         }}
       />
@@ -186,9 +200,8 @@ function Hub({ g, onTitleAt }: { g: GrowDetail; onTitleAt: (y: number) => void }
       <FlowSection title={t('hub.more')}>
         <NavRows
           items={[
-            // The plant's snaps live in the journal on this phone; a collage of them can go to the feed (29 Dec 2026).
+            // The plant's snaps live in the journal on this phone; sharing a collage to the feed is the header's share button.
             { icon: 'journal-outline', label: t('hub.journal'), sub: t('hub.journal.sub'), onPress: () => router.push({ pathname: '/journal', params: { growId: g.id } }) },
-            ...(!ended ? [{ icon: 'share-up-outline' as const, label: t('hub.share'), sub: t('hub.share.sub'), onPress: () => router.push({ pathname: '/post/[growId]', params: { growId: g.id } }) }] : []),
             { icon: 'medkit-outline', label: t('hub.doctor'), sub: t('hub.doctor.sub'), onPress: () => router.push({ pathname: '/doctor/[id]', params: { id: g.id } }) },
             // Grow Talk (30 Dec 2026): this plant's ten rooms.
             { icon: 'chat-outline', label: t('gt.title'), sub: t('gt.openSub'), onPress: () => router.push({ pathname: '/learn', params: { tab: 'talk', plant: g.plantId } }) },
@@ -262,6 +275,7 @@ function HarvestStrip({ growId }: { growId: string }) {
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   page: { gap: space.lg },
   folds: { gap: space.sm },
 });
