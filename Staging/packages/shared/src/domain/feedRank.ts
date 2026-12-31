@@ -174,7 +174,8 @@ export function blend<T extends RankItem>(inNet: readonly Ranked<T>[], outNet: r
 /**
  * One tab's page. Today: your fresh posts, the people you follow (their snap days too), then suggested posts to fill
  * it; Nearby: posts and snap days from your city, nearer first among equals; Discover: posts from people you do not follow yet.
- * Snap days (status): on Today only from people you follow; on Nearby from growers in your city; never on Discover.
+ * Snap days (status): on Today only from people you follow; on Nearby from growers in your city; on Discover from
+ * people you do not follow yet.
  */
 export function buildFeed<T extends RankItem>(tab: FeedTab, items: readonly T[], v: Viewer, nowMs: number, rawLimits?: unknown): Array<T & { reason: FeedReason }> {
   const l = clampFeedLimits(rawLimits);
@@ -213,7 +214,9 @@ export function buildFeed<T extends RankItem>(tab: FeedTab, items: readonly T[],
     const near = pool.filter((x) => !mine(x) && x.city === v.city && x.distanceBand !== null);
     page = diversify(rank(near, () => 'nearby'), l.perAuthor, l.pageMax);
   } else {
-    const others = pool.filter((x) => !mine(x) && !followed(x) && x.kind !== 'status');
+    // Discover is everyone you do not follow yet, posts and snap days (city and band only), so its plant, stage
+    // and language filters have growers to find.
+    const others = pool.filter((x) => !mine(x) && !followed(x));
     page = diversify(rank(others, () => 'suggested'), l.perAuthor, l.pageMax);
   }
   page = liftTop(page, v, now, l);

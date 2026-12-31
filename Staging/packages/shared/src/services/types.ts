@@ -1012,7 +1012,11 @@ export interface NelService {
    * is the plain list of people you follow (newest first) for the cold-start check. `seen`: post ids already shown
    * on this phone, so a refresh brings up what is new (capped by `cleanSeen`).
    */
-  getFeed(tab: 'today' | 'following' | 'nearby' | 'discover', opts?: { seen?: readonly string[] }): Promise<Result<FeedItem[]>>;
+  /**
+   * `suggest`: one item per grower you do not follow yet (their best-cheered post or today's snap day), at most 10,
+   * for "Growers to follow" while you follow few people. Not a feed: the app ranks it by language and city.
+   */
+  getFeed(tab: 'today' | 'following' | 'nearby' | 'discover' | 'suggest', opts?: { seen?: readonly string[] }): Promise<Result<FeedItem[]>>;
   /** What I can post to the feed now: this week's free share and any milestone waiting (founder, 29 Dec 2026). */
   getShareState(): Promise<Result<ShareView>>;
   /** Posts a collage of journal photos. The photos are uploaded small; a retry with the same key posts once. */

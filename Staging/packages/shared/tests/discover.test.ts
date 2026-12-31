@@ -110,3 +110,15 @@ test('service: follow requests appear while the account is followers-only; appro
   const again = await s.answerFollowRequest('fr_kavya', true);
   assert.ok(!again.ok && again.error.kind === 'not_found');
 });
+
+test('service: suggest lists each grower I do not follow once, never me', async () => {
+  const s = svc();
+  const r = await s.getFeed('suggest');
+  assert.ok(r.ok);
+  const ids = r.data.map((x) => x.growerId);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.length > 0 && ids.length <= 10);
+  assert.ok(!ids.includes('u_karthik') && !ids.includes('u_meena'), 'followed growers are not suggested');
+  const me = await s.getMe();
+  assert.ok(me.ok && !ids.includes(me.data.id));
+});

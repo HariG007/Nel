@@ -502,13 +502,13 @@ export function useImpact() {
  * key, so marking posts seen never refetches by itself; a pull to refresh does. The answer is checked: anything but a
  * list of posts with an id becomes an empty page, never a crash.
  */
-export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
+export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover' | 'suggest') {
   const scenario = useScenario();
   return useQuery({
     queryKey: ['feed', tab, scenario],
     queryFn: async () => {
       const list = await call(scenario, () => service.getFeed(tab, { seen: useSeenPosts.getState().seen }));
-      return Array.isArray(list) ? list.filter((x) => x && typeof x.id === 'string' && typeof x.growerId === 'string').slice(0, tab === 'following' ? 40 : 20) : [];
+      return Array.isArray(list) ? list.filter((x) => x && typeof x.id === 'string' && typeof x.growerId === 'string').slice(0, tab === 'following' ? 40 : tab === 'suggest' ? 10 : 20) : [];
     },
   });
 }

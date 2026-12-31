@@ -1407,12 +1407,13 @@ try {
     const at = await page.evaluate(() => {
       for (const el of document.querySelectorAll('[data-testid="cheer-button"]')) {
         const r = el.getBoundingClientRect();
-        if (r.width && r.left >= 0 && r.right <= innerWidth + 1) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        if (r.width && r.left >= 0 && r.right <= innerWidth + 1) return { x: r.left + r.width / 2, y: r.top + r.height / 2, label: el.getAttribute('aria-label') ?? '' };
       }
       return null;
     });
     if (!at) errors.push('the sprout on screen should have a Cheer button');
-    else await page.mouse.click(at.x, at.y);
+    // Already cheered from the feed: a tap would take it back, so only an uncheered sprout is tapped.
+    else if (!at.label.startsWith('Cheered: ')) await page.mouse.click(at.x, at.y);
   }
   // A cheer is quiet (30 Dec 2026): the button turns to "Cheered", and no toast says so.
   {

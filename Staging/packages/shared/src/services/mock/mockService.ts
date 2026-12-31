@@ -77,7 +77,7 @@ import {
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
 import { followingOrder, nearbyPosts, requestsToShow, type FollowRequest } from '../../domain/discover.ts';
-import { buildFeed, cleanSeen, FEED_DEFAULTS } from '../../domain/feedRank.ts';
+import { buildFeed, cleanSeen, FEED_DEFAULTS, growersToWatch } from '../../domain/feedRank.ts';
 import { revealFor, revealOpen } from '../../domain/reveal.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
 import { checkIntro, cleanIntroText, FOLLOW_REQUESTS_PER_DAY, INTRO_CARDS, REPORT_REASONS, type IntroStory } from '../../domain/profile.ts';
@@ -1667,6 +1667,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         meId: me.id, city: me.browseOnly ? null : me.city, following, language: me.locale,
         myPlants: new Set(active().map((g) => g.plantId as string)), seen: new Set(cleanSeen(opts?.seen)), cheered,
       };
+      if (tab === 'suggest') return growersToWatch(visible, viewer, 10);
       return buildFeed(tab === 'nearby' ? 'nearby' : tab === 'discover' ? 'discover' : 'today', visible, viewer, nowMs);
     }, []),
     getShareState: () => run<ShareView>(() => {

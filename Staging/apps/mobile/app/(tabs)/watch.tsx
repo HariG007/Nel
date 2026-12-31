@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -80,7 +80,8 @@ export default function WatchScreen() {
   const show = request ? { index: TABS.indexOf(request.tab), id: request.id } : null;
   const requests = useFollowRequests();
   const pending = requests.data?.length ?? 0;
-  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} picks={picks} onReact={react} />;
+  const suggestFeed = useFeed('suggest');
+  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} suggestPool={suggestFeed.data} picks={picks} onReact={react} />;
 
   return (
     <CategoryPager
@@ -112,8 +113,9 @@ export default function WatchScreen() {
   );
 }
 
-function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
-  tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; picks: Record<string, CheerReaction>;
+function FeedPage({ tab, me, coldStart, following, suggestPool, picks, onReact }: {
+  tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; suggestPool: FeedItem[] | undefined;
+  picks: Record<string, CheerReaction>;
   onReact: (item: FeedItem, r: CheerReaction | null, opts?: { quiet?: boolean }) => Promise<boolean>;
 }) {
   const t = useT();
@@ -126,6 +128,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   const [picked, setPicked] = useState<DiscoverFilter>(DISCOVER_ALL);
   const follow = useSetFollow();
   const [follows, setFollows] = useState<Record<string, FollowState>>({});
+  const pinned = useRef<string[] | null>(null);
   const data = feed.data ?? [];
 
   // Nearby (S11): your city only, nearest band first; a band chip narrows it. Discover (S12): plant, stage and
@@ -187,13 +190,24 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   }
 
   // Suggested growers by language, then city (PRD 3.3); always one Welcome Crew grower among them (PRD 6.1).
-  const ranked = tab === 'today' && me && coldStart
-    ? [...new Map<string, FeedItem>(data.map((f) => [f.growerId, f])).values()]
-        .filter((f) => f.growerId !== me.id)
-        .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || Number(b.city === me.city) - Number(a.city === me.city))
-    : [];
-  const crew = ranked.find((f) => f.welcomeCrew);
-  const suggestions = crew && !ranked.slice(0, 4).includes(crew) ? [...ranked.slice(0, 3), crew] : ranked.slice(0, 4);
+  // The pool is every grower I do not follow yet (the server's suggest list), then anyone on Today; the rows stay put
+  // for this visit once shown, so following someone turns their button to Following instead of moving the list.
+  let suggestions: FeedItem[] = [];
+  if (tab === 'today' && me && coldStart) {
+    const pool = new Map<string, FeedItem>();
+    for (const f of [...(suggestPool ?? []), ...data]) if (f && !pool.has(f.growerId)) pool.set(f.growerId, f);
+    const kept = pinned.current;
+    if (kept && kept.length && kept.every((id) => pool.has(id))) suggestions = kept.map((id) => pool.get(id)!);
+    else {
+      const followed = new Set((following ?? []).map((f) => f.growerId));
+      const ranked = [...pool.values()]
+        .filter((f) => f.growerId !== me.id && !followed.has(f.growerId) && (follows[f.growerId] ?? 'none') === 'none')
+        .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || Number(b.city === me.city) - Number(a.city === me.city));
+      const crew = ranked.find((f) => f.welcomeCrew);
+      suggestions = crew && !ranked.slice(0, 4).includes(crew) ? [...ranked.slice(0, 3), crew] : ranked.slice(0, 4);
+      if (suggestions.length) pinned.current = suggestions.map((f) => f.growerId);
+    }
+  }
   const toggleFollow = (id: string) => {
     const on = (follows[id] ?? 'none') === 'none';
     follow.mutate({ id, on }, { onSuccess: (st) => setFollows((m) => ({ ...m, [id]: st })) });
