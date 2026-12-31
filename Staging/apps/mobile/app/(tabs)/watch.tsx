@@ -81,7 +81,8 @@ export default function WatchScreen() {
   const requests = useFollowRequests();
   const pending = requests.data?.length ?? 0;
   const suggestFeed = useFeed('suggest');
-  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} suggestPool={suggestFeed.data} picks={picks} onReact={react} />;
+  const discoverFeed = useFeed('discover');
+  const page = (tab: Tab) => <FeedPage key={tab} tab={tab} me={me.data} coldStart={coldStart} following={followingFeed.data} suggestPool={suggestFeed.data} othersPool={discoverFeed.data} picks={picks} onReact={react} />;
 
   return (
     <CategoryPager
@@ -113,8 +114,9 @@ export default function WatchScreen() {
   );
 }
 
-function FeedPage({ tab, me, coldStart, following, suggestPool, picks, onReact }: {
+function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, picks, onReact }: {
   tab: Tab; me: Me | undefined; coldStart: boolean; following: FeedItem[] | undefined; suggestPool: FeedItem[] | undefined;
+  othersPool: FeedItem[] | undefined;
   picks: Record<string, CheerReaction>;
   onReact: (item: FeedItem, r: CheerReaction | null, opts?: { quiet?: boolean }) => Promise<boolean>;
 }) {
@@ -163,12 +165,14 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, picks, onReact }
   const garden = useGarden();
   const seen = useSeenSprouts();
   // The strip plays in the same order as the player (PRD 6.1), so a tap opens the player at that sprout.
-  const sprouts = useMemo(() => (tab === 'today' && me ? sproutQueue(data, {
+  // Sprouts draw on everyone who snapped today (Today plus Discover, which holds the people I do not follow yet);
+  // sproutQueue keeps them to people I follow once three of them have one.
+  const sprouts = useMemo(() => (tab === 'today' && me ? sproutQueue([...data, ...(othersPool ?? [])], {
     meId: me.id,
     city: me.browseOnly ? null : me.city,
     following: new Set((following ?? []).map((f) => f.growerId)),
     myPlants: new Set((garden.data ?? []).map((g) => g.plantId)),
-  }) : []), [tab, me, data, following, garden.data]);
+  }) : []), [tab, me, data, othersPool, following, garden.data]);
   const watched = seenToday(seen, new Date());
 
   if (feed.isPending) {

@@ -1895,7 +1895,8 @@ try {
     const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /podium|block-|plinth|rays/.test(i.src)).map((i) => i.naturalWidth));
     if (art.length < 5 || art.some((w) => !w)) errors.push(`the podium art should load (${JSON.stringify(art)})`);
     const rows = await page.locator('[data-testid="board-row"]:visible').count();
-    if (rows < 8) errors.push(`the city board should list ranked rows under the podium (saw ${rows})`);
+    // Ranks 4 to 10 always list; rows around my place add more only when I am not last (month-end boards can put me last).
+    if (rows < 7) errors.push(`the city board should list ranked rows under the podium (saw ${rows})`);
     const mine = await page.locator('[data-testid="board-mebar"] [aria-label^="Your place"]').first().getAttribute('aria-label', { timeout: 5000 }).catch(() => null);
     if (!/^Your place: [0-9]+\. [0-9]+ points\./.test(mine ?? '')) errors.push(`your place should be pinned at the bottom (${mine})`);
     if (!(await page.locator('[aria-label$="since yesterday"]').count())) errors.push('rows should show movement since yesterday');
@@ -2163,7 +2164,12 @@ try {
     // The snapped-today card needs more than three people I follow (founder, 31 Dec 2026): with Farhan alone his
     // snap day stays a row, and there is no card (the rule itself is tested in watch.test.ts).
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no snapped-today card for one person I follow');
-    if (!(await onToday('status-f_6'))) errors.push("with fewer than four, a followed grower's snap day stays a row");
+    {
+      // The feeds refetch after a follow: give Today a moment to bring his snap day in.
+      let row = false;
+      for (let i = 0; i < 20 && !row; i++) { row = await onToday('status-f_6'); if (!row) await page.waitForTimeout(250); }
+      if (!row) errors.push("with fewer than four, a followed grower's snap day stays a row");
+    }
     await shot('watch-followed-row');
     if (await onToday('status-f_2')) errors.push("Meena's snap day (not followed here) should not be on Today");
     await expectText('Snapped today · Day 11 of 25', "a followed grower's snap-day row says the day");

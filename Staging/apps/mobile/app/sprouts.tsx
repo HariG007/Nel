@@ -39,11 +39,13 @@ export default function SproutsScreen() {
   const me = useMe();
   const today = useFeed('today');
   const following = useFeed('following');
+  // People I do not follow yet, for the sprouts that fill in while I follow few (sproutQueue decides).
+  const others = useFeed('discover');
   const garden = useGarden();
 
   const queue = useMemo(() => {
-    if (!today.data || !me.data) return null;
-    return sproutQueue(today.data, {
+    if (!today.data || !me.data || others.isPending) return null;
+    return sproutQueue([...today.data, ...(others.data ?? [])], {
       meId: me.data.id,
       city: me.data.browseOnly ? null : me.data.city,
       following: new Set((following.data ?? []).map((f) => f.growerId)),
@@ -51,12 +53,12 @@ export default function SproutsScreen() {
     });
     // The order is fixed for this visit: following someone mid-play must not reshuffle the sequence.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today.data, me.data]);
+  }, [today.data, me.data, others.isPending]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/watch'));
   const shell = (body: ReactNode) => <Shell onClose={close} label={t('sprouts.close')}>{body}</Shell>;
 
-  if (today.isPending || me.isPending) return shell(<LoadingState rows={3} />);
+  if (today.isPending || me.isPending || others.isPending) return shell(<LoadingState rows={3} />);
   if (today.isError) return shell(<ErrorState failure={failureOf(today.error)} onRetry={() => today.refetch()} />);
   if (me.isError) return shell(<ErrorState failure={failureOf(me.error)} onRetry={() => me.refetch()} />);
   if (!queue || queue.length === 0) {
