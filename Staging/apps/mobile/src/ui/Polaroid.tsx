@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, TextInput, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bodyFontFor, color as colors, font, radius, shadow, space } from '@nel/shared';
@@ -124,13 +124,13 @@ export function ShareComposer({ value, onChange, placeholder, label, max, meta, 
   const locale = usePrefs((s) => s.locale);
   const large = usePrefs((s) => s.largeText);
   const insets = useSafeAreaInsets();
-  const [focused, setFocused] = useState(false);
   const n = [...value].length;
   const size = large ? 19 : 16;
   const lh = large ? 26 : LINE_H;
   return (
     <View style={[styles.panel, { paddingBottom: insets.bottom + space.sm, marginBottom: -(insets.bottom + space.sm) }]}>
-      <View style={[styles.area, { borderColor: error ? colors.danger : focused ? colors.accent : 'transparent' }]}>
+      {/* No line inside the field (founder, 31 Dec 2026): a red edge only when the line cannot go out. */}
+      <View style={[styles.area, { borderColor: error ? colors.danger : 'transparent' }]}>
         <TextInput
           value={value}
           onChangeText={(v) => onChange([...v].slice(0, max).join(''))}
@@ -139,8 +139,7 @@ export function ShareComposer({ value, onChange, placeholder, label, max, meta, 
           multiline
           textAlignVertical="top"
           scrollEnabled
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          underlineColorAndroid="transparent"
           accessibilityLabel={label}
           accessibilityHint={error ?? undefined}
           testID="share-caption"
