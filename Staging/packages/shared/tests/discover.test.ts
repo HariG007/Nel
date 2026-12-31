@@ -78,11 +78,12 @@ import { createMockService } from '../src/services/mock/mockService.ts';
 
 const svc = () => createMockService({ latencyMs: 0, now: () => new Date('2026-12-15T06:00:00.000Z'), scenario: 'normal' });
 
-test('service: Nearby lists only your city, nearest band first; Following newest first', async () => {
+test('service: Nearby lists your city only, ranked; Following newest first', async () => {
   const s = svc();
   const near = await s.getFeed('nearby');
   assert.ok(near.ok);
-  assert.deepEqual(near.data.map((x) => x.growerNickname), ['Lakshmi', 'Karthik', 'Farhan', 'Arjun']);
+  assert.deepEqual(near.data.map((x) => x.growerNickname).sort(), ['Arjun', 'Farhan', 'Karthik', 'Lakshmi']);
+  assert.ok(near.data.every((x) => x.reason === 'nearby' || x.reason === 'top'));
   assert.ok(near.data.every((x) => x.city === 'Bengaluru' && x.distanceBand !== null));
   const fol = await s.getFeed('following');
   assert.ok(fol.ok);

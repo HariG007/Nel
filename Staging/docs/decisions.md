@@ -2349,3 +2349,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Photos are 4:3 (were square), each with its Day N at the top left (`FeedItem.photoDays`, oldest first) and "1 / 3" at the top right; the milestone tag stays at the bottom left.
 - The grower's line folds to two lines with "Read more" (measured, so it shows only when there is more), which opens the rest with a soft resize; "Show less" folds it.
 - Days to harvest is a quiet chip with the date ("Harvest · Sat 2 Jan", or "Harvest day"), beside a "Grow this too" chip, in place of the bar and the separate link. A shared post shows its time without "Live" and the green dot.
+
+## 31 Dec 2026: ranked Watch feeds, empty-feed podium, tab bar that tucks away
+
+- **Feeds are ranked on the server** (`buildFeed` in `domain/feedRank.ts`), the way X, Instagram and LinkedIn do it:
+  candidate sources (in-network, out-of-network, your city) → one light score (recency half-life 18 h, log-damped
+  cheers, closeness, plus small bonuses for milestones and the Welcome Crew) → author diversity (at most 2 each, never back to back)
+  → blend (suggested posts at most half, never two in a row while in-network remains) → the most-cheered post of the
+  last 24 h lifted into the top 3 → **capped at 20**. Every limit is server-driven and clamped (`clampFeedLimits`).
+- **Refresh brings the new posts**: what was on screen is sent as `seen` (capped at 300, ids checked), and seen posts sink.
+- **Snap days (status) on Today come only from people you follow**. Nearby shows your city (posts and snap days, city and
+  band only). Discover never shows your own posts or people you follow.
+- **Few or no follows**: suggested growers to follow and out-of-network posts fill Today (under 3 followed people
+  with anything today); the sprouts strip falls back to others until 3 followed people have one.
+- **Empty tab**: the tabs stay (stable navigation), and an empty tab shows the month's top three on the podium for that
+  tab's board (rising / city / state) with "See the leaderboard"; with nobody on the board, "Be the first" with Snap and an invite.
+- **Watch only: the tab bar hides while the feed scrolls down** and comes back after 0.5 s of scrolling up, at
+  the top and at the end of the feed. It moves on the native driver, takes no taps and leaves the screen reader while
+  hidden. It never hides while a screen reader runs, and it shows at once on a page change or when you leave the
+  screen. Lite and Reduce Motion skip the slide. The rule is `barScroll` (pure, tested).

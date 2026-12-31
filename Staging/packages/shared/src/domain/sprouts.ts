@@ -4,7 +4,7 @@ import { bandRank, type DistanceBand } from './area.ts';
 /**
  * Today's Sprouts (PRD 6.1): a 30-second, auto-advancing sequence of 3-second loops, about 8 to 10 plants.
  * Order: followed growers first, then growers in your city (nearest band first), then plants like yours, then the
- * rest. One sprout per grower, never your own. Pure functions; the server builds the same order.
+ * rest; the others only while few people you follow have one (`fillBelow`). One sprout per grower, never your own. Pure functions; the server builds the same order.
  */
 
 export const SPROUT_LOOP_MS = 3000;
@@ -30,7 +30,15 @@ export interface SproutContext {
   city: string | null;
   following: ReadonlySet<string>;
   myPlants: ReadonlySet<PlantId>;
+  /**
+   * Sprouts come from people you follow (founder, 31 Dec 2026). Only while fewer than this many of them have one do
+   * others (nearby, plants like yours) fill in, so a new grower's strip is not empty. 0 never fills.
+   */
+  fillBelow?: number;
 }
+
+/** The fewest followed sprouts before the strip stops filling with others. */
+export const SPROUT_FILL_BELOW = 3;
 
 export function sproutReason(x: SproutSource, ctx: SproutContext): SproutReason {
   if (ctx.following.has(x.growerId)) return 'following';
@@ -47,8 +55,10 @@ export function sproutQueue<T extends SproutSource>(items: readonly T[], ctx: Sp
     const had = newest.get(x.growerId);
     if (!had || x.postedAt > had.postedAt) newest.set(x.growerId, x);
   }
-  return [...newest.values()]
-    .map((x) => ({ ...x, reason: sproutReason(x, ctx) }))
+  const all = [...newest.values()].map((x) => ({ ...x, reason: sproutReason(x, ctx) }));
+  const fill = typeof ctx.fillBelow === 'number' && Number.isFinite(ctx.fillBelow) ? Math.max(0, ctx.fillBelow) : SPROUT_FILL_BELOW;
+  const followed = all.filter((x) => x.reason === 'following').length;
+  return (followed >= fill ? all.filter((x) => x.reason === 'following') : all)
     .sort((a, b) =>
       REASON_RANK[a.reason] - REASON_RANK[b.reason]
       || bandRank(a.distanceBand) - bandRank(b.distanceBand)

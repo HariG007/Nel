@@ -3010,6 +3010,20 @@ export const en = {
   'watch.harvestOn': 'Harvest · {date}',
   'watch.more': 'Read more',
   'watch.less': 'Show less',
+  'feed.fb.today': 'Growers to watch',
+  'feed.fb.todaySub': 'Follow a few, and their snaps and posts fill your Today.',
+  'feed.fb.nearby': 'Top growers in {city}',
+  'feed.fb.nearbySub': 'No posts near you yet. These growers lead your city this month.',
+  'feed.fb.discover': 'This month’s top growers',
+  'feed.fb.discoverSub': 'Nothing new to discover right now. Start with these.',
+  'feed.fb.board': 'See the leaderboard',
+  'feed.fb.firstTitle': 'Be the first to share',
+  'feed.fb.firstBody.today': 'Nobody you follow has posted yet. Snap your plant today, and share it at a milestone.',
+  'feed.fb.firstBody.nearby': 'No one near you has posted yet. Your first post could start it here.',
+  'feed.fb.firstBody.discover': 'There is nothing to discover yet. Invite a friend who grows, or share your own.',
+  'feed.fb.snap': 'Snap now',
+  'feed.reason.suggested': 'Suggested for you',
+  'feed.reason.top': 'Most cheered today',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { color as colors, radius, shadow, space, zIndex, type MessageKey } from '@nel/shared';
 import { tapFeedback } from '../lib/haptics';
 import { useT } from '../lib/i18n';
 import { usePrefs } from '../state/prefs';
+import { useChrome } from '../state/chrome';
+import { useSystemFlag } from '../lib/a11y';
 import { GlassLayers, useGlassState } from './GlassChrome';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -31,6 +33,9 @@ const TABS: Record<string, { icon: IconName; iconOn: IconName; label: MessageKey
 };
 
 const PAD = 6;
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const HIDE_MS = 200;
+const SHOW_MS = 240;
 /** The floating bar's height (tab row plus its padding); pages pin footers just above it. */
 export const TAB_BAR_HEIGHT = 58 + 2 * (PAD + 1);
 
@@ -40,6 +45,10 @@ export const TAB_BAR_HEIGHT = 58 + 2 * (PAD + 1);
  *
  * At the top of a tab it is the solid white pill; once that tab's content scrolls under it, it turns to glass
  * (GlassChrome), and grey labels turn black so they stay AA over any photo.
+ *
+ * A feed screen may tuck it away while scrolling down (useChrome.barHiddenAt, Watch only): it slides below the
+ * screen edge on the native driver, takes no touches and leaves the screen reader while away. Lite mode and
+ * Reduce Motion hide and show it at once; it only ever hides for the screen that asked, while that screen shows.
  */
 export function TabBar({ state, onSnap, dots }: TabBarProps) {
   const insets = useSafeAreaInsets();
@@ -53,6 +62,22 @@ export function TabBar({ state, onSnap, dots }: TabBarProps) {
   const path = `/${state.routes[state.index]?.name ?? ''}`;
   const glassState = useGlassState(path);
   const glass = glassState.glass;
+  const hidden = useChrome((s) => s.barHiddenAt === path);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const bottom = Math.max(insets.bottom, space.sm) + space.xs;
+  // Far enough that the shadow is gone too.
+  const away = TAB_BAR_HEIGHT + bottom + space.lg;
+  const slide = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const to = hidden ? 1 : 0;
+    if (lite || reduceMotion) {
+      slide.setValue(to);
+      return;
+    }
+    const anim = Animated.timing(slide, { toValue: to, duration: hidden ? HIDE_MS : SHOW_MS, easing: EASE_OUT, useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [hidden, lite, reduceMotion, slide]);
 
   useEffect(() => {
     if (!itemW) return;
@@ -67,7 +92,13 @@ export function TabBar({ state, onSnap, dots }: TabBarProps) {
   }, [state.index, itemW, lite, x]);
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, space.sm) + space.xs }]}>
+    <Animated.View
+      testID={hidden ? 'tab-bar-hidden' : 'tab-bar-shown'}
+      pointerEvents={hidden ? 'none' : 'box-none'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      style={[styles.wrap, { bottom, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, away] }) }] }]}
+    >
       <View
         testID={glass ? 'tab-bar-glass' : 'tab-bar-solid'}
         style={styles.bar}
@@ -105,7 +136,7 @@ export function TabBar({ state, onSnap, dots }: TabBarProps) {
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

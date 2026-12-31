@@ -53,6 +53,8 @@ export interface FeedPostProps {
   live: string; // "Live · 7:40 am", or a shared post's time
   /** The green live dot: a live snap only, never a post shared later. */
   liveDot?: boolean;
+  /** Why a post from someone you do not follow is here ("Suggested for you", "Most cheered today"), above the grower. */
+  kicker?: string;
   source: ImageSourcePropType;
   photoLabel: string;
   title: string;
@@ -183,7 +185,8 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
   const pick = p.reactions.find((r) => r.key === p.picked) ?? p.reactions.find((r) => r.key === DEFAULT_CHEER);
   return (
     <View style={styles.post}>
-      <Pressable onPress={p.onOpenGrower} accessibilityRole="button" accessibilityLabel={`${p.grower}, ${p.place}`} style={styles.head}>
+      {p.kicker ? <Txt variant="caption" tone="textMuted" style={styles.kicker} numberOfLines={1}>{p.kicker}</Txt> : null}
+      <Pressable onPress={p.onOpenGrower} accessibilityRole="button" accessibilityLabel={`${p.kicker ? `${p.kicker}. ` : ''}${p.grower}, ${p.place}`} style={styles.head}>
         <Avatar name={p.grower} size={36} />
         <View style={styles.flex}>
           <Txt variant="bodyStrong" numberOfLines={1}>{p.grower}</Txt>
@@ -487,6 +490,7 @@ const styles = StyleSheet.create({
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusName: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.gutter },
+  kicker: { paddingHorizontal: space.gutter, marginBottom: -4 },
   live: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
   photo: { marginHorizontal: space.gutter, aspectRatio: 1, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },

@@ -94,6 +94,10 @@ test('mute: still followed, gone from feeds; block: unfollows, gone everywhere, 
   const follow = await s.setFollow('u_meena', true);
   assert.equal(!follow.ok && follow.error.code, 'blocked');
   await s.block('u_meena', false);
+  // Unblocked, she is a stranger again: her snap day shows on Today only once I follow her back.
+  const stranger = await s.getFeed('today');
+  assert.ok(stranger.ok && !stranger.data.some((x) => x.growerId === 'u_meena'));
+  await s.setFollow('u_meena', true);
   const back = await s.getFeed('today');
   assert.ok(back.ok && back.data.some((x) => x.growerId === 'u_meena'));
 });

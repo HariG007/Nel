@@ -24,6 +24,7 @@ import type { SoonGame } from '../domain/splash.ts';
 import type { Shop } from '../domain/shop.ts';
 import type { MilestoneKind, ShareInput, ShareState } from '../domain/share.ts';
 import type { SponsorPlacement, SponsorSlot } from '../domain/sponsors.ts';
+import type { FeedReason } from '../domain/feedRank.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, MyWeek, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
@@ -391,6 +392,8 @@ export interface FeedItem {
   postedAt: string;
   stage: Stage;
   language: Locale;
+  /** Why it is on this page (`buildFeed`): your own, someone you follow, the day's most cheered, nearby, or suggested. */
+  reason?: FeedReason;
 }
 
 /** The share state with the plants I could post about. */
@@ -1004,7 +1007,12 @@ export interface NelService {
   setStage(growId: string, stage: Stage): Promise<Result<{ stage: Stage; milestone: MilestoneKey | null }>>;
 
   // Watch (S09 to S18)
-  getFeed(tab: 'today' | 'following' | 'nearby' | 'discover'): Promise<Result<FeedItem[]>>;
+  /**
+   * A feed page, ranked on the server (`buildFeed`, at most FEED_DEFAULTS.pageMax): Today, Nearby, Discover; 'following'
+   * is the plain list of people you follow (newest first) for the cold-start check. `seen`: post ids already shown
+   * on this phone, so a refresh brings up what is new (capped by `cleanSeen`).
+   */
+  getFeed(tab: 'today' | 'following' | 'nearby' | 'discover', opts?: { seen?: readonly string[] }): Promise<Result<FeedItem[]>>;
   /** What I can post to the feed now: this week's free share and any milestone waiting (founder, 29 Dec 2026). */
   getShareState(): Promise<Result<ShareView>>;
   /** Posts a collage of journal photos. The photos are uploaded small; a retry with the same key posts once. */

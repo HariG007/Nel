@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated, Easing, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions,
   type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color as colors, radius, shadow, space } from '@nel/shared';
-import { usePathname } from 'expo-router';
+import { BAR_SCROLL, BAR_START, barReset, barScroll, barTimerFired, color as colors, radius, shadow, space, type BarCmd, type BarScrollState } from '@nel/shared';
+import { useFocusEffect, usePathname } from 'expo-router';
 import { usePrefs } from '../state/prefs';
 import { useChrome } from '../state/chrome';
 import { useSystemFlag } from '../lib/a11y';
@@ -118,7 +118,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
  * underline with the finger. Lite mode jumps between pages without animation. Every page scrolls on its
  * own, pulls to refresh and shows the offline banner.
  */
-export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false, show, swipe = true }: {
+export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshing = false, show, swipe = true, hideTabBar = false }: {
   /**
    * The app's top bar row (menu button, small title, round actions). The small title shows while the sub line
    * (which then carries the large title) is tucked away.
@@ -141,6 +141,11 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
    * carousels) get every horizontal drag.
    */
   swipe?: boolean;
+  /**
+   * Tuck the bottom tab bar away while the active page scrolls down; it comes back after half a second of
+   * scrolling up, at the top and at the end (barScroll in @nel/shared). Never while a screen reader runs.
+   */
+  hideTabBar?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const lite = usePrefs((s) => s.lite);
@@ -242,6 +247,40 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
     }
   };
   const pageY = useRef<number[]>([]);
+
+  // The tab bar: one pure step per scroll event (barScroll), one timer for the half-second show; the store
+  // changes only when the bar flips, never per frame.
+  const setBarHidden = useChrome((s) => s.setBarHidden);
+  const screenReader = useSystemFlag('screenReader');
+  const barOn = hideTabBar && !screenReader;
+  const barSt = useRef<BarScrollState>(BAR_START);
+  const barTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const runBar = useCallback((cmd: BarCmd) => {
+    if (cmd === 'none') return;
+    if (barTimer.current) clearTimeout(barTimer.current);
+    barTimer.current = null;
+    if (cmd === 'arm') {
+      barTimer.current = setTimeout(() => {
+        barTimer.current = null;
+        const r = barTimerFired(barSt.current);
+        barSt.current = r.next;
+        if (r.cmd === 'show') setBarHidden(path, false);
+      }, BAR_SCROLL.showAfterMs);
+    } else if (cmd === 'hide') setBarHidden(path, true);
+    else if (cmd === 'show') setBarHidden(path, false);
+  }, [path, setBarHidden]);
+  // A reset always leaves the bar shown and no timer running, whatever state it was in.
+  const resetBar = useCallback(() => {
+    if (barTimer.current) clearTimeout(barTimer.current);
+    barTimer.current = null;
+    barSt.current = barReset(barSt.current, pageY.current[activeRef.current] ?? 0).next;
+    setBarHidden(path, false);
+  }, [path, setBarHidden]);
+  // Leaving the screen, a screen reader starting, or the option turning off: the bar comes back at once.
+  useFocusEffect(useCallback(() => resetBar, [resetBar]));
+  useEffect(() => { if (!barOn) resetBar(); }, [barOn, resetBar]);
+  useEffect(() => resetBar, [resetBar]);
+
   useEffect(() => {
     const y = pageY.current[active] ?? 0;
     report(path, y);
@@ -249,7 +288,9 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
     travel.current = 0;
     clearPeek();
     setSubOpen(y <= SUB_TOP);
-  }, [active, path, report]);
+    // Another page: the bar shows again and follows that page from where it is.
+    resetBar();
+  }, [active, path, report, resetBar]);
 
   const onScroll = useMemo(
     () =>
@@ -325,6 +366,12 @@ export function CategoryPager({ bar, top, sub, items, pages, onRefresh, refreshi
               if (i !== activeRef.current) return;
               report(path, y);
               followScroll(y);
+              if (barOn) {
+                const { contentSize, layoutMeasurement } = e.nativeEvent;
+                const r = barScroll(barSt.current, y, contentSize.height - layoutMeasurement.height);
+                barSt.current = r.next;
+                runBar(r.cmd);
+              }
             }}
             accessibilityElementsHidden={i !== active}
             importantForAccessibility={i === active ? 'auto' : 'no-hide-descendants'}

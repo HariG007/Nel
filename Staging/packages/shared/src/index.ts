@@ -59,3 +59,5 @@ export * from './domain/journal.ts';
 export * from './domain/share.ts';
 export * from './domain/talk.ts';
 export * from './domain/ask.ts';
+export * from './domain/feedRank.ts';
+export * from './domain/barScroll.ts';

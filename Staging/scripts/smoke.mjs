@@ -225,7 +225,27 @@ async function scrollMain(dy) {
   }, dy);
 }
 
+/** Where the main scroll view is: its offset and the largest offset its content allows. */
+async function mainScroll() {
+  return page.evaluate(() => {
+    const els = [...document.querySelectorAll('div')].filter((x) => {
+      const r = x.getBoundingClientRect();
+      return x.scrollHeight > x.clientHeight + 40 && getComputedStyle(x).overflowY !== 'visible' && r.left > -5 && r.left < 60 && r.width > 300;
+    });
+    const el = els.sort((a, b) => b.clientHeight - a.clientHeight)[0];
+    return el ? { y: el.scrollTop, max: el.scrollHeight - el.clientHeight } : { y: 0, max: 0 };
+  });
+}
+
+/** Watch tucks the tab bar away while scrolling down: a person scrolls up a little to bring it back. */
+async function revealTabBar() {
+  if (!(await page.locator('[data-testid="tab-bar-hidden"]').count())) return;
+  await scrollMain(-60);
+  await page.locator('[data-testid="tab-bar-shown"]').first().waitFor({ timeout: 3000 }).catch(() => undefined);
+}
+
 async function tap(label, role) {
+  if (role === 'tab') await revealTabBar();
   try {
     const loc = role ? page.getByRole(role, { name: label, exact: true }) : page.getByLabel(label, { exact: true });
     await loc.first().click({ timeout: 8000 });
@@ -1068,9 +1088,44 @@ try {
   await scrollShot('watch', 2);
   await expectChrome('pager-header', 'glass', 'Watch tabs turn to glass once posts scroll under them');
   await expectBarTitle('Watch', true, 'the Watch title stays in the bar while scrolling down');
-  await expectBar('glass', 'Watch scrolled under the tab bar');
   await clipShot('watch-header-panel', 0, 220);
-  await clipShot('watch-tabbar-glass', 700, 144);
+  // Watch only: scrolling the feed down tucks the tab bar below the screen; half a second of scrolling up brings
+  // it back; turning down before that keeps it away (founder, 31 Dec 2026; the rule is tested in barScroll.test.ts).
+  {
+    await scrollTop();
+    await page.waitForTimeout(300);
+    const { max } = await mainScroll();
+    if (max < 900) errors.push(`the Watch feed should be long enough to test the tab bar (${max} px of scroll)`);
+    else {
+      await scrollMain(400);
+      await page.waitForTimeout(450);
+      if (!(await page.locator('[data-testid="tab-bar-hidden"]').count())) errors.push('scrolling the Watch feed down should hide the tab bar');
+      const box = await page.locator('[data-testid="tab-bar-hidden"]').first().boundingBox().catch(() => null);
+      if (box && box.y < 844) errors.push(`the hidden tab bar should sit below the screen (top ${Math.round(box.y)})`);
+      const pe = await page.locator('[data-testid="tab-bar-hidden"]').first().evaluate((el) => getComputedStyle(el).pointerEvents).catch(() => '');
+      if (pe !== 'none') errors.push(`a hidden tab bar should take no taps (pointer-events ${pe})`);
+      await shot('watch-bar-hidden');
+      // Up, then down again within half a second: it stays away.
+      await scrollMain(-80);
+      await page.waitForTimeout(200);
+      await scrollMain(120);
+      await page.waitForTimeout(700);
+      if (!(await page.locator('[data-testid="tab-bar-hidden"]').count())) errors.push('turning down within half a second should keep the tab bar hidden');
+      // Up for less than half a second: not yet; after it: back.
+      await scrollMain(-80);
+      await page.waitForTimeout(250);
+      if (!(await page.locator('[data-testid="tab-bar-hidden"]').count())) errors.push('the tab bar should wait half a second of scrolling up');
+      await page.locator('[data-testid="tab-bar-shown"]').first().waitFor({ timeout: 2000 }).catch(() => errors.push('half a second of scrolling up should bring the tab bar back'));
+      await expectBar('glass', 'Watch scrolled under the tab bar');
+      await clipShot('watch-tabbar-glass', 700, 144);
+      // Down again hides it; the top always shows it.
+      await scrollMain(300);
+      await page.waitForTimeout(450);
+      if (!(await page.locator('[data-testid="tab-bar-hidden"]').count())) errors.push('scrolling down again should hide the tab bar');
+      await scrollTop();
+      await page.locator('[data-testid="tab-bar-shown"]').first().waitFor({ timeout: 2000 }).catch(() => errors.push('the top of the feed should show the tab bar at once'));
+    }
+  }
   // After the cheers above, the goal counts them (growers cheered today, up to 3).
   {
     const gl = await page.locator('[data-testid="watch-goal"]:visible').first().getAttribute('aria-label').catch(() => '');
@@ -2100,7 +2155,8 @@ try {
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no digest while nobody I follow has a snap day');
     // The pager keeps Nearby and Discover beside Today, so only a row on the Today page (on screen horizontally) counts.
     const onToday = (id) => page.evaluate((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; }), id);
-    if (!(await onToday('status-f_6'))) errors.push("Farhan's snap day should be a row before I follow him");
+    // Snap days come only from people I follow (founder, 31 Dec 2026): Farhan's appears once I follow him.
+    if (await onToday('status-f_6')) errors.push("a stranger's snap day should not be on Today");
     await page.getByRole('button', { name: 'Follow: Farhan', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not follow Farhan from the suggestions'));
     await page.waitForTimeout(1200);
     // The snapped-today card needs more than three people I follow (founder, 31 Dec 2026): with Farhan alone his
@@ -2108,8 +2164,13 @@ try {
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no snapped-today card for one person I follow');
     if (!(await onToday('status-f_6'))) errors.push("with fewer than four, a followed grower's snap day stays a row");
     await shot('watch-followed-row');
-    if (!(await page.locator('[data-testid="status-f_2"]').count())) errors.push("Meena's snap day (not followed here) should be a photo-free row");
-    await expectText('Snapped today · Day 3 of 9', 'a snap-day row says the day');
+    if (await onToday('status-f_2')) errors.push("Meena's snap day (not followed here) should not be on Today");
+    await expectText('Snapped today · Day 11 of 25', "a followed grower's snap-day row says the day");
+    // Today is ranked and capped: at most 20 posts, suggested ones say so.
+    {
+      const n = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="status-"], [data-testid="post-photos"]')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; }).length);
+      if (n > 20) errors.push(`Today should show at most 20 posts (${n})`);
+    }
     await expectText('7-day streak', "Karthik's post carries its milestone");
     {
       const strip = page.locator('[data-testid="post-photos"]').first();

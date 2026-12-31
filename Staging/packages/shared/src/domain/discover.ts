@@ -45,6 +45,11 @@ export function bandCounts(items: readonly ListedPost[], myCity: string | null):
 export interface DiscoverFilter { plant: string | 'all'; stage: string | 'all'; language: string | 'all' }
 export const DISCOVER_ALL: DiscoverFilter = { plant: 'all', stage: 'all', language: 'all' };
 
+/** Whether a post passes the Discover filters; the list keeps the server's ranked order (founder, 31 Dec 2026). */
+export function matchesDiscover(x: Pick<ListedPost, 'plantId' | 'stage' | 'language'>, f: DiscoverFilter): boolean {
+  return (f.plant === 'all' || x.plantId === f.plant) && (f.stage === 'all' || x.stage === f.stage) && (f.language === 'all' || x.language === f.language);
+}
+
 /** Discover: everything you can see, narrowed by plant, stage and language (S12), newest first. */
 export function discoverPosts<T extends ListedPost>(items: readonly T[], f: DiscoverFilter): T[] {
   return items

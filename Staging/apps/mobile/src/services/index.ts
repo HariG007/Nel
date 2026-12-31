@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createMockService, istDayKey, normalizeSearch, parseMyWeek, SEARCH_MIN_CHARS, type MyInsights, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type AskAnswered, type AskBoard, type AskInput, type AskQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
+import { useSeenPosts } from '../state/seenPosts';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -496,9 +497,20 @@ export function useImpact() {
   return useQuery({ queryKey: ['impact', scenario], queryFn: () => call(scenario, () => service.getImpact()) });
 }
 
+/**
+ * A Watch feed, ranked by the server (at most 20). The seen list is read when the request goes out, not kept in the
+ * key, so marking posts seen never refetches by itself; a pull to refresh does. The answer is checked: anything but a
+ * list of posts with an id becomes an empty page, never a crash.
+ */
 export function useFeed(tab: 'today' | 'following' | 'nearby' | 'discover') {
   const scenario = useScenario();
-  return useQuery({ queryKey: ['feed', tab, scenario], queryFn: () => call(scenario, () => service.getFeed(tab)) });
+  return useQuery({
+    queryKey: ['feed', tab, scenario],
+    queryFn: async () => {
+      const list = await call(scenario, () => service.getFeed(tab, { seen: useSeenPosts.getState().seen }));
+      return Array.isArray(list) ? list.filter((x) => x && typeof x.id === 'string' && typeof x.growerId === 'string').slice(0, tab === 'following' ? 40 : 20) : [];
+    },
+  });
 }
 
 /** What I can post now: this week's share and any milestone waiting (founder, 29 Dec 2026). */

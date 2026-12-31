@@ -76,3 +76,14 @@ test('vitality: a word for the score, clamped to 0..100', () => {
   assert.equal(clampVitality(-3), 0);
   assert.ok(sampleFeed.every((x) => x.loop.length >= 1 && x.loop.at(-1)?.day === x.day));
 });
+
+test('sprouts come from people you follow; others fill in only while fewer than three of them have one', () => {
+  const ctx = { meId: 'me', city: 'Bengaluru', following: new Set(['a', 'b', 'c']), myPlants: new Set<'mustard'>(['mustard']) };
+  const at = '2026-12-31T03:00:00.000Z';
+  const x = (id: string, growerId: string) => ({ id, growerId, city: 'Bengaluru', distanceBand: 'under_1km' as const, plantId: 'mustard' as const, postedAt: at });
+  const items = [x('1', 'a'), x('2', 'b'), x('3', 'c'), x('4', 'stranger')];
+  assert.deepEqual(sproutQueue(items, ctx).map((s) => s.growerId), ['a', 'b', 'c']);
+  assert.deepEqual(sproutQueue(items.filter((i) => i.growerId !== 'c'), ctx).map((s) => s.growerId), ['a', 'b', 'stranger']);
+  assert.deepEqual(sproutQueue(items, { ...ctx, fillBelow: 0 }).map((s) => s.growerId), ['a', 'b', 'c']);
+  assert.equal(sproutQueue([x('9', 'stranger')], { ...ctx, following: new Set() }).length, 1); // a new grower still sees some
+});

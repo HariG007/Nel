@@ -22,6 +22,12 @@ interface ChromeState {
   titleAfter: (path: string, y: number | null) => void;
   setTarget: (path: string, ref: GlassTargetRef) => void;
   dropTarget: (path: string, ref: GlassTargetRef) => void;
+  /**
+   * The screen that has tucked the tab bar away while its feed scrolls down (Watch only), or null. The bar hides
+   * only while that same screen is the one on screen, so leaving it can never strand the bar hidden.
+   */
+  barHiddenAt: string | null;
+  setBarHidden: (path: string, hidden: boolean) => void;
 }
 
 /** The last scroll offset each screen reported, for the smoke test's report; never rendered. */
@@ -34,6 +40,11 @@ export const useChrome = create<ChromeState>((set, get) => ({
   under: {},
   titled: {},
   targets: {},
+  barHiddenAt: null,
+  setBarHidden: (path, hidden) => {
+    const cur = get().barHiddenAt;
+    if (hidden ? cur !== path : cur === path) set({ barHiddenAt: hidden ? path : null });
+  },
   report: (path, y) => {
     lastY[path] = y;
     const v = y > GLASS_EDGE;
@@ -64,6 +75,6 @@ export const useChrome = create<ChromeState>((set, get) => ({
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   (window as unknown as { __nelChrome?: () => object }).__nelChrome = () => {
     const s = useChrome.getState();
-    return { under: s.under, lastY };
+    return { under: s.under, lastY, barHiddenAt: s.barHiddenAt };
   };
 }

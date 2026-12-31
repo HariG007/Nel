@@ -77,6 +77,7 @@ import {
   sampleReveals, type RevealSeed, sampleFollowRequests,
 } from './data.ts';
 import { followingOrder, nearbyPosts, requestsToShow, type FollowRequest } from '../../domain/discover.ts';
+import { buildFeed, cleanSeen, FEED_DEFAULTS } from '../../domain/feedRank.ts';
 import { revealFor, revealOpen } from '../../domain/reveal.ts';
 import { canPickStake, cheersHelped, FACT_LIBRARY, factOfDay, stakePoints } from '../../domain/feedExtras.ts';
 import { checkIntro, cleanIntroText, FOLLOW_REQUESTS_PER_DAY, INTRO_CARDS, REPORT_REASONS, type IntroStory } from '../../domain/profile.ts';
@@ -1645,12 +1646,28 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Watch ──────────────────────────────────────────────────────────────
-    getFeed: (tab) => run<FeedItem[]>(() => {
+    getFeed: (tab, opts) => run<FeedItem[]>(() => {
+      const nowMs = options.now().getTime();
+      // The sample's posts are dated 13 Dec: they stand for "today", at the same clock time (yesterday if that is still ahead).
+      const rebase = (x: FeedItem): FeedItem => {
+        if (!x.id.startsWith('f_')) return x;
+        const clock = x.postedAt.slice(10);
+        let at = Date.parse(`${new Date(nowMs).toISOString().slice(0, 10)}${clock}`);
+        if (!Number.isFinite(at)) return x;
+        if (at > nowMs) at -= 86_400_000;
+        return { ...x, postedAt: new Date(at).toISOString() };
+      };
       // Blocked growers are hidden both ways; muted ones stay followed but leave your feeds (PRD 6.2, 16.6).
-      const visible = feed.filter((x) => !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted);
-      if (tab === 'following') return followingOrder(visible.filter((x) => growers.get(x.growerId)?.follow === 'following'));
-      if (tab === 'nearby') return nearbyPosts(visible, me.browseOnly ? null : me.city);
-      return visible;
+      const visible = feed.filter((x) => !growers.get(x.growerId)?.blocked && !growers.get(x.growerId)?.muted).map(rebase);
+      const following = new Set([...growers.values()].filter((g) => g.follow === 'following').map((g) => g.id));
+      if (tab === 'following') return followingOrder(visible.filter((x) => following.has(x.growerId))).slice(0, FEED_DEFAULTS.pageMax * 2);
+      const cheered = new Map<string, number>();
+      for (const c of cheers) if (!c.removed && nowMs - c.at.getTime() < 14 * 86_400_000) cheered.set(c.growerId, (cheered.get(c.growerId) ?? 0) + 1);
+      const viewer = {
+        meId: me.id, city: me.browseOnly ? null : me.city, following, language: me.locale,
+        myPlants: new Set(active().map((g) => g.plantId as string)), seen: new Set(cleanSeen(opts?.seen)), cheered,
+      };
+      return buildFeed(tab === 'nearby' ? 'nearby' : tab === 'discover' ? 'discover' : 'today', visible, viewer, nowMs);
     }, []),
     getShareState: () => run<ShareView>(() => {
       const st = shareState({ today: today(), weeklyUsedOn, reached, posted: postedMilestones });

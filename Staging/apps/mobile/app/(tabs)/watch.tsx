@@ -3,8 +3,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  addDays, bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
-  istDayKey, nearbyPosts, settleFilter, space, splitDigest, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
+  addDays, bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, DISTANCE_BANDS, matchesDiscover, formatIstClock, getPlant,
+  istDayKey, settleFilter, space, splitDigest, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type Locale, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useProgressive } from '../../src/lib/progressive';
@@ -16,6 +16,8 @@ import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { FactBlock, InviteBlock, RevealBlock } from '../../src/features/watch/Extras';
+import { FeedFallback } from '../../src/features/watch/FeedFallback';
+import { useSeenPosts } from '../../src/state/seenPosts';
 import { CheerGoal } from '../../src/features/watch/CheerGoal';
 import { useT } from '../../src/lib/i18n';
 import { shortDay, weekdayMid } from '../../src/lib/dates';
@@ -48,10 +50,16 @@ export default function WatchScreen() {
   const react = useCheerAction();
   const openDrawer = useDrawer((s) => s.show);
 
+  // A pull to refresh: what was on screen counts as seen, so the server brings up what is new (founder, 31 Dec 2026).
   const refresh = async () => {
+    if (refreshing) return;
     setRefreshing(true);
-    await qc.invalidateQueries({ queryKey: ['feed'] }).catch(() => undefined);
-    setRefreshing(false);
+    useSeenPosts.getState().commit();
+    try {
+      await qc.invalidateQueries({ queryKey: ['feed'] });
+    } catch { /* the pages keep what they had and say why */ } finally {
+      setRefreshing(false);
+    }
   };
 
   const items: Category[] = [
@@ -64,7 +72,8 @@ export default function WatchScreen() {
   const followingFeed = useFeed('following');
   const [coldStart, setColdStart] = useState(false);
   useEffect(() => {
-    if (followingFeed.isSuccess && followingFeed.data.length === 0) setColdStart(true);
+    // Fewer than three people followed with anything today: suggest growers to follow (founder, 31 Dec 2026).
+    if (followingFeed.isSuccess && new Set(followingFeed.data.map((f) => f.growerId)).size < 3) setColdStart(true);
   }, [followingFeed.isSuccess, followingFeed.data]);
   // Another screen can ask for a page (the Following page's "Discover growers").
   const request = useWatchNav((s) => s.request);
@@ -75,6 +84,8 @@ export default function WatchScreen() {
 
   return (
     <CategoryPager
+      // Only Watch tucks the tab bar away while scrolling the feed (founder, 31 Dec 2026).
+      hideTabBar
       bar={{
         title: t('tab.watch'),
         leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />,
@@ -133,9 +144,16 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   const followSet = useMemo(() => new Set((following ?? []).map((f) => f.growerId)), [following]);
   const split = useMemo(() => (tab === 'today' && me ? splitDigest(data, { meId: me.id, following: followSet }) : { digest: [] as FeedItem[], rest: data }), [tab, me, data, followSet]);
   const digest = split.digest;
-  const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : split.rest;
+  // The server ranks every page (buildFeed); here the band chip and Discover filters only narrow it, in its order.
+  const shown = useMemo(() => (
+    tab === 'nearby' ? data.filter((x) => band === 'all' || x.distanceBand === band)
+      : tab === 'discover' ? data.filter((x) => matchesDiscover(x, filter))
+        : split.rest
+  ), [tab, data, band, filter, split.rest]);
   // The first posts paint at once; the rest mount just after the tab settles (PRD 17.11).
   const visible = useProgressive(shown.length, `${tab}:${band}:${JSON.stringify(filter)}`);
+  // Note what is on screen (no re-render: the store is read only when a feed is fetched).
+  useEffect(() => { useSeenPosts.getState().note(shown.slice(0, visible).map((x) => x.id)); }, [shown, visible]);
   const reactions = useReactions();
   const guard = useCheerGuard();
   const cheered = useCallback((name: string) => t('watch.cheeredAs', { name }), [t]);
@@ -161,22 +179,11 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   }
   if (feed.isError) return <Inset><ErrorState failure={failureOf(feed.error)} onRetry={() => feed.refetch()} /></Inset>;
   if (data.length === 0) {
-    if (tab === 'nearby') {
-      return me?.browseOnly ? (
-        <Inset><EmptyState icon="location-outline" title={t('nearby.noArea')} body={t('nearby.noAreaBody')} action={{ label: t('following.find'), onPress: () => openWatch('discover') }} /></Inset>
-      ) : (
-        <>
-          <Inset><EmptyState icon="location-outline" title={t('nearby.empty', { city: me?.city ?? '' })} body={t('nearby.emptyBody')} /></Inset>
-          <Inset><InviteBlock /></Inset>
-        </>
-      );
+    if (tab === 'nearby' && me?.browseOnly) {
+      return <Inset><EmptyState icon="location-outline" title={t('nearby.noArea')} body={t('nearby.noAreaBody')} action={{ label: t('following.find'), onPress: () => openWatch('discover') }} /></Inset>;
     }
-    return (
-      <>
-        <Inset><EmptyState icon="eye-outline" title={t('watch.empty.title')} body={t('watch.empty.body')} /></Inset>
-        {tab === 'today' ? <Inset><InviteBlock /></Inset> : null}
-      </>
-    );
+    // Never a blank page: the month's top growers on a podium, or "be the first" when there is nobody yet.
+    return <FeedFallback tab={tab} city={myCity} />;
   }
 
   // Suggested growers by language, then city (PRD 3.3); always one Welcome Crew grower among them (PRD 6.1).
@@ -339,6 +346,7 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               cheerLabel={t('watch.cheerBtn')}
               cheeredLabel={cheered}
               growLabel={t('watch.grow')}
+              kicker={f.reason === 'suggested' ? t('feed.reason.suggested') : f.reason === 'top' ? t('feed.reason.top') : undefined}
               onGrow={() => router.push({ pathname: '/grow-next', params: { plant: f.plantId, inspiredBy: f.growerId } })}
               onOpenPlant={() => router.push({ pathname: '/grow/[id]', params: { id: f.growId } })}
               onOpenGrower={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
