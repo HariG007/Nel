@@ -217,7 +217,7 @@ function chapterName(t: T, n: number): string {
   return t(`lv.ch.${row?.chapter ?? 'seed'}` as MessageKey);
 }
 /** What a gate still needs, in words: "1 more harvest and a 7-day streak". */
-function needList(t: T, needs: readonly GateNeed[]): string {
+export function needList(t: T, needs: readonly GateNeed[]): string {
   const words = needs.map((g) => {
     const left = Math.max(1, g.need - g.have);
     if (g.kind === 'harvests') return left === 1 ? t('profile.lv.need.harvestOne') : t('profile.lv.need.harvests', { n: left });
@@ -267,6 +267,7 @@ function LevelSheet({ me, onClose }: { me: Me; onClose: () => void }) {
         <View style={styles.lvDot}><Icon name={opens && next ? 'lock-closed' : 'trophy'} size={16} tone="textMuted" /></View>
         <Txt variant="smallStrong" style={styles.lvFlex}>{line}</Txt>
       </View>
+      <Button label={t('climb.open')} full onPress={() => { onClose(); router.push('/climb'); }} />
       <Button label={t('common.close')} variant="secondary" full onPress={onClose} />
     </View>
   );

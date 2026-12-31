@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cheerXp, clampLadder, harvestCredits, harvestXp, LADDER, ladderTable, levelFloor, levelPath, levelsReached, levelState,
+  cheerXp, clampLadder, climbSteps, climbWindow, headlineReward, harvestCredits, harvestXp, LADDER, ladderTable, levelFloor, levelPath, levelsReached, levelState,
   nextSlotFor, slotsFor, snapXp, streakDayXp, tierOnLadder, type LadderStats,
 } from '../src/domain/ladder.ts';
 
@@ -180,4 +180,55 @@ test('service: the ladder view, and a level reached pays its credits once', asyn
   // The sample grower starts without level credits owed.
   const ledger = await s.getLedger();
   assert.ok(ledger.ok && !ledger.data.some((l) => l.reason === 'level_up'));
+});
+
+test('climb steps: six levels, yours third from the left, pinned at both ends of the ladder', () => {
+  const ns = (n: number) => climbSteps({ n }).steps.map((s) => s.n);
+  assert.deepEqual(ns(6), [4, 5, 6, 7, 8, 9]);
+  assert.equal(climbSteps({ n: 6 }).you, 2);
+  assert.deepEqual(ns(1), [1, 2, 3, 4, 5, 6]);
+  assert.equal(climbSteps({ n: 1 }).you, 0);
+  assert.deepEqual(ns(2), [1, 2, 3, 4, 5, 6]);
+  assert.equal(climbSteps({ n: 2 }).you, 1);
+  assert.deepEqual(ns(30), [25, 26, 27, 28, 29, 30]);
+  assert.equal(climbSteps({ n: 30 }).you, 5);
+  assert.deepEqual(ns(29), [25, 26, 27, 28, 29, 30]);
+  assert.equal(climbSteps({ n: 29 }).you, 4);
+  const s = climbSteps({ n: 6 }).steps.map((x) => x.state);
+  assert.deepEqual(s, ['done', 'done', 'current', 'next', 'locked', 'locked']);
+  // Garbage in: clamped, never throws, never empty.
+  for (const n of [NaN, -4, 0, 1e9, Infinity]) {
+    const r = climbSteps({ n });
+    assert.equal(r.steps.length, 6);
+    assert.ok(r.you >= 0 && r.you < 6);
+  }
+  assert.equal(climbSteps({ n: 6 }, LADDER, 3).steps.length, 3);
+  assert.equal(climbSteps({ n: 6 }, LADDER, 99).steps.length, 30, 'never more than the ladder');
+});
+
+test('headline reward: plants, then a slot, then credits', () => {
+  const t = ladderTable();
+  for (const r of t) {
+    const h = headlineReward(r);
+    if (r.rewards.tiers.length) assert.equal(h.kind, 'plants');
+    else if (r.rewards.slots) assert.equal(h.kind, 'slot');
+    else if (r.rewards.credits) assert.equal(h.kind, 'credits');
+    else assert.equal(h.kind, 'none');
+  }
+  assert.deepEqual(headlineReward({ rewards: { credits: 30, slots: null, tiers: [] } }), { kind: 'credits', credits: 30 });
+  assert.deepEqual(headlineReward({ rewards: { credits: 0, slots: null, tiers: [] } }), { kind: 'none' });
+});
+
+test('climb window over a server list: sorted, deduplicated, states from n, tolerant of junk', () => {
+  const t = ladderTable().map((r) => ({ ...r, state: 'locked' as const }));
+  const shuffled = [t[9]!, t[3]!, t[5]!, t[5]!, t[4]!, t[7]!, t[6]!, t[8]!, { ...t[0]!, n: NaN }, null as never];
+  const w = climbWindow(shuffled, 6);
+  assert.deepEqual(w.steps.map((s) => s.n), [4, 5, 6, 7, 8, 9]);
+  assert.equal(w.you, 2);
+  assert.deepEqual(w.steps.map((s) => s.state), ['done', 'done', 'current', 'next', 'locked', 'locked']);
+  assert.deepEqual(climbWindow([], 3), { steps: [], you: 0 });
+  const short = climbWindow(t.slice(0, 3), 2);
+  assert.deepEqual(short.steps.map((s) => s.n), [1, 2, 3]);
+  assert.equal(short.you, 1);
+  assert.equal(climbWindow(t, 99).steps.at(-1)!.n, 30, 'past the top: the last level');
 });

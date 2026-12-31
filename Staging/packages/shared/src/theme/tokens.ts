@@ -188,6 +188,25 @@ export const color = {
   engraveLight: 'rgba(255,255,255,0.55)', // the lit lower lip of an engraved number
   stageLight: 'rgba(255,251,240,0.9)', // warm light behind the podium
   stageClear: 'rgba(255,251,240,0)',
+  // Your climb (founder's picks, 1 Jan 2027): the vine on the brick steps, the pin and the light that crosses the bricks.
+  vineStemBase: '#4E6B2E', // old growth at the vine's root: olive
+  vineStemMid: '#1F8A4C',
+  vineStemTip: '#36C776', // new growth: fresh green
+  vineLeafDeep: palette.green700,
+  vineLeafMid: '#25A85E',
+  vineLeafLight: '#3FCF7E',
+  vineLeafYoung: '#A8E86B', // the unfurling leaf at the tip
+  vineVein: 'rgba(201,242,214,0.55)',
+  vineEdge: 'rgba(14,61,38,0.25)',
+  vineHighlight: 'rgba(155,227,181,0.45)', // the lit side of the stem
+  vineShadow: 'rgba(58,42,20,0.22)', // the vine's shadow on the bricks
+  leafShine: 'rgba(255,255,255,0.32)',
+  leafShineClear: 'rgba(255,255,255,0)',
+  pinShadow: 'rgba(40,20,10,0.30)', // the pin's shadow on its step, breathing as it floats
+  brickShine: 'rgba(255,240,226,0.20)', // the soft light that crosses the bricks once
+  brickShineClear: 'rgba(255,240,226,0)',
+  nextGlow: 'rgba(45,190,108,0.55)', // the ring around the next level's medallion
+  medalGreenInk: palette.green900, // a number engraved on a green medallion
   shimmer: 'rgba(255,255,255,0.55)', // the light that sweeps across loading placeholders
   shimmerClear: 'rgba(255,255,255,0)',
   // Rank reveal (PRD 28a): a dark stage for a moment, lit from above.

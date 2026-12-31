@@ -2437,3 +2437,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - 1 Jan 2027: the ladder is wired end to end for the climbing path to come: `getLadder()` (service, `useLadder`) returns
   your level view and every level with its state; a check-in and a harvest return `levelUps` (each level reached, its
   credits, slot and tiers) so the app can celebrate them. Ten climbing-path designs are with the founder.
+- 1 Jan 2027: Your climb (`app/climb.tsx`, opened from the level sheet's "See your climb"). Founder's picks after many
+  rounds: the podium's steps (B) in red brick, with a vine (B1) that has climbed to your step, one card under the
+  steps (C: what the next level gives and the XP to go, its notch pointing at that step), and you as a map pin (7)
+  floating 8 dp above your step. Six steps at a time, your level third from the left (`climbWindow`, tested, built from
+  the server's ladder so levels stay server-driven); a step's headline is new plants, else a plant slot, else credits
+  (`headlineReward`). Art: `scripts/build-climb.py` (procedural brick in stretcher bond whose courses line up across the
+  steps, rounded lit brick edges and a faint glaze, the podium's medallions; 190 KB for all densities). The vine is
+  pure geometry (`src/features/climb/vine.ts`, one cached shape per step, about 1 ms to build). Motion is native-driver
+  only: steps rise, a soft light crosses the bricks once, the vine grows in, the pin drops, then floats up and down with
+  its shadow breathing; the next medallion glows three times. Loops stop when the screen is hidden or the app is in the
+  background; Lite mode and Reduce Motion show the final scene.
+- 1 Jan 2027: the smoke's Hall of Fame and board-month texts follow the real clock (CI ran past midnight IST on New
+  Year and still expected November 2026), and the insights day-pick check taps a snapped day (a missed day has no bar).

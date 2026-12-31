@@ -365,6 +365,48 @@ export function ladderNodes(view: LevelView, cfg: LadderConfig = LADDER): PathNo
   return ladderTable(cfg).map((r) => ({ ...r, state: r.n < view.n ? 'done' : r.n === view.n ? 'current' : r.n === view.n + 1 ? 'next' : 'locked' }));
 }
 
+/**
+ * The climb screen's steps: a fixed run of `count` levels (default 6) with yours third from the left when it can be
+ * (two behind, three ahead); at the bottom of the ladder it starts at Level 1, at the top it ends on the last level.
+ * Ladders shorter than `count` show every level. Each step keeps its state, chapter and rewards.
+ */
+export function climbSteps(view: Pick<LevelView, 'n'>, cfg: LadderConfig = LADDER, count = 6): { steps: PathNode[]; you: number } {
+  const t = ladderTable(cfg);
+  const n = Math.max(1, Math.min(t.length, Math.floor(Number.isFinite(view.n) ? view.n : 1)));
+  return climbWindow(t.map((r): PathNode => ({ ...r, state: r.n < n ? 'done' : r.n === n ? 'current' : r.n === n + 1 ? 'next' : 'locked' })), n, count);
+}
+
+/**
+ * The same window over a list the server sent (its own ladder, any length): sorted by level, duplicates and broken
+ * rows dropped, states recomputed from `n` so a stale row can never put two "you" steps on screen.
+ */
+export function climbWindow(levels: readonly PathNode[], n: number, count = 6): { steps: PathNode[]; you: number } {
+  const seen = new Set<number>();
+  const rows = levels
+    .filter((r) => r && Number.isInteger(r.n) && r.n >= 1 && r.n <= 60 && !seen.has(r.n) && (seen.add(r.n), true))
+    .sort((a, b) => a.n - b.n);
+  if (!rows.length) return { steps: [], you: 0 };
+  const k = Math.max(1, Math.min(rows.length, Math.floor(Number.isFinite(count) ? count : 6)));
+  const nn = Number.isFinite(n) ? Math.floor(n) : rows[0]!.n;
+  let at = rows.findIndex((r) => r.n >= nn);
+  if (at < 0) at = rows.length - 1;
+  const me = rows[at]!.n;
+  const lo = Math.max(0, Math.min(at - 2, rows.length - k));
+  const steps = rows.slice(lo, lo + k).map((r): PathNode => ({ ...r, state: r.n < me ? 'done' : r.n === me ? 'current' : r.n === me + 1 ? 'next' : 'locked' }));
+  return { steps, you: at - lo };
+}
+
+export type HeadlineReward = { kind: 'plants'; tiers: Array<1 | 2 | 3 | 4> } | { kind: 'slot'; slot: number } | { kind: 'credits'; credits: number } | { kind: 'none' };
+
+/** The one reward that sells a level best: new plants, else a plant slot, else its credits. */
+export function headlineReward(level: Pick<LadderLevel, 'rewards'>): HeadlineReward {
+  const r = level.rewards;
+  if (r.tiers.length) return { kind: 'plants', tiers: [...r.tiers] };
+  if (r.slots !== null && r.slots > 0) return { kind: 'slot', slot: r.slots };
+  if (r.credits > 0) return { kind: 'credits', credits: r.credits };
+  return { kind: 'none' };
+}
+
 // ── Earning ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**

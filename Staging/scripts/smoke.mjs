@@ -5,6 +5,22 @@ import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+
+// Hall of Fame texts follow the real clock (IST): last month's certificate, issued on the 1st of this month.
+const HOF = (() => {
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const ist = new Date(Date.now() + 5.5 * 3600e3);
+  const y = ist.getUTCFullYear(); const m = ist.getUTCMonth();
+  const last = new Date(Date.UTC(y, m - 1, 1));
+  const ly = last.getUTCFullYear(); const lm = last.getUTCMonth();
+  return {
+    now: `${MONTHS[m]} ${y}`,
+    month: `${MONTHS[lm]} ${ly}`,
+    issued: `Issued 1 ${MONTHS[m]} ${y}`,
+    number: `NEL-HOF-${String(ly).slice(2)}${String(lm + 1).padStart(2, '0')}-G2-`,
+  };
+})();
+
 const BASE = process.env.BASE ?? 'http://localhost:8081';
 const OUT = process.env.SHOTS ?? 'shots';
 mkdirSync(OUT, { recursive: true });
@@ -1797,8 +1813,34 @@ try {
     await page.getByText(/^[0-9,]+ to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say how far Level 2 is'));
     await page.getByText(/^(Level 2 opens |Next is Level 2)/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say what Level 2 opens'));
     await shot('profile-level');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    // Your climb (1 Jan 2027): brick steps, the vine, you as a pin above your step, one card about the next level.
+    await tap('See your climb', 'button');
+    await page.locator('[data-testid="climb-scene"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('See your climb should open the climb'));
+    await page.waitForTimeout(1800); // the steps rise, the vine grows in, the pin drops
+    {
+      const steps = await page.locator('[data-testid^="climb-step-"]:visible').count();
+      if (steps !== 6) errors.push(`the climb should draw six steps (saw ${steps})`);
+      const pin = await page.locator('[data-testid="climb-pin"]').first().getAttribute('aria-label').catch(() => null);
+      if (!/^You are on Level 1, [0-9]+% of the way to Level 2\.$/.test(pin ?? '')) errors.push(`the pin should say where you are (${pin})`);
+      const art = await page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => /step-[0-5]|plinth|medal-(done|now|ahead)/.test(i.src) && /climb/.test(i.src)).map((i) => i.naturalWidth));
+      if (art.length < 13 || art.some((w) => !w)) errors.push(`the climb art should load: six steps, six medals and the plinth (${JSON.stringify(art)})`);
+      await page.getByText(/^(\+[0-9,]+ credits|New plants|Plant slot [0-9]) at Level 2$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the climb card should say what Level 2 gives'));
+      await page.getByText(/^[0-9,]+ XP to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the climb card should say how far Level 2 is'));
+      // The pin floats a little above its step: its tip clears the step's top.
+      const gap = await page.evaluate(() => {
+        const pin = document.querySelector('[data-testid="climb-pin"]'); const step = document.querySelector('[data-testid="climb-step-1"]');
+        return pin && step ? Math.round(step.getBoundingClientRect().top - pin.getBoundingClientRect().bottom) : null;
+      });
+      if (gap === null || gap < 0) errors.push(`the pin should float above its step, not sink into it (gap ${gap})`);
+      await shot('climb');
+      await page.locator('[data-testid="climb-step-4"]').first().click().catch(() => errors.push('a step should be tappable'));
+      await page.waitForTimeout(600);
+      if ((await page.locator('[data-testid="climb-step-4"]').first().getAttribute('aria-selected').catch(() => null)) !== 'true') errors.push('the tapped step should be the picked one');
+      await page.getByText(/^At [0-9,]+ XP$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('a level ahead should say at how much XP it opens'));
+      await shot('climb-step');
+    }
+    await page.goBack();
+    await page.waitForTimeout(700);
     await tapTopSel('[data-testid="row-badges"]', 'the badges row');
     await page.waitForTimeout(600);
     const tiles = await page.locator('[data-testid="badge-tile"]:visible').count();
@@ -1895,7 +1937,7 @@ try {
     await page.waitForTimeout(2600); // blocks rise, growers pop in, the crown lands
     // S47b: a new Hall of Fame certificate is nudged once, the first time it is seen (one sheet for all new ones).
     await page.getByText('You made the top 3!').first().waitFor({ timeout: 6000 }).catch(() => errors.push('a new certificate should be nudged on Leaderboards'));
-    await expectText('You finished second place among growers in November 2026.', 'the nudge names the place and month');
+    await expectText(`You finished second place among growers in ${HOF.month}.`, 'the nudge names the place and month');
     await shot('cert-nudge');
     await tap('Later', 'button');
     await page.waitForTimeout(700);
@@ -1908,7 +1950,7 @@ try {
     const mine = await page.locator('[data-testid="board-mebar"] [aria-label^="Your place"]').first().getAttribute('aria-label', { timeout: 5000 }).catch(() => null);
     if (!/^Your place: [0-9]+\. [0-9]+ points\./.test(mine ?? '')) errors.push(`your place should be pinned at the bottom (${mine})`);
     if (!(await page.locator('[aria-label$="since yesterday"]').count())) errors.push('rows should show movement since yesterday');
-    await expectText('December 2026', 'the board month');
+    await expectText(HOF.now, 'the board month');
     await page.getByText(/^Resets in [0-9]+ (days|hours|day)$/).first().waitFor({ timeout: 3000 }).catch(() => errors.push('the board should say when it resets'));
     await scrollShot('leaderboards', 2);
     await scrollTop();
@@ -1946,8 +1988,8 @@ try {
     await page.waitForTimeout(500);
     // A certificate not saved yet puts a dot on the Hall of Fame button.
     await tapTop('Hall of Fame. A certificate is waiting for you.');
-    await page.getByText('November 2026').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Hall of Fame should list last month'));
-    // Your certificate (also "November 2026") can show before the months do: wait for a winner card.
+    await page.getByText(HOF.month).first().waitFor({ timeout: 8000 }).catch(() => errors.push('the Hall of Fame should list last month'));
+    // Your certificate (also last month) can show before the months do: wait for a winner card.
     await page.getByText('Winner', { exact: true }).first().waitFor({ timeout: 8000 }).catch(() => undefined);
     if ((await page.getByText('Winner', { exact: true }).count()) < 3) errors.push('each Hall of Fame month should show its winner');
     {
@@ -1979,7 +2021,7 @@ try {
     {
       const cert = page.frameLocator('[data-testid="certificate-frame"]');
       await cert.getByText('Certificate of Achievement').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the certificate should say Certificate of Achievement'));
-      for (const s of ['Second place · Growers · November 2026', 'second place', 'Valid for life', 'Hariharan G.', 'Issued 1 December 2026', 'NEL-HOF-2611-G2-']) {
+      for (const s of [`Second place · Growers · ${HOF.month}`, 'second place', 'Valid for life', 'Hariharan G.', HOF.issued, HOF.number]) {
         if (!(await cert.getByText(s, { exact: false }).count())) errors.push(`the certificate should say "${s}"`);
       }
     }
@@ -3047,7 +3089,9 @@ try {
       const n = await pickable.count();
       if (!n) errors.push('the week strip should have days to pick');
       else {
-        const first = pickable.first();
+        // A snapped day has a bar to pick in the chart too (a missed day has none, whatever the weekday).
+        const snapped = page.locator('[data-testid^="mi-day-"]:not([aria-disabled="true"])[aria-label*="snapped"]');
+        const first = (await snapped.count()) ? snapped.first() : pickable.first();
         await first.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
         await first.click({ timeout: 4000 }).catch(() => errors.push('a day in the week strip should be tappable'));
         await page.waitForTimeout(400);
