@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
@@ -35,7 +35,7 @@ export default function MyInsightsScreen() {
   const t = useT();
   const [range, setRange] = useState<InsightRange>('30d');
   const q = useMyInsights(range);
-  const page = useRef<View>(null);
+  const page = useRef<ComponentRef<typeof View> | null>(null);
   const [shooting, setShooting] = useState(false);
 
   const shoot = useCallback(async () => {

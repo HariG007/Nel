@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   mark: { width: 5, height: 5, borderRadius: 3, marginTop: 2, backgroundColor: 'transparent' },
   ringRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg },
   ring: { width: RING, height: RING },
-  ringCenter: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: STROKE + 6 },
+  ringCenter: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: STROKE + 6 },
   ringList: { flex: 1, minWidth: 150, gap: space.sm },
   ringItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   ringDot: { width: 9, height: 9, borderRadius: 5 },

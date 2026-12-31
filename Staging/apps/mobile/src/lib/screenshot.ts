@@ -1,4 +1,4 @@
-import { Platform, type View } from 'react-native';
+import { Platform } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 
@@ -19,13 +19,14 @@ function withTimeout<T>(p: Promise<T>): Promise<T> {
   });
 }
 
-export async function shareScreenshot(target: View | null, title: string): Promise<ShotOutcome> {
+/** `target`: the page's root view (a ref's current value); anything else is refused before the capture. */
+export async function shareScreenshot(target: unknown, title: string): Promise<ShotOutcome> {
   if (busy) return 'busy';
   if (!target || Platform.OS === 'web') return 'unsupported';
   busy = true;
   try {
     if (!(await Sharing.isAvailableAsync())) return 'unsupported';
-    const uri = await withTimeout(captureRef(target, { format: 'png', quality: 1, result: 'tmpfile' }));
+    const uri = await withTimeout(captureRef(target as Parameters<typeof captureRef>[0], { format: 'png', quality: 1, result: 'tmpfile' }));
     if (typeof uri !== 'string' || !uri) return 'failed';
     await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: title, UTI: 'public.png' });
     return 'shared';
