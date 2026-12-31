@@ -2407,3 +2407,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - 31 Dec 2026, later: shorter streak copy (founder). Ice heading "Record in 3 days" / "Record in 1 day" / "New record" /
   "First streak" / "Snap to start"; block labels "Now", "Best", "Old best" (the month only in the spoken label); Freeze
   line "Freeze ready · Covers one missed day", "No Freeze left · Next free one {date}".
+- 31 Dec 2026, later: the celebration's prints are centred on the stage's own width (they sat a page-padding to the
+  right), and leaving dissolves like a cloud: prints and words drift up 18 px, swell to 1.04 and fade, the side prints
+  drift apart, and the veil thins last (460 ms, soft in-out, native driver; no taps while it goes). Navigation to the
+  garden waits for the dissolve to finish.

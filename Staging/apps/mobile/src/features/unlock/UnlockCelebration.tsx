@@ -30,6 +30,9 @@ export function UnlockCelebration() {
 }
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+/** A soft in-out for the dissolve: it starts gently, so nothing jumps at the tap. */
+const EASE_CLOUD = Easing.bezier(0.4, 0, 0.2, 1);
+const OUT_MS = 460;
 
 const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
   const t = useT();
@@ -90,12 +93,17 @@ const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
     return () => { run.stop(); clearTimeout(land); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Leaving dissolves like a cloud (founder, 31 Dec 2026): the prints and words drift up a little, swell softly and
+  // fade, the side prints drift apart, and the veil thins last, so the page comes back through it. ~0.45 s, native.
+  const out = useRef(new Animated.Value(0)).current;
+  const [gone, setGone] = useState(false);
   const close = (then?: () => void) => {
     if (leaving.current) return;
     leaving.current = true;
+    setGone(true); // no taps while it dissolves
     const done = () => { clear(); then?.(); };
     if (still) { done(); return; }
-    Animated.timing(veil, { toValue: 0, duration: 160, easing: EASE_OUT, useNativeDriver: true }).start(() => done());
+    Animated.timing(out, { toValue: 1, duration: OUT_MS, easing: EASE_CLOUD, useNativeDriver: true }).start(() => done());
   };
   const wiggle = () => {
     tapFeedback('light', lite);
@@ -112,20 +120,36 @@ const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
   const clamp = { extrapolate: 'clamp' as const };
   const fade = (v: Animated.Value, upTo = 1) => v.interpolate({ inputRange: [0, upTo], outputRange: [0, 1], ...clamp });
   const rise = (v: Animated.Value, px: number) => ({ opacity: fade(v), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [px, 0], ...clamp }) }] });
-  const cx = width / 2;
+  // The stage's own width (the page padding is inside the modal), so the prints are truly centred.
+  const [stageW, setStageW] = useState(width - space.lg * 2);
+  const cx = stageW / 2;
   const heroTop = 24;
+  const veilOut = Animated.multiply(veil, out.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1, 0], ...clamp }));
+  const cloud = {
+    opacity: out.interpolate({ inputRange: [0, 0.7], outputRange: [1, 0], ...clamp }),
+    transform: [
+      { translateY: out.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) },
+      { scale: out.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
+    ],
+  };
+  const spread = out.interpolate({ inputRange: [0, 1], outputRange: [0, 18] });
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={() => close()}>
-      <Animated.View style={[styles.veil, { opacity: veil }]} />
-      <View
-        style={[styles.body, { paddingTop: insets.top + space.lg, paddingBottom: Math.max(insets.bottom, space.md) + space.sm }]}
+      <Animated.View style={[styles.veil, { opacity: veilOut }]} />
+      <Animated.View
+        style={[styles.body, { paddingTop: insets.top + space.lg, paddingBottom: Math.max(insets.bottom, space.md) + space.sm }, cloud]}
+        pointerEvents={gone ? 'none' : 'box-none'}
         accessibilityViewIsModal
         testID="unlock-celebration"
       >
         {/* The prints and the words sit together in the middle; the buttons stay at the bottom, in thumb reach. */}
         <View style={styles.middle} pointerEvents="box-none">
-        <View style={[styles.stage, { height: stageH }]} pointerEvents="box-none">
+        <View
+          style={[styles.stage, { height: stageH }]}
+          pointerEvents="box-none"
+          onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== stageW) setStageW(w); }}
+        >
           {others.map((id, i) => {
             const dir = i === 0 ? -1 : 1;
             return (
@@ -136,6 +160,7 @@ const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
                 importantForAccessibility="no-hide-descendants"
                 style={[styles.abs, { left: cx - side / 2, top: heroTop + hero * 0.1, opacity: fade(fan, 0.5), transform: [
                   { translateX: fan.interpolate({ inputRange: [0, 1], outputRange: [0, dir * hero * 0.36] }) },
+                  { translateX: Animated.multiply(spread, dir) },
                   { translateY: fan.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) },
                   { rotate: fan.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${dir * 11}deg`] }) },
                 ] }]}
@@ -181,7 +206,7 @@ const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
           )}
           <View testID="celebration-later"><Button label={full ? t('unl.cel.done') : t('unl.cel.later')} variant="ghost" full onPress={() => close()} /></View>
         </Animated.View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 });
