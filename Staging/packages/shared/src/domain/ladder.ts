@@ -360,6 +360,11 @@ export function levelPath(view: LevelView, cfg: LadderConfig = LADDER, win: { be
   return t.slice(lo - 1, hi).map((r) => ({ ...r, state: r.n < view.n ? 'done' : r.n === view.n ? 'current' : r.n === view.n + 1 ? 'next' : 'locked' }));
 }
 
+/** Every level with its state, for a screen that scrolls the whole climb (at most maxLevel, 60). */
+export function ladderNodes(view: LevelView, cfg: LadderConfig = LADDER): PathNode[] {
+  return ladderTable(cfg).map((r) => ({ ...r, state: r.n < view.n ? 'done' : r.n === view.n ? 'current' : r.n === view.n + 1 ? 'next' : 'locked' }));
+}
+
 // ── Earning ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**

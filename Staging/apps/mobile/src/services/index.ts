@@ -61,6 +61,12 @@ export function useMe() {
 }
 
 /** Start a plant (S20): every plant with its state, slots and credits. The server decides. */
+/** The level ladder and where you stand (the climbing path, coming); refreshed with the other unlock data. */
+export function useLadder() {
+  const scenario = useScenario();
+  return useQuery({ queryKey: ['ladder', scenario], queryFn: () => call(scenario, () => service.getLadder()) });
+}
+
 export function useCatalog() {
   const scenario = useScenario();
   // Always fresh when Grow next opens: XP, harvests, credits and slots change from many places.
@@ -68,7 +74,7 @@ export function useCatalog() {
 }
 
 /** Everything a plant unlock touches. */
-const UNLOCK_KEYS = ['catalog', 'me', 'ledger', 'wallet', 'streakInfo', 'myInsights'];
+const UNLOCK_KEYS = ['catalog', 'ladder', 'me', 'ledger', 'wallet', 'streakInfo', 'myInsights'];
 
 export function useUnlockWithCredits() {
   const scenario = useScenario();

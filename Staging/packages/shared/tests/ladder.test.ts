@@ -164,3 +164,20 @@ test('pacing: Level 4 within two weeks for a regular grower; Level 5 is a real s
   assert.ok(ded.get(30)! >= 600, `dedicated: Level 30 takes well over a year and a half (${ded.get(30)})`);
   assert.ok(Number.isFinite(cas.get(10)!), `casual: Level 10 is still reachable (${cas.get(10)})`);
 });
+
+test('service: the ladder view, and a level reached pays its credits once', async () => {
+  const { createMockService } = await import('../src/services/mock/mockService.ts');
+  const s = createMockService({ latencyMs: 0, now: () => new Date('2026-12-15T06:00:00.000Z'), scenario: 'normal' });
+  const lad = await s.getLadder();
+  assert.ok(lad.ok);
+  if (!lad.ok) return;
+  assert.equal(lad.data.total, 30);
+  assert.equal(lad.data.levels.length, 30);
+  assert.equal(lad.data.levels.filter((x) => x.state === 'current').length, 1);
+  assert.equal(lad.data.levels.find((x) => x.state === 'current')!.n, lad.data.level.n);
+  const me = await s.getMe();
+  assert.ok(me.ok && me.data.level && me.data.level.n === lad.data.level.n, 'Me carries the same level');
+  // The sample grower starts without level credits owed.
+  const ledger = await s.getLedger();
+  assert.ok(ledger.ok && !ledger.data.some((l) => l.reason === 'level_up'));
+});

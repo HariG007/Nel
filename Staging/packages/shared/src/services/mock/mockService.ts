@@ -16,7 +16,7 @@ import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type Fertil
 import { isMascot, maskContact, normalizeContact, VERIFY, type ContactKind } from '../../domain/identity.ts';
 import { HUBS } from '../../domain/place.ts';
 import { plantSlots, streakBonusXp } from '../../domain/progression.ts';
-import { harvestCredits, harvestXp, levelState, levelsReached, snapXp } from '../../domain/ladder.ts';
+import { harvestCredits, harvestXp, ladderNodes, ladderTable, levelState, levelsReached, snapXp } from '../../domain/ladder.ts';
 import { applyRepair, canPause, evaluateThrough, FREEZE_CAP, keepRun, monthlyFreeze, newStreak, nextFreezeOn, pauseAfterResume, planPause, recordCheckIn, REPAIR_ADS, repairCheck, type StreakBreak, type StreakEvent, type StreakRun, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
 import { STREAK_LOG_DAYS, type StreakLog } from '../../domain/streakCalendar.ts';
@@ -70,7 +70,7 @@ import { CHEER_REACTIONS, cheerChange, isCheerReaction, watcherProgress, type Ch
 import type {
   AreaResult, PlantInsights, Dish, PastCrop, PauseState, StreakInfo, RepairState, RepairSession, Board, BoardGroup, BoardRow, HallMonth, Certificate, CaptureContext, CaptureTarget, FailResult, HarvestResult, Catalog, CatalogEntry, CheckInOutcome, Consents, DataRequest, FeedItem, ShareView, FollowState, Grow, GrowDetail,
   ChatCandidate, ChatMessage, ChatSummary, ChatThread, TalkRooms, TalkRoomCard, TalkPage, TalkPost, MythDeck, MythAnswer, LearnExpert, LearnHub, LearnItem, QnaBoard, QnaQuestion, QnaSession, Connections, ConnectionPerson, AskAnswered, AskBoard, AskFarmer, AskQuestion, GrowerHit, GrowerProfile, Idea, InboxItem, PersonRef, PrivacyCenter, ReceivedSnap, SendSnapResult, SnapTarget, SnapTargets, MyInsights, AttentionItem, GamesHub, SplashRound, SplashResult, Me, ContactCodeRequest, NelService, OtpRequest, PlantPage, Poll, Result, ServiceError,
-  ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
+  LadderView, LevelUp, ServiceErrorKind, Session, Settings, Stage, FactOfDay, WeatherStake, Impact, ReportReason, CheerState, HarvestReveal, RevealItem, Wallet,
 } from '../types.ts';
 import {
   sampleBadgeEarned, sampleBadgeSeed, sampleBoardPlayers, sampleBoardSeed, SAMPLE_GROUPS, CITY_STATE, type BoardPlayer, sampleConsents, sampleDays, sampleFeed, sampleGarden, sampleGrowers, sampleFollowers, sampleInboxAt, sampleLedger, sampleChats, sampleExperts, sampleLearn, sampleSession, sampleQuestions, sampleShop, SHOP_TAG, sampleSponsors, sampleSponsorBanners,
@@ -591,12 +591,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     plantTypes: new Set([...grows.values()].filter((x) => x.status === 'harvested').map((x) => x.plantId)).size,
   });
   let levelKept = levelState(ladderStats()).n;
-  const settleLevel = () => {
+  const settleLevel = (): LevelUp[] => {
     const view = levelState({ ...ladderStats(), floor: levelKept });
-    for (const r of levelsReached(levelKept, view)) if (r.rewards.credits > 0) grant(r.rewards.credits, 'level_up', `level:${r.n}`, undefined, `Level ${r.n}`);
+    const reached = levelsReached(levelKept, view);
+    for (const r of reached) if (r.rewards.credits > 0) grant(r.rewards.credits, 'level_up', `level:${r.n}`, undefined, `Level ${r.n}`);
     levelKept = Math.max(levelKept, view.n);
     me.level = view;
-    return view;
+    return reached.map((r) => ({ n: r.n, chapter: r.chapter, chapterStart: r.chapterStart, credits: r.rewards.credits, slots: r.rewards.slots, tiers: r.rewards.tiers }));
   };
   const earn = (badgeId: string) => {
     if (!badgeEarned.has(badgeId)) badgeEarned.set(badgeId, options.now().toISOString());
@@ -1180,6 +1181,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
 
     // ── Plants and garden ──────────────────────────────────────────────────
+    // The whole ladder with where you stand (the climbing path): every level's state, floor, gate and rewards.
+    getLadder: () => run<LadderView>(() => {
+      const level = levelState({ ...ladderStats(), floor: levelKept });
+      return { ok: true, data: { level, levels: ladderNodes(level), total: ladderTable().length } };
+    }),
     getCatalog: () => run<Catalog>(() => {
       const mine = active();
       const growing = new Set(mine.map((g) => g.plantId));
@@ -1352,6 +1358,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const credits = harvestCredits(plant.cycle.min, first);
       grant(credits, first ? 'first_harvest' : 'harvest', `harvest:${g.id}`);
       if (first) earn('first_harvest');
+      g.status = 'harvested'; // counted as a harvested type for the level's gate
+      const levelUps = settleLevel();
       const rec = history.get(g.id) ?? {};
       const reel = Object.entries(rec)
         .map(([day, r]) => ({ day: daysBetween(g.startedOn, day) + 1, photoUrl: r.photoUrl, caption: r.caption, stage: r.stage }))
@@ -1362,12 +1370,11 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         checkIns: Object.values(rec).filter((r) => r.outcome === 'pass' || r.outcome === 'soft_pass').length,
         streak: me.streak.current, amount: input.amount, xp: harvestXpGot, credits, firstHarvest: first,
         badges: first ? ['first_harvest'] : [], reel,
-        slotUnlocked: plantSlots(me.xp, me.harvests) > slotsBefore, nextSlot: nextSlot(me.xp, me.harvests),
+        slotUnlocked: plantSlots(me.xp, me.harvests) > slotsBefore, nextSlot: nextSlot(me.xp, me.harvests), levelUps,
         next: nextPlantAfter(g.plantId), dish: null, dishOpen: true,
       };
       harvests.set(g.id, result);
       endedOn.set(g.id, today());
-      settleLevel();
       return { ok: true, data: result };
     })),
 
@@ -1635,8 +1642,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (rule && rule.credits > 0) grant(rule.credits, 'streak_7', `streak7:${day}`);
       const milestoneXp = rule?.xp ?? 0;
       me.xp += xp + bonusXp + milestoneXp;
-      settleLevel();
+      const levelUps = settleLevel();
       const counted = {
+        levelUps,
         plantDay: g.day, streak: me.streak.current, xp, morning, bonusXp, milestone, milestoneXp, credits: rule?.credits ?? 0,
         caption: voiceFor(g, capture.stage ?? expectedStage(g.plantId, g.day)), late: capture.offline,
         story,

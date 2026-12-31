@@ -25,7 +25,7 @@ import type { Shop } from '../domain/shop.ts';
 import type { MilestoneKind, ShareInput, ShareState } from '../domain/share.ts';
 import type { SponsorPlacement, SponsorSlot } from '../domain/sponsors.ts';
 import type { FeedReason } from '../domain/feedRank.ts';
-import type { LevelView } from '../domain/ladder.ts';
+import type { ChapterId, LevelView, PathNode } from '../domain/ladder.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, MyWeek, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
@@ -287,7 +287,15 @@ export interface CaptureContext {
 }
 
 /** What a counted snap earned (PRD 5.2, 5.3, 10.1). */
+/** A level just reached (paid once): for the level-up moment and the climbing path. */
+export interface LevelUp { n: number; chapter: ChapterId; chapterStart: boolean; credits: number; slots: number | null; tiers: Array<1 | 2 | 3 | 4> }
+
+/** The climbing path: where you stand and the ladder around it (ladder.ts levelPath). */
+export interface LadderView { level: LevelView; levels: PathNode[]; total: number }
+
 export interface CountedSnap {
+  /** Levels this snap reached (usually none). */
+  levelUps?: LevelUp[];
   plantDay: number; // the plant's Day N that counted
   streak: number; // grower streak after this snap
   xp: number; // check-in XP (doubled in the Morning Window); 0 if another plant already counted today
@@ -336,6 +344,8 @@ export interface HarvestResult {
   /** A new plant slot opened with this harvest. */
   slotUnlocked: boolean;
   nextSlot: { slot: number; xp: number; orFirstHarvest: boolean } | null;
+  /** Levels this harvest reached (usually none). */
+  levelUps?: LevelUp[];
   /** The one-tap next plant. */
   next: PlantId;
   dish: Dish | null;
@@ -960,6 +970,8 @@ export interface NelService {
 
   // Plants and garden (S05, S06, S19 to S26)
   getCatalog(): Promise<Result<Catalog>>;
+  /** The level ladder and where you stand on it (the climbing path). */
+  getLadder(): Promise<Result<LadderView>>;
   /** Unlock a plant's whole tier early with Sprout Credits (PRD 10.2); unlocked for good. */
   unlockWithCredits(plantId: PlantId, key: string): Promise<Result<{ unlocked: PlantId[]; credits: number }>>;
   getGarden(): Promise<Result<Grow[]>>;

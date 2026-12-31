@@ -2434,3 +2434,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   harvest pays by crop length (15 / 25 / 40; the first 50).
 - `Me.level` is the server's level view; the profile row, the level sheet ("For Level 5: 1 more harvest") and the drawer
   use it, with the XP-only level as the fallback. Pacing is tested by simulating casual, regular and dedicated growers.
+- 1 Jan 2027: the ladder is wired end to end for the climbing path to come: `getLadder()` (service, `useLadder`) returns
+  your level view and every level with its state; a check-in and a harvest return `levelUps` (each level reached, its
+  credits, slot and tiers) so the app can celebrate them. Ten climbing-path designs are with the founder.
