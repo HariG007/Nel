@@ -3055,4 +3055,5 @@ export const kn: Messages = {
   'streak.fz.title.ready': 'ಫ್ರೀಜ್ ಸಿದ್ಧ',
   'streak.fz.title.many': '{n} ಫ್ರೀಜ್‌ಗಳು ಸಿದ್ಧ',
   'streak.fz.title.none': 'ಫ್ರೀಜ್ ಇಲ್ಲ',
+  'pp.openGrower': '{name} ಪ್ರೊಫೈಲ್ ತೆರೆಯಿರಿ',
 };

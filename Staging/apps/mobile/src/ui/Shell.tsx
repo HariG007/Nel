@@ -25,7 +25,9 @@ export const PANEL_GAP = space.xs;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 /** A 48 px circle with one icon: menu, back, more, close. Press feedback is a small scale and a darker fill. */
-export function RoundButton({ icon, label, onPress, disabled, dot, badge, testID }: {
+export function RoundButton({ icon, label, onPress, disabled, dot, badge, testID, muted = false }: {
+  /** On a white card: a soft beige circle instead of a white one. */
+  muted?: boolean;
   icon: IconName;
   label: string;
   onPress: () => void;
@@ -45,7 +47,7 @@ export function RoundButton({ icon, label, onPress, disabled, dot, badge, testID
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       hitSlop={4}
-      style={({ pressed }) => [styles.round, pressed && styles.roundPressed, disabled && styles.roundDisabled]}
+      style={({ pressed }) => [styles.round, muted && styles.roundMuted, pressed && styles.roundPressed, disabled && styles.roundDisabled]}
     >
       <Icon name={icon} size={24} tone={disabled ? 'textFaint' : 'text'} />
       {badge ? (
@@ -299,6 +301,7 @@ const styles = StyleSheet.create({
   titleNoLead: { paddingLeft: space.xxs },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   round: { width: ROUND_BUTTON, height: ROUND_BUTTON, borderRadius: ROUND_BUTTON / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  roundMuted: { backgroundColor: colors.surfaceMuted },
   pill: {
     height: ROUND_BUTTON, paddingLeft: 14, paddingRight: 18, borderRadius: ROUND_BUTTON / 2, backgroundColor: colors.surface,
     flexDirection: 'row', alignItems: 'center', gap: 6,

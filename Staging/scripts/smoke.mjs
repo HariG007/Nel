@@ -1214,6 +1214,14 @@ try {
   await page.getByText('Grown by Divya').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a post photo should open the plant page'));
   if (await page.getByText("The plant's voice today").count()) errors.push("the plant's voice is gone: no voice box on a plant page");
   await expectText('Day by day', 'the day list');
+  // Pick 11 (founder, 31 Dec 2026): the grower card holds a round cheer and a round open; Grow this too is pinned below.
+  if (!(await page.locator('[data-testid="grower-card"] [data-testid="cheer"]:visible').count())) errors.push('the grower card should hold the cheer button');
+  if (!(await page.locator('[data-testid="grower-open"]:visible').count())) errors.push('the grower card should have a round open button');
+  if (await page.getByText(/^\d+ cheers$/).locator('visible=true').count()) errors.push('the separate cheers line under the grower should be gone');
+  {
+    const b = await page.locator('[aria-label="Grow this too"]:visible').last().boundingBox().catch(() => null);
+    if (!b || b.y + b.height < 844 - 120) errors.push(`Grow this too should be pinned at the bottom (${b ? Math.round(b.y) : 'none'})`);
+  }
   await shot('plant-page');
   await scrollShot('plant-page', 2);
   // Day compare is gone from the product (23 Dec 2026).

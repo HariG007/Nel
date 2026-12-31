@@ -3055,4 +3055,5 @@ export const ta: Messages = {
   'streak.fz.title.ready': 'ஃப்ரீஸ் தயார்',
   'streak.fz.title.many': '{n} ஃப்ரீஸ்கள் தயார்',
   'streak.fz.title.none': 'ஃப்ரீஸ் இல்லை',
+  'pp.openGrower': '{name} சுயவிவரத்தைத் திற',
 };

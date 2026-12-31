@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import {
-  clampVitality, getPlant, istDayKey, plantRun, space, vitalityWord, type CheerReaction, type MessageKey, type PlantPage,
+  clampVitality, color as colors, getPlant, istDayKey, plantRun, radius, space, vitalityWord, type CheerReaction, type MessageKey, type PlantPage,
 } from '@nel/shared';
 import { failureOf, usePlantPage } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -11,7 +11,7 @@ import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../
 import { DaysAccordion } from '../../src/features/days/DayTimeline';
 import { PlantHero } from '../../src/features/grow/PlantHero';
 import {
-  Avatar, Button, CheerButton, EmptyState, ErrorState, Icon, LoadingState, Note, Pill, ProfileGate, Screen, Txt, VitalityChip,
+  Avatar, Button, CheerButton, EmptyState, ErrorState, LoadingState, Note, Pill, ProfileGate, RoundButton, Screen, Txt, VitalityChip,
 } from '../../src/ui';
 
 /**
@@ -29,7 +29,22 @@ export default function PlantPageScreen() {
   return (
     <>
       <Stack.Screen options={{ title: p ? '' : t('pp.title'), headerTitle: p ? () => null : undefined }} />
-      <Screen withTabBar={false} underHeader onRefresh={() => page.refetch()} refreshing={page.isRefetching}>
+      {/* Grow this too stays at the bottom while the days scroll (founder, 31 Dec 2026); none once the crop has ended. */}
+      <Screen
+        withTabBar={false}
+        underHeader
+        onRefresh={() => page.refetch()}
+        refreshing={page.isRefetching}
+        footer={p && !p.harvested && !p.failed ? (
+          <Button
+            label={t('watch.grow')}
+            icon="seedling"
+            size="lg"
+            full
+            onPress={() => router.push({ pathname: '/grow-next', params: { plant: p.grow.plantId, inspiredBy: p.grower.id } })}
+          />
+        ) : undefined}
+      >
         {page.isPending ? (
           <LoadingState rows={4} />
         ) : page.isError ? (
@@ -67,6 +82,7 @@ function Page({ p }: { p: PlantPage }) {
   const place = g.city ? placeLabel(t, g.city, g.band) : t('grower.areaHidden');
   const ended = p.harvested || p.failed;
   const today = p.days.find((d) => d.day === p.grow.day) ?? p.days[p.days.length - 1];
+  const openGrower = () => router.push({ pathname: '/grower/[id]', params: { id: g.id } });
 
   return (
     <>
@@ -92,25 +108,25 @@ function Page({ p }: { p: PlantPage }) {
         photosHidden={p.photosHidden}
         testID="plant-hero"
       />
-      <Pressable
-        onPress={() => router.push({ pathname: '/grower/[id]', params: { id: g.id } })}
-        accessibilityRole="button"
-        accessibilityLabel={`${t('pp.by', { name: g.nickname })}, ${place}`}
-        style={({ pressed }) => [styles.grower, { opacity: pressed ? 0.7 : 1 }]}
-      >
-        <Avatar name={g.nickname} size={40} />
-        <View style={styles.flex}>
-          <Txt variant="bodyStrong" numberOfLines={1}>{t('pp.by', { name: g.nickname })}</Txt>
-          <Txt variant="small" tone="textMuted" numberOfLines={1}>{place}</Txt>
-        </View>
-        <Icon name="chevron-forward" size={18} tone="textMuted" />
-      </Pressable>
-
-
-      {p.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name: g.nickname })}</Note> : null}
-
-      <View style={styles.cheers}>
+      {/* The grower card (founder's pick 11, 31 Dec 2026): who grows it, a round cheer and a round open, in one row.
+          The name and the arrow open the grower; the heart cheers (hold for the other reactions). */}
+      <View style={styles.growerCard} testID="grower-card">
+        <Pressable
+          onPress={openGrower}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('pp.by', { name: g.nickname })}, ${place}`}
+          style={({ pressed }) => [styles.grower, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Avatar name={g.nickname} size={40} />
+          <View style={styles.flex}>
+            <Txt variant="bodyStrong" numberOfLines={1}>{t('pp.by', { name: g.nickname })}</Txt>
+            <Txt variant="small" tone="textMuted" numberOfLines={1}>{place}</Txt>
+          </View>
+        </Pressable>
         <CheerButton
+          glass
+          round
+          muted
           reactions={reactions}
           picked={picked}
           onReact={(k) => cheer({ growId: p.grow.id, growerId: g.id, growerNickname: g.nickname }, k as CheerReaction | null)}
@@ -118,18 +134,11 @@ function Page({ p }: { p: PlantPage }) {
           label={t('watch.cheerBtn')}
           cheeredLabel={(n) => t('watch.cheeredAs', { name: n })}
         />
-        <Txt variant="small" tone="textMuted">{t('watch.cheers', { count: total })}</Txt>
+        <RoundButton muted icon="chevron-forward" label={t('pp.openGrower', { name: g.nickname })} onPress={openGrower} testID="grower-open" />
       </View>
 
-      {!ended ? (
-        <Button
-          label={t('watch.grow')}
-          icon="seedling"
-          size="lg"
-          full
-          onPress={() => router.push({ pathname: '/grow-next', params: { plant: plant.id, inspiredBy: g.id } })}
-        />
-      ) : null}
+      {p.photosHidden ? <Note icon="eye-outline">{t('grower.photosHidden', { name: g.nickname })}</Note> : null}
+
       {p.inspired > 0 ? (
         <Txt variant="small" tone="textMuted" align="center">{p.inspired === 1 ? t('pp.inspiredOne') : t('pp.inspired', { count: p.inspired })}</Txt>
       ) : null}
@@ -141,6 +150,6 @@ function Page({ p }: { p: PlantPage }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  grower: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
-  cheers: { gap: space.xs },
+  growerCard: { flexDirection: 'row', alignItems: 'center', gap: space.xs, padding: space.sm, paddingLeft: space.md, borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: colors.surface },
+  grower: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
 });

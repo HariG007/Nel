@@ -3056,6 +3056,7 @@ export const en = {
   'streak.fz.title.ready': 'Freeze ready',
   'streak.fz.title.many': '{n} Freezes ready',
   'streak.fz.title.none': 'No Freeze left',
+  'pp.openGrower': 'Open {name}\'s profile',
 } as const;
 
 export type MessageKey = keyof typeof en;

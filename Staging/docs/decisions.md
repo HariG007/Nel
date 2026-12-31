@@ -2411,3 +2411,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   right), and leaving dissolves like a cloud: prints and words drift up 18 px, swell to 1.04 and fade, the side prints
   drift apart, and the veil thins last (460 ms, soft in-out, native driver; no taps while it goes). Navigation to the
   garden waits for the dissolve to finish.
+
+## 31 Dec 2026: plant page, grower card with cheer (pick 11)
+
+- "Grown by {name}" is a white card: avatar, name and place (opens the grower), a round cheer (hold for the other
+  reactions; soft beige, green once cheered) and a round open button. The separate Cheer button and "N cheers" line
+  are gone; the count stays in the stats row. "Grow this too" is pinned at the bottom of the page (the Screen footer)
+  while the days scroll, and is hidden once the crop has ended. `RoundButton` and `CheerButton` gained `muted`.
