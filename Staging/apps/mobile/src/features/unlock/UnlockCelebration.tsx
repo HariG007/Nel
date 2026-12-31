@@ -123,6 +123,8 @@ const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
         accessibilityViewIsModal
         testID="unlock-celebration"
       >
+        {/* The prints and the words sit together in the middle; the buttons stay at the bottom, in thumb reach. */}
+        <View style={styles.middle} pointerEvents="box-none">
         <View style={[styles.stage, { height: stageH }]} pointerEvents="box-none">
           {others.map((id, i) => {
             const dir = i === 0 ? -1 : 1;
@@ -169,6 +171,7 @@ const Scene = memo(function Scene({ plantId }: { plantId: PlantId }) {
           <Txt tone="textMuted" align="center">{t('unl.cel.sub', { name })}</Txt>
           <Txt variant="small" tone="textMuted" align="center">{full ? t('unl.cel.fullNote') : owned === 1 ? t('unl.cel.countOne') : t('unl.cel.count', { n: owned })}</Txt>
         </Animated.View>
+        </View>
 
         <Animated.View style={[styles.actions, rise(acts, 10)]}>
           {full ? (
@@ -208,8 +211,9 @@ const Print = memo(function Print({ id, w, name, hand = false }: { id: PlantId; 
 
 const styles = StyleSheet.create({
   veil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.celebrateVeil },
-  body: { flex: 1, justifyContent: 'space-between', paddingHorizontal: space.lg },
-  stage: { marginTop: space.lg },
+  body: { flex: 1, paddingHorizontal: space.lg },
+  middle: { flex: 1, justifyContent: 'center', gap: space.md },
+  stage: {},
   abs: { position: 'absolute' },
   print: { borderRadius: radius.md, borderCurve: 'continuous', backgroundColor: colors.surface, ...shadow.polaroid },
   tile: { borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
