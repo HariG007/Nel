@@ -2341,3 +2341,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 ## 31 Dec 2026: snapped-today card from four people; mild confetti on a cheer
 - Watch › Today folds followed growers' snap days into the "N snapped today" card only when more than three of them snapped (`splitDigest`, `DIGEST_MIN` 4, server may send another valid minimum). Fewer stay as ordinary rows.
 - A cheer now tosses mild confetti (`Sprinkle`: ten tiny dots and strips in brand greens and soft gold, about 0.64 s, native thread) in place of the ring of emoji copies: on the Cheer button, a double-tap on a photo, Cheer all and a tapped face. None in Lite mode or with Reduce Motion.
+
+## 31 Dec 2026: Watch cheer goal is a heart in a ring
+- The flame and dots in the Watch header are replaced by a round white button the size of its neighbours: a heart in the middle and one arc per grower to cheer around it. Arcs turn green as cheers land (a small pop); at the goal the heart fills and the ring turns Magic Green. A tap still says the whole sentence.

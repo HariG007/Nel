@@ -927,6 +927,7 @@ try {
       const gb = await goal.boundingBox();
       const bar = await page.locator('[data-testid="menu-button"]:visible').first().boundingBox();
       if (gb && bar && Math.abs((gb.y + gb.height / 2) - (bar.y + bar.height / 2)) > 2) errors.push('the cheer goal should sit in the header row');
+      if (gb && bar && (Math.abs(gb.width - bar.width) > 1 || Math.abs(gb.height - bar.height) > 1)) errors.push(`the cheer goal should be the size of the round buttons (${gb.width}x${gb.height})`);
       await goal.click();
       await page.getByText('Cheer 3 growers today to keep your watcher streak', { exact: false }).first().waitFor({ timeout: 3000 }).catch(() => errors.push('a tap on the cheer goal should say what it means'));
       await clipShot('watch-header-goal', 0, 160);
