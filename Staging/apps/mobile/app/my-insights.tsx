@@ -205,7 +205,7 @@ const WeekCards = memo(function WeekCards({ t, week }: { t: T; week: MyWeek | nu
     return { weekday: weekdayMid(x.day, locale), date: dateNum(x.day), isToday: x.isToday, future: x.mark === 'future', snapped: x.mark === 'counted', label: bits.join(', ') };
   }), [week, locale, t]);
 
-  const parts = useMemo<RingPart[]>(() => (week?.groups ?? []).map((g) => ({
+  const parts = useMemo<RingPart[]>(() => (week?.groups ?? []).filter((g) => g.due > 0).map((g) => ({
     key: g.key, label: t(`mi.care.${g.key}` as MessageKey), done: g.done, due: g.due, color: GROUP_COLOR[g.key],
   })), [week, t]);
 
@@ -271,8 +271,7 @@ const PlantsCard = memo(function PlantsCard({ t, plants, today }: { t: T; plants
     return <EmptyState compact icon="seedling" title={t('mi.plantsNone')} body={t('mi.plantsEmpty')} action={{ label: t('mi.startPlant'), onPress: () => router.push('/grow-next') }} />;
   }
   return (
-    <View style={styles.stack} testID="mi-plants">
-      <Txt variant="h3" style={styles.sectionHead}>{t('mi.myPlants')}</Txt>
+    <VizCard icon="plant-outline" title={t('mi.myPlants')} testID="mi-plants">
       {plants.length > 1 ? (
         <ChipScroll label={t('mi.plantsLabel')}>
           <Chip label={t('mi.allPlants')} selected={!only || shown === plants} onPress={() => setOnly(null)} testID="mi-plant-all" />
@@ -281,7 +280,7 @@ const PlantsCard = memo(function PlantsCard({ t, plants, today }: { t: T; plants
           ))}
         </ChipScroll>
       ) : null}
-      <VizCard title={plants.length > 1 && shown !== plants ? plantName(shown[0]!.plantId, locale) : t('mi.plants')}>
+      <View>
         {shown.map((p, i) => {
           const name = plantName(p.plantId, locale);
           const when = whenText(t, p, locale, today);
@@ -305,8 +304,8 @@ const PlantsCard = memo(function PlantsCard({ t, plants, today }: { t: T; plants
             </View>
           );
         })}
-      </VizCard>
-    </View>
+      </View>
+    </VizCard>
   );
 });
 
@@ -317,7 +316,6 @@ const styles = StyleSheet.create({
   page: { backgroundColor: colors.bg, paddingBottom: space.sm },
   loadingNext: { opacity: 0.6 },
   pressed: { opacity: 0.7 },
-  sectionHead: { paddingHorizontal: 2, paddingTop: space.sm },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   scoreNum: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexWrap: 'wrap' },
   attList: { marginTop: -4 },
