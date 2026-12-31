@@ -297,6 +297,49 @@ export function podiumRuns(current: number, runs: readonly StreakRun[]): PodiumR
   return all.slice(0, 3).map((r, i) => ({ ...r, place: (i + 1) as 1 | 2 | 3 }));
 }
 
+/** One block of the Now-vs-Best ice pair: the taller block (place 1) holds the longer run. */
+export interface PairSpot { kind: 'now' | 'best' | 'before'; place: 1 | 2; days: number; endedOn: DayKey | null }
+
+/**
+ * The streak page's two ice blocks (founder, 31 Dec 2026: "Now vs Best", replacing the three-run podium). Now always
+ * stands on the left, the run to beat on the right.
+ * - Behind your best: Now (short block) and Best (tall block), and `toBeat` days to a new best.
+ * - At or past your best (a record, `record`): Now on the tall block, and the best you had before it, if any, as
+ *   "before" on the short one; `toBeat` is 0.
+ * - No past run and no streak: Now at 0 and no second block (`right` null: an empty outline stands there).
+ * `longest` is the all-time best the server keeps (it can be older than the runs kept), so Best never shows less.
+ * Bad numbers count as 0.
+ */
+export function nowVsBest(current: number, longest: number, runs: readonly StreakRun[]): {
+  left: PairSpot; right: PairSpot | null; record: boolean; toBeat: number;
+} {
+  const now = Number.isFinite(current) && current > 0 ? Math.floor(current) : 0;
+  let ended: StreakRun | null = null;
+  for (const r of runs) {
+    if (!r || !Number.isFinite(r.days) || r.days <= 0) continue;
+    if (!ended || r.days > ended.days || (r.days === ended.days && r.endedOn > ended.endedOn)) ended = r;
+  }
+  const endedDays = ended ? Math.floor(ended.days) : 0;
+  const all = Number.isFinite(longest) && longest > 0 ? Math.floor(longest) : 0;
+  // The best that is not today's run: the longest ended run, or the server's all-time best when it is longer than now.
+  const pastBest = Math.max(endedDays, all > now ? all : 0);
+  const pastOn = ended && endedDays === pastBest ? ended.endedOn : null;
+  if (now > 0 && now >= pastBest) {
+    return {
+      left: { kind: 'now', place: 1, days: now, endedOn: null },
+      right: pastBest > 0 ? { kind: 'before', place: 2, days: pastBest, endedOn: pastOn } : null,
+      record: true,
+      toBeat: 0,
+    };
+  }
+  return {
+    left: { kind: 'now', place: 2, days: now, endedOn: null },
+    right: pastBest > 0 ? { kind: 'best', place: 1, days: pastBest, endedOn: pastOn } : null,
+    record: false,
+    toBeat: pastBest > 0 ? pastBest - now + 1 : 1,
+  };
+}
+
 /** After a failed crop, a restart within 48 hours keeps the streak (PRD 5.5): the next 2 days are protected. */
 export function failureGraceDays(failedOn: DayKey): DayKey[] {
   return [addDays(failedOn, 1), addDays(failedOn, 2)];

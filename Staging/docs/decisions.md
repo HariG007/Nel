@@ -2368,3 +2368,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   the top and at the end of the feed. It moves on the native driver, takes no taps and leaves the screen reader while
   hidden. It never hides while a screen reader runs, and it shows at once on a page change or when you leave the
   screen. Lite and Reduce Motion skip the slide. The rule is `barScroll` (pure, tested).
+
+## 31 Dec 2026: streak page, Now vs Best on the ice
+
+- The three-run ice podium becomes two blocks (founder's pick): **Now** on the left, **Best** on the right, with
+  one line under them: "N more days to beat your best". At or past the best, Now takes the tall block ("New best") and the
+  best before it stands beside it as "Last best"; a first streak stands alone; with no streak and no past one, an outline
+  waits where Best will be. The rule is `nowVsBest` (pure, tested); `longest` from the server keeps Best honest when
+  the run it came from is older than the runs kept.

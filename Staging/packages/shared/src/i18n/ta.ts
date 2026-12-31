@@ -3023,4 +3023,13 @@ export const ta: Messages = {
   'feed.fb.snap': 'இப்போது ஸ்னாப்',
   'feed.reason.suggested': 'உங்களுக்குப் பரிந்துரை',
   'feed.reason.top': 'இன்று அதிகம் உற்சாகப்படுத்தப்பட்டது',
+  'streak.ice.newBest': 'புதிய சாதனை',
+  'streak.ice.before': 'முந்தைய சாதனை',
+  'streak.ice.bestA11y': 'சிறந்த தொடர்: {n} நாட்கள்',
+  'streak.ice.pairA11y': 'உங்கள் இப்போதைய தொடரும் சிறந்த தொடரும்',
+  'streak.ice.toBeat': 'உங்கள் சாதனையை முறியடிக்க இன்னும் {n} நாட்கள்',
+  'streak.ice.toBeatOne': 'உங்கள் சாதனையை முறியடிக்க இன்னும் 1 நாள்',
+  'streak.ice.record': 'இதுவரை உங்கள் நீண்ட தொடர். தொடருங்கள்.',
+  'streak.ice.firstRun': 'உங்கள் முதல் தொடர். ஒவ்வொரு ஸ்னாப்பும் அதை உயர்த்தும்.',
+  'streak.ice.start': 'உங்கள் தொடரைத் தொடங்க இன்று ஸ்னாப் செய்யுங்கள்.',
 };

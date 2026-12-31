@@ -3023,4 +3023,13 @@ export const kn: Messages = {
   'feed.fb.snap': 'ಈಗ ಸ್ನ್ಯಾಪ್',
   'feed.reason.suggested': 'ನಿಮಗೆ ಸಲಹೆ',
   'feed.reason.top': 'ಇಂದು ಹೆಚ್ಚು ಹುರಿದುಂಬಿಸಿದ್ದು',
+  'streak.ice.newBest': 'ಹೊಸ ದಾಖಲೆ',
+  'streak.ice.before': 'ಹಿಂದಿನ ದಾಖಲೆ',
+  'streak.ice.bestA11y': 'ಅತ್ಯುತ್ತಮ ಸರಣಿ: {n} ದಿನಗಳು',
+  'streak.ice.pairA11y': 'ನಿಮ್ಮ ಈಗಿನ ಸರಣಿ ಮತ್ತು ಅತ್ಯುತ್ತಮ ಸರಣಿ',
+  'streak.ice.toBeat': 'ನಿಮ್ಮ ದಾಖಲೆ ಮುರಿಯಲು ಇನ್ನೂ {n} ದಿನಗಳು',
+  'streak.ice.toBeatOne': 'ನಿಮ್ಮ ದಾಖಲೆ ಮುರಿಯಲು ಇನ್ನೂ 1 ದಿನ',
+  'streak.ice.record': 'ಇದುವರೆಗಿನ ನಿಮ್ಮ ಅತಿ ಉದ್ದದ ಸರಣಿ. ಮುಂದುವರಿಸಿ.',
+  'streak.ice.firstRun': 'ನಿಮ್ಮ ಮೊದಲ ಸರಣಿ. ಪ್ರತಿ ಸ್ನ್ಯಾಪ್ ಅದನ್ನು ಎತ್ತರಿಸುತ್ತದೆ.',
+  'streak.ice.start': 'ನಿಮ್ಮ ಸರಣಿ ಆರಂಭಿಸಲು ಇಂದು ಸ್ನ್ಯಾಪ್ ಮಾಡಿ.',
 };

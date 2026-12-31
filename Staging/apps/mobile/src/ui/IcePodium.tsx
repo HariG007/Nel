@@ -54,6 +54,8 @@ export interface IceSpot {
   label: string;
   now: boolean;
   accessibilityLabel: string;
+  /** Pair layout: nothing stands here yet, so an empty outline with its label. */
+  ghost?: boolean;
 }
 
 /** A small seeded random, so the snow falls the same way on every render. */
@@ -65,7 +67,11 @@ function seeded(seed: number) {
   };
 }
 
-export function IcePodium({ spots, testID }: { spots: IceSpot[]; testID?: string }) {
+/**
+ * `three` (default): up to three runs, second / first / third left to right. `pair` (the streak page, founder 31 Dec
+ * 2026): exactly the spots given, left to right (Now, then Best), each on the block of its place, a little larger.
+ */
+export function IcePodium({ spots, testID, layout = 'three' }: { spots: IceSpot[]; testID?: string; layout?: 'three' | 'pair' }) {
   const lite = usePrefs((p) => p.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const active = useAppActive();
@@ -76,11 +82,14 @@ export function IcePodium({ spots, testID }: { spots: IceSpot[]; testID?: string
 
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
-  const s = w ? Math.min(1, (w - 2 * space.sm) / ROW_W) : 1;
+  const pair = layout === 'pair';
+  const cols = pair ? Math.max(1, Math.min(2, spots.length)) : 3;
+  const rowW = cols * FACE_W + (cols - 1) * GAP;
+  const s = w ? Math.min(pair ? 1.15 : 1, (w - 2 * space.sm) / rowW) : 1;
   const tall = (ICE.blocks[1].faceTop + ICE.blocks[1].faceHeight) * s;
   const base = TOP + LABEL + tall;                 // where the blocks stand
   const height = base + FLOOR;
-  const rowLeft = (w - ROW_W * s) / 2;
+  const rowLeft = (w - rowW * s) / 2;
   const bySpot = new Map(spots.map((x) => [x.place, x]));
 
   return (
@@ -90,15 +99,22 @@ export function IcePodium({ spots, testID }: { spots: IceSpot[]; testID?: string
       {w ? (
         <>
           <Snow width={w} height={height} running={running} still={still} depth="far" />
-          {COLUMNS.map((place, i) => {
-            const spot = bySpot.get(place);
-            const left = rowLeft + i * (FACE_W + GAP) * s;
-            return spot ? (
-              <Block key={place} spot={spot} s={s} left={left} base={base} running={running} still={still} lite={lite} />
-            ) : (
-              <Ghost key={place} place={place} s={s} left={left} base={base} />
-            );
-          })}
+          {pair
+            ? spots.slice(0, 2).map((spot, i) => {
+              const left = rowLeft + i * (FACE_W + GAP) * s;
+              return spot.ghost
+                ? <Ghost key={`g${i}`} place={spot.place} s={s} left={left} base={base} label={spot.label} />
+                : <Block key={spot.place} spot={spot} s={s} left={left} base={base} running={running} still={still} lite={lite} />;
+            })
+            : COLUMNS.map((place, i) => {
+              const spot = bySpot.get(place);
+              const left = rowLeft + i * (FACE_W + GAP) * s;
+              return spot ? (
+                <Block key={place} spot={spot} s={s} left={left} base={base} running={running} still={still} lite={lite} />
+              ) : (
+                <Ghost key={place} place={place} s={s} left={left} base={base} />
+              );
+            })}
           <Snow width={w} height={height} running={running} still={still} depth="near" />
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             <Image source={IMG.frost} style={styles.frost} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -110,10 +126,19 @@ export function IcePodium({ spots, testID }: { spots: IceSpot[]; testID?: string
 }
 
 /** An empty place (fewer than three runs so far): a faint dashed outline where its block will stand. */
-function Ghost({ place, s, left, base }: { place: Place; s: number; left: number; base: number }) {
+function Ghost({ place, s, left, base, label }: { place: Place; s: number; left: number; base: number; label?: string }) {
   const g = ICE.blocks[place];
   const h = g.faceHeight * s;
-  return <View style={[styles.ghost, { left, top: base - h, width: FACE_W * s, height: h, borderRadius: 6 * s }]} pointerEvents="none" />;
+  return (
+    <>
+      {label ? (
+        <View style={[styles.label, { left, width: FACE_W * s, top: base - h - LABEL - 2 }]} pointerEvents="none">
+          <Txt variant="caption" tone="textMuted" numberOfLines={1}>{label}</Txt>
+        </View>
+      ) : null}
+      <View style={[styles.ghost, { left, top: base - h, width: FACE_W * s, height: h, borderRadius: 6 * s }]} pointerEvents="none" />
+    </>
+  );
 }
 
 /** The streak's mark on the ice card: the flame on a small frosted ice disc. */

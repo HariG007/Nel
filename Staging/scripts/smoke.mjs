@@ -2723,6 +2723,14 @@ try {
   await page.locator('[data-testid="ice-podium"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the streak screen should open from Care with the ice podium'));
   await expectText('1 of 1 Freeze', "this month's free Freeze is held");
   await page.locator('[data-testid="ice-1"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the current streak should stand on the ice'));
+  // Now vs Best (founder, 31 Dec 2026): two blocks, Now on the left, and one line on how far the best is.
+  if (await page.locator('[data-testid="ice-3"]').count()) errors.push('the streak page should show only Now and Best, not a third block');
+  {
+    const line = await page.locator('[data-testid="ice-line"]').first().innerText({ timeout: 5000 }).catch(() => '');
+    if (!/^(\d+ more days? to beat your best|Your longest streak yet\. Keep it going\.|Your first streak\. Every snap makes it taller\.|Snap today to start your streak\.)$/.test(line)) errors.push(`the ice line should say how far the best is (${line})`);
+    const order = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="ice-"]')].filter((e) => /^ice-[12]$/.test(e.getAttribute('data-testid'))).map((e) => [e.getAttribute('aria-label') ?? '', e.getBoundingClientRect().left]).sort((a, b) => a[1] - b[1]).map((x) => x[0]));
+    if (!(order[0] ?? '').startsWith('Current streak:')) errors.push(`Now should stand on the left (${JSON.stringify(order)})`);
+  }
   await expectText('Ready for a missed day', 'the Freeze line says it is ready');
   if (await page.getByRole('button', { name: /^Get a Freeze|credits$/ }).count()) errors.push('Freezes can no longer be bought');
   await shot('streak-ice');

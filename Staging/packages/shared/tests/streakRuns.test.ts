@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { daysToBeatBest, keepRun, podiumRuns, RUNS_KEPT, type StreakRun } from '../src/domain/streak.ts';
+import { daysToBeatBest, keepRun, nowVsBest, podiumRuns, RUNS_KEPT, type StreakRun } from '../src/domain/streak.ts';
 
 test('days to beat the best streak', () => {
   assert.equal(daysToBeatBest(4, 6), 3);
@@ -74,4 +74,36 @@ test('service: the sample grower has past runs, and a streak that ends is kept f
   assert.ok(after.data.runs[0]!.days >= 5);
   const p = podiumRuns(after.data.streak.current, after.data.runs);
   assert.equal(p[0]!.now, false, 'the ended run outranks the new one');
+});
+
+test('now vs best: behind the best, Now short on the left, Best tall on the right, days to beat', () => {
+  const p = nowVsBest(4, 6, [{ days: 6, endedOn: '2026-11-28' }, { days: 3, endedOn: '2026-10-20' }]);
+  assert.deepEqual([p.left.kind, p.left.place, p.left.days], ['now', 2, 4]);
+  assert.deepEqual([p.right?.kind, p.right?.place, p.right?.days, p.right?.endedOn], ['best', 1, 6, '2026-11-28']);
+  assert.equal(p.record, false);
+  assert.equal(p.toBeat, 3);
+});
+
+test('now vs best: a record puts Now on the tall block and the best before it beside', () => {
+  const p = nowVsBest(7, 7, [{ days: 6, endedOn: '2026-11-28' }]);
+  assert.deepEqual([p.left.kind, p.left.place, p.left.days], ['now', 1, 7]);
+  assert.deepEqual([p.right?.kind, p.right?.place, p.right?.days], ['before', 2, 6]);
+  assert.equal(p.record, true);
+  assert.equal(p.toBeat, 0);
+  // A tie with the old best is a record too (it is matched, and tomorrow beats it).
+  assert.equal(nowVsBest(6, 6, [{ days: 6, endedOn: '2026-11-28' }]).record, true);
+  // First streak ever: Now alone.
+  const first = nowVsBest(3, 3, []);
+  assert.equal(first.right, null);
+  assert.equal(first.record, true);
+});
+
+test('now vs best: no streak, an all-time best older than the runs kept, and bad numbers', () => {
+  const broke = nowVsBest(0, 9, [{ days: 5, endedOn: '2026-12-01' }]);
+  assert.deepEqual([broke.left.days, broke.left.place, broke.right?.days, broke.right?.endedOn], [0, 2, 9, null]);
+  assert.equal(broke.toBeat, 10);
+  const fresh = nowVsBest(0, 0, []);
+  assert.deepEqual([fresh.left.days, fresh.right, fresh.record, fresh.toBeat], [0, null, false, 1]);
+  const bad = nowVsBest(NaN, -3, [{ days: NaN, endedOn: '2026-12-01' }, { days: -1, endedOn: '2026-12-02' }]);
+  assert.deepEqual([bad.left.days, bad.right, bad.toBeat], [0, null, 1]);
 });

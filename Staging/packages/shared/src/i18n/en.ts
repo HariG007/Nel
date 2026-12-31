@@ -3024,6 +3024,15 @@ export const en = {
   'feed.fb.snap': 'Snap now',
   'feed.reason.suggested': 'Suggested for you',
   'feed.reason.top': 'Most cheered today',
+  'streak.ice.newBest': 'New best',
+  'streak.ice.before': 'Last best',
+  'streak.ice.bestA11y': 'Best streak: {n} days',
+  'streak.ice.pairA11y': 'Your streak now and your best',
+  'streak.ice.toBeat': '{n} more days to beat your best',
+  'streak.ice.toBeatOne': '1 more day to beat your best',
+  'streak.ice.record': 'Your longest streak yet. Keep it going.',
+  'streak.ice.firstRun': 'Your first streak. Every snap makes it taller.',
+  'streak.ice.start': 'Snap today to start your streak.',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
-  addDays, color as colors, istDayKey, MAX_PAUSE_DAYS, monthOf, podiumRuns, radius, REPAIR_ADS, space,
+  addDays, color as colors, istDayKey, MAX_PAUSE_DAYS, monthOf, nowVsBest, radius, REPAIR_ADS, space,
   streakMonth, type MessageKey, type StreakCalDay, type StreakInfo,
 } from '@nel/shared';
 import { failureOf, usePause, useResumePause, useStreakInfo } from '../src/services';
@@ -144,22 +144,52 @@ function Hero({ s, state }: { s: StreakInfo; state: StreakIconState }) {
   );
 }
 
-/** Your three longest streaks on the ice: the current one is "Now", the longest past one "Best", the others by month. */
+/**
+ * Now vs Best on the ice (founder, 31 Dec 2026, replacing the three-run podium): Now on the left, the streak to beat
+ * on the right, and one line saying how far the best is. At or past the best, Now takes the tall block ("New best")
+ * and the best before it stands beside it. With no past streak, an empty outline waits where Best will stand.
+ */
 function Podium({ s }: { s: StreakInfo }) {
   const t = useT();
   const locale = usePrefs((p) => p.locale);
-  const spots = useMemo<IceSpot[]>(() => podiumRuns(s.streak.current, s.runs).map((r) => ({
-    place: r.place,
-    days: r.days,
-    now: r.now,
-    label: r.now ? t('streak.ice.now') : r.days >= s.streak.longest ? t('streak.ice.best') : r.endedOn ? monthShort(r.endedOn.slice(0, 7), locale) : '',
-    accessibilityLabel: r.now
-      ? t('streak.ice.nowA11y', { n: r.days })
-      : t('streak.ice.pastA11y', { n: r.days, date: r.endedOn ? shortDay(r.endedOn, locale) : '' }),
-  })), [s.streak.current, s.streak.longest, s.runs, t, locale]);
+  const pair = useMemo(() => nowVsBest(s.streak.current, s.streak.longest, s.runs), [s.streak.current, s.streak.longest, s.runs]);
+  const spots = useMemo<IceSpot[]>(() => {
+    const { left, right, record } = pair;
+    const ended = (d: string | null) => (d ? monthShort(d.slice(0, 7), locale) : '');
+    const out: IceSpot[] = [{
+      place: left.place,
+      days: left.days,
+      now: true,
+      label: record && right ? t('streak.ice.newBest') : t('streak.ice.now'),
+      accessibilityLabel: t('streak.ice.nowA11y', { n: left.days }),
+    }];
+    if (right) {
+      const when = ended(right.endedOn);
+      const name = right.kind === 'before' ? t('streak.ice.before') : t('streak.ice.best');
+      out.push({
+        place: right.place,
+        days: right.days,
+        now: false,
+        label: when ? `${name} · ${when}` : name,
+        accessibilityLabel: right.endedOn
+          ? t('streak.ice.pastA11y', { n: right.days, date: shortDay(right.endedOn, locale) })
+          : t('streak.ice.bestA11y', { n: right.days }),
+      });
+    } else if (!record) {
+      // Nothing to beat yet: an outline where the best will stand. A first streak stands alone instead.
+      out.push({ place: 1, days: 0, now: false, ghost: true, label: t('streak.ice.best'), accessibilityLabel: t('streak.ice.best') });
+    }
+    return out;
+  }, [pair, t, locale]);
+  const line = pair.record
+    ? (pair.right ? t('streak.ice.record') : t('streak.ice.firstRun'))
+    : pair.left.days === 0 && !pair.right
+      ? t('streak.ice.start')
+      : pair.toBeat === 1 ? t('streak.ice.toBeatOne') : t('streak.ice.toBeat', { n: pair.toBeat });
   return (
-    <View style={styles.podium} accessibilityLabel={t('streak.ice.podiumA11y')}>
-      <IcePodium spots={spots} testID="ice-podium" />
+    <View style={styles.podium} accessibilityLabel={t('streak.ice.pairA11y')}>
+      <IcePodium spots={spots} layout="pair" testID="ice-podium" />
+      <Txt variant="small" tone="textMuted" style={styles.podiumLine} testID="ice-line">{line}</Txt>
     </View>
   );
 }
@@ -296,7 +326,8 @@ const styles = StyleSheet.create({
   heroIcon: { marginTop: -4, marginLeft: -6 },
   heroText: { flex: 1, minWidth: 0, gap: 0 },
   flex: { flex: 1, minWidth: 0 },
-  podium: { marginHorizontal: -space.xxs },
+  podium: { marginHorizontal: -space.xxs, gap: space.xs },
+  podiumLine: { textAlign: 'center' },
   freezeOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, borderRadius: radius.sm },
   pressed: { opacity: 0.7 },
   dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
