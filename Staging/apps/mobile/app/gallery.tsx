@@ -150,7 +150,7 @@ export default function Gallery() {
         <Divider inset={false} />
         <FeedPost
           grower="Karthik" place="Bengaluru · Within 10 km" live="Live · 7:40 am" source={photos.micro1} photoLabel="Karthik's mustard"
-          title="Mustard microgreens" dayLabel="Day 5 of 8" progress={5 / 8} progressLabel="3 days to harvest"
+          title="Mustard microgreens" dayLabel="Day 5 of 8" harvestLabel="Harvest · Sat 2 Jan"
           cheersLabel="18 cheers"
           reactions={[{ key: 'heart', label: 'Love', emoji: '\u{1F49A}' }, { key: 'adore', label: 'Adore', emoji: '\u{1F60D}' }]}
           picked="heart" onReact={() => toast('Cheer')} cheerLabel="Cheer" cheeredLabel={(n) => `Cheered: ${n}`}

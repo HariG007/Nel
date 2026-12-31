@@ -366,8 +366,10 @@ export interface FeedItem {
   photos: string[];
   /** What a milestone post celebrates. */
   milestone: { kind: MilestoneKind; value: number } | null;
-  /** The grower's own line on a post ('' when none). */
+  /** The grower's own line on a post ('' when none): up to 200 characters on 4 lines (SHARE_CAPTION_MAX). */
   note: string;
+  /** Day N of the grow for each collage photo, in the same order (oldest first); missing on older posts. */
+  photoDays?: number[];
   growId: string;
   growerId: string;
   growerNickname: string;

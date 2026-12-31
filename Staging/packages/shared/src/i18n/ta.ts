@@ -3006,4 +3006,7 @@ export const ta: Messages = {
   'sh.pickMin': 'ஒரு பதிவுக்கு குறைந்தது ஒரு படம் வேண்டும்.',
   'sh.pickDone': 'முடிந்தது',
   'sh.inPost': 'பதிவில் உள்ளது',
+  'watch.harvestOn': 'அறுவடை · {date}',
+  'watch.more': 'மேலும் படிக்க',
+  'watch.less': 'குறைவாகக் காட்டு',
 };

@@ -1685,6 +1685,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         caption: say('Your plant shared its story.'), cheers: 0, loopUrl: null, loop: [], vitality: 80, welcomeCrew: false,
         postedAt: options.now().toISOString(), stage: g.stage, language: me.locale,
         kind: m ? 'milestone' : 'weekly', photos: photoUris.slice(0, 7), milestone: m ? { kind: m.kind, value: m.value } : null,
+        // Each photo's Day N, from the day it was taken (the post shows them oldest first).
+        photoDays: input.photos.slice(0, 7).map((ph) => Math.max(1, g.day - daysBetween(ph.day, today()))),
         note: (() => { const c = checkShareCaption(input.caption); return c.ok ? c.text : ''; })(),
       };
       feed.unshift(item);

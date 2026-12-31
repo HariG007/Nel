@@ -111,7 +111,11 @@ const f = (id: string, nick: string, city: string, band: FeedItem['distanceBand'
   vitality, welcomeCrew: WELCOME_CREW.has(nick), postedAt, stage, language, kind: 'status', photos: [], milestone: null, note: '',
 });
 /** A post a grower chose to share (founder, 29 Dec 2026). Sample photos are bundled ones, named `sample:<name>`. */
-const post = (item: FeedItem, kind: 'milestone' | 'weekly', note: string, milestone: FeedItem['milestone'] = null, photos: string[] = []): FeedItem => ({ ...item, kind, note, milestone, photos });
+/** A shared post: its photos are spread from Day 1 to the grow's day, oldest first, as Share to feed picks them. */
+const post = (item: FeedItem, kind: 'milestone' | 'weekly', note: string, milestone: FeedItem['milestone'] = null, photos: string[] = []): FeedItem => ({
+  ...item, kind, note, milestone, photos,
+  photoDays: photos.map((_, i) => (photos.length === 1 ? item.day : 1 + Math.round((i * (item.day - 1)) / (photos.length - 1)))),
+});
 
 /** Admin-seeded Welcome Crew growers: they cheer new growers' posts in their first week (PRD 6.1). */
 const WELCOME_CREW = new Set(['Divya', 'Nandini Subramaniam']);
@@ -121,7 +125,7 @@ const WELCOME_CREW = new Set(['Divya', 'Nandini Subramaniam']);
  * photo-free snap-day cards; Karthik and Nandini posted a streak milestone and Divya used this week's share.
  */
 export const sampleFeed: FeedItem[] = [
-  post(f('f_1', 'Karthik', 'Bengaluru', '1_to_5km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'), 'milestone', 'A whole week without missing a day.', { kind: 'streak', value: 7 }, ['sample:micro2', 'sample:micro1', 'sample:hero']),
+  post(f('f_1', 'Karthik', 'Bengaluru', '1_to_5km', 'mustard', 5, 8, 'Day 5 and I am reaching for the sun.', 18, 'sprouted', 'en', 84, '2026-12-13T02:10:00.000Z'), 'milestone', 'A whole week without missing a day. The first true leaves came up this morning, and the tray already smells like fresh mustard. Misting twice a day did it.', { kind: 'streak', value: 7 }, ['sample:micro2', 'sample:micro1', 'sample:hero']),
   f('f_2', 'Meena', 'Chennai', null, 'sunflower', 3, 9, 'My hulls are finally letting go.', 9, 'sprouted', 'ta', 71, '2026-12-13T01:55:00.000Z'),
   post(f('f_3', 'Divya', 'Coimbatore', null, 'methi', 6, 7, 'One more day and I am dal-ready.', 24, 'first_leaves', 'ta', 90, '2026-12-13T02:40:00.000Z'), 'weekly', 'From seed to dal in six days.', null, ['sample:herb', 'sample:coriander']),
   f('f_4', 'Arjun', 'Bengaluru', 'over_5km', 'keerai', 9, 18, 'Thin, green and proud of it.', 6, 'first_leaves', 'kn', 62, '2026-12-13T01:20:00.000Z'),

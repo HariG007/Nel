@@ -3007,6 +3007,9 @@ export const en = {
   'sh.pickMin': 'A post needs at least one photo.',
   'sh.pickDone': 'Done',
   'sh.inPost': 'in the post',
+  'watch.harvestOn': 'Harvest · {date}',
+  'watch.more': 'Read more',
+  'watch.less': 'Show less',
 } as const;
 
 export type MessageKey = keyof typeof en;

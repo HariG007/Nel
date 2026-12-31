@@ -3006,4 +3006,7 @@ export const kn: Messages = {
   'sh.pickMin': 'ಪೋಸ್ಟ್‌ಗೆ ಕನಿಷ್ಠ ಒಂದು ಫೋಟೋ ಬೇಕು.',
   'sh.pickDone': 'ಮುಗಿಯಿತು',
   'sh.inPost': 'ಪೋಸ್ಟ್‌ನಲ್ಲಿದೆ',
+  'watch.harvestOn': 'ಕೊಯ್ಲು · {date}',
+  'watch.more': 'ಇನ್ನಷ್ಟು ಓದಿ',
+  'watch.less': 'ಕಡಿಮೆ ತೋರಿಸಿ',
 };

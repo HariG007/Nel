@@ -2344,3 +2344,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
 ## 31 Dec 2026: Watch cheer goal is a heart in a ring
 - The flame and dots in the Watch header are replaced by a round white button the size of its neighbours: a heart in the middle and one arc per grower to cheer around it. Arcs turn green as cheers land (a small pop); at the goal the heart fills and the ring turns Magic Green. A tap still says the whole sentence.
+
+## 31 Dec 2026: the feed post card, shorter and in step with Share to feed (variant 4)
+- Photos are 4:3 (were square), each with its Day N at the top left (`FeedItem.photoDays`, oldest first) and "1 / 3" at the top right; the milestone tag stays at the bottom left.
+- The grower's line folds to two lines with "Read more" (measured, so it shows only when there is more), which opens the rest with a soft resize; "Show less" folds it.
+- Days to harvest is a quiet chip with the date ("Harvest · Sat 2 Jan", or "Harvest day"), beside a "Grow this too" chip, in place of the bar and the separate link. A shared post shows its time without "Live" and the green dot.

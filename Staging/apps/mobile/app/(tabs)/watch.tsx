@@ -3,9 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
-  nearbyPosts, settleFilter, space, splitDigest, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
-  type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
+  addDays, bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
+  istDayKey, nearbyPosts, settleFilter, space, splitDigest, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
+  type CheerReaction, type DiscoverFilter, type Locale, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useProgressive } from '../../src/lib/progressive';
 import { useFeed, useFollowRequests, useGarden, useMe, useSetFollow, failureOf } from '../../src/services';
@@ -18,6 +18,7 @@ import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../
 import { FactBlock, InviteBlock, RevealBlock } from '../../src/features/watch/Extras';
 import { CheerGoal } from '../../src/features/watch/CheerGoal';
 import { useT } from '../../src/lib/i18n';
+import { shortDay, weekdayMid } from '../../src/lib/dates';
 import { plantPhoto, postPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
 import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
@@ -290,7 +291,6 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
 
       {shown.slice(0, visible).map((f, i) => {
         const plant = getPlant(f.plantId).name[locale];
-        const left = Math.max(0, f.totalDays - f.day);
         const picked = picks[f.growId];
         return (
           <View key={f.id}>
@@ -318,7 +318,8 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
             <FeedPost
               grower={f.growerNickname}
               place={placeLabel(t, f.city, f.distanceBand)}
-              live={t('watch.live', { time: formatIstClock(new Date(f.postedAt)) })}
+              live={postedText(f.postedAt, locale)}
+              liveDot={false}
               source={plantPhoto(f.plantId)}
               photoLabel={`${f.growerNickname}, ${plant}`}
               title={plant}
@@ -326,8 +327,10 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
               collage={f.photos.length ? f.photos.map((uri) => postPhoto(uri) ?? plantPhoto(f.plantId)) : undefined}
               pageLabel={(page, count) => t('watch.photoOf', { page, count })}
               note={f.note || undefined}
-              progress={f.day / f.totalDays}
-              progressLabel={left === 0 ? t('watch.harvestDay') : left === 1 ? t('watch.toHarvestOne') : t('watch.toHarvest', { count: left })}
+              harvestLabel={harvestText(f, t, locale)}
+              photoDays={f.photoDays && f.photoDays.length === f.photos.length ? f.photoDays.map((n) => t('jr.day', { n })) : undefined}
+              moreLabel={t('watch.more')}
+              lessLabel={t('watch.less')}
               cheersLabel={t('watch.cheers', { count: f.cheers })}
               reactions={reactions}
               picked={picked}
@@ -421,6 +424,23 @@ function Digest({ items, picks, onReact }: {
       testID="today-digest"
     />
   );
+}
+
+/** A shared post's time: the clock today, else the day (a post is not a live snap, so no "Live"). */
+function postedText(iso: string, locale: Locale): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  return istDayKey(at) === istDayKey(new Date()) ? formatIstClock(at) : shortDay(istDayKey(at), locale);
+}
+
+/** "Harvest · Sat 2 Jan" from the post's day and the plant's total; "Harvest day" once it is due. */
+function harvestText(f: FeedItem, t: ReturnType<typeof useT>, locale: Locale): string {
+  const at = new Date(f.postedAt);
+  const left = Math.max(0, (Number.isFinite(f.totalDays) ? f.totalDays : 0) - (Number.isFinite(f.day) ? f.day : 0));
+  if (Number.isNaN(at.getTime())) return left === 0 ? t('watch.harvestDay') : t('watch.toHarvest', { count: left });
+  const due = addDays(istDayKey(at), left);
+  if (left === 0 || due <= istDayKey(new Date())) return t('watch.harvestDay');
+  return t('watch.harvestOn', { date: `${weekdayMid(due, locale)} ${shortDay(due, locale)}` });
 }
 
 const styles = StyleSheet.create({

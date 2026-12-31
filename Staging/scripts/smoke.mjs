@@ -2118,7 +2118,20 @@ try {
       await strip.evaluate((el) => { el.scrollLeft = el.clientWidth; el.dispatchEvent(new Event('scroll')); }).catch(() => undefined);
       await page.waitForTimeout(700);
       await expectText('2 / 3', 'a swipe moves to the next photo');
+      await expectText('Day 3', 'each photo says its day (oldest first)');
       await shot('watch-post-swipe');
+      // The post card (founder, 31 Dec 2026): the line folds to two lines with Read more; harvest is a chip, not a bar.
+      await expectText('Harvest ·', 'days to harvest show as a chip with the date');
+      const more = page.locator('[data-testid="post-more"]:visible').first();
+      if (!(await more.count())) errors.push("Karthik's long line should fold with Read more");
+      else {
+        await more.scrollIntoViewIfNeeded().catch(() => undefined);
+        await more.click({ timeout: 4000 }).catch(() => errors.push('Read more should be tappable'));
+        await page.waitForTimeout(400);
+        if ((await more.getAttribute('aria-label').catch(() => '')) !== 'Show less') errors.push('Read more should open the line and offer Show less');
+        await shot('watch-post-more');
+        await more.click({ timeout: 4000 }).catch(() => undefined);
+      }
     }
     await shot('watch-status-cards');
     await tap('Garden', 'tab');

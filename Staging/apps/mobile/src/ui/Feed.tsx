@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { color as colors, DEFAULT_CHEER, radius, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { Avatar } from './Home';
 import { CheerButton, DoubleTapCheer, type CheerControl, type Reaction } from './Cheer';
 import { Sprinkle } from './Sprinkle';
+import { useStill } from './Motion';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -15,6 +16,8 @@ import { Sprinkle } from './Sprinkle';
  */
 
 const FILL = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0 };
+/** A post's photo is 4:3 (height over width 0.75; founder, 31 Dec 2026: shorter posts). */
+const PHOTO_RATIO = 0.75;
 
 export interface SproutBubble { id: string; name: string; source: ImageSourcePropType; seen?: boolean }
 
@@ -47,13 +50,22 @@ export function SproutStrip({ items, label, onOpen }: { items: SproutBubble[]; l
 export interface FeedPostProps {
   grower: string;
   place: string; // city and distance band only
-  live: string; // "Live · 7:40 am"
+  live: string; // "Live · 7:40 am", or a shared post's time
+  /** The green live dot: a live snap only, never a post shared later. */
+  liveDot?: boolean;
   source: ImageSourcePropType;
   photoLabel: string;
   title: string;
   dayLabel: string;
-  progress: number; // 0..1 of the crop cycle
-  progressLabel: string;
+  /** Kept for older callers; the card shows `harvestLabel` as a chip (founder, 31 Dec 2026). */
+  progress?: number;
+  progressLabel?: string;
+  /** "Harvest · Sat 2 Jan", or "Ready to harvest". */
+  harvestLabel?: string;
+  /** "Day 3" for each collage photo, in its order. */
+  photoDays?: readonly string[];
+  moreLabel?: string;
+  lessLabel?: string;
   cheersLabel: string;
   reactions: readonly Reaction[];
   picked?: string;
@@ -81,7 +93,7 @@ export interface FeedPostProps {
  * top and dots at the bottom. Pages snap; the page width comes from the photo's own width, so nothing is cropped
  * twice. A single photo never shows the counter or dots.
  */
-function SwipePhotos({ sources, pageLabel }: { sources: readonly ImageSourcePropType[]; pageLabel?: (page: number, count: number) => string }) {
+function SwipePhotos({ sources, pageLabel, days }: { sources: readonly ImageSourcePropType[]; pageLabel?: (page: number, count: number) => string; days?: readonly string[] }) {
   const [w, setW] = useState(0);
   const [page, setPage] = useState(0);
   const n = sources.length;
@@ -99,13 +111,64 @@ function SwipePhotos({ sources, pageLabel }: { sources: readonly ImageSourceProp
           accessibilityLabel={pageLabel?.(page + 1, n)}
           testID="post-photos"
         >
-          {sources.map((src, i) => <Image key={i} source={src} style={{ width: w, height: w }} resizeMode="cover" />)}
+          {sources.map((src, i) => <Image key={i} source={src} style={{ width: w, height: Math.round(w * PHOTO_RATIO) }} resizeMode="cover" />)}
         </ScrollView>
       ) : null}
+      {days?.[page] ? <View style={styles.photoDay} pointerEvents="none"><Txt variant="caption" tone="textOnPrimary" fixed>{days[page]}</Txt></View> : null}
       <View style={styles.pageCount} pointerEvents="none"><Txt variant="caption" fixed>{`${page + 1} / ${n}`}</Txt></View>
       <View style={styles.pageDots} pointerEvents="none">
         {sources.map((_, i) => <View key={i} style={[styles.pageDot, i === page && styles.pageDotOn]} />)}
       </View>
+    </View>
+  );
+}
+
+/**
+ * The grower's line under a post (founder, 31 Dec 2026): two lines, then "Read more" opens the rest with a soft
+ * resize and "Show less" folds it again. Whether it is long is measured from a hidden full copy at the same width
+ * (on the web, where text does not report its lines, a character estimate stands in), so the button shows only when
+ * there is more to read.
+ */
+function PostNote({ text, moreLabel, lessLabel }: { text: string; moreLabel: string; lessLabel: string }) {
+  const still = useStill();
+  const [open, setOpen] = useState(false);
+  const [lines, setLines] = useState<number | null>(null);
+  const [w, setW] = useState(0);
+  const guess = w > 0 ? text.length > Math.floor(w / 7.6) * 2 : false;
+  const long = lines === null ? guess : lines > 2;
+  const toggle = () => {
+    if (!still) {
+      try { LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity)); } catch { /* a plain change */ }
+    }
+    setOpen((o) => !o);
+  };
+  return (
+    <View onLayout={(e) => { const n = Math.round(e.nativeEvent.layout.width); setW((o) => (o === n ? o : n)); }}>
+      <Txt variant="body" numberOfLines={open ? undefined : 2}>{text}</Txt>
+      <Txt
+        variant="body"
+        style={styles.measure}
+        onTextLayout={(e) => { const n = e.nativeEvent.lines.length; setLines((o) => (o === n ? o : n)); }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden
+      >
+        {text}
+      </Txt>
+      {long ? (
+        <Pressable
+          onPress={toggle}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={open ? lessLabel : moreLabel}
+          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
+          style={({ pressed }) => [styles.more, pressed && { opacity: 0.6 }]}
+          testID="post-more"
+        >
+          <Txt variant="smallStrong" tone="textMuted">{open ? lessLabel : moreLabel}</Txt>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -127,7 +190,7 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{p.place}</Txt>
         </View>
         <View style={styles.live}>
-          <View style={styles.liveDot} />
+          {p.liveDot === false ? null : <View style={styles.liveDot} />}
           <Txt variant="caption" tone="textMuted" fixed>{p.live}</Txt>
         </View>
       </Pressable>
@@ -147,9 +210,12 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
             {lite ? (
               <View style={[FILL, styles.center]}><Icon name="leaf" size={40} tone="accentText" /></View>
             ) : p.collage && p.collage.length > 1 ? (
-              <SwipePhotos sources={p.collage} pageLabel={p.pageLabel} />
+              <SwipePhotos sources={p.collage} pageLabel={p.pageLabel} days={p.photoDays} />
             ) : (
-              <Image source={p.collage?.[0] ?? p.source} style={FILL} resizeMode="cover" />
+              <>
+                <Image source={p.collage?.[0] ?? p.source} style={FILL} resizeMode="cover" />
+                {p.collage && p.photoDays?.[0] ? <View style={styles.photoDay} pointerEvents="none"><Txt variant="caption" tone="textOnPrimary" fixed>{p.photoDays[0]}</Txt></View> : null}
+              </>
             )}
             <View style={styles.dayPill}><Txt variant="smallStrong" numberOfLines={1}>{p.dayLabel}</Txt></View>
           </View>
@@ -173,19 +239,21 @@ export const FeedPost = memo(function FeedPost(p: FeedPostProps) {
           <Txt variant="h3" numberOfLines={1} style={styles.flex}>{p.title}</Txt>
           <Txt variant="small" tone="textMuted">{p.cheersLabel}</Txt>
         </View>
-        {p.note ? <Txt variant="body" numberOfLines={3}>{p.note}</Txt> : null}
+        {p.note ? <PostNote text={p.note} moreLabel={p.moreLabel ?? '…'} lessLabel={p.lessLabel ?? '…'} /> : null}
 
-        <View style={styles.progressRow} accessible accessibilityLabel={p.progressLabel}>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.round(Math.max(0, Math.min(1, p.progress)) * 100)}%` }]} />
-          </View>
-          <Txt variant="caption" tone="textMuted">{p.progressLabel}</Txt>
+        {/* Days to harvest as a quiet chip, not a bar (founder, 31 Dec 2026), beside Grow this too. */}
+        <View style={styles.chips}>
+          {p.harvestLabel || p.progressLabel ? (
+            <View style={styles.harvest} accessible accessibilityLabel={p.harvestLabel ?? p.progressLabel}>
+              <Icon name="content-cut" size={14} tone="textMuted" />
+              <Txt variant="smallStrong" numberOfLines={1} fixed>{p.harvestLabel ?? p.progressLabel}</Txt>
+            </View>
+          ) : null}
+          <Pressable onPress={p.onGrow} accessibilityRole="button" accessibilityLabel={p.growLabel} hitSlop={6} style={({ pressed }) => [styles.growChip, pressed && { opacity: 0.6 }]}>
+            <Txt variant="smallStrong" tone="accentText" numberOfLines={1} fixed>{p.growLabel}</Txt>
+            <Icon name="arrow-forward" size={14} tone="accentText" />
+          </Pressable>
         </View>
-
-        <Pressable onPress={p.onGrow} accessibilityRole="button" accessibilityLabel={p.growLabel} hitSlop={6} style={({ pressed }) => [styles.grow, { opacity: pressed ? 0.6 : 1 }]}>
-          <Txt variant="bodyStrong" tone="accentText">{p.growLabel}</Txt>
-          <Icon name="arrow-forward" size={18} tone="accentText" />
-        </Pressable>
       </View>
     </View>
   );
@@ -399,7 +467,7 @@ const styles = StyleSheet.create({
   bubbleInner: { flex: 1, borderRadius: 30, overflow: 'hidden', backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   bubbleName: { width: 68 },
   post: { gap: space.sm, paddingVertical: space.md },
-  pageCount: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 9, height: 24, borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
+  pageCount: { position: 'absolute', top: 12, right: 12, paddingHorizontal: 9, height: 24, borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
   pageDots: { position: 'absolute', left: 0, right: 0, bottom: 23, flexDirection: 'row', justifyContent: 'center', gap: 5 },
   pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.surface, opacity: 0.6 },
   pageDotOn: { width: 16, opacity: 1 },
@@ -423,15 +491,17 @@ const styles = StyleSheet.create({
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
   photo: { marginHorizontal: space.gutter, aspectRatio: 1, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
   photoBox: { marginHorizontal: space.gutter },
-  photoInner: { aspectRatio: 1, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
+  photoInner: { aspectRatio: 1 / PHOTO_RATIO, borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.accentSoft },
   cheerSpot: { position: 'absolute', right: 12, bottom: 12 },
   dayPill: { position: 'absolute', left: 12, bottom: 12, height: 28, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.surface, justifyContent: 'center' },
   body: { paddingHorizontal: space.gutter, gap: space.xs + 2 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  progressRow: { gap: 6, marginTop: 4 },
-  track: { height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
-  fill: { height: 3, backgroundColor: colors.text },
-  grow: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32, marginTop: 2 },
+  photoDay: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 9, height: 24, borderRadius: radius.pill, backgroundColor: colors.cameraControl, justifyContent: 'center' },
+  measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 },
+  more: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, marginTop: 2 },
+  harvest: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.well },
+  growChip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
   skel: { backgroundColor: colors.surfaceMuted, borderRadius: 6 },
   sugg: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 10 },
   suggMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
