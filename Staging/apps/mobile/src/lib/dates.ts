@@ -117,3 +117,40 @@ export function monthShortYear(month: string, locale: Locale): string {
     return `${MONTHS[m - 1] ?? ''} ${y}`;
   }
 }
+
+const WD3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** "Thu" for an IST day key (a short weekday that still reads on its own), in the app language where the phone supports it. */
+export function weekdayMid(day: string, locale: Locale): string {
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const at = new Date(Date.UTC(y, m - 1, d, 12));
+  try {
+    const s = at.toLocaleDateString(TAG[locale], { weekday: 'short', timeZone: 'UTC' });
+    if (s && s.length <= 8) return s.replace(/\.$/, '');
+  } catch { /* fall back below */ }
+  return WD3[at.getUTCDay()] ?? '';
+}
+
+/** "Thursday, 31 December" for screen readers. */
+export function dayLong(day: string, locale: Locale): string {
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return day;
+  try {
+    return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(TAG[locale], { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  } catch {
+    return `${weekdayMid(day, locale)} ${d} ${MONTHS_LONG[m - 1] ?? ''}`;
+  }
+}
+
+const WD_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** "Thursday" for an IST day key, in the app language where the phone supports it. */
+export function weekdayLong(day: string, locale: Locale): string {
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const at = new Date(Date.UTC(y, m - 1, d, 12));
+  try {
+    const s = at.toLocaleDateString(TAG[locale], { weekday: 'long', timeZone: 'UTC' });
+    if (s) return s;
+  } catch { /* fall back below */ }
+  return WD_LONG[at.getUTCDay()] ?? '';
+}

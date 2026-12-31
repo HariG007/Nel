@@ -2894,39 +2894,66 @@ try {
   {
     await openMenu();
     await tapTop('My insights');
-    await page.locator('[data-testid="mi-streak"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My insights should open on the streak card'));
+    await page.locator('[data-testid="mi-score"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My insights should open on the garden score'));
     await page.waitForTimeout(500);
     if (await page.locator('[data-testid="mi-sample"]').count()) errors.push('My insights should be your own numbers, never a sample');
     if (await page.getByRole('button', { name: /Sprout\+/ }).count()) errors.push('My insights should offer no Sprout+');
-    await expectText('Longest', 'the streak card shows the longest run');
-    await expectText('Snapped', 'the calendar has a key');
-    await expectText('Garden score', 'the overview opens on the garden score');
+    await expectText('Garden score', 'the page opens on the garden score');
     await expectText('Needs attention', 'what needs the grower now');
+    await expectText('This week', 'the week card');
+    await expectText('care done', 'the care ring says what it counts');
+    await expectText('Snap health by day', 'snap health by day this week');
+    await expectText('My plants', 'when each plant is ready');
     await expectText('Only your own data. Never your exact location.', 'the privacy line');
+    if (await page.getByText('Export my data').count()) errors.push('My insights has a screenshot, not a data export (founder, 31 Dec 2026)');
+    if (!(await page.locator('[data-testid="mi-shot"]').count())) errors.push('My insights should have a screenshot button');
     await shot('insights-own');
-    // The range drives the comparison.
+    // The range drives the score; the chosen range is marked.
     await tap('7 days', 'tab');
     await page.waitForTimeout(900);
-    // A comparison shows only once there is an earlier period to compare with; the chosen range is marked.
     if (!(await page.locator('[role="tab"][aria-selected="true"][aria-label="7 days"], [role="tab"][aria-selected="true"]:has-text("7 days")').count())) errors.push('7 days should be the chosen range');
-    if (!(await page.locator('[data-testid="mi-kpi-checkins"]').count())) errors.push('the headline numbers should show check-ins');
     await shot('insights-own-7d');
     await tap('30 days', 'tab');
     await page.waitForTimeout(900);
-    // Charts read a value on tap: a weekday bar shows its tip.
+    // Picking a day in the strip picks it in the chart below: both mark it selected. Days to come cannot be picked.
     {
-      const bar = page.locator('[data-testid="mi-rhythm"]').getByRole('button', { name: /^[A-Z][a-z]? · \d+$/ }).first();
-      await bar.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
-      await page.waitForTimeout(300);
-      const name = (await bar.getAttribute('aria-label').catch(() => '')) ?? '';
-      await bar.click({ timeout: 4000 }).catch(() => errors.push('a weekday bar should be tappable'));
-      await page.waitForTimeout(400);
-      if (!name || !(await page.locator('[data-testid="mi-rhythm"]').getByText(name, { exact: true }).count())) errors.push(`tapping a bar should show its value (${name})`);
-      await shot('insights-bar-tip');
+      const pickable = page.locator('[data-testid^="mi-day-"]:not([aria-disabled="true"])');
+      const n = await pickable.count();
+      if (!n) errors.push('the week strip should have days to pick');
+      else {
+        const first = pickable.first();
+        await first.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+        await first.click({ timeout: 4000 }).catch(() => errors.push('a day in the week strip should be tappable'));
+        await page.waitForTimeout(400);
+        if ((await first.getAttribute('aria-selected').catch(() => null)) !== 'true') errors.push('the tapped day should be the picked one');
+        const bars = page.locator('[data-testid="mi-health-week"] [role="button"][aria-selected="true"]');
+        if (!(await bars.count())) errors.push('the chart should pick the same day');
+        await shot('insights-day-pick');
+      }
+      const future = await page.locator('[data-testid^="mi-day-"][aria-disabled="true"]').count();
+      const todayIdx = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="mi-day-"]')].findIndex((e) => /today/.test(e.getAttribute('aria-label') ?? '')));
+      if (todayIdx >= 0 && future !== 6 - todayIdx) errors.push(`only the days after today should be disabled (${future} for today at ${todayIdx})`);
     }
+    // A plant chip shows that plant alone.
+    {
+      const chips = page.locator('[data-testid^="mi-plant-"]:not([data-testid="mi-plant-all"]):not([data-testid^="mi-plant-row-"])');
+      if (await chips.count()) {
+        const before = await page.locator('[data-testid^="mi-plant-row-"]').count();
+        await chips.first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => undefined);
+        await chips.first().click({ timeout: 4000 }).catch(() => errors.push('a plant chip should be tappable'));
+        await page.waitForTimeout(400);
+        const after = await page.locator('[data-testid^="mi-plant-row-"]').count();
+        if (before > 1 && after !== 1) errors.push(`a plant chip should show one plant (${before} → ${after})`);
+        await shot('insights-plant-chip');
+        await page.locator('[data-testid="mi-plant-all"]').first().click({ timeout: 4000 }).catch(() => undefined);
+      }
+    }
+    // On the web preview there is no screenshot module: the button says to use the phone's own.
     await scrollTop();
-    await scrollShot('insights-own', 8);
-    await expectText('Export my data', 'your own insights can be exported');
+    await page.locator('[data-testid="mi-shot"]').first().click({ timeout: 4000 }).catch(() => errors.push('the screenshot button should be tappable'));
+    await page.waitForTimeout(500);
+    await expectText('Use your phone’s screenshot here', 'the web preview explains the screenshot');
+    await scrollShot('insights-own', 6);
     await scrollTop();
     await page.goBack();
     await page.waitForTimeout(400);

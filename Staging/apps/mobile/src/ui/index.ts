@@ -90,3 +90,4 @@ export { StreakCalendar } from './StreakCalendar';
 export { SplitPicture, TalkSummary, TalkThread, ExpertNote, VerdictStamp, MythCardView, HelpedButton, safeIcon, type TalkPostLabels } from './Talk';
 export { AvatarStack, AskSteps, AnsweredCard, type AnsweredCardLabels } from './Ask';
 export { QuietTabs } from './QuietTabs';
+export { WeekStrip, CareRing, PlantInsightRow, type StripDay, type RingPart } from './Week';

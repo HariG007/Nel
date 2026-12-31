@@ -8,9 +8,9 @@ import { addDays, daysBetween, type DayKey } from '../../domain/time.ts';
 import { CHEER_REACTIONS, type CheerReaction } from '../../domain/watch.ts';
 import { topPercent } from '../../domain/boards.ts';
 import {
-  gardenBalance, bestHour, bucket, bucketSum, calendarWeeks, compareFeeding, cumulative, gardenScore, harvestPace, HEALTH_LOW, hotWeatherDelta,
+  gardenBalance, bestHour, bucket, bucketSum, calendarWeeks, careWeek, compareFeeding, cumulative, gardenScore, harvestPace, HEALTH_LOW, hotWeatherDelta,
   hourCounts, longestRun, pct, perCheckIn, sortAttention, weekdayCounts, weekdayOf, windowDays, yieldTrend,
-  type FinishedGrow, type HistoryMark, type InsightRange,
+  type CareRecord, type FinishedGrow, type HistoryMark, type InsightRange,
 } from '../../domain/myInsights.ts';
 import { cityWeatherDays } from './insights.ts';
 import type { AttentionItem, MyInsights } from '../types.ts';
@@ -65,6 +65,8 @@ interface Records {
   rank: { history: number[]; rank: number; total: number } | null;
   followers: number[];
   followersNow: number;
+  care: CareRecord[];
+  snapDueToday: boolean;
 }
 
 /** One period's numbers: consistency, snap health, morning share, first-try share, check-ins, cheers, credits. */
@@ -161,6 +163,7 @@ function assemble(r: Records): MyInsights {
       perCheckIn: perIn, plantTypes: new Set([...r.finished.map((f) => f.plantId), ...r.plants.map((p) => p.plantId)]).size,
     }),
     plants: r.plants,
+    week: careWeek({ today: r.today, marks: r.marks, snapDueToday: r.snapDueToday, checkIns: r.checkIns, care: r.care }),
     harvests: rows.length ? { rows, onTime, yields: yieldTrend(r.finished) } : null,
     feeding: r.finished.length ? compareFeeding(r.finished) : null,
     weather: r.city && weather ? { city: r.city, days: bucketDays(weather), ...hotWeatherDelta(r.finished) } : null,
@@ -194,6 +197,8 @@ export interface OwnInput {
   cheersByDay: Record<string, number>;
   reactions: Record<CheerReaction, number>;
   followers: number;
+  /** This week's care steps (the server keeps the log). */
+  care?: CareRecord[];
 }
 
 export function ownInsights(i: OwnInput): MyInsights {
@@ -212,6 +217,7 @@ export function ownInsights(i: OwnInput): MyInsights {
     finished: i.finished, plants: i.plants, attention: i.attention, city: i.city,
     rank: i.rank ? { history: [i.rank.rank], rank: i.rank.rank, total: i.rank.total } : null,
     followers: [i.followers], followersNow: i.followers,
+    care: i.care ?? [], snapDueToday: i.plants.length > 0,
   });
 }
 

@@ -2317,3 +2317,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Today's Sprouts: a finger on the cheer button, or its tray or emoji picker open, holds the 3-second clock and the
   pager (CheerButton `onEngage`); letting go resumes from where it stopped. Before, a hold let the clock run out and
   jumped to the next grower's sprout.
+
+## 31 Dec 2026: My insights is five cards (variants 7 + 8, with 9's score row)
+- Founder picked 7 and 8, with only the snap-health widget from 9. The page is now: garden score row (number, word, change, small tick gauge), Needs attention, This week (day strip + care ring), Snap health by day, My plants (chips + rows). The other twelve cards are gone from this page.
+- Accuracy: the score is whole-number arithmetic in tenths (no float drift); the gauge's three coloured runs are the parts' points by largest remainder, so they always add up to the score. Day health is the mean of that day's snaps; averages skip days with no snap (an empty day is not a zero). Bars start at zero (no truncated axis).
+- The week judges only the days before today (an unfinished today never reads as behind); today's steps count as due from the morning, so the ring shows what is left. On track at 80% done, slipping at 50%: server-sent limits are used only when valid (`clampWeekLimits`). Same step twice counts once; unknown steps are skipped.
+- "Ready" is the guide's window as dates (`readyWindow`: cycle min to max), not one promised day.
+- The week from the server is parsed without trust (`parseMyWeek`): bad payloads hide the card, never crash the page. Inputs are capped (2,000 care records, 500 check-ins).
+- Data export removed from this page; a camera button shares a screenshot of it (react-native-view-shot, MIT, in Expo Go). Web says to use the phone's own screenshot.

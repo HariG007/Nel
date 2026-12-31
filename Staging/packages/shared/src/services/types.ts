@@ -24,7 +24,7 @@ import type { SoonGame } from '../domain/splash.ts';
 import type { Shop } from '../domain/shop.ts';
 import type { MilestoneKind, ShareInput, ShareState } from '../domain/share.ts';
 import type { SponsorPlacement, SponsorSlot } from '../domain/sponsors.ts';
-import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, PaceRow } from '../domain/myInsights.ts';
+import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, MyWeek, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
 import type { LedgerFilter, LedgerPage, WalletSummary } from '../domain/wallet.ts';
@@ -820,7 +820,16 @@ export interface MyInsights {
   /** Each check-in's photo health, 0 to 100, oldest first. */
   health: { dots: Array<{ day: DayKey; score: number; plantId: PlantId }>; below: number; avg: number } | null;
   balance: Array<{ key: BalanceKey; value: number }>;
-  plants: Array<{ growId: string | null; plantId: PlantId; day: number; total: number; status: 'growing' | 'ready' | 'at_risk' }>;
+  /**
+   * Your plants: `health` is the mean snap health in the range (null with no snaps); `ready` the harvest window as dates
+   * from the guide cycle (`readyWindow`).
+   */
+  plants: Array<{
+    growId: string | null; plantId: PlantId; day: number; total: number; status: 'growing' | 'ready' | 'at_risk';
+    health: number | null; ready: { from: DayKey; to: DayKey } | null;
+  }>;
+  /** This week, Monday first (`careWeek`); null when the server sent nothing usable (`parseMyWeek`). Not tied to `range`. */
+  week: MyWeek | null;
   harvests: { rows: PaceRow[]; onTime: number; yields: number[] } | null;
   feeding: FeedingCompare | null;
   /** Null for browse-only accounts (no city, no weather). Days are the range, shortened to 14 points at most. */

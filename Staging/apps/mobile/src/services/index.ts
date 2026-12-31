@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, SEARCH_MIN_CHARS, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type AskAnswered, type AskBoard, type AskInput, type AskQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
+import { createMockService, istDayKey, normalizeSearch, parseMyWeek, SEARCH_MIN_CHARS, type MyInsights, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type AskAnswered, type AskBoard, type AskInput, type AskQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
 import { useSavedInsights } from '../state/insights';
@@ -1353,10 +1353,13 @@ export function useDismissPollPrompt() {
 }
 
 /** My insights (S57): the grower's own numbers, free for everyone. */
+/** The week is read without trusting the server (parseMyWeek): a broken one hides its section instead of breaking the page. Stable, so react-query keeps the result. */
+const readInsights = (d: MyInsights): MyInsights => ({ ...d, week: parseMyWeek(d.week), plants: Array.isArray(d.plants) ? d.plants.slice(0, 50) : [] });
+
 export function useMyInsights(range: InsightRange) {
   const scenario = useScenario();
   // The last range stays on screen while the next one loads, so switching never blanks the page.
-  return useQuery({ queryKey: ['myInsights', scenario, range], queryFn: () => call(scenario, () => service.getMyInsights(range)), placeholderData: keepPreviousData });
+  return useQuery({ queryKey: ['myInsights', scenario, range], queryFn: () => call(scenario, () => service.getMyInsights(range)), placeholderData: keepPreviousData, select: readInsights });
 }
 
 /** The Play hub's games (S41). */

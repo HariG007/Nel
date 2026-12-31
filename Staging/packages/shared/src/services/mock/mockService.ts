@@ -56,7 +56,7 @@ import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type Feedback
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights } from './insights.ts';
 import { emptyReactions, ownInsights, sampleHealth, sampleMinute } from './myInsights.ts';
-import type { FinishedGrow } from '../../domain/myInsights.ts';
+import { meanHealth, readyWindow, weekOf, windowDays, type CareRecord, type FinishedGrow } from '../../domain/myInsights.ts';
 import { SOON_GAMES, splashBonusOpen, splashReward, splashSchedule, splashScore, splashTimingOk } from '../../domain/splash.ts';
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
@@ -2503,7 +2503,30 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const cheersByDay: Record<string, number> = {};
       snapped.forEach((d, i) => { cheersByDay[d] = Math.floor(total / snapped.length) + (i < total % snapped.length ? 1 : 0); });
       const mine = active();
-      const plants = mine.map((g) => ({ growId: g.id, plantId: g.plantId, day: g.day, total: g.totalDays, status: g.harvestReady ? 'ready' as const : g.status === 'at_risk' ? 'at_risk' as const : 'growing' as const }));
+      const t = today();
+      const inRange = new Set(windowDays(t, range));
+      const plants = mine.map((g) => ({
+        growId: g.id, plantId: g.plantId, day: g.day, total: g.totalDays,
+        status: g.harvestReady ? 'ready' as const : g.status === 'at_risk' ? 'at_risk' as const : 'growing' as const,
+        health: meanHealth(Object.entries(history.get(g.id) ?? {}).filter(([d]) => inRange.has(d)).map(([d, r]) => sampleHealth(d, r.outcome))),
+        ready: readyWindow(g.plantId, g.day, t),
+      }));
+      // This week's care: today's from what you marked; earlier days stand in for the server's log (most steps done, the odd one missed).
+      const care: CareRecord[] = [];
+      for (const g of mine) {
+        for (const day of weekOf(t)) {
+          if (day > t) break;
+          const n = g.day - daysBetween(day, t);
+          if (n < 1) continue;
+          const done = careDone.get(g.id);
+          for (const c of careToday(g.plantId, n)) {
+            care.push({
+              growId: g.id, day, task: c.task,
+              done: day === t ? !!done && done.day === t && done.tasks.has(c.task) : sampleHealth(`care:${g.id}:${day}:${c.task}`) >= 70,
+            });
+          }
+        }
+      }
       const attention: AttentionItem[] = [];
       for (const g of mine) {
         if (g.status === 'at_risk') attention.push({ kind: 'at_risk', growId: g.id, plantId: g.plantId, n: 0 });
@@ -2519,7 +2542,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         today: today(), now, range, streak: me.streak, since: starts[0] ?? null, checkIns, pausedDays, frozenDays: [],
         finished: finishedGrows(), plants, attention, city: me.browseOnly ? null : me.city, rank: cityRank(), xp: me.xp,
         ledger: ledger.map((e) => ({ at: e.at, amount: e.amount })), credits: me.credits,
-        cheersByDay, reactions, followers: me.followers,
+        cheersByDay, reactions, followers: me.followers, care,
       });
     }),
     /**

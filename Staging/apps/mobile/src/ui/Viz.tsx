@@ -145,10 +145,21 @@ const TICKS = 46;
  * A half circle of fine ticks: filled ones run from soft green to Magic Green up to the score, the rest stay faint.
  * The number sits in the middle with its scale and change under it. Fills tick by tick when the score changes.
  */
-export const TickGauge = memo(function TickGauge({ value, label, sub, children }: { value: number; label: string; sub: string; children?: ReactNode }) {
+export const TickGauge = memo(function TickGauge({ value, label, sub, children, segments, compact = false }: {
+  value: number; label: string; sub: string; children?: ReactNode;
+  /**
+   * Coloured runs along the filled ticks, one per part of the score, in points that add up to `value`
+   * (`scoreParts`). Without them the ticks run from soft green to Magic Green.
+   */
+  segments?: ReadonlyArray<{ points: number; color: string }>;
+  /** A small gauge with no number inside, for a summary row; its number is shown beside it. */
+  compact?: boolean;
+}) {
   const [w, onLayout] = useWidth();
   const still = useStill();
-  const target = Math.round((Math.max(0, Math.min(100, value)) / 100) * TICKS);
+  const count = compact ? 26 : TICKS;
+  const clamped = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+  const target = Math.round((clamped / 100) * count);
   const [shown, setShown] = useState(still ? target : 0);
   const from = useRef(0);
   useEffect(() => {
@@ -167,42 +178,58 @@ export const TickGauge = memo(function TickGauge({ value, label, sub, children }
     return () => cancelAnimationFrame(raf);
   }, [target, still]);
 
-  const size = Math.min(w, 300);
+  const size = compact ? 112 : Math.min(w, 300);
   const r = size / 2 - 4;
-  const h = r + 12;
+  const h = r + (compact ? 8 : 12);
   const cx = size / 2;
-  const ticks = useMemo(() => Array.from({ length: TICKS }, (_, i) => {
-    const a = Math.PI - (i / (TICKS - 1)) * Math.PI;
-    const long = i % 5 === 0;
-    const r1 = r * (long ? 0.76 : 0.8);
+  const ticks = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const a = Math.PI - (i / (count - 1)) * Math.PI;
+    const long = !compact && i % 5 === 0;
+    const r1 = r * (compact ? 0.74 : long ? 0.76 : 0.8);
     return { x1: cx + Math.cos(a) * r1, y1: r + 6 - Math.sin(a) * r1, x2: cx + Math.cos(a) * r, y2: r + 6 - Math.sin(a) * r };
-  }), [r, cx]);
+  }), [r, cx, count, compact]);
+  // The colour of each filled tick: the part its share of the score falls in (tick i covers points around (i + ½) / count × 100).
+  const tickColor = useMemo(() => {
+    if (!segments?.length) return null;
+    const ends: number[] = [];
+    let run = 0;
+    for (const sgm of segments) { run += Math.max(0, sgm.points); ends.push(run); }
+    return Array.from({ length: count }, (_, i) => {
+      const at = ((i + 0.5) / count) * 100;
+      const k = ends.findIndex((e) => at <= e);
+      return segments[k === -1 ? segments.length - 1 : k]!.color;
+    });
+  }, [segments, count]);
+  const box = (
+    <View style={{ width: size, height: h }}>
+      <Svg width={size} height={h}>
+        {ticks.map((t, i) => {
+          const on = i < shown;
+          const k = i / Math.max(1, target - 1);
+          return (
+            <Line
+              key={i}
+              {...t}
+              stroke={on ? tickColor?.[i] ?? colors.accent : colors.border}
+              strokeOpacity={on && !tickColor ? 0.35 + 0.65 * Math.min(1, k) : 1}
+              strokeWidth={compact ? 3 : i % 5 === 0 ? 2.4 : 1.8}
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </Svg>
+      {compact ? null : (
+        <View style={styles.gaugeCenter} pointerEvents="none">
+          <Txt variant="hero" style={styles.num}>{String(value)}</Txt>
+          <Txt variant="caption" tone="textMuted">{sub}</Txt>
+        </View>
+      )}
+    </View>
+  );
+  if (compact) return <View accessible accessibilityRole="image" accessibilityLabel={`${label}: ${value} ${sub}`}>{box}</View>;
   return (
     <View onLayout={onLayout} style={styles.gaugeWrap} accessible accessibilityRole="image" accessibilityLabel={`${label}: ${value} ${sub}`}>
-      {size > 0 ? (
-        <View style={{ width: size, height: h }}>
-          <Svg width={size} height={h}>
-            {ticks.map((t, i) => {
-              const on = i < shown;
-              const k = i / Math.max(1, target - 1);
-              return (
-                <Line
-                  key={i}
-                  {...t}
-                  stroke={on ? colors.accent : colors.border}
-                  strokeOpacity={on ? 0.35 + 0.65 * Math.min(1, k) : 1}
-                  strokeWidth={i % 5 === 0 ? 2.4 : 1.8}
-                  strokeLinecap="round"
-                />
-              );
-            })}
-          </Svg>
-          <View style={styles.gaugeCenter} pointerEvents="none">
-            <Txt variant="hero" style={styles.num}>{String(value)}</Txt>
-            <Txt variant="caption" tone="textMuted">{sub}</Txt>
-          </View>
-        </View>
-      ) : <View style={{ height: 160 }} />}
+      {size > 0 ? box : <View style={{ height: 160 }} />}
       {children}
     </View>
   );
@@ -246,21 +273,38 @@ export const DotColumns = memo(function DotColumns({ values, rows, label, height
  * Columns over hatched tracks; the chosen one is Magic Green with a dark tip above it, the rest soft green.
  * A dashed line marks the average. Tap a column to read it. Starts on the highest.
  */
-export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, label, height = 132 }: {
-  values: readonly number[]; labels: readonly string[]; tip: (i: number) => string; avgLabel?: string; label: string; height?: number;
+export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, label, height = 132, selected, onSelect }: {
+  /** A null is a day with no value yet (a day still to come): its track stays empty and cannot be picked. */
+  values: ReadonlyArray<number | null>; labels: readonly string[]; tip: (i: number) => string; avgLabel?: string; label: string; height?: number;
+  /** Controlled: the picked bar is owned by the screen (a week strip above can pick it too). */
+  selected?: number | null; onSelect?: (i: number) => void;
 }) {
   const [w, onLayout] = useWidth();
-  const top = Math.max(1, ...values);
-  const best = values.indexOf(Math.max(...values));
-  const [sel, select] = useSelect(best >= 0 ? best : null, values.length, values.join(','));
-  const grow = useGrow(values.join(','));
-  const n = values.length;
+  const nums = values.map((v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : null));
+  const known = nums.filter((v): v is number => v !== null);
+  const top = Math.max(1, ...known);
+  let best: number | null = null;
+  for (let i = 0; i < nums.length; i++) {
+    const v = nums[i];
+    if (v !== null && v !== undefined && (best === null || v >= (nums[best] ?? -1))) best = i;
+  }
+  const dataKey = nums.join(',');
+  const [own, selectOwn] = useSelect(best, nums.length, dataKey);
+  const lite = usePrefs((st) => st.lite);
+  const pickedRaw = onSelect ? (selected ?? null) : own;
+  const sel = pickedRaw !== null && pickedRaw >= 0 && pickedRaw < nums.length && nums[pickedRaw] !== null ? pickedRaw : null;
+  const select = (i: number) => {
+    if (nums[i] === null) return;
+    if (onSelect) { selectFeedback(lite); onSelect(i); } else selectOwn(i);
+  };
+  const grow = useGrow(dataKey);
+  const n = nums.length;
   const gap = n > 8 ? 6 : 10;
   const bw = n ? (w - gap * (n - 1)) / n : 0;
   const tipH = 26;
   const chartH = height - tipH;
   const y = (v: number) => tipH + chartH - (v / top) * chartH;
-  const avg = n ? values.reduce((a, b) => a + b, 0) / n : 0;
+  const avg = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0;
   const pid = useMemo(() => `hatch${Math.round(Math.random() * 1e6)}`, []);
   return (
     <View>
@@ -274,36 +318,36 @@ export const BarChart = memo(function BarChart({ values, labels, tip, avgLabel, 
                   <Line x1={0} y1={0} x2={0} y2={6} stroke={colors.chartHatch} strokeWidth={2.4} />
                 </Pattern>
               </Defs>
-              {values.map((v, i) => {
+              {nums.map((v, i) => {
                 const x = i * (bw + gap);
-                const h = Math.max(4, (v / top) * chartH);
+                const h = v === null ? 0 : Math.max(4, (v / top) * chartH);
                 return (
                   <G key={i}>
                     <Rect x={x} y={tipH} width={bw} height={chartH} rx={Math.min(10, bw / 2.4)} fill={colors.surfaceMuted} />
                     <Rect x={x} y={tipH} width={bw} height={chartH} rx={Math.min(10, bw / 2.4)} fill={`url(#${pid})`} />
-                    <AnimatedRect
+                    {v === null ? null : <AnimatedRect
                       x={x}
                       width={bw}
                       rx={Math.min(10, bw / 2.4)}
                       y={grow.interpolate({ inputRange: [0, 1], outputRange: [tipH + chartH, tipH + chartH - h] })}
                       height={grow.interpolate({ inputRange: [0, 1], outputRange: [0, h] })}
                       fill={i === sel ? colors.accent : colors.chartFill}
-                    />
+                    />}
                   </G>
                 );
               })}
               {avg > 0 ? <Line x1={0} x2={w} y1={y(avg)} y2={y(avg)} stroke={colors.textMuted} strokeWidth={1} strokeDasharray="3 4" /> : null}
             </Svg>
             </View>
-            {sel !== null && values[sel] !== undefined ? (
-              <View style={[styles.tipAt, { left: Math.max(0, Math.min(w - 120, sel * (bw + gap) + bw / 2 - 60)), top: Math.max(0, tipH + chartH - Math.max(4, (values[sel]! / top) * chartH) - tipH - 2) }]} pointerEvents="none">
+            {sel !== null && nums[sel] !== null ? (
+              <View style={[styles.tipAt, { left: Math.max(0, Math.min(w - 120, sel * (bw + gap) + bw / 2 - 60)), top: Math.max(0, tipH + chartH - Math.max(4, (nums[sel]! / top) * chartH) - tipH - 2) }]} pointerEvents="none">
                 <Tip text={tip(sel)} />
               </View>
             ) : null}
             {avgLabel && avg > 0 ? <Txt variant="caption" tone="textMuted" style={[styles.avg, { top: Math.max(0, y(avg) - 16) }]}>{avgLabel}</Txt> : null}
             <View style={[StyleSheet.absoluteFill, styles.hitRow, { gap }]}>
-              {values.map((_, i) => (
-                <Pressable key={i} style={styles.flex} onPress={() => select(i)} accessibilityRole="button" accessibilityLabel={tip(i)} accessibilityState={{ selected: i === sel }} />
+              {nums.map((v, i) => (
+                <Pressable key={i} style={styles.flex} disabled={v === null} onPress={() => select(i)} accessibilityRole="button" accessibilityLabel={tip(i)} accessibilityState={{ selected: i === sel, disabled: v === null }} aria-selected={i === sel} aria-disabled={v === null} />
               ))}
             </View>
           </>

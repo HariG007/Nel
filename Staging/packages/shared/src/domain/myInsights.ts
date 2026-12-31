@@ -7,6 +7,7 @@
 import { getPlant, type FertiliserChoice, type PlantId } from './plants.ts';
 import { addDays, daysBetween, type DayKey } from './time.ts';
 import type { HarvestAmount } from './harvest.ts';
+import type { CareTask } from './hub.ts';
 
 // ── Streak calendar ──────────────────────────────────────────────────────────
 
@@ -208,9 +209,46 @@ export const HEALTH_LOW = 60;
  */
 export const SCORE_WEIGHTS = { consistency: 0.5, health: 0.3, morning: 0.2 } as const;
 
+/** A 0 to 100 value as a whole number: anything not a finite number is 0 (a bad server value never shows as NaN). */
+export function clamp100(n: unknown): number {
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+}
+
+/** The weights in tenths, so the score is whole-number arithmetic with no floating-point drift (0.3 × 90 is exact). */
+const WEIGHT_TENTHS = { consistency: 5, health: 3, morning: 2 } as const;
+
 export function gardenScore(p: { consistency: number; health: number; morning: number }): number {
-  const c = (n: number) => Math.max(0, Math.min(100, n || 0));
-  return Math.round(SCORE_WEIGHTS.consistency * c(p.consistency) + SCORE_WEIGHTS.health * c(p.health) + SCORE_WEIGHTS.morning * c(p.morning));
+  const sum = WEIGHT_TENTHS.consistency * clamp100(p.consistency) + WEIGHT_TENTHS.health * clamp100(p.health) + WEIGHT_TENTHS.morning * clamp100(p.morning);
+  return Math.floor((sum + 5) / 10); // half up
+}
+
+/** A word for the score, so the number reads at a glance: under 50 needs care, 50 to 69 fair, 70 to 84 good, 85 and up great. */
+export type ScoreBand = 'low' | 'fair' | 'good' | 'great';
+export const SCORE_BANDS = { fair: 50, good: 70, great: 85 } as const;
+export function scoreBand(score: number): ScoreBand {
+  const n = clamp100(score);
+  return n >= SCORE_BANDS.great ? 'great' : n >= SCORE_BANDS.good ? 'good' : n >= SCORE_BANDS.fair ? 'fair' : 'low';
+}
+
+export type ScorePart = keyof typeof SCORE_WEIGHTS;
+export const SCORE_PARTS: readonly ScorePart[] = ['consistency', 'health', 'morning'];
+
+/**
+ * How many of the score's points each part gives (weight × value), for the gauge's coloured runs. Rounded by largest
+ * remainder, so the parts always add up to exactly `gardenScore(p)`: the gauge never shows 85 ticks for a score of 84.
+ */
+export function scoreParts(p: { consistency: number; health: number; morning: number }): Array<{ key: ScorePart; value: number; points: number }> {
+  const values = SCORE_PARTS.map((k) => clamp100(p[k]));
+  const tenths = SCORE_PARTS.map((k, i) => WEIGHT_TENTHS[k] * values[i]!);
+  const points = tenths.map((n) => Math.floor(n / 10));
+  let left = gardenScore(p) - points.reduce((a, b) => a + b, 0);
+  const order = tenths.map((n, i) => ({ i, r: n % 10 })).sort((a, b) => b.r - a.r || a.i - b.i);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    points[i]!++;
+    left--;
+  }
+  return SCORE_PARTS.map((key, i) => ({ key, value: values[i]!, points: points[i]! }));
 }
 
 /** Change against the previous period in whole percent; null when there was nothing before to compare with. */
@@ -272,4 +310,210 @@ export const ATTENTION_ORDER: readonly AttentionKind[] = ['at_risk', 'harvest_re
 
 export function sortAttention<T extends { kind: AttentionKind }>(items: readonly T[], max = 3): T[] {
   return [...items].sort((a, b) => ATTENTION_ORDER.indexOf(a.kind) - ATTENTION_ORDER.indexOf(b.kind)).slice(0, max);
+}
+
+// ── This week (S57, founder 31 Dec 2026): the days, care done so far, and snap health by day ──────────────
+
+/** The IST week that holds `today`, Monday first. */
+export function weekOf(today: DayKey): DayKey[] {
+  const monday = addDays(today, -weekdayOf(today));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** Care steps fold into four groups for the ring; a step done several times a day (rinse ×3) is one item, as on the plant hub. */
+export type CareGroup = 'snap' | 'water' | 'light' | 'harvest';
+export const CARE_GROUPS: readonly CareGroup[] = ['snap', 'water', 'light', 'harvest'];
+const GROUP_OF: Readonly<Record<CareTask, Exclude<CareGroup, 'snap'>>> = {
+  mist: 'water', water: 'water', rinse: 'water', water_change: 'water', cover: 'light', uncover: 'light', light: 'light', pinch: 'harvest', harvest_check: 'harvest',
+};
+
+/** The group of a care step; null for a step this build does not know (a newer server), which is then left out, not miscounted. */
+export function careGroupOf(task: string): Exclude<CareGroup, 'snap'> | null {
+  return Object.prototype.hasOwnProperty.call(GROUP_OF, task) ? GROUP_OF[task as CareTask] : null;
+}
+
+/** When the week reads as on track or slipping: shares of the care due before today that was done. The server may send its own. */
+export const WEEK_DEFAULTS = { onTrackPct: 80, slippingPct: 50 } as const;
+export interface WeekLimits { onTrackPct: number; slippingPct: number }
+
+/** Takes the server's limits when they make sense (whole numbers, 1 to 100, slipping below on track); otherwise the defaults. */
+export function clampWeekLimits(raw: unknown): WeekLimits {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 100;
+  const on = ok(r.onTrackPct) ? r.onTrackPct : WEEK_DEFAULTS.onTrackPct;
+  const slip = ok(r.slippingPct) && r.slippingPct < on ? r.slippingPct : Math.min(WEEK_DEFAULTS.slippingPct, on - 1);
+  return { onTrackPct: on, slippingPct: Math.max(0, slip) };
+}
+
+/** `starting`: nothing was due before today yet (a Monday, or a new grower), so there is nothing fair to judge. */
+export type WeekStatus = 'starting' | 'on_track' | 'slipping' | 'behind';
+export const WEEK_STATUSES: readonly WeekStatus[] = ['starting', 'on_track', 'slipping', 'behind'];
+
+export interface WeekDay { day: DayKey; mark: DayMark; health: number | null; isToday: boolean }
+export interface CareTally { key: CareGroup; done: number; due: number }
+export interface MyWeek {
+  days: WeekDay[];
+  groups: CareTally[];
+  done: number;
+  due: number;
+  status: WeekStatus;
+  /** The day with the best snap health so far (index 0 = Monday); the latest one when two tie. */
+  best: number | null;
+  /** The mean of the days' snap health, over days with a snap only (an empty day is not a zero). */
+  avg: number | null;
+}
+
+/** One care step on one plant on one day. The server keeps the log; the same step sent twice counts once. */
+export interface CareRecord { growId: string; day: DayKey; task: string; done: boolean }
+
+/** A week is 7 days; these caps keep a broken or hostile payload from costing more than a normal one. */
+export const MAX_CARE_RECORDS = 2_000;
+export const MAX_WEEK_CHECKINS = 500;
+
+/**
+ * This week so far. Snaps: one a day while a plant is growing; a frozen day was due and not snapped, a paused day was
+ * not due. Today's steps count as due from the morning, so the ring shows what is left; the status looks only at the
+ * days before today, so an unfinished today never reads as falling behind. Snap health by day is the day's mean.
+ * One pass over each input: O(check-ins + care records).
+ */
+export function careWeek(i: {
+  today: DayKey;
+  marks: Readonly<Record<string, HistoryMark>>;
+  /** Whether a snap is due today (any plant growing); today's snap is then due even before it is taken. */
+  snapDueToday: boolean;
+  checkIns: ReadonlyArray<{ day: DayKey; health: number }>;
+  care: ReadonlyArray<CareRecord>;
+  limits?: unknown;
+}): MyWeek {
+  const limits = clampWeekLimits(i.limits);
+  const keys = weekOf(i.today);
+  const index = new Map(keys.map((d, n) => [d, n]));
+  const sum = new Array<number>(7).fill(0);
+  const count = new Array<number>(7).fill(0);
+  for (const c of i.checkIns.slice(-MAX_WEEK_CHECKINS)) {
+    const n = index.get(c.day);
+    if (n === undefined || c.day > i.today || typeof c.health !== 'number' || !Number.isFinite(c.health)) continue;
+    sum[n]! += clamp100(c.health);
+    count[n]!++;
+  }
+  const days: WeekDay[] = keys.map((day, n) => ({
+    day,
+    mark: day > i.today ? 'future' : i.marks[day] ?? 'none',
+    health: count[n] ? Math.round(sum[n]! / count[n]!) : null,
+    isToday: day === i.today,
+  }));
+
+  const tally = new Map<CareGroup, { done: number; due: number; pastDone: number; pastDue: number }>(
+    CARE_GROUPS.map((g) => [g, { done: 0, due: 0, pastDone: 0, pastDue: 0 }]),
+  );
+  const add = (g: CareGroup, done: boolean, past: boolean) => {
+    const t = tally.get(g)!;
+    t.due++;
+    if (done) t.done++;
+    if (past) { t.pastDue++; if (done) t.pastDone++; }
+  };
+  for (const d of days) {
+    if (d.mark === 'future') continue;
+    const counted = d.mark === 'counted';
+    const due = counted || d.mark === 'missed' || d.mark === 'frozen' || (d.isToday && i.snapDueToday);
+    if (due) add('snap', counted, !d.isToday);
+  }
+  // The same step on the same plant and day is one item; done wins if any copy says done.
+  const steps = new Map<string, { group: Exclude<CareGroup, 'snap'>; done: boolean; past: boolean }>();
+  for (const r of i.care.slice(0, MAX_CARE_RECORDS)) {
+    if (!r || typeof r.growId !== 'string' || typeof r.day !== 'string' || !index.has(r.day) || r.day > i.today) continue;
+    const group = careGroupOf(r.task);
+    if (!group) continue;
+    const k = `${r.growId}|${r.day}|${r.task}`;
+    const was = steps.get(k);
+    steps.set(k, { group, done: r.done === true || !!was?.done, past: r.day < i.today });
+  }
+  for (const s of steps.values()) add(s.group, s.done, s.past);
+
+  const groups = CARE_GROUPS.map((key) => { const t = tally.get(key)!; return { key, done: t.done, due: t.due }; });
+  let pastDone = 0;
+  let pastDue = 0;
+  for (const t of tally.values()) { pastDone += t.pastDone; pastDue += t.pastDue; }
+  // Whole-number comparison (done/due ≥ pct/100 as done × 100 ≥ pct × due): no rounding at the edges.
+  const status: WeekStatus = pastDue === 0 ? 'starting'
+    : pastDone * 100 >= limits.onTrackPct * pastDue ? 'on_track'
+      : pastDone * 100 >= limits.slippingPct * pastDue ? 'slipping' : 'behind';
+
+  let best: number | null = null;
+  let total = 0;
+  let withData = 0;
+  for (let n = 0; n < days.length; n++) {
+    const h = days[n]!.health;
+    if (h === null) continue;
+    total += h;
+    withData++;
+    if (best === null || h >= (days[best]!.health ?? -1)) best = n;
+  }
+  return {
+    days, groups,
+    done: groups.reduce((a, g) => a + g.done, 0),
+    due: groups.reduce((a, g) => a + g.due, 0),
+    status, best, avg: withData ? Math.round(total / withData) : null,
+  };
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MARKS: readonly DayMark[] = ['counted', 'frozen', 'paused', 'missed', 'none', 'future'];
+const whole = (n: unknown, max = 10_000): number | null => (typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max ? n : null);
+
+/**
+ * Reads the week from the server without trusting it: exactly 7 valid days, known groups only (others are skipped, so a
+ * newer server can add one), done never above due, totals re-added here. Anything unusable gives null and the section hides.
+ */
+export function parseMyWeek(raw: unknown): MyWeek | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.days) || r.days.length !== 7) return null;
+  const days: WeekDay[] = [];
+  for (const x of r.days as unknown[]) {
+    const d = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    if (typeof d.day !== 'string' || !DAY_RE.test(d.day)) return null;
+    const mark = MARKS.includes(d.mark as DayMark) ? (d.mark as DayMark) : 'none';
+    const health = typeof d.health === 'number' && Number.isFinite(d.health) ? clamp100(d.health) : null;
+    days.push({ day: d.day, mark, health, isToday: d.isToday === true });
+  }
+  const groups: CareTally[] = [];
+  for (const x of Array.isArray(r.groups) ? (r.groups as unknown[]).slice(0, 16) : []) {
+    const g = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const due = whole(g.due);
+    const done = whole(g.done);
+    if (!CARE_GROUPS.includes(g.key as CareGroup) || due === null || done === null || groups.some((y) => y.key === g.key)) continue;
+    groups.push({ key: g.key as CareGroup, due, done: Math.min(done, due) });
+  }
+  const best = whole(r.best, 6);
+  const avg = typeof r.avg === 'number' && Number.isFinite(r.avg) ? clamp100(r.avg) : null;
+  return {
+    days, groups,
+    done: groups.reduce((a, g) => a + g.done, 0),
+    due: groups.reduce((a, g) => a + g.due, 0),
+    status: WEEK_STATUSES.includes(r.status as WeekStatus) ? (r.status as WeekStatus) : 'starting',
+    best: best !== null && days[best]!.health !== null ? best : null,
+    avg,
+  };
+}
+
+// ── My plants: when each one should be ready ────────────────────────────────────────────────────────────
+
+/**
+ * The harvest window as dates, from the plant's guide cycle (min to max days) and the day it is on: the first day it
+ * could be ready and the last. Past the window, both are today (it is ready, or overdue). An honest range, not one
+ * promised day; the plant page narrows it as snaps come in.
+ */
+export function readyWindow(plantId: PlantId, day: number, today: DayKey): { from: DayKey; to: DayKey } {
+  const { min, max } = getPlant(plantId).cycle;
+  const d = Number.isFinite(day) ? Math.max(1, Math.floor(day)) : 1;
+  return { from: addDays(today, Math.max(0, min - d)), to: addDays(today, Math.max(0, max - d)) };
+}
+
+/** The mean snap health of one plant's snaps in the range; null with none. */
+export function meanHealth(scores: readonly number[]): number | null {
+  let total = 0;
+  let n = 0;
+  for (const s of scores) if (typeof s === 'number' && Number.isFinite(s)) { total += clamp100(s); n++; }
+  return n ? Math.round(total / n) : null;
 }
