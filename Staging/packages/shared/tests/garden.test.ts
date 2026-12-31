@@ -67,9 +67,10 @@ test('summary, order and the next slot', () => {
   ];
   assert.deepEqual(gardenSummary(list), { due: 2, done: 1, paused: 1, atRisk: 1 });
   assert.deepEqual(gardenOrder(list).map((g) => g.id), ['c', 'e', 'b', 'a', 'd']);
-  assert.deepEqual(nextSlot(200, 0), { slot: 3, xp: 1000, orFirstHarvest: true });
-  assert.deepEqual(nextSlot(200, 1), { slot: 4, xp: 3000, orFirstHarvest: false });
-  assert.equal(nextSlot(7000, 3), null);
+  assert.deepEqual(nextSlot(200, 0), { slot: 3, xp: 800, orFirstHarvest: true });
+  assert.deepEqual(nextSlot(200, 1), { slot: 4, xp: 4900, orFirstHarvest: false });
+  assert.deepEqual(nextSlot(5000, 3), { slot: 5, xp: 14450, orFirstHarvest: false });
+  assert.equal(nextSlot(15000, 3), null);
 });
 
 test('the sample garden stays anchored to today and moves with check-ins', async () => {

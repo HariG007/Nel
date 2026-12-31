@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
-  color as colors, CREDIT_EARN, CREDIT_PRICE, entryKind, groupByDay, LEDGER_FILTERS, space,
+  color as colors, CREDIT_EARN, CREDIT_PRICE, LADDER, entryKind, groupByDay, LEDGER_FILTERS, space,
   type CreditReason, type LedgerEntry, type LedgerFilter, type Me, type MessageKey, type Wallet,
 } from '@nel/shared';
 import { failureOf, useLedgerPages, useMe, useWallet } from '../src/services';
@@ -29,7 +29,9 @@ const REASON_ICON: Record<CreditReason, IconName> = {
 /** The ways to earn, in the order people meet them (PRD 10.2). */
 const EARN_LIST: Array<{ key: string; icon: IconName; amount: string }> = [
   { key: 'first_harvest', icon: 'trophy-outline', amount: `+${CREDIT_EARN.first_harvest}` },
-  { key: 'harvest', icon: 'grass', amount: `+${CREDIT_EARN.harvest}` },
+  // A harvest pays more for a longer crop (ladder.ts): shown as a range.
+  { key: 'harvest', icon: 'grass', amount: `+${LADDER.credits.harvestShort}–${LADDER.credits.harvestLong}` },
+  { key: 'level_up', icon: 'trending-up', amount: `+${LADDER.credits.levelEasy}–${LADDER.credits.levelMax + LADDER.credits.chapterBonus}` },
   { key: 'streak_7', icon: 'flame-outline', amount: `+${CREDIT_EARN.streak_7}` },
   { key: 'friend_day3', icon: 'person-add-outline', amount: `+${CREDIT_EARN.friend_day3}` },
   { key: 'watcher_streak_week', icon: 'eye-outline', amount: `+${CREDIT_EARN.watcher_streak_week}` },

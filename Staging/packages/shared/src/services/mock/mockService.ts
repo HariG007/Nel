@@ -15,7 +15,8 @@ import {
 import { fertiliserOptions, getPlant, PLANTS, tierRule, typicalDays, type FertiliserChoice } from '../../domain/plants.ts';
 import { isMascot, maskContact, normalizeContact, VERIFY, type ContactKind } from '../../domain/identity.ts';
 import { HUBS } from '../../domain/place.ts';
-import { checkInXp, plantSlots, streakBonusXp, XP } from '../../domain/progression.ts';
+import { plantSlots, streakBonusXp } from '../../domain/progression.ts';
+import { harvestCredits, harvestXp, levelState, levelsReached, snapXp } from '../../domain/ladder.ts';
 import { applyRepair, canPause, evaluateThrough, FREEZE_CAP, keepRun, monthlyFreeze, newStreak, nextFreezeOn, pauseAfterResume, planPause, recordCheckIn, REPAIR_ADS, repairCheck, type StreakBreak, type StreakEvent, type StreakRun, type StreakState } from '../../domain/streak.ts';
 import { streakCells, streakStory, type StreakStory } from '../../domain/celebrate.ts';
 import { STREAK_LOG_DAYS, type StreakLog } from '../../domain/streakCalendar.ts';
@@ -583,6 +584,20 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     ledger.unshift({ id: id('l'), at: options.now().toISOString(), amount, reason, ref, ...(meta ? { meta } : {}), ...(note ? { note } : {}) });
     me.credits += amount;
   };
+  // The level the server keeps (ladder.ts): XP floor and gate both reached, never below the highest reached, and each
+  // new level's credits paid once (key level:<n>). The sample account starts at its level with nothing owed.
+  const ladderStats = () => ({
+    xp: me.xp, harvests: me.harvests, longestStreak: me.streak.longest,
+    plantTypes: new Set([...grows.values()].filter((x) => x.status === 'harvested').map((x) => x.plantId)).size,
+  });
+  let levelKept = levelState(ladderStats()).n;
+  const settleLevel = () => {
+    const view = levelState({ ...ladderStats(), floor: levelKept });
+    for (const r of levelsReached(levelKept, view)) if (r.rewards.credits > 0) grant(r.rewards.credits, 'level_up', `level:${r.n}`, undefined, `Level ${r.n}`);
+    levelKept = Math.max(levelKept, view.n);
+    me.level = view;
+    return view;
+  };
   const earn = (badgeId: string) => {
     if (!badgeEarned.has(badgeId)) badgeEarned.set(badgeId, options.now().toISOString());
     if (!me.badges.includes(badgeId)) me.badges.push(badgeId);
@@ -1000,6 +1015,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       me.following = [...growers.values()].filter((g) => g.follow === 'following' && !g.blocked).length;
       me.followers = [...myFollowers.keys()].filter((id) => !growers.get(id)?.blocked).length;
       me.lastHarvestOn = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => endedOn.get(g.id) ?? '').filter(Boolean).sort().at(-1) ?? null;
+      settleLevel();
       return me;
     }),
     getSettings: () => run(() => settings),
@@ -1328,9 +1344,12 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const first = me.harvests === 0;
       const slotsBefore = plantSlots(me.xp, me.harvests);
       g.status = 'harvested';
+      const newType = ![...grows.values()].some((x) => x.id !== g.id && x.status === 'harvested' && x.plantId === g.plantId);
       me.harvests += 1;
-      me.xp += XP.harvest;
-      const credits = first ? CREDIT_EARN.first_harvest! : CREDIT_EARN.harvest!;
+      // Longer crops pay more XP and credits; a plant type harvested for the first time pays a bonus (ladder.ts).
+      const harvestXpGot = harvestXp(plant.cycle.min, newType);
+      me.xp += harvestXpGot;
+      const credits = harvestCredits(plant.cycle.min, first);
       grant(credits, first ? 'first_harvest' : 'harvest', `harvest:${g.id}`);
       if (first) earn('first_harvest');
       const rec = history.get(g.id) ?? {};
@@ -1341,13 +1360,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const result: HarvestResult = {
         growId: g.id, plantId: g.plantId, harvestedOn: today(), days: g.day,
         checkIns: Object.values(rec).filter((r) => r.outcome === 'pass' || r.outcome === 'soft_pass').length,
-        streak: me.streak.current, amount: input.amount, xp: XP.harvest, credits, firstHarvest: first,
+        streak: me.streak.current, amount: input.amount, xp: harvestXpGot, credits, firstHarvest: first,
         badges: first ? ['first_harvest'] : [], reel,
         slotUnlocked: plantSlots(me.xp, me.harvests) > slotsBefore, nextSlot: nextSlot(me.xp, me.harvests),
         next: nextPlantAfter(g.plantId), dish: null, dishOpen: true,
       };
       harvests.set(g.id, result);
       endedOn.set(g.id, today());
+      settleLevel();
       return { ok: true, data: result };
     })),
 
@@ -1604,7 +1624,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       }
       refresh(g);
       const morning = first && isMorningWindow(takenAt);
-      const xp = first ? checkInXp(takenAt) : 0;
+      // The day's first snap earns the check-in; the 2nd to 4th plants snapped that day earn a little each (ladder.ts).
+      const plantsBefore = [...history.entries()].filter(([id, r]) => id !== g.id && (r[day]?.outcome === 'pass' || r[day]?.outcome === 'soft_pass')).length;
+      const xp = snapXp({ firstToday: first, morning: isMorningWindow(takenAt), plantsBefore });
       const bonusXp = first ? streakBonusXp(me.streak.current) : 0;
       const milestone = checkInMilestone({ plantId: g.plantId, plantDay: g.day, streak: first ? me.streak.current : 0, sprouted: sprouted.has(g.id) });
       if (milestone === 'first_sprout') sprouted.add(g.id);
@@ -1613,6 +1635,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (rule && rule.credits > 0) grant(rule.credits, 'streak_7', `streak7:${day}`);
       const milestoneXp = rule?.xp ?? 0;
       me.xp += xp + bonusXp + milestoneXp;
+      settleLevel();
       const counted = {
         plantDay: g.day, streak: me.streak.current, xp, morning, bonusXp, milestone, milestoneXp, credits: rule?.credits ?? 0,
         caption: voiceFor(g, capture.stage ?? expectedStage(g.plantId, g.day)), late: capture.offline,
@@ -2499,6 +2522,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         splash.claimedOn = t;
         reward = splashReward(sc.score);
         me.xp += reward.xp;
+        settleLevel();
         if (reward.credits > 0) grant(reward.credits, 'game_bonus', `splash:${t}`, undefined, 'Splash');
       }
       return { ok: true, data: { score: sc.score, drops: sc.drops, golden: sc.golden, best: splash.best, newBest, reward } };

@@ -2418,3 +2418,19 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   reactions; soft beige, green once cheered) and a round open button. The separate Cheer button and "N cheers" line
   are gone; the count stays in the stats row. "Grow this too" is pinned at the bottom of the page (the Screen footer)
   while the days scroll, and is hidden once the crop has ended. `RoundButton` and `CheerButton` gained `muted`.
+
+## 31 Dec 2026: the level ladder (XP, levels, plants, slots, credits)
+
+- One server-driven ladder (`domain/ladder.ts`, explained in `docs/progression.md`): 30 levels in six chapters; Levels
+  1–4 close together (0 / 300 / 800 / 1,500 XP), then each step 12% bigger; from Level 5 a gate (harvests, plant
+  types, longest streak) that XP alone cannot pass; the level never drops (server keeps the highest reached).
+- XP: the morning window stays double (PRD 5.2); extra plants snapped the same day +10 (up to 3); streak days
+  3/7/14/30/60/100/200/365; harvests scale with the crop (150 + 25 a cycle day, max 2,000) and +150 for a new type;
+  watcher cheers capped at 10 a day.
+- Plant tiers and slots sit on level XP floors: Tier 1 at L3 (or 1 harvest, 100 credits), Tier 2 at L5 (or 3
+  harvests, 250), Tier 3 at L8 (600), Tier 4 at L11 (or 10 harvests, 1,000); slots 3 / 4 / 5 at L3 (or a first
+  harvest) / L6 / L10.
+- Credits: a level pays once (10 to L4, then 20 + 5 a level up to 100, +100 at a chapter start; reason `level_up`); a
+  harvest pays by crop length (15 / 25 / 40; the first 50).
+- `Me.level` is the server's level view; the profile row, the level sheet ("For Level 5: 1 more harvest") and the drawer
+  use it, with the XP-only level as the fallback. Pacing is tested by simulating casual, regular and dedicated growers.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { color as colors, getPlant, istDayKey, levelFor, LEVELS, nextLevelOpens, radius, space, streakNote, type BadgeItem, type Locale, type Me, type MessageKey, type Streak } from '@nel/shared';
+import { color as colors, getPlant, istDayKey, ladderTable, levelFor, nextLevelOpens, radius, space, streakNote, type BadgeItem, type GateNeed, type LevelView, type Locale, type Me, type MessageKey, type Streak } from '@nel/shared';
 import { useBadges, useCheerState, useImpact } from '../../services';
 import { useT } from '../../lib/i18n';
 import { shortDay } from '../../lib/dates';
@@ -42,10 +42,12 @@ export function ProfileRows({ me }: { me: Me }) {
   const watchFoot = p ? (p.done ? t('profile.countedToday') : t('profile.cheersToday', { count: p.growers, target: p.target })) : '';
   const a11y = (title: string, d: number, note: string, foot?: string) => t('profile.streakA11y', { title, count: d, unit: unit(d), note, foot: foot ?? '' }).replace(/\. $/, '');
 
-  const lv = levelFor(me.xp);
-  const next = LEVELS.find((l) => l.n === lv.n + 1);
+  const view = levelView(me);
+  const lv = { n: view.n, name: chapterName(t, view.n) };
   const xp = Math.max(0, Math.floor(me.xp));
-  const toNext = lv.nextAt !== null && next ? t('profile.toNext', { xp: n(lv.nextAt - xp), n: next.n, name: next.name }) : t('profile.topLevel');
+  const toNext = view.maxed ? t('profile.topLevel')
+    : view.waiting ? t('profile.lv.waiting', { n: view.n + 1, list: needList(t, view.needs) })
+      : t('profile.toNext', { xp: n(view.xpToNext), n: view.n + 1, name: chapterName(t, view.n + 1) });
   const d = impact.data;
   const helped = d?.helped ?? 0;
   const book = shelf.data;
@@ -196,6 +198,36 @@ function plantShort(id: Parameters<typeof getPlant>[0], locale: Locale): string 
 }
 
 /**
+ * The grower's level: the server's (XP floor and gate, never lower than reached), or for an older server the level by
+ * XP alone, so the row never breaks.
+ */
+function levelView(me: Me): LevelView {
+  if (me.level && Number.isFinite(me.level.n)) return me.level;
+  const l = levelFor(me.xp);
+  const xp = Math.max(0, Math.floor(Number.isFinite(me.xp) ? me.xp : 0));
+  const chapter = ladderTable()[Math.max(0, l.n - 1)]?.chapter ?? 'seed';
+  return { n: l.n, chapter, name: l.name, minXp: l.minXp, nextAt: l.nextAt, progress: l.progress, xpToNext: l.nextAt === null ? 0 : Math.max(0, l.nextAt - xp), needs: [], waiting: false, maxed: l.nextAt === null };
+}
+
+type T = ReturnType<typeof useT>;
+/** A level's chapter, in the app language ("Sprout"). */
+function chapterName(t: T, n: number): string {
+  const rows = ladderTable();
+  const row = rows[Math.max(0, Math.min(rows.length - 1, Math.floor(n) - 1))];
+  return t(`lv.ch.${row?.chapter ?? 'seed'}` as MessageKey);
+}
+/** What a gate still needs, in words: "1 more harvest and a 7-day streak". */
+function needList(t: T, needs: readonly GateNeed[]): string {
+  const words = needs.map((g) => {
+    const left = Math.max(1, g.need - g.have);
+    if (g.kind === 'harvests') return left === 1 ? t('profile.lv.need.harvestOne') : t('profile.lv.need.harvests', { n: left });
+    if (g.kind === 'plantTypes') return left === 1 ? t('profile.lv.need.typeOne') : t('profile.lv.need.types', { n: left });
+    return t('profile.lv.need.streak', { n: g.need });
+  });
+  return joinList(words, t('profile.lv.and'));
+}
+
+/**
  * The Level sheet (founder's pick, 24 Dec 2026): a glass jar on its side that holds soil up to your XP, with
  * sprouts along it; this level and the next at its two ends; the XP and what is left; what the next level opens.
  */
@@ -203,14 +235,18 @@ function LevelSheet({ me, onClose }: { me: Me; onClose: () => void }) {
   const t = useT();
   const locale = usePrefs((p) => p.locale);
   const xp = Math.max(0, Math.floor(me.xp));
-  const lv = levelFor(xp);
-  const next = LEVELS.find((l) => l.n === lv.n + 1);
-  const opens = nextLevelOpens(xp, me.harvests, me.permanentUnlocks);
+  const view = levelView(me);
+  const lv = { n: view.n, name: chapterName(t, view.n), progress: view.progress };
+  const next = view.maxed ? null : { n: view.n + 1, name: chapterName(t, view.n + 1), minXp: view.nextAt ?? xp };
+  // What the next XP point opens, only when it is the level above yours (a gate can hold you below it).
+  const opensRaw = nextLevelOpens(xp, me.harvests, me.permanentUnlocks);
+  const opens = opensRaw && next && opensRaw.level === next.n ? opensRaw : null;
   const slotWord = (k: number) => (k === 3 ? t('profile.lv.slot3') : k === 4 ? t('profile.lv.slot4') : t('profile.lv.slot5'));
   const things = opens ? [...opens.plants.map((id) => plantShort(id, locale)), ...(opens.slot ? [slotWord(opens.slot)] : [])] : [];
-  const line = !opens || !next
+  const line = !next
     ? t('profile.topLevel')
-    : things.length ? t('profile.lv.opens', { n: next.n, list: joinList(things, t('profile.lv.and')) }) : t('profile.lv.reach', { n: next.n, name: next.name });
+    : view.waiting ? t('profile.lv.waiting', { n: next.n, list: needList(t, view.needs) })
+      : things.length ? t('profile.lv.opens', { n: next.n, list: joinList(things, t('profile.lv.and')) }) : t('profile.lv.reach', { n: next.n, name: next.name });
   const need = next ? next.minXp : xp;
   return (
     <View style={styles.lvSheet}>

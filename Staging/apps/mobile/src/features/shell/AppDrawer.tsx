@@ -25,7 +25,8 @@ export function AppDrawer() {
   const setShown = useDrawer((s) => s.setShown);
   const me = useMe();
   const m = me.data;
-  const lv = m ? levelFor(m.xp) : null;
+  // The server's level (gates included) when it sends one; the level by XP alone otherwise.
+  const lv = m ? (m.level && Number.isFinite(m.level.n) ? { n: m.level.n } : levelFor(m.xp)) : null;
   const inbox = useInbox();
   const chats = useChats();
   // Unread updates plus chats waiting on me (a new reply or a request), as the Inbox's tabs count them.

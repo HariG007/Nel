@@ -2,6 +2,7 @@
  * My Garden live state (PRD 5.2, 7.3, 11, 16.4). Pure functions on server time (IST): the server derives each
  * plant's state with these, the phone only shows it.
  */
+import { nextSlotFor } from './ladder.ts';
 import { getPlant, SLOW_CROP_DAYS, type PlantId } from './plants.ts';
 import { addDays, daysBetween, istDayKey, type DayKey } from './time.ts';
 
@@ -117,10 +118,7 @@ export function gardenOrder<T extends { status: string; harvestReady?: boolean; 
 
 /** The next plant slot and how to open it (PRD 2.4), or null at the maximum. */
 export function nextSlot(xp: number, harvests: number): { slot: number; xp: number; orFirstHarvest: boolean } | null {
-  if (xp < 1000 && harvests < 1) return { slot: 3, xp: 1000, orFirstHarvest: true };
-  if (xp < 3000) return { slot: 4, xp: 3000, orFirstHarvest: false };
-  if (xp < 6000) return { slot: 5, xp: 6000, orFirstHarvest: false };
-  return null;
+  return nextSlotFor(xp, harvests);
 }
 
 /** When the IST day ends, as a time on the phone's own clock (for growers outside India, PRD 16.4). */

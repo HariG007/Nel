@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { harvestXp } from '../src/domain/ladder.ts';
 import {
   harvestGate, harvestTips, reelFrames, checkDishCaption, nextPlantAfter, shareText, HARVEST_AMOUNTS, STORE_TIPS, REEL_MAX,
 } from '../src/domain/harvest.ts';
@@ -86,7 +87,8 @@ test('harvest service: gate, rewards, slot unlock, saved result, idempotent, and
   assert.ok(!bad.ok && bad.error.code === 'bad_amount');
   const r = await svc.harvest('g_1', { amount: 'bowl' }, 'd');
   assert.ok(r.ok, JSON.stringify(r));
-  assert.equal(r.data.xp, 500);
+  // A week-long crop harvested for the first time: 150 + 25 a day for its shortest cycle, + 150 for a new type.
+  assert.equal(r.data.xp, harvestXp(getPlant(r.data.plantId).cycle.min, true));
   assert.equal(r.data.firstHarvest, true);
   assert.deepEqual(r.data.badges, ['first_harvest']);
   assert.equal(r.data.days, 7);
@@ -98,7 +100,7 @@ test('harvest service: gate, rewards, slot unlock, saved result, idempotent, and
   const after = await svc.getMe();
   assert.ok(after.ok);
   assert.equal(after.data.harvests, before.data.harvests + 1);
-  assert.equal(after.data.xp, before.data.xp + 500);
+  assert.equal(after.data.xp, before.data.xp + r.data.xp);
   // A second tap, or another key, returns the same harvest and grants nothing more.
   const again = await svc.harvest('g_1', { amount: 'lots' }, 'e');
   assert.ok(again.ok);

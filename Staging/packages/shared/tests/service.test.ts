@@ -85,9 +85,9 @@ test('check-in: one per plant per day, morning XP, retries never double-count', 
   const dark = await s.checkIn('g_1', { ...capture, lightOk: false }, 'c3');
   assert.ok(dark.ok && dark.data.kind === 'rejected');
   const after = await s.getMe();
-  // the streak reaches 5, which also pays the Day-5 bonus
-  assert.ok(r1.ok && r1.data.kind === 'pass' && r1.data.bonusXp === 50);
-  assert.ok(after.ok && after.data.xp === before.data.xp + 150);
+  // the streak reaches 5: no bonus day on the ladder (3, 7, 14, 30 ...), so the morning check-in alone
+  assert.ok(r1.ok && r1.data.kind === 'pass' && r1.data.bonusXp === 0);
+  assert.ok(after.ok && after.data.xp === before.data.xp + 100);
 });
 
 test('check-in results: weak match soft-passes, several weak layers go to review, no tray is a retake', async () => {

@@ -4,6 +4,7 @@
  * Tamil and Kannada names are placeholders until native speakers review them.
  * Locked-plant cycle lengths are drafts (cycle.draft = true) until the expert sets them.
  */
+import { tierOnLadder } from './ladder.ts';
 
 export type PlantId =
   | 'mustard' | 'sunflower' | 'methi' | 'radish' | 'moong' | 'onion'
@@ -37,13 +38,12 @@ export interface Plant {
 
 export interface TierRule { tier: Exclude<Tier, 0>; xp: number; harvests: number | null; credits: number }
 
-/** PRD 4.3 unlock conditions and PRD 10.2 credit prices for early unlock. */
-export const TIER_RULES: readonly TierRule[] = [
-  { tier: 1, xp: 500, harvests: 1, credits: 100 },
-  { tier: 2, xp: 1500, harvests: 3, credits: 250 },
-  { tier: 3, xp: 3000, harvests: null, credits: 500 },
-  { tier: 4, xp: 5000, harvests: 10, credits: 800 },
-];
+/** PRD 4.3 unlock conditions and PRD 10.2 credit prices for early unlock, read from the ladder. */
+// From the ladder (founder, 31 Dec 2026): each tier opens at its level's XP floor, or by harvests where it allows.
+export const TIER_RULES: readonly TierRule[] = ([1, 2, 3, 4] as const).map((tier) => {
+  const r = tierOnLadder(tier);
+  return { tier, xp: r.xp, harvests: r.harvests, credits: r.credits };
+});
 
 /** Plants longer than this use the "check-in at least every 2 days" streak rule (PRD 5.2). */
 export const SLOW_CROP_DAYS = 21;

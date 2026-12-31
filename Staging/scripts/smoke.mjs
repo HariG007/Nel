@@ -611,7 +611,7 @@ try {
   await expectText('Continue (2)', 'button counts the picks');
   await shot('onb-plants-picked');
   await tapRx('button', /^Tulsi/);
-  await expectText('Unlocks at 500 XP or your first harvest', 'locked plant explains how it unlocks');
+  await expectText('Unlocks at 800 XP or your first harvest', 'locked plant explains how it unlocks');
   await shot('onb-plants-locked');
   await tap('Got it', 'button');
   await tap('Continue (2)', 'button');
@@ -1793,7 +1793,7 @@ try {
     await scrollShot('profile', 3);
     await scrollTop();
     await tapTopSel('[data-testid="row-level"]', 'the level row');
-    await page.getByRole('progressbar', { name: /^[0-9,]+ of 500 XP to Sprouter$/ }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should show the soil jar toward Sprouter'));
+    await page.getByRole('progressbar', { name: /^[0-9,]+ of [0-9,]+ XP to \S+$/ }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should show the soil jar toward the next level'));
     await page.getByText(/^[0-9,]+ to go$/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say how far Level 2 is'));
     await page.getByText(/^(Level 2 opens |Next is Level 2)/).first().waitFor({ timeout: 5000 }).catch(() => errors.push('the level sheet should say what Level 2 opens'));
     await shot('profile-level');

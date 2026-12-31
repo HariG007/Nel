@@ -5,9 +5,11 @@
  * (possible only after a fraud reversal).
  */
 
+import { LADDER, tierOnLadder } from './ladder.ts';
+
 export type CreditReason =
   | 'first_harvest' | 'harvest' | 'streak_7' | 'honest_failure' | 'tip_helped' | 'friend_day3'
-  | 'festival_quest' | 'watcher_streak_week' | 'poll_vote' | 'game_bonus'
+  | 'festival_quest' | 'watcher_streak_week' | 'poll_vote' | 'game_bonus' | 'level_up'
   | 'spend_freeze' | 'spend_gift_freeze' | 'spend_reel_template' | 'spend_garden_item' | 'spend_game_energy' | 'spend_tier_unlock' | 'spend_partner_coupon'
   | 'gift_refund'
   | 'fraud_reversal' | 'admin_adjustment';
@@ -23,14 +25,16 @@ export interface LedgerEntry {
   meta?: { plantId?: string; nickname?: string };
 }
 
+/** What the earn list shows; a harvest pays more for a longer crop (ladder.ts harvestCredits), shown as "from". */
 export const CREDIT_EARN: Partial<Record<CreditReason, number>> = {
-  first_harvest: 50, harvest: 20, streak_7: 10, honest_failure: 10, friend_day3: 20, watcher_streak_week: 10,
+  first_harvest: LADDER.credits.firstHarvest, harvest: LADDER.credits.harvestShort, streak_7: 10, honest_failure: 10, friend_day3: 20, watcher_streak_week: 10,
+  level_up: LADDER.credits.levelEasy,
 };
 
 export const CREDIT_PRICE = {
   // No Freeze prices (founder, 29 Dec 2026): Freezes are free, one a month, never bought or gifted.
   reelTemplate: 20, gameEnergy: 10,
-  tier: { 1: 100, 2: 250, 3: 500, 4: 800 } as Record<1 | 2 | 3 | 4, number>,
+  tier: { 1: tierOnLadder(1).credits, 2: tierOnLadder(2).credits, 3: tierOnLadder(3).credits, 4: tierOnLadder(4).credits } as Record<1 | 2 | 3 | 4, number>,
 } as const;
 
 export function balance(ledger: readonly LedgerEntry[]): number {

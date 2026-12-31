@@ -6,25 +6,27 @@ import { grant, spend, adjust, balance, type LedgerEntry } from '../src/domain/c
 import { checkCheer, watcherStreakEarned, canFollow } from '../src/domain/limits.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
-test('XP: 50 per check-in, 100 in the Morning Window', () => {
+test('XP: 50 per check-in, double in the Morning Window (the ladder)', () => {
   assert.equal(checkInXp(new Date('2026-12-13T02:00:00Z')), 100); // 7:30 IST
   assert.equal(checkInXp(new Date('2026-12-13T12:00:00Z')), 50); // 17:30 IST
-  assert.equal(streakBonusXp(7), 100);
+  assert.equal(streakBonusXp(7), 75);
+  assert.equal(streakBonusXp(3), 25);
   assert.equal(streakBonusXp(6), 0);
 });
 
 test('levels and plant slots', () => {
-  assert.equal(levelFor(0).name, 'Seedling');
-  assert.equal(levelFor(499).n, 1);
-  assert.equal(levelFor(500).name, 'Sprouter');
-  assert.equal(levelFor(10000).nextAt, null);
+  assert.equal(levelFor(0).name, 'Seed');
+  assert.equal(levelFor(299).n, 1);
+  assert.equal(levelFor(300).n, 2);
+  assert.equal(levelFor(3100).name, 'Sprout');
+  assert.equal(levelFor(10_000_000).nextAt, null);
   assert.equal(levelFor(-5).n, 1);
-  assert.equal(levelFor(1000).progress, 0.5);
+  assert.equal(levelFor(550).progress, 0.5);
   assert.equal(plantSlots(0, 0), 2);
   assert.equal(plantSlots(0, 1), 3);
-  assert.equal(plantSlots(1000, 0), 3);
-  assert.equal(plantSlots(3000, 0), 4);
-  assert.equal(plantSlots(6000, 9), 5);
+  assert.equal(plantSlots(800, 0), 3);
+  assert.equal(plantSlots(4900, 0), 4);
+  assert.equal(plantSlots(14450, 9), 5);
 });
 
 const row = (userId: string, o: Partial<MonthStats> = {}): MonthStats => ({
@@ -51,8 +53,8 @@ test('ranking tie-breakers and shared ranks', () => {
 test('plant unlocks: launch plants, the free path, earned for good; no subscription opens anything', () => {
   const free = { xp: 240, harvests: 0, permanent: [] };
   assert.deepEqual(canStartPlant('mustard', free), { allowed: true, via: 'launch' });
-  assert.deepEqual(canStartPlant('chilli', free), { allowed: false, reason: 'locked', freePath: '1,500 XP or 3 harvests', creditCost: 250 });
-  assert.deepEqual(canStartPlant('okra', free), { allowed: false, reason: 'locked', freePath: '3,000 XP', creditCost: 500 });
+  assert.deepEqual(canStartPlant('chilli', free), { allowed: false, reason: 'locked', freePath: '3,100 XP or 3 harvests', creditCost: 250 });
+  assert.deepEqual(canStartPlant('okra', free), { allowed: false, reason: 'locked', freePath: '9,150 XP', creditCost: 600 });
   assert.deepEqual(canStartPlant('tulsi', { ...free, harvests: 1 }), { allowed: true, via: 'earned' });
   assert.equal(canStartPlant('curry', free).allowed, false);
   // A credits unlock is permanent.

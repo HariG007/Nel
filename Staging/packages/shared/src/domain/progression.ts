@@ -2,41 +2,45 @@
 
 import { isMorningWindow } from './time.ts';
 import { LAUNCH_PLANT_IDS, type PlantId } from './plants.ts';
+import { harvestXp, LADDER, ladderTable, slotsFor, snapXp, streakDayXp } from './ladder.ts';
 
+/**
+ * The XP amounts, read from the ladder (domain/ladder.ts, founder 31 Dec 2026). Kept as one object for the places
+ * that only need a number; the ladder's functions (snapXp, harvestXp, streakDayXp) are the full rules.
+ */
 export const XP = {
-  checkIn: 50,
-  checkInMorning: 100,
-  firstSprout: 25,
-  harvest: 500,
-  inspiration: 50, // a Grow-this-too plant reaches Day 3
-  streakBonus: { 5: 50, 7: 100, 10: 150 } as Record<number, number>, // amounts are DRAFT: PRD names the days, not the amounts
-  watcherCheer: 2,
-  watcherStreakDay: 20,
+  checkIn: LADDER.xp.checkIn,
+  checkInMorning: LADDER.xp.checkInMorning,
+  firstSprout: LADDER.xp.firstSprout,
+  /** A typical week-long crop's harvest (the real amount depends on the crop: harvestXp). */
+  harvest: harvestXp(7, false),
+  inspiration: LADDER.xp.inspiration,
+  streakBonus: LADDER.xp.streak as Record<number, number>,
+  watcherCheer: LADDER.xp.watcherCheer,
+  watcherStreakDay: LADDER.xp.watcherStreakDay,
 } as const;
 
-/** XP for one counted check-in at server time `at`. */
+/** XP for the day's first counted check-in at server time `at` (more in the morning window). */
 export function checkInXp(at: Date): number {
-  return isMorningWindow(at) ? XP.checkInMorning : XP.checkIn;
+  return snapXp({ firstToday: true, morning: isMorningWindow(at), plantsBefore: 0 });
 }
 
 /** Streak-day bonus, if the new streak length is a bonus day. */
 export function streakBonusXp(streakDays: number): number {
-  return XP.streakBonus[streakDays] ?? 0;
+  return streakDayXp(streakDays);
 }
 
 export interface Level { n: number; name: string; minXp: number }
 
-export const LEVELS: readonly Level[] = [
-  { n: 1, name: 'Seedling', minXp: 0 },
-  { n: 2, name: 'Sprouter', minXp: 500 },
-  { n: 3, name: 'Grower', minXp: 1500 },
-  { n: 4, name: 'Gardener', minXp: 3000 },
-  { n: 5, name: 'Farmer', minXp: 6000 },
-  { n: 6, name: 'Agri Hero', minXp: 10000 },
-];
+/** Every level's XP floor and chapter name, from the ladder. */
+export const LEVELS: readonly Level[] = ladderTable(LADDER).map(({ n, name, minXp }) => ({ n, name, minXp }));
 
+/**
+ * The level by XP alone, for quick labels. The grower's real level also needs its gate (harvests, plant types,
+ * streak) and never drops: that is `Me.level` from the server (ladder.ts levelState); prefer it where it is there.
+ */
 export function levelFor(xp: number): Level & { nextAt: number | null; progress: number } {
-  const safe = Math.max(0, Math.floor(xp));
+  const safe = Number.isFinite(xp) ? Math.max(0, Math.floor(xp)) : 0;
   let i = 0;
   for (let k = 0; k < LEVELS.length; k++) if (safe >= LEVELS[k]!.minXp) i = k;
   const cur = LEVELS[i]!;
@@ -45,13 +49,9 @@ export function levelFor(xp: number): Level & { nextAt: number | null; progress:
   return { ...cur, nextAt: next ? next.minXp : null, progress };
 }
 
-/** Plant slots: 2 at start; 3rd at 1,000 XP or first harvest; 4th at 3,000; 5th at 6,000. */
+/** Plant slots: 2 at start, then by the ladder (the 3rd also with a first harvest). */
 export function plantSlots(xp: number, harvests: number): number {
-  let slots = 2;
-  if (xp >= 1000 || harvests >= 1) slots = 3;
-  if (xp >= 3000) slots = 4;
-  if (xp >= 6000) slots = 5;
-  return slots;
+  return slotsFor(xp, harvests);
 }
 
 export interface MonthStats {

@@ -3057,6 +3057,20 @@ export const en = {
   'streak.fz.title.many': '{n} Freezes ready',
   'streak.fz.title.none': 'No Freeze left',
   'pp.openGrower': 'Open {name}\'s profile',
+  'lv.ch.seed': 'Seed',
+  'lv.ch.sprout': 'Sprout',
+  'lv.ch.sapling': 'Sapling',
+  'lv.ch.bloom': 'Bloom',
+  'lv.ch.grove': 'Grove',
+  'lv.ch.forest': 'Forest',
+  'profile.lv.waiting': 'For Level {n}: {list}',
+  'profile.lv.need.harvestOne': '1 more harvest',
+  'profile.lv.need.harvests': '{n} more harvests',
+  'profile.lv.need.typeOne': '1 new plant type',
+  'profile.lv.need.types': '{n} new plant types',
+  'profile.lv.need.streak': 'a {n}-day streak',
+  'wl.r.level_up': 'New level reached',
+  'wl.e.level_up': 'Reach a new level',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -6,12 +6,12 @@ import { createMockService } from '../src/services/mock/mockService.ts';
 const free = { xp: 0, harvests: 0, permanent: [] as const };
 
 test('tier progress: the closer of XP and harvests, capped at the goal', () => {
-  assert.deepEqual(tierProgress(1, 240, 0), { xp: { have: 240, need: 500 }, harvests: { have: 0, need: 1 }, ratio: 0.48 });
+  assert.deepEqual(tierProgress(1, 240, 0), { xp: { have: 240, need: 800 }, harvests: { have: 0, need: 1 }, ratio: 0.3 });
   assert.equal(tierProgress(1, 100, 1).ratio, 1);
-  assert.deepEqual(tierProgress(2, 9000, 7).xp, { have: 1500, need: 1500 });
+  assert.deepEqual(tierProgress(2, 9000, 7).xp, { have: 3100, need: 3100 });
   assert.equal(tierProgress(3, 1500, 20).harvests, null); // Tier 3 has no harvest path
-  assert.equal(tierProgress(3, 1500, 20).ratio, 0.5);
-  assert.equal(tierProgress(4, 1000, 5).ratio, 0.5);
+  assert.equal(tierProgress(3, 4575, 20).ratio, 0.5);
+  assert.equal(tierProgress(4, 1000, 5).ratio, 0.5); // 5 of 10 harvests beats 1,000 of 17,600 XP
 });
 
 test('tier plants: two per tier, launch plants never listed', () => {
@@ -22,10 +22,10 @@ test('tier plants: two per tier, launch plants never listed', () => {
 
 test('credit unlock: launch and open plants are refused, the price is the tier price', () => {
   assert.equal(canUnlockWithCredits('mustard', { ...free, credits: 999 }), 'launch');
-  assert.equal(canUnlockWithCredits('tulsi', { ...free, xp: 500, credits: 0 }), 'open');
+  assert.equal(canUnlockWithCredits('tulsi', { ...free, xp: 800, credits: 0 }), 'open');
   assert.equal(canUnlockWithCredits('tulsi', { ...free, credits: 99 }), 'credits');
   assert.equal(canUnlockWithCredits('tulsi', { ...free, credits: 100 }), 'ok');
-  assert.equal(canUnlockWithCredits('okra', { ...free, credits: 499 }), 'credits');
+  assert.equal(canUnlockWithCredits('okra', { ...free, credits: 599 }), 'credits');
 });
 
 const NOW = new Date('2026-12-13T06:30:00.000Z');

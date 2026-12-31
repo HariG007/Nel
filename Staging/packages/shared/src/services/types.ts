@@ -25,6 +25,7 @@ import type { Shop } from '../domain/shop.ts';
 import type { MilestoneKind, ShareInput, ShareState } from '../domain/share.ts';
 import type { SponsorPlacement, SponsorSlot } from '../domain/sponsors.ts';
 import type { FeedReason } from '../domain/feedRank.ts';
+import type { LevelView } from '../domain/ladder.ts';
 import type { AttentionKind, BalanceKey, DayMark, FeedingCompare, InsightRange, MyWeek, PaceRow } from '../domain/myInsights.ts';
 import type { BoardScope, RewardCheck, ScopeState } from '../domain/boards.ts';
 import type { FeedbackContext, FeedbackInput, LeaveReason } from '../domain/account.ts';
@@ -77,6 +78,11 @@ export interface Me {
   streak: Streak; // grower streak
   watcherStreak: Streak;
   permanentUnlocks: PlantId[];
+  /**
+   * The level the server keeps (ladder.ts levelState): XP floor and gate both reached, never lower than the highest
+   * reached. Optional so an older server still works: the app falls back to levelFor(xp).
+   */
+  level?: LevelView;
   partnerSuggestions: boolean;
   privacy: PrivacyMode;
   browseOnly: boolean; // declined location: no location-based features (PRD 3.1)

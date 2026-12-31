@@ -61,3 +61,4 @@ export * from './domain/talk.ts';
 export * from './domain/ask.ts';
 export * from './domain/feedRank.ts';
 export * from './domain/barScroll.ts';
+export * from './domain/ladder.ts';
