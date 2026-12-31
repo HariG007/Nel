@@ -3042,6 +3042,17 @@ export const en = {
   'streak.ice.head.record': 'Your best streak yet',
   'streak.ice.head.first': 'Your first streak',
   'streak.ice.head.start': 'Snap today to start a streak',
+  'unl.cel.title': 'Added to your collection',
+  'unl.cel.sub': '{name} is yours for good.',
+  'unl.cel.count': 'You can grow {n} plants now',
+  'unl.cel.countOne': 'Your first plant to grow',
+  'unl.cel.fullNote': 'Your plant slots are full. Harvest one to start it.',
+  'unl.cel.new': 'NEW',
+  'unl.cel.start': 'Start {name}',
+  'unl.cel.later': 'Later',
+  'unl.cel.garden': 'See my garden',
+  'unl.cel.done': 'Done',
+  'unl.cel.a11y': '{name} unlocked and added to your collection',
 } as const;
 
 export type MessageKey = keyof typeof en;

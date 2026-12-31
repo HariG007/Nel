@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { color as colors, radius, shadow, space, typicalDays, type CatalogEntry } from '@nel/shared';
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
+import { useCelebrate } from '../../state/celebrate';
 import { useT } from '../../lib/i18n';
 import { Button, Sheet, Txt } from '../../ui';
 import { unlockPath } from './text';
@@ -24,6 +25,7 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
   const unlock = useUnlockWithCredits();
+  const showCelebration = useCelebrate((s) => s.show);
   const [error, setError] = useState<string | null>(null);
   const key = useRef('');
   const plantId = entry?.plant.id;
@@ -48,7 +50,14 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
     if (!entry || short > 0 || unlock.isPending) return;
     setError(null);
     unlock.mutate({ plantId: entry.plant.id, key: key.current }, {
-      onSuccess: () => { toast(t('unlock.doneOne', { name }), 'done'); onClose(); },
+      // The celebration says it (pick 17); the toast is only the fallback if the plant is unknown here.
+      onSuccess: () => {
+        onClose();
+        // After the sheet has slid away, so two modals never present at once (iOS drops the second).
+        const id = entry?.plant.id;
+        if (id) setTimeout(() => showCelebration(id), SHEET_OUT_MS);
+        else toast(t('unlock.doneOne', { name }), 'done');
+      },
       onError: (e) => {
         const f = failureOf(e);
         setError(f.code === 'not_enough_credits' ? t('unlock.errCredits') : f.code === 'already_open' ? t('unlock.errOpen') : f.message);
@@ -121,6 +130,8 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
 
 const DASHES = Array.from({ length: 18 }, (_, i) => i);
 const NOTCH = 20;
+/** How long the sheet takes to slide away before the celebration opens. */
+const SHEET_OUT_MS = 320;
 const PRINT = 68;
 
 const styles = StyleSheet.create({

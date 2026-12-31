@@ -16,6 +16,7 @@ import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
 import { color as colors, font } from '@nel/shared';
 import { Button, GlassHeader, LaunchSplash, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
+import { UnlockCelebration } from '../src/features/unlock/UnlockCelebration';
 import { AdHost } from '../src/features/ads/AdHost';
 import { QueueSync } from '../src/features/checkin/queueSync';
 import { FeedbackSync } from '../src/features/account/feedbackSync';
@@ -154,6 +155,7 @@ export default function RootLayout() {
             />
           </Stack>
           <ToastHost />
+          <UnlockCelebration />
           <AdHost />
           <QueueSync />
           <FeedbackSync />

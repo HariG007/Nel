@@ -2391,3 +2391,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   dot per day to the new best (only up to 10 dots); the pair uses new wider, lower ice blocks (`wide-1`, `wide-2` from
   `build-ice-podium.py`) that fill the card edge to edge, a thinner floor, and numbers centred by a row as wide as the
   ice front (no letter spacing).
+
+## 31 Dec 2026: unlock celebration, "Added to your collection" (pick 17)
+
+- After the server confirms an early unlock, a see-through splash (`celebrateVeil`, no blur) opens over the page the
+  unlock came from (Grow next or Search; one overlay in the root layout, `useCelebrate`). The new plant's print drops
+  in tilted in front of two prints of plants you already have, which fan out; a NEW tag pops; confetti goes up from
+  behind the print (two `Sprinkle`s, 32 bits); then the words and the buttons. A tap on the print wiggles it and
+  sprinkles again.
+- Low-end phones: transform and opacity only, all native driver, one ~0.7 s timeline, nothing running after it settles.
+  Lite mode and Reduce Motion show the settled scene with no confetti. One success haptic when the print lands.
+- Start goes to the plant's guide; with every slot in use it offers "See my garden" and says why. Back, Later and
+  Done close it; a new request id per unlock, so a closed celebration never replays. The sheet slides away first
+  (320 ms), so two modals never present at once.

@@ -36,18 +36,26 @@ function plan(count: number, reach: number): Bit[] {
 }
 
 /** Mild confetti around (x, y) of its parent; calls onDone once it has faded. */
-export const Sprinkle = memo(function Sprinkle({ x, y, count = 10, reach = 30, onDone }: { x: number; y: number; count?: number; reach?: number; onDone?: () => void }) {
+/**
+ * `duration` and `drop` (extra fall, px) let a bigger moment (an unlock) toss the same paper a little longer and
+ * further; both are clamped so a bad value never hangs or flings it off screen.
+ */
+export const Sprinkle = memo(function Sprinkle({ x, y, count = 10, reach = 30, duration = MS, drop = 0, onDone }: {
+  x: number; y: number; count?: number; reach?: number; duration?: number; drop?: number; onDone?: () => void;
+}) {
   const still = useStill();
   const t = useRef(new Animated.Value(0)).current;
-  const bits = useMemo(() => plan(Math.max(1, Math.min(16, Math.round(count))), Math.max(8, reach)), [count, reach]);
+  const ms = Number.isFinite(duration) ? Math.max(300, Math.min(2000, duration)) : MS;
+  const extra = Number.isFinite(drop) ? Math.max(0, Math.min(200, drop)) : 0;
+  const bits = useMemo(() => plan(Math.max(1, Math.min(16, Math.round(count))), Math.max(8, Math.min(220, reach))).map((b) => ({ ...b, fall: b.fall + extra })), [count, reach, extra]);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
     if (still) { done.current?.(); return undefined; }
-    const a = Animated.timing(t, { toValue: 1, duration: MS, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    const a = Animated.timing(t, { toValue: 1, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: true });
     a.start(({ finished }) => { if (finished) done.current?.(); });
     return () => a.stop();
-  }, [still, t]);
+  }, [still, t, ms]);
   if (still) return null;
   return (
     <View pointerEvents="none" style={[styles.layer, { left: x, top: y }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

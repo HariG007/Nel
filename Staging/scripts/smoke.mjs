@@ -2925,7 +2925,19 @@ try {
   }
   await shot('unlock-confirm');
   await tapTopSel('[data-testid="unlock-yes"]', 'Unlock now');
-  await page.getByText('Tulsi (holy basil) is open. Start it any time.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open that plant'));
+  // Pick 17: the unlock celebration, "Added to your collection", over the page (founder, 31 Dec 2026).
+  await page.locator('[data-testid="unlock-celebration"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('an unlock should open the celebration'));
+  await page.waitForTimeout(1300); // the print lands, the confetti settles
+  await expectText('Added to your collection', 'the celebration title');
+  await expectText('Tulsi (holy basil) is yours for good.', 'the celebration names the plant');
+  // Every slot is in use here: it offers the garden instead of Start, and says why.
+  if (!(await page.locator('[data-testid="celebration-garden"]').count())) errors.push('with full slots the celebration should offer the garden');
+  await expectText('Your plant slots are full. Harvest one to start it.', 'the celebration says why it cannot start now');
+  await shot('unlock-celebration');
+  await tapTopSel('[data-testid="celebration-print"]', 'the new print (a wiggle)');
+  await page.waitForTimeout(500);
+  await tapTopSel('[data-testid="celebration-later"] [role="button"]', 'Done on the celebration');
+  await page.locator('[data-testid="unlock-celebration"]').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => errors.push('Done should close the celebration'));
   if (!(await page.locator('[data-testid="next-locked-wheatgrass"]').count())) errors.push('the other plant of the tier should stay locked');
   await page.waitForTimeout(600);
   await tapRx('button', /^Tulsi \(holy basil\)\./);

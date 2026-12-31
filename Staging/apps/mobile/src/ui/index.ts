@@ -39,6 +39,7 @@ export { ProfileHeader, IntroPeek, IntroList, CheerWall, EmojiStack, ProfileGate
 export { Splash } from './Splash';
 export { Scene, type SceneKind } from './Scene';
 export { Pop, Reveal, Nudge, GlowOnce, PinDrop, useShake, useStill } from './Motion';
+export { Sprinkle } from './Sprinkle';
 export { Podium, CountUp, LeafBurst, type PodiumEntry } from './Podium';
 export { BoardRowView, BoardBreak, MovePill, MeBar, Stage, ChipScroll, InfoTag } from './Board';
 export { RankReveal, type RevealInfo } from './RankReveal';

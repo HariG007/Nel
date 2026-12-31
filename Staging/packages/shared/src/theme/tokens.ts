@@ -91,6 +91,7 @@ export const color = {
   dangerSoft: palette.red100,
   overlay: 'rgba(17,17,17,0.40)',
   frost: 'rgba(255,255,255,0.72)', // frosted card over a plant photo
+  celebrateVeil: 'rgba(246,244,239,0.92)', // the see-through splash over the page after an unlock: the page shows faintly
   scrim: 'rgba(17,17,17,0.34)', // round buttons and locks sitting on a photo
   photoGlass: 'rgba(255,255,255,0.18)', // a pill on a photo hero
   photoGlassEdge: 'rgba(255,255,255,0.35)',
