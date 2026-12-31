@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
   bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, discoverPosts, DISTANCE_BANDS, formatIstClock, getPlant,
-  nearbyPosts, settleFilter, space, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
+  nearbyPosts, settleFilter, space, splitDigest, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
 import { useProgressive } from '../../src/lib/progressive';
@@ -127,11 +127,12 @@ function FeedPage({ tab, me, coldStart, following, picks, onReact }: {
   const active = (['plant', 'stage', 'language'] as const).filter((k) => filter[k] !== 'all').length;
   // Quick chips: the three plants with the most posts under the other filters, plus the picked one if it is not among them.
   const quickPlants = [...new Set([...facets.plant.slice(0, 3).map((x) => x.key), ...(filter.plant !== 'all' ? [filter.plant] : [])])];
-  // Today's snap days from people I follow sit in one digest card at the top (founder, 30 Dec 2026), not as rows.
+  // Today's snap days from people I follow fold into one card at the top only when more than three of them snapped
+  // (founder, 31 Dec 2026); fewer stay as ordinary rows.
   const followSet = useMemo(() => new Set((following ?? []).map((f) => f.growerId)), [following]);
-  const digest = useMemo(() => (tab === 'today' && me ? data.filter((f) => f.kind === 'status' && followSet.has(f.growerId) && f.growerId !== me.id) : []), [tab, me, data, followSet]);
-  const digestIds = useMemo(() => new Set(digest.map((f) => f.id)), [digest]);
-  const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : data.filter((f) => !digestIds.has(f.id));
+  const split = useMemo(() => (tab === 'today' && me ? splitDigest(data, { meId: me.id, following: followSet }) : { digest: [] as FeedItem[], rest: data }), [tab, me, data, followSet]);
+  const digest = split.digest;
+  const shown = tab === 'nearby' ? nearbyPosts(data, myCity, band) : tab === 'discover' ? discoverPosts(data, filter) : split.rest;
   // The first posts paint at once; the rest mount just after the tab settles (PRD 17.11).
   const visible = useProgressive(shown.length, `${tab}:${band}:${JSON.stringify(filter)}`);
   const reactions = useReactions();

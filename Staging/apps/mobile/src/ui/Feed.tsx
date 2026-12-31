@@ -6,6 +6,7 @@ import { Txt } from './Text';
 import { Icon } from './Icon';
 import { Avatar } from './Home';
 import { CheerButton, DoubleTapCheer, type CheerControl, type Reaction } from './Cheer';
+import { Sprinkle } from './Sprinkle';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -259,6 +260,8 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
 }) {
   const all = people.length > 0 && people.every((p) => p.cheered);
   const faces = people.slice(0, DIGEST_FACES);
+  // Mild confetti where the cheer was given: Cheer all's heart, or the face tapped.
+  const [spark, setSpark] = useState<{ at: string; id: number } | null>(null);
   const more = people.length - faces.length;
   return (
     <View style={styles.digest} testID={testID}>
@@ -274,7 +277,7 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
           </View>
         ) : (
           <Pressable
-            onPress={onAll}
+            onPress={() => { if (!busy) setSpark({ at: 'all', id: Date.now() }); onAll(); }}
             disabled={busy}
             accessibilityRole="button"
             accessibilityLabel={allLabel}
@@ -285,6 +288,7 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
           >
             <Icon name="heart" size={16} tone="accentText" />
             <Txt variant="smallStrong" tone="accentText" fixed>{allLabel}</Txt>
+            {spark?.at === 'all' ? <Sprinkle key={spark.id} x={24} y={16} onDone={() => setSpark(null)} /> : null}
           </Pressable>
         )}
       </View>
@@ -292,7 +296,7 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
         {faces.map((p, i) => (
           <Pressable
             key={p.key}
-            onPress={p.onPress}
+            onPress={() => { if (!p.cheered) setSpark({ at: p.key, id: Date.now() }); p.onPress(); }}
             accessibilityRole="button"
             accessibilityLabel={p.label}
             accessibilityState={{ selected: p.cheered }}
@@ -302,6 +306,7 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
           >
             <Avatar name={p.name} size={40} />
             {p.cheered ? <View style={styles.faceHeart}><Icon name="heart" size={11} tone="textOnAccent" /></View> : null}
+            {spark?.at === p.key ? <Sprinkle key={spark.id} x={20} y={20} onDone={() => setSpark(null)} /> : null}
           </Pressable>
         ))}
         {more > 0 ? <View style={[styles.face, styles.faceOverlap, styles.faceMore]}><Txt variant="smallStrong" fixed>{`+${more}`}</Txt></View> : null}

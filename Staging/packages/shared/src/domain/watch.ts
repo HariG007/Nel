@@ -143,3 +143,34 @@ export function cheerChange(current: { reaction: CheerReaction; removed: boolean
   if (!next) return 'remove';
   return next === current.reaction ? 'same' : 'change';
 }
+
+// ── Today's digest (founder, 31 Dec 2026) ──────────────────────────────────────────────────────────────────
+
+/**
+ * The "N snapped today" card shows only when more than three people I follow snapped today: below that their snap
+ * days stay as ordinary rows in the feed (one card for one or two people is noise). The server may send its own
+ * minimum; a bad one falls back to this.
+ */
+export const DIGEST_MIN = 4;
+
+export function digestMin(raw: unknown): number {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 2 && raw <= 50 ? raw : DIGEST_MIN;
+}
+
+/**
+ * Splits Today into the digest and the rest: snap-day rows from people I follow (not me) go to the digest when there
+ * are at least `min` of them, else everything stays in the feed, in order. One pass; the input is not changed.
+ */
+export function splitDigest<T extends { id: string; kind: string; growerId: string }>(
+  items: readonly T[], o: { meId: string | null; following: ReadonlySet<string>; min?: unknown },
+): { digest: T[]; rest: T[] } {
+  const min = digestMin(o.min);
+  const digest: T[] = [];
+  const rest: T[] = [];
+  for (const f of items) {
+    if (f.kind === 'status' && f.growerId !== o.meId && o.following.has(f.growerId)) digest.push(f);
+    else rest.push(f);
+  }
+  if (digest.length >= min) return { digest, rest };
+  return { digest: [], rest: [...items] };
+}

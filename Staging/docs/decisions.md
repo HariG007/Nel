@@ -2337,3 +2337,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 ## 31 Dec 2026: Ask a grower chat, "Light bubbles"
 - The top bar carries the person: initial, name, and their plant · day · city. The pinned plant card is gone; both Day N counters and the topic sit quietly at the top of the thread.
 - My messages are light green with dark text (were black); theirs stay white. "Helped" is a small green tag under the answer. The field has no edge or Android underline; today's snap is a camera button; Send is Magic Green with a black arrow.
+
+## 31 Dec 2026: snapped-today card from four people; mild confetti on a cheer
+- Watch › Today folds followed growers' snap days into the "N snapped today" card only when more than three of them snapped (`splitDigest`, `DIGEST_MIN` 4, server may send another valid minimum). Fewer stay as ordinary rows.
+- A cheer now tosses mild confetti (`Sprinkle`: ten tiny dots and strips in brand greens and soft gold, about 0.64 s, native thread) in place of the ring of emoji copies: on the Cheer button, a double-tap on a photo, Cheer all and a tapped face. None in Lite mode or with Reduce Motion.

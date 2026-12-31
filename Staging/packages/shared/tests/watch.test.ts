@@ -31,3 +31,21 @@ test('own posts and reactions', () => {
   assert.equal(isOwnPost('u_karthik', 'u_me'), false);
   assert.deepEqual([...CHEER_REACTIONS], ['heart', 'adore', 'amazing', 'bravo', 'aww']);
 });
+
+test('the snapped-today card needs more than three people I follow; else they stay as rows, in order', async () => {
+  const { splitDigest, digestMin, DIGEST_MIN } = await import('../src/domain/watch.ts');
+  const row = (id: string, growerId: string, kind = 'status') => ({ id, growerId, kind });
+  const following = new Set(['a', 'b', 'c', 'd']);
+  const three = [row('1', 'a'), row('2', 'x', 'post'), row('3', 'b'), row('4', 'c'), row('5', 'me')];
+  assert.deepEqual(splitDigest(three, { meId: 'me', following }), { digest: [], rest: three });
+  const four = [...three, row('6', 'd')];
+  const s = splitDigest(four, { meId: 'me', following });
+  assert.deepEqual(s.digest.map((f) => f.id), ['1', '3', '4', '6']);
+  assert.deepEqual(s.rest.map((f) => f.id), ['2', '5']);
+  assert.equal(splitDigest(four.map((f) => ({ ...f, kind: 'post' })), { meId: 'me', following }).digest.length, 0); // posts never fold
+  assert.equal(DIGEST_MIN, 4);
+  assert.equal(digestMin(2), 2);
+  assert.equal(digestMin(0), 4);
+  assert.equal(digestMin('9'), 4);
+  assert.equal(splitDigest(three, { meId: 'me', following, min: 3 }).digest.length, 3);
+});

@@ -8,6 +8,7 @@ import { usePrefs } from '../state/prefs';
 import { useT } from '../lib/i18n';
 import { Icon } from './Icon';
 import { Sheet } from './Overlay';
+import { Sprinkle } from './Sprinkle';
 import { useStill } from './Motion';
 import { Txt } from './Text';
 
@@ -324,7 +325,8 @@ export const CheerButton = memo(function CheerButton({ reactions, picked, onReac
         />
       ) : null}
       {fly ? <Flyer key={fly.id} emoji={fly.emoji} from={fly.from} trayLeft={glass ? BTN_H - trayW : 0} to={mark} onDone={() => landed(fly.emoji)} /> : null}
-      {burst ? <Burst key={burst.id} emoji={burst.emoji} x={mark} y={BTN_H / 2} size={16} count={6} reach={34} onDone={() => setBurst(null)} /> : null}
+      {/* Mild confetti from the sticker (founder, 31 Dec 2026), in place of the ring of copies. */}
+      {burst ? <Sprinkle key={burst.id} x={mark} y={BTN_H / 2} onDone={() => setBurst(null)} /> : null}
       {/* The emoji picker exists only once "+" has been used on this button, so a long feed holds no extra sheets. */}
       {pickerUsed ? <EmojiPicker visible={picker} onClose={() => setPicker(false)} onPick={sendEmoji} /> : null}
       <GestureDetector gesture={gesture}>
@@ -622,7 +624,7 @@ function BigPop({ emoji, w, h, onDone }: { emoji: string; w: number; h: number; 
   const BOX = Math.round(S * 1.6);
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {burst ? <Burst emoji={emoji} x={w / 2} y={h / 2} size={22} count={8} reach={Math.min(90, w / 4)} onDone={() => setBurst(false)} /> : null}
+      {burst ? <Sprinkle x={w / 2} y={h / 2} count={14} reach={Math.min(64, w / 5)} onDone={() => setBurst(false)} /> : null}
       <Animated.View
         style={[styles.big, { width: BOX, height: BOX, left: w / 2 - BOX / 2, top: h / 2 - BOX / 2,
           opacity: t.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),

@@ -2094,28 +2094,19 @@ try {
     // Snap days of people I follow sit in one card at the top with Cheer all (founder, 30 Dec 2026); others' snap
     // days are photo-free rows; shared posts carry their milestone and swipe through their photos.
     await scrollTop();
-    // This preview account follows only Karthik (a post today), so there is no digest yet; following Farhan (public),
-    // who snapped today, brings it in and takes his row out of the feed. Arjun is private: following him only asks.
+    // This preview account follows only Karthik (a post today), so there is no digest yet. Arjun is private:
+    // following him only asks.
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no digest while nobody I follow has a snap day');
     // The pager keeps Nearby and Discover beside Today, so only a row on the Today page (on screen horizontally) counts.
     const onToday = (id) => page.evaluate((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; }), id);
     if (!(await onToday('status-f_6'))) errors.push("Farhan's snap day should be a row before I follow him");
     await page.getByRole('button', { name: 'Follow: Farhan', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not follow Farhan from the suggestions'));
     await page.waitForTimeout(1200);
-    const digest = page.locator('[data-testid="today-digest"]:visible').first();
-    await digest.waitFor({ timeout: 6000 }).catch(() => errors.push('Today should open with the snaps of people I follow'));
-    if (!(await page.locator('[data-testid="digest-u_farhan"]').count())) errors.push('Farhan (now followed) should be in the digest');
-    if (await onToday('status-f_6')) errors.push("a followed grower's snap day should not also be a row");
-    await expectText('Farhan snapped today', 'the digest names the one grower');
-    await shot('watch-digest');
-    if (await page.locator('[data-testid="digest-cheer-all"]:visible').count()) {
-      await page.locator('[data-testid="digest-cheer-all"]').first().click({ timeout: 4000 }).catch(() => errors.push('Cheer all should be tappable'));
-      await page.getByText(/^You cheered [0-9]+ growers?$/).first().waitFor({ timeout: 6000 }).catch(() => errors.push('Cheer all should say how many it cheered'));
-    }
-    await page.getByText('All cheered').first().waitFor({ timeout: 6000 }).catch(() => errors.push('after Cheer all the card should say All cheered'));
-    const face = (await page.locator('[data-testid="digest-u_farhan"]').first().getAttribute('aria-label').catch(() => '')) ?? '';
-    if (!/^Farhan, cheered: /.test(face)) errors.push(`a cheered face should say so (${face})`);
-    await shot('watch-digest-cheered');
+    // The snapped-today card needs more than three people I follow (founder, 31 Dec 2026): with Farhan alone his
+    // snap day stays a row, and there is no card (the rule itself is tested in watch.test.ts).
+    if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no snapped-today card for one person I follow');
+    if (!(await onToday('status-f_6'))) errors.push("with fewer than four, a followed grower's snap day stays a row");
+    await shot('watch-followed-row');
     if (!(await page.locator('[data-testid="status-f_2"]').count())) errors.push("Meena's snap day (not followed here) should be a photo-free row");
     await expectText('Snapped today · Day 3 of 9', 'a snap-day row says the day');
     await expectText('7-day streak', "Karthik's post carries its milestone");
