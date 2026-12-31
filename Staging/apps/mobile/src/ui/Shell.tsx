@@ -101,9 +101,11 @@ function SmallTitle({ text, heading }: { text: string; heading: boolean }) {
  * The row inside a top bar: a round button on the left, the title next to it, round actions on the right.
  * `showTitle` is false only on Watch while its large title line is in view.
  */
-export function BarRow({ leading, title, showTitle, titleIsHeading = false, actions }: {
+export function BarRow({ leading, title, titleNode, showTitle, titleIsHeading = false, actions }: {
   leading?: ReactNode;
   title?: string;
+  /** A richer title in place of the words (a chat: who, their plant and day); the words stay the bar's name. */
+  titleNode?: ReactNode;
   showTitle: boolean;
   /** True when the bar's title is the page's heading (everywhere except Watch, whose large title is). */
   titleIsHeading?: boolean;
@@ -113,7 +115,7 @@ export function BarRow({ leading, title, showTitle, titleIsHeading = false, acti
     <View style={styles.row}>
       {leading}
       <View style={[styles.titleBox, !leading && styles.titleNoLead]}>
-        {showTitle && title ? <SmallTitle key={title} text={title} heading={titleIsHeading} /> : null}
+        {titleNode ?? (showTitle && title ? <SmallTitle key={title} text={title} heading={titleIsHeading} /> : null)}
       </View>
       {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>
@@ -125,10 +127,11 @@ export function BarRow({ leading, title, showTitle, titleIsHeading = false, acti
  * button). The page title lives here from the start (no large title that collapses into it; only Watch keeps
  * one, in its own header). Content scrolls inside the page panel below (Screen), never under the bar.
  */
-export function TopBar({ testID, leading, title, actions }: {  /** Test id of the bar: `${testID}-solid`. */
+export function TopBar({ testID, leading, title, titleNode, actions }: {  /** Test id of the bar: `${testID}-solid`. */
   testID: string;
   leading?: ReactNode;
   title?: string;
+  titleNode?: ReactNode;
   actions?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -137,7 +140,7 @@ export function TopBar({ testID, leading, title, actions }: {  /** Test id of th
       testID={`${testID}-solid`}
       style={[styles.solid, { height: insets.top + HEADER_BAR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
     >
-      <BarRow leading={leading} title={title} showTitle titleIsHeading actions={actions} />
+      <BarRow leading={leading} title={title} titleNode={titleNode} showTitle titleIsHeading actions={actions} />
     </View>
   );
 }

@@ -11,14 +11,22 @@ import {
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { plantPhoto } from '../../src/lib/photos';
+import { cityLabel } from '../../src/lib/place';
 import { selectFeedback, tapFeedback } from '../../src/lib/haptics';
 import { ReportSheet } from '../../src/features/profile/ReportSheet';
 import { dayPair, dayText, messageWords } from '../../src/features/chat/chatText';
 import {
-  Button, ChatBubble, ChatComposer, ChatDay, ChatPin, EmptyState, ErrorState, LoadingState, NavRows, Note, RoundButton, Screen, Sheet, Txt,
+  Button, ChatBubble, ChatComposer, ChatContext, ChatDay, ChatTitle, EmptyState, ErrorState, LoadingState, NavRows, Note, RoundButton, Screen, Sheet, Txt,
 } from '../../src/ui';
 
 type Dialog = null | 'menu' | 'block' | 'report';
+
+/** "Mustard · Day 5 · Bengaluru": their plant and day, and their city (never finer). */
+function titleLine(th: ChatThread, locale: ReturnType<typeof usePrefs.getState>['locale'], t: ReturnType<typeof useT>): string {
+  const c = th.chat;
+  const plant = getPlant(c.plantId).name[locale].replace(/ microgreens$/i, '');
+  return [plant, c.theirDay === null ? null : t('chat.dayOnly', { n: c.theirDay }), c.peer.city ? cityLabel(c.peer.city) : null].filter(Boolean).join(' · ');
+}
 
 /**
  * S60 Chat (PRD 7.13): a full screen, because the keyboard needs the room. The plant and both Day N counters stay
@@ -28,6 +36,7 @@ type Dialog = null | 'menu' | 'block' | 'report';
  */
 export default function ChatScreen() {
   const t = useT();
+  const locale = usePrefs((s) => s.locale);
   const { id } = useLocalSearchParams<{ id: string }>();
   const chat = useChat(id);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -39,6 +48,8 @@ export default function ChatScreen() {
       <Stack.Screen
         options={{
           title: th?.chat.peer.nickname ?? t('chat.title'),
+          // Light bubbles (founder, 31 Dec 2026): who, their plant and day, and their city in the bar itself.
+          headerTitle: th ? () => <ChatTitle name={th.chat.peer.nickname} sub={titleLine(th, locale, t)} /> : undefined,
           headerRight: th ? () => <RoundButton icon="more" label={t('chat.menu')} onPress={() => setDialog('menu')} testID="chat-menu" /> : undefined,
         }}
       />
@@ -112,6 +123,7 @@ function Thread({ th, dialog, setDialog, onLeave }: { th: ChatThread; dialog: Di
   const canHelp = c.status === 'open' || c.status === 'closed';
   const messages = (
     <View style={styles.thread}>
+      <ChatContext mine={days.mine} theirs={days.theirs} tag={c.tag ? t(`chat.tag.${c.tag}` as MessageKey) : undefined} />
       <Txt variant="caption" tone="textFaint" align="center" style={styles.safety}>{t('chat.safety')}</Txt>
       {runs.map((r) => (
         <View key={r.day} style={styles.run}>
@@ -161,7 +173,6 @@ function Thread({ th, dialog, setDialog, onLeave }: { th: ChatThread; dialog: Di
       underHeader
       stickToEnd
       footerSolid
-      sticky={<ChatPin source={plantPhoto(c.plantId)} plant={plant} mine={days.mine} theirs={days.theirs} tag={c.tag ? t(`chat.tag.${c.tag}` as MessageKey) : undefined} />}
       after={messages}
       footer={
         <ChatComposer

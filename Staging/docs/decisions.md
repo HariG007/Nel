@@ -2333,3 +2333,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The post's photos show as prints fanned on the page (first and a middle one behind, the latest in front, "+N" past three), with a light shadow and room around it so it is never cut off.
 - Under the fan, a switch picks a ready set: First + latest, Highlights (first, latest and one between), Every day (or 7 spread over the grow). Sets that would pick the same photos are not offered twice. "Choose days" (or tapping the fan) opens a bottom sheet with a checkbox a day; at 7 the rest rest, and the last photo cannot be unticked. Photos always show oldest first (the post is a growth story), so there is no dragging.
 - The line and Post are pinned at the bottom: a text area of 3 lines growing to 4, then scrolling. The line is now up to 200 characters on 4 lines (was 120), and is checked like other public text: no links, contacts or markup, here as you type and on the server (`checkShareCaption`).
+
+## 31 Dec 2026: Ask a grower chat, "Light bubbles"
+- The top bar carries the person: initial, name, and their plant · day · city. The pinned plant card is gone; both Day N counters and the topic sit quietly at the top of the thread.
+- My messages are light green with dark text (were black); theirs stay white. "Helped" is a small green tag under the answer. The field has no edge or Android underline; today's snap is a camera button; Send is Magic Green with a black arrow.

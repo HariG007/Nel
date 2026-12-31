@@ -1,4 +1,4 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View, type ImageSourcePropType } from 'react-native';
 import { bodyFontFor, color as colors, radius, space, touchTarget } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -10,8 +10,8 @@ import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 const PIN: SmoothSpec = { radius: radius.md, fill: colors.surface };
 
 /**
- * Grower chat (PRD 7.13): compact bubbles for quick doubts, not long conversations. Mine are black on the right, theirs
- * white on the left; a quick question shows as its words with a small chip mark; an attached snap is the stored
+ * Grower chat (PRD 7.13): compact bubbles for quick doubts, not long conversations. Mine are light green on the right
+ * (founder, 31 Dec 2026), theirs white on the left; a quick question shows as its words with a small chip mark; an attached snap is the stored
  * check-in photo with its Day N. Rows highlight on press; nothing bounces.
  */
 
@@ -72,6 +72,31 @@ export function ChatPin({ source, plant, mine, theirs, tag, hidden }: {
   );
 }
 
+/** A chat's title in the top bar (founder, 31 Dec 2026, Light bubbles): their initial, name, and plant · day · city. */
+export function ChatTitle({ name, sub }: { name: string; sub: string }) {
+  return (
+    <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={`${name}. ${sub}`}>
+      <Avatar name={name} size={34} />
+      <View style={styles.flex}>
+        <Txt variant="bodyStrong" numberOfLines={1}>{name}</Txt>
+        <Txt variant="caption" tone="textMuted" numberOfLines={1}>{sub}</Txt>
+      </View>
+    </View>
+  );
+}
+
+/** Both Day N counters and the topic, quiet at the top of the thread (no card). */
+export function ChatContext({ mine, theirs, tag }: { mine: string; theirs: string; tag?: string }) {
+  return (
+    <View style={styles.context} accessible accessibilityLabel={[mine, theirs, tag].filter(Boolean).join('. ')}>
+      <Txt variant="caption" tone="textMuted" numberOfLines={1}>{mine}</Txt>
+      <View style={styles.pinDot} />
+      <Txt variant="caption" tone="textMuted" numberOfLines={1}>{theirs}</Txt>
+      {tag ? <View style={styles.tag}><Txt variant="caption" tone="warningText" fixed numberOfLines={1}>{tag}</Txt></View> : null}
+    </View>
+  );
+}
+
 /** A day label between runs of messages. */
 export function ChatDay({ label }: { label: string }) {
   return <Txt variant="caption" tone="textFaint" align="center" accessibilityRole="header" style={styles.day}>{label}</Txt>;
@@ -99,21 +124,21 @@ export const ChatBubble = memo(function ChatBubble({ mine, text, chip, snap, tim
       <View style={[styles.bubble, mine ? styles.mine : styles.theirs]} accessible accessibilityLabel={[words, snap?.label, masked, time].filter(Boolean).join('. ')}>
         {snap ? (
           <View style={styles.snap}>
-            {snap.source && !lite ? <Image source={snap.source} style={styles.fill} resizeMode="cover" /> : <Icon name="leaf" size={22} tone={mine ? 'textOnPrimary' : 'accentText'} />}
+            {snap.source && !lite ? <Image source={snap.source} style={styles.fill} resizeMode="cover" /> : <Icon name="leaf" size={22} tone="accentText" />}
             <View style={styles.snapTag}><Txt variant="caption" tone="textOnPrimary" fixed>{snap.label}</Txt></View>
           </View>
         ) : null}
         {chip ? (
           <View style={styles.chipLine}>
-            <Icon name="help-outline" size={14} tone={mine ? 'textOnPrimary' : 'accentText'} />
-            <Txt variant="bodyStrong" tone={mine ? 'textOnPrimary' : 'text'} style={styles.shrink}>{chip}</Txt>
+            <Icon name="help-outline" size={14} tone="accentText" />
+            <Txt variant="bodyStrong" style={styles.shrink}>{chip}</Txt>
           </View>
         ) : null}
-        {text ? <Txt tone={mine ? 'textOnPrimary' : 'text'}>{text}</Txt> : null}
+        {text ? <Txt>{text}</Txt> : null}
         <View style={styles.meta}>
-          {masked ? <Icon name="eye-off-outline" size={12} tone={mine ? 'textOnPrimary' : 'textFaint'} /> : null}
-          {masked ? <Txt variant="caption" tone={mine ? 'textOnPrimary' : 'textFaint'} style={mine ? styles.dim : undefined}>{masked}</Txt> : null}
-          <Txt variant="caption" tone={mine ? 'textOnPrimary' : 'textFaint'} style={mine ? styles.dim : undefined}>{time}</Txt>
+          {masked ? <Icon name="eye-off-outline" size={12} tone="textMuted" /> : null}
+          {masked ? <Txt variant="caption" tone="textMuted">{masked}</Txt> : null}
+          <Txt variant="caption" tone={mine ? 'textMuted' : 'textFaint'}>{time}</Txt>
         </View>
       </View>
       {helped ? (
@@ -148,7 +173,6 @@ export function ChatComposer({ value, onChange, placeholder, max, chips, onChip,
 }) {
   const locale = usePrefs((s) => s.locale);
   const large = usePrefs((s) => s.largeText);
-  const [focused, setFocused] = useState(false);
   const n = [...value].length;
   const ready = !disabled && !send.busy && value.trim().length > 0 && n <= max;
   if (note) return <View style={styles.composer}>{note}</View>;
@@ -174,10 +198,10 @@ export function ChatComposer({ value, onChange, placeholder, max, chips, onChip,
             hitSlop={6}
             style={[styles.round, attach.on ? styles.roundOn : styles.roundOff]}
           >
-            <Icon name={attach.on ? 'image' : 'image-outline'} size={20} tone={attach.on ? 'textOnAccent' : 'text'} />
+            <Icon name={attach.on ? 'camera' : 'camera-outline'} size={20} tone={attach.on ? 'textOnAccent' : 'text'} />
           </Pressable>
         ) : null}
-        <View style={[styles.field, { borderColor: focused ? colors.text : colors.border }]}>
+        <View style={styles.field}>
           <TextInput
             value={value}
             onChangeText={(v) => onChange([...v].slice(0, max + 20).join(''))}
@@ -185,8 +209,7 @@ export function ChatComposer({ value, onChange, placeholder, max, chips, onChip,
             placeholderTextColor={colors.textMuted}
             editable={!disabled}
             multiline
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            underlineColorAndroid="transparent"
             accessibilityLabel={placeholder}
             testID="chat-input"
             style={[styles.input, { fontFamily: bodyFontFor(locale), fontSize: large ? 19 : 16 }]}
@@ -203,7 +226,7 @@ export function ChatComposer({ value, onChange, placeholder, max, chips, onChip,
           style={({ pressed }) => [styles.round, styles.send, !ready && styles.sendOff, pressed && styles.dim]}
           testID="chat-send"
         >
-          <Icon name="arrow-up" size={20} tone="textOnPrimary" />
+          <Icon name="arrow-up" size={20} tone="textOnAccent" />
         </Pressable>
       </View>
     </View>
@@ -228,17 +251,19 @@ const styles = StyleSheet.create({
   pinDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.textFaint },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.warningSoft, maxWidth: 140 },
   day: { paddingVertical: space.xs, letterSpacing: 0.2 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  context: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 6 },
   bubbleRow: { gap: 4, maxWidth: '82%' },
   left: { alignSelf: 'flex-start', alignItems: 'flex-start' },
   right: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   bubble: { paddingHorizontal: 14, paddingVertical: 9, gap: 4, borderRadius: 20, borderCurve: 'continuous' },
-  mine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
+  mine: { backgroundColor: colors.accentSoft, borderBottomRightRadius: 6 },
   theirs: { backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
   chipLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   snap: { width: 168, height: 120, borderRadius: 14, overflow: 'hidden', marginTop: 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   snapTag: { position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.photoGlass },
   meta: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 4 },
-  helped: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6 },
+  helped: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.accentSoft },
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, minHeight: 24 },
   composer: { gap: space.xs },
   chipBleed: { marginHorizontal: -space.gutter, flexGrow: 0 },
@@ -249,14 +274,14 @@ const styles = StyleSheet.create({
   },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xs },
   field: {
-    flex: 1, minHeight: FIELD_MIN, flexDirection: 'row', alignItems: 'flex-end', borderWidth: 1, borderRadius: 22, borderCurve: 'continuous',
+    flex: 1, minHeight: FIELD_MIN, flexDirection: 'row', alignItems: 'flex-end', borderRadius: 22, borderCurve: 'continuous',
     backgroundColor: colors.surface, paddingRight: 12,
   },
   input: { flex: 1, minHeight: FIELD_MIN, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: colors.text, outlineWidth: 0 },
   counter: { paddingBottom: 13 },
   round: { width: touchTarget, height: touchTarget, borderRadius: touchTarget / 2, alignItems: 'center', justifyContent: 'center' },
   roundOn: { backgroundColor: colors.accent },
-  roundOff: { backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  send: { backgroundColor: colors.primary },
+  roundOff: { backgroundColor: colors.surface },
+  send: { backgroundColor: colors.accent },
   sendOff: { opacity: 0.3 },
 });

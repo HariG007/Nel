@@ -8,7 +8,7 @@ export { HEADER_BAR };
 
 /** The parts of the stack's header props this header reads. */
 export interface GlassHeaderProps {
-  options: { title?: string; headerBackTitle?: string; headerRight?: (p: { tintColor?: string }) => ReactNode };
+  options: { title?: string; headerBackTitle?: string; headerRight?: (p: { tintColor?: string }) => ReactNode; headerTitle?: unknown };
   back?: { title?: string } | undefined;
 }
 
@@ -18,10 +18,15 @@ export interface GlassHeaderProps {
  */
 export function GlassHeader({ options, back }: GlassHeaderProps) {
   const t = useT();
+  // A screen's own title component, when it draws one (a chat's person and plant); one that returns null keeps the words.
+  const titleNode = typeof options.headerTitle === 'function'
+    ? ((options.headerTitle as (p: { children: string }) => ReactNode)({ children: options.title ?? '' }) ?? undefined)
+    : undefined;
   return (
     <TopBar
       testID="header"
       title={options.title ?? ''}
+      titleNode={titleNode}
       leading={back ? (
         <RoundButton
           icon="arrow-back"
