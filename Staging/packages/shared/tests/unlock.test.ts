@@ -49,25 +49,29 @@ test('catalog: slots, credits, progress and why each plant is open', async () =>
   assert.equal(mustard?.unlock, undefined);
 });
 
-test('unlock with credits: spends once, opens the whole tier for good, survives a lapse', async () => {
+test('unlock with credits: spends once, opens only that plant for good, survives a lapse', async () => {
   const s = svc();
   const a = await s.unlockWithCredits('tulsi', 'k1');
   assert.ok(a.ok);
   if (!a.ok) return;
-  assert.deepEqual([...a.data.unlocked].sort(), ['tulsi', 'wheatgrass']);
+  assert.deepEqual([...a.data.unlocked], ['tulsi']);
   assert.equal(a.data.credits, 20);
   // A retried request never pays twice.
   const again = await s.unlockWithCredits('tulsi', 'k1');
   assert.ok(again.ok && again.data.credits === 20);
-  // A second key for the same tier is refused: it is already open.
-  const twice = await s.unlockWithCredits('wheatgrass', 'k2');
+  // The same plant again is refused: it is already open.
+  const twice = await s.unlockWithCredits('tulsi', 'k3');
   assert.equal(!twice.ok && twice.error.code, 'already_open');
+  // Its tier partner stays locked, with its own price.
+  const partner = await s.unlockWithCredits('wheatgrass', 'k2');
+  assert.equal(!partner.ok && partner.error.code, 'not_enough_credits');
   const ledger = await s.getLedger();
   assert.ok(ledger.ok && ledger.data.filter((l) => l.reason === 'spend_tier_unlock').length === 1);
   const me = await s.getMe();
-  assert.ok(me.ok && me.data.permanentUnlocks.includes('wheatgrass'));
+  assert.ok(me.ok && me.data.permanentUnlocks.includes('tulsi') && !me.data.permanentUnlocks.includes('wheatgrass'));
   const cat = await s.getCatalog();
   assert.ok(cat.ok && cat.data.entries.find((e) => e.plant.id === 'tulsi')?.via === 'earned');
+  assert.ok(cat.ok && cat.data.entries.find((e) => e.plant.id === 'wheatgrass')?.state === 'locked');
 });
 
 test('unlock with credits: refused without enough credits, and for launch plants', async () => {

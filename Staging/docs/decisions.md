@@ -2376,3 +2376,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   best before it stands beside it as "Last best"; a first streak stands alone; with no streak and no past one, an outline
   waits where Best will be. The rule is `nowVsBest` (pure, tested); `longest` from the server keeps Best honest when
   the run it came from is older than the runs kept.
+
+## 31 Dec 2026: Grow next, one plant per early unlock, slots in the header
+
+- **An early unlock with credits opens only the plant you tapped** (founder's pick), at the price on its card. Its tier
+  partner stays locked with its own price; the free way in (XP or harvests) still opens the whole tier. The ledger
+  key is per plant (`unlock:<plantId>`), so a retry never pays twice.
+- The confirm ticket shows that one plant as a small print (white border, tilted -5°, `shadow.polaroid`) beside its
+  name and "About N days · category"; "Both open for good" is gone.
+- The Start button on open plant cards is light green (`accentSoft`) with a green plus (`accentText`).
+- Plant slots moved from the meter on the page to a light pill in the header (`SlotPill`: a bar per slot and "2/2");
+  a tap says what opens the next slot, and a screen reader hears all of it.

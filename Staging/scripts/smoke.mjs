@@ -2900,6 +2900,12 @@ try {
   // for a free slot.
   await tapRx('button', /^Start a plant\./);
   await page.locator('[data-testid="slot-meter"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Grow next should show the slot meter'));
+  {
+    // The slots live in the header as a light pill (founder, 31 Dec 2026).
+    const box = await page.locator('[data-testid="slot-meter"]:visible').first().boundingBox().catch(() => null);
+    if (!box || box.y > 120) errors.push(`the slot pill should sit in the header (${box ? Math.round(box.y) : 'none'})`);
+    if (!(await page.locator('[data-testid="slot-meter"]').getByText('2/2', { exact: true }).count())) errors.push('the slot pill should read 2/2');
+  }
   if (!/2 of 2/.test((await page.locator('[data-testid="slot-meter"]').first().getAttribute('aria-label').catch(() => '')) ?? '')) errors.push('the slot meter should say every slot is in use');
   if (await page.getByText('All your plant slots are in use').count()) errors.push('the full-slots banner should be gone');
   await tapTopSel('[data-testid="next-unlock-tulsi"]', 'Unlock on the Tulsi card');
@@ -2907,11 +2913,16 @@ try {
   {
     const bal = await page.locator('[data-testid="unlock-ticket"]').first().getAttribute('aria-label').catch(() => null);
     if (!/from 120 to 20/.test(bal ?? '')) errors.push(`the confirm step should show the balance before and after (${bal})`);
-    if (!(await page.getByText('Wheatgrass', { exact: true }).count())) errors.push('the confirm step should show both plants it opens');
+    // Only the plant tapped opens (founder, 31 Dec 2026): its small print on the ticket, and no tier partner.
+    if (!/^Tulsi \(holy basil\) opens\./.test(bal ?? '')) errors.push(`the confirm step should name only the plant it opens (${bal})`);
+    if (!(await page.locator('[data-testid="unlock-print"]:visible').count())) errors.push('the confirm step should show the plant as a small print');
+    if (await page.locator('[data-testid="unlock-ticket"]').getByText('Wheatgrass', { exact: true }).count()) errors.push('the confirm step should not name the other plant of the tier');
+    if (await page.getByText('Both open for good').count()) errors.push('the confirm step should not say both open');
   }
   await shot('unlock-confirm');
   await tapTopSel('[data-testid="unlock-yes"]', 'Unlock now');
-  await page.getByText('Tulsi (holy basil) and Wheatgrass are open for good').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open the whole tier'));
+  await page.getByText('Tulsi (holy basil) is open. Start it any time.').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the credits unlock should open that plant'));
+  if (!(await page.locator('[data-testid="next-locked-wheatgrass"]').count())) errors.push('the other plant of the tier should stay locked');
   await page.waitForTimeout(600);
   await tapRx('button', /^Tulsi \(holy basil\)\./);
   await page.getByRole('button', { name: 'Start Tulsi (holy basil)', exact: true }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('an unlocked plant should open its guide'));

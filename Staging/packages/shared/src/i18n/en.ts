@@ -1422,7 +1422,7 @@ export const en = {
   'wl.r.spend_reel_template': 'Reel template',
   'wl.r.spend_garden_item': 'Garden item',
   'wl.r.spend_game_energy': 'Game energy',
-  'wl.r.spend_tier_unlock': 'Plants unlocked early',
+  'wl.r.spend_tier_unlock': 'Plant unlocked early',
   'wl.r.spend_partner_coupon': 'Partner coupon',
   'wl.r.fraud_reversal': 'Correction',
   'wl.r.admin_adjustment': 'Adjustment',
@@ -3033,6 +3033,10 @@ export const en = {
   'streak.ice.record': 'Your longest streak yet. Keep it going.',
   'streak.ice.firstRun': 'Your first streak. Every snap makes it taller.',
   'streak.ice.start': 'Snap today to start your streak.',
+  'unlock.doneOne': '{name} is open. Start it any time.',
+  'unlock.confirmOne': '{name} opens. Your credits go from {from} to {to}. Credits have no cash value.',
+  'unlock.opensOne': 'Opens {name}',
+  'next.slotsPill': '{used}/{total}',
 } as const;
 
 export type MessageKey = keyof typeof en;

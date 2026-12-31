@@ -1421,7 +1421,7 @@ export const kn: Messages = {
   'wl.r.spend_reel_template': 'ರೀಲ್ ಟೆಂಪ್ಲೇಟ್',
   'wl.r.spend_garden_item': 'ತೋಟದ ವಸ್ತು',
   'wl.r.spend_game_energy': 'ಆಟದ ಶಕ್ತಿ',
-  'wl.r.spend_tier_unlock': 'ಗಿಡಗಳನ್ನು ಬೇಗ ತೆರೆಯಲಾಗಿದೆ',
+  'wl.r.spend_tier_unlock': 'ಗಿಡವನ್ನು ಬೇಗ ತೆರೆಯಲಾಗಿದೆ',
   'wl.r.spend_partner_coupon': 'ಪಾಲುದಾರ ಕೂಪನ್',
   'wl.r.fraud_reversal': 'ತಿದ್ದುಪಡಿ',
   'wl.r.admin_adjustment': 'ಹೊಂದಾಣಿಕೆ',
@@ -3032,4 +3032,8 @@ export const kn: Messages = {
   'streak.ice.record': 'ಇದುವರೆಗಿನ ನಿಮ್ಮ ಅತಿ ಉದ್ದದ ಸರಣಿ. ಮುಂದುವರಿಸಿ.',
   'streak.ice.firstRun': 'ನಿಮ್ಮ ಮೊದಲ ಸರಣಿ. ಪ್ರತಿ ಸ್ನ್ಯಾಪ್ ಅದನ್ನು ಎತ್ತರಿಸುತ್ತದೆ.',
   'streak.ice.start': 'ನಿಮ್ಮ ಸರಣಿ ಆರಂಭಿಸಲು ಇಂದು ಸ್ನ್ಯಾಪ್ ಮಾಡಿ.',
+  'unlock.doneOne': '{name} ತೆರೆಯಿತು. ಯಾವಾಗ ಬೇಕಾದರೂ ಶುರು ಮಾಡಿ.',
+  'unlock.confirmOne': '{name} ತೆರೆಯುತ್ತದೆ. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್‌ಗಳು {from} ರಿಂದ {to} ಆಗುತ್ತವೆ. ಕ್ರೆಡಿಟ್‌ಗಳಿಗೆ ನಗದು ಮೌಲ್ಯವಿಲ್ಲ.',
+  'unlock.opensOne': '{name} ತೆರೆಯುತ್ತದೆ',
+  'next.slotsPill': '{used}/{total}',
 };

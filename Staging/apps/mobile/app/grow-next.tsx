@@ -3,14 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { typicalDays, type Catalog, type CatalogEntry, type Plant } from '@nel/shared';
 import { failureOf, useCatalog } from '../src/services';
-import { usePrefs } from '../src/state/prefs';
+import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { plantArt, plantArtLocked, plantArtRatio, plantTile } from '../src/lib/photos';
 import { PLANT_CATEGORY as CATEGORY } from '../src/lib/plantCategory';
 import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
 import { unlockLeft, unlockProgress } from '../src/features/unlock/text';
 import {
-  Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, QuietNote, Screen, SectionHeader, SlotMeter, useCardWidth,
+  Carousel, ErrorState, InfoPill, Inset, LockedPhotoCard, PlantPhotoCard, PlantPhotoCardSkeleton, QuietNote, Screen, SectionHeader, SlotPill, useCardWidth,
 } from '../src/ui';
 
 /** Open plants first by how they opened (launch, earned), then by speed. */
@@ -18,7 +18,7 @@ const VIA_ORDER = { launch: 0, earned: 1 } as const;
 
 /**
  * S20 Grow next: the deep-dive behind "Growing now" on Home and the Start a plant card. Your plant slots as a quiet
- * meter, plants you can start (each opens its guide), and plants that unlock as you grow (PRD 2.4, 4.3). Cards show
+ * pill in the header, plants you can start (each opens its guide), and plants that unlock as you grow (PRD 2.4, 4.3). Cards show
  * each plant's art on a tile in its pot's colour (founder's pick 12, 30 Dec 2026). A locked card carries everything:
  * a ring with the lock showing how far the free way in has come, what is left, and one credits button that opens
  * the confirm ticket (PRD 10.2); there is no second sheet. `?plant=` (from a share link or the next-plant
@@ -54,6 +54,7 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
   const cardW = useCardWidth();
   const { plant: wanted, inspiredBy } = useLocalSearchParams<{ plant?: string; inspiredBy?: string }>();
   const [sheet, setSheet] = useState<CatalogEntry | null>(null);
+  const toast = useToast((s) => s.show);
 
   const open = catalog.entries
     .filter((e) => e.state === 'open')
@@ -87,9 +88,23 @@ function GrowNextContent({ catalog }: { catalog: Catalog }) {
 
   return (
     <>
-      <Inset>
-        <SlotMeter used={used} total={total} upcoming={!!next} label={t('next.slotsLabel')} count={t('next.slotsCount', { used, total })} line={slotLine} />
-      </Inset>
+      {/* The slots sit light in the header (founder, 31 Dec 2026); a tap says what opens the next one. */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <SlotPill
+              used={used}
+              total={total}
+              upcoming={!!next}
+              label={t('next.slotsLabel')}
+              count={t('next.slotsCount', { used, total })}
+              short={t('next.slotsPill', { used, total })}
+              line={slotLine}
+              onPress={slotLine ? () => toast(slotLine) : undefined}
+            />
+          ),
+        }}
+      />
 
       <View style={styles.block}>
         <Inset><SectionHeader title={t('home.next.start')} /></Inset>

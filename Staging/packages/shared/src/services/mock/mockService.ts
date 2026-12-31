@@ -1192,8 +1192,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const tier = plant.tier as 1 | 2 | 3 | 4;
       const cost = tierRule(tier).credits;
       if (check === 'credits') return fail('validation', `Unlocking this tier costs ${cost} Sprout Credits.`, 'not_enough_credits');
-      grant(-cost, 'spend_tier_unlock', `unlock:tier${tier}`);
-      const unlocked = tierPlants(tier);
+      // Only the plant asked for opens (founder, 31 Dec 2026); its tier partner keeps its own free way in and price.
+      grant(-cost, 'spend_tier_unlock', `unlock:${plantId}`);
+      const unlocked: PlantId[] = [plantId];
       me.permanentUnlocks = [...new Set([...me.permanentUnlocks, ...unlocked])];
       return { ok: true, data: { unlocked, credits: me.credits } };
     })),

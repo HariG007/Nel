@@ -1421,7 +1421,7 @@ export const ta: Messages = {
   'wl.r.spend_reel_template': 'ரீல் டெம்ப்ளேட்',
   'wl.r.spend_garden_item': 'தோட்டப் பொருள்',
   'wl.r.spend_game_energy': 'விளையாட்டு ஆற்றல்',
-  'wl.r.spend_tier_unlock': 'செடிகள் முன்கூட்டியே திறக்கப்பட்டன',
+  'wl.r.spend_tier_unlock': 'செடி முன்கூட்டியே திறக்கப்பட்டது',
   'wl.r.spend_partner_coupon': 'கூட்டாளர் கூப்பன்',
   'wl.r.fraud_reversal': 'திருத்தம்',
   'wl.r.admin_adjustment': 'சரிசெய்தல்',
@@ -3032,4 +3032,8 @@ export const ta: Messages = {
   'streak.ice.record': 'இதுவரை உங்கள் நீண்ட தொடர். தொடருங்கள்.',
   'streak.ice.firstRun': 'உங்கள் முதல் தொடர். ஒவ்வொரு ஸ்னாப்பும் அதை உயர்த்தும்.',
   'streak.ice.start': 'உங்கள் தொடரைத் தொடங்க இன்று ஸ்னாப் செய்யுங்கள்.',
+  'unlock.doneOne': '{name} திறக்கப்பட்டது. எப்போது வேண்டுமானாலும் தொடங்கலாம்.',
+  'unlock.confirmOne': '{name} திறக்கும். உங்கள் கிரெடிட்கள் {from}-இலிருந்து {to} ஆகும். கிரெடிட்களுக்குப் பண மதிப்பு இல்லை.',
+  'unlock.opensOne': '{name} திறக்கும்',
+  'next.slotsPill': '{used}/{total}',
 };

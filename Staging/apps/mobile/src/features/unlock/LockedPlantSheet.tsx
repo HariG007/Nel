@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { color as colors, radius, space, type CatalogEntry } from '@nel/shared';
+import { Image, StyleSheet, View } from 'react-native';
+import { color as colors, radius, shadow, space, typicalDays, type CatalogEntry } from '@nel/shared';
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { Button, Sheet, Txt } from '../../ui';
-import { tierNames, unlockPath } from './text';
+import { unlockPath } from './text';
+import { plantArt, plantTile } from '../../lib/photos';
+import { PLANT_CATEGORY } from '../../lib/plantCategory';
 
 /**
- * Unlock early with credits (PRD 10.2; founder's pick C6 "ticket", no plant pictures, 30 Dec 2026). The locked card
- * already says how far the free way in has come, so this is only the confirm: a ticket with what opens (the tier's
- * two plants, for good), a perforation, then the cost and the balance after. One line under it keeps the free way
+ * Unlock early with credits (PRD 10.2; founder's pick C6 "ticket", 30 Dec 2026). The locked card already says how far
+ * the free way in has come, so this is only the confirm: a ticket with the one plant that opens (founder, 31 Dec 2026:
+ * only the plant you tapped, as a small white-bordered print tilted on the ticket), a perforation, then the cost and
+ * the balance after. One line under it keeps the free way
  * in for anyone who arrives from a link or search. Short of credits: the ticket shows what is missing and the button
  * just closes. A retried tap after a dropped connection never spends twice (one key per opening).
  */
@@ -31,7 +34,10 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
 
   const u = entry?.unlock;
   const visible = !!entry && !!u;
-  const names = u ? tierNames(u.tier, locale) : { a: '', b: '' };
+  const plant = entry?.plant;
+  const name = plant ? plant.name[locale] : '';
+  const category = plant ? PLANT_CATEGORY[plant.id] : undefined;
+  const detail = plant ? [t('home.next.days', { count: typicalDays(plant) }), category ? t(category) : ''].filter(Boolean).join(' · ') : '';
   const cost = u?.credits ?? 0;
   const have = Number.isFinite(credits) ? Math.max(0, credits) : 0;
   const short = Math.max(0, cost - have);
@@ -42,7 +48,7 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
     if (!entry || short > 0 || unlock.isPending) return;
     setError(null);
     unlock.mutate({ plantId: entry.plant.id, key: key.current }, {
-      onSuccess: () => { toast(t('unlock.done', names), 'done'); onClose(); },
+      onSuccess: () => { toast(t('unlock.doneOne', { name }), 'done'); onClose(); },
       onError: (e) => {
         const f = failureOf(e);
         setError(f.code === 'not_enough_credits' ? t('unlock.errCredits') : f.code === 'already_open' ? t('unlock.errOpen') : f.message);
@@ -55,12 +61,20 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
       {u ? (
         <View style={styles.body}>
           <View style={styles.ticket} accessible accessibilityLabel={short > 0
-            ? `${t('unlock.opensBoth', names)}. ${t('unlock.creditsShort', { have, count: short })}`
-            : t('unlock.confirmBody', { ...names, from: have, to: after })} testID="unlock-ticket">
+            ? `${t('unlock.opensOne', { name })}. ${t('unlock.creditsShort', { have, count: short })}`
+            : t('unlock.confirmOne', { name, from: have, to: after })} testID="unlock-ticket">
             <View style={styles.top}>
-              <Txt variant="h3">{names.a}</Txt>
-              {names.b ? <Txt variant="h3">{names.b}</Txt> : null}
-              <Txt variant="small" tone="textMuted">{t('unlock.forGood')}</Txt>
+              {plant ? (
+                <View style={styles.print} testID="unlock-print">
+                  <View style={[styles.printTile, { backgroundColor: plantTile(plant.id) }]}>
+                    <Image source={plantArt(plant.id)} style={styles.printArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+                  </View>
+                </View>
+              ) : null}
+              <View style={styles.topText}>
+                <Txt variant="h3" numberOfLines={2}>{name}</Txt>
+                {detail ? <Txt variant="small" tone="textMuted" numberOfLines={2}>{detail}</Txt> : null}
+              </View>
             </View>
             <View style={styles.perf} importantForAccessibility="no-hide-descendants">
               <View style={[styles.notch, styles.notchL]} />
@@ -107,11 +121,17 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
 
 const DASHES = Array.from({ length: 18 }, (_, i) => i);
 const NOTCH = 20;
+const PRINT = 68;
 
 const styles = StyleSheet.create({
   body: { gap: space.md },
   ticket: { borderRadius: radius.md + 8, borderCurve: 'continuous', backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  top: { gap: 2, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
+  topText: { flex: 1, minWidth: 0, gap: 2 },
+  // A small print of the plant: a white border, lightly tilted, lying on the ticket (shadow.polaroid, never clipped).
+  print: { width: PRINT, height: PRINT, padding: 4, borderRadius: 10, borderCurve: 'continuous', backgroundColor: colors.surface, transform: [{ rotate: '-5deg' }], ...shadow.polaroid },
+  printTile: { flex: 1, borderRadius: 7, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  printArt: { width: '88%', height: '88%' },
   perf: { height: NOTCH, justifyContent: 'center' },
   dashes: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: NOTCH },
   dash: { width: 8, height: 2, borderRadius: 1, backgroundColor: colors.borderStrong },

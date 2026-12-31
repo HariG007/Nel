@@ -67,7 +67,7 @@ export { GardenRow, GardenAddRow, GardenRowSkeleton, type GardenAction, type Gar
 export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
 export { LockedStage, LockBadge } from './LockedStage';
-export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, SlotMeter } from './PlantPhotoCard';
+export { PlantPhotoCard, LockedPhotoCard, PlantPhotoCardSkeleton, SlotMeter, SlotPill } from './PlantPhotoCard';
 export { FactCard } from './FactCard';
 export { PromoCarousel, type PromoSlide, type PromoTone } from './PromoCarousel';
 export { StreakNudge, type StreakNudgeProps } from './StreakNudge';

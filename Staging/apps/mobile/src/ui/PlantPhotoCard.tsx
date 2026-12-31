@@ -8,7 +8,7 @@ import { Txt } from './Text';
 /**
  * A plant to start, or one still locked (Grow next; founder's picks 12 and L2, 30 Dec 2026). A white card with the
  * plant's own art on an inset tile, washed in its pot's colour; under it the name, one line, and one action.
- * - Open: a round green Start button.
+ * - Open: a round light-green Start button with a green plus (founder, 31 Dec 2026).
  * - Locked: the art softened on a quiet tile, a ring in the corner that fills with progress with the lock inside,
  *   "180 XP to go, or", and one dark button with the credits price (it opens the confirm, never a second sheet).
  * Art only, no photos, so it is the same in Lite mode. The name keeps one line; the line under it may take two in
@@ -80,7 +80,7 @@ export const PlantPhotoCard = memo(function PlantPhotoCard(props: Base & { actio
           hitSlop={8}
           style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
         >
-          <Icon name={action.icon} size={22} tone="textOnAccent" />
+          <Icon name={action.icon} size={22} tone="accentText" />
         </Pressable>
       </View>
     </Pressable>
@@ -162,6 +162,36 @@ export function SlotMeter({ used, total, upcoming, label, count, line }: {
   );
 }
 
+/**
+ * The slots as a quiet pill for a page header (Grow next, founder 31 Dec 2026): one short bar per slot (green in use,
+ * outlined free, grey the next one coming) and "2/2". A tap says what opens the next slot; a screen reader hears all
+ * of it at once. Same rules as SlotMeter: counts are clamped, so bad numbers never draw a broken pill.
+ */
+export function SlotPill({ used, total, upcoming, label, count, short, line, onPress }: {
+  /** count: "2 of 2" (spoken); short: "2/2" (shown). */
+  used: number; total: number; upcoming: boolean; label: string; count: string; short: string; line: string; onPress?: () => void;
+}) {
+  const t = Math.max(1, Math.min(12, Math.floor(Number.isFinite(total) ? total : 1)));
+  const u = Math.max(0, Math.min(t, Math.floor(Number.isFinite(used) ? used : 0)));
+  const segs = Array.from({ length: t + (upcoming ? 1 : 0) }, (_, i) => (i < u ? 'used' : i < t ? 'free' : 'next'));
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[`${label}: ${count}.`, line].filter(Boolean).join(' ')}
+      hitSlop={6}
+      style={({ pressed }) => [styles.pill, pressed && styles.actionPressed]}
+      testID="slot-meter"
+    >
+      <View style={styles.pillSegs}>
+        {segs.map((s, i) => <View key={i} style={[styles.pillSeg, s === 'used' ? styles.segUsed : s === 'free' ? styles.segFree : styles.segNext]} />)}
+      </View>
+      <Txt variant="smallStrong" fixed numberOfLines={1}>{short}</Txt>
+    </Pressable>
+  );
+}
+
 /** A card's shape while the list loads. */
 export function PlantPhotoCardSkeleton({ width }: { width: number }) {
   return (
@@ -183,13 +213,16 @@ const styles = StyleSheet.create({
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm + 2, paddingBottom: space.xs, paddingHorizontal: space.sm },
   text: { flex: 1, minWidth: 0 },
-  action: { width: ACTION, height: ACTION, borderRadius: ACTION / 2, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  action: { width: ACTION, height: ACTION, borderRadius: ACTION / 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   actionPressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
   locked: { gap: space.sm, paddingTop: space.sm + 2, paddingBottom: space.xs, paddingHorizontal: space.sm },
   btn: { minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, backgroundColor: colors.primary },
   meter: { gap: space.xs },
   meterHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   segs: { flexDirection: 'row', gap: 6, marginTop: 2 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: space.xs, height: 44, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.surface },
+  pillSegs: { flexDirection: 'row', gap: 3 },
+  pillSeg: { width: 10, height: 5, borderRadius: 2.5 },
   seg: { flex: 1, height: 6, borderRadius: 3 },
   segUsed: { backgroundColor: colors.accent },
   segFree: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accent },
