@@ -9,7 +9,7 @@ import { failureOf, usePause, useResumePause, useStreakInfo } from '../src/servi
 import { RepairCard } from '../src/features/streak/RepairCard';
 import { useT } from '../src/lib/i18n';
 import { usePrefs, useToast } from '../src/state/prefs';
-import { monthLabel, monthShort, shortDay, weekdayHeader } from '../src/lib/dates';
+import { monthLabel, shortDay, weekdayHeader } from '../src/lib/dates';
 import { useStreakToday } from '../src/features/garden/GardenStreak';
 import {
   Button, DetailRows, ErrorState, GroupRow, IcePodium, Icon, ListGroup, LoadingState, Note, Screen, Segmented, Sheet, StreakCalendar, StreakIcon,
@@ -157,22 +157,21 @@ function Podium({ s }: { s: StreakInfo }) {
   const pair = useMemo(() => nowVsBest(s.streak.current, s.streak.longest, s.runs), [s.streak.current, s.streak.longest, s.runs]);
   const spots = useMemo<IceSpot[]>(() => {
     const { left, right, record } = pair;
-    const ended = (d: string | null) => (d ? monthShort(d.slice(0, 7), locale) : '');
     const out: IceSpot[] = [{
       place: left.place,
       days: left.days,
       now: true,
-      label: record && right ? t('streak.ice.newBest') : t('streak.ice.now'),
+      label: t('streak.ice.now'),
       accessibilityLabel: t('streak.ice.nowA11y', { n: left.days }),
     }];
     if (right) {
-      const when = ended(right.endedOn);
+      // Short labels (founder, 31 Dec 2026): "Now", "Best", "Old best"; the month lives in the spoken label only.
       const name = right.kind === 'before' ? t('streak.ice.before') : t('streak.ice.best');
       out.push({
         place: right.place,
         days: right.days,
         now: false,
-        label: when ? `${name} · ${when}` : name,
+        label: name,
         accessibilityLabel: right.endedOn
           ? t('streak.ice.pastA11y', { n: right.days, date: shortDay(right.endedOn, locale) })
           : t('streak.ice.bestA11y', { n: right.days }),
@@ -214,7 +213,7 @@ function FreezeLine({ s, onOpen }: { s: StreakInfo; onOpen: () => void }) {
   const t = useT();
   const locale = usePrefs((p) => p.locale);
   const held = Math.min(s.streak.freezes, s.freezeCap);
-  const title = t('streak.fz.count', { n: held, cap: s.freezeCap });
+  const title = held <= 0 ? t('streak.fz.title.none') : held === 1 ? t('streak.fz.title.ready') : t('streak.fz.title.many', { n: held });
   const sub = held >= s.freezeCap ? t('streak.fz.ready') : t('streak.fz.nextOn', { date: shortDay(s.nextFreezeOn, locale) });
   return (
     <Pressable

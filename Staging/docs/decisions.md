@@ -2404,3 +2404,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Start goes to the plant's guide; with every slot in use it offers "See my garden" and says why. Back, Later and
   Done close it; a new request id per unlock, so a closed celebration never replays. The sheet slides away first
   (320 ms), so two modals never present at once.
+- 31 Dec 2026, later: shorter streak copy (founder). Ice heading "Record in 3 days" / "Record in 1 day" / "New record" /
+  "First streak" / "Snap to start"; block labels "Now", "Best", "Old best" (the month only in the spoken label); Freeze
+  line "Freeze ready · Covers one missed day", "No Freeze left · Next free one {date}".
