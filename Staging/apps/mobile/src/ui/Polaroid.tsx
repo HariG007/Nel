@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, TextInput, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, TextInput, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bodyFontFor, color as colors, font, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
@@ -184,7 +184,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, ...shadow.float,
   },
   area: { borderRadius: radius.md, borderCurve: 'continuous', borderWidth: 1.5, backgroundColor: colors.surfaceMuted },
-  input: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, color: colors.text, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null) },
+  // No browser focus ring on the web preview: the field's own border shows focus.
+  input: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, color: colors.text, borderRadius: radius.md, outlineWidth: 0, ...({ outlineStyle: 'none' } as object) },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: 2, paddingBottom: 2 },
   metaLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },

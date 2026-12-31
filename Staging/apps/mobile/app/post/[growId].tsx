@@ -142,7 +142,7 @@ export default function ShareScreen() {
       <View style={styles.page}>
         <View style={styles.head}>
           <Pill label={kind === 'milestone' ? t('sh.kind.milestone') : t('sh.kind.weekly')} tone={kind === 'milestone' ? 'accent' : 'neutral'} />
-          <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.flex} align="right">{t('sh.ofDays', { n: photos.length, total: entries.length })}</Txt>
+          {entries.length > 1 ? <Txt variant="small" tone="textMuted" numberOfLines={1} style={styles.flex} align="right">{t('sh.ofDays', { n: photos.length, total: entries.length })}</Txt> : null}
         </View>
         <View>
           <Txt variant="h3" accessibilityRole="header">{title}</Txt>
@@ -157,6 +157,7 @@ export default function ShareScreen() {
           testID="share-collage"
         />
         {options.length >= 2 ? <Segmented options={options} value={pick} onChange={choosePreset} /> : null}
+        {entries.length > 1 ? (
         <View style={styles.pickLine}>
           <Txt variant="small" tone="textMuted" style={styles.flex} numberOfLines={2}>{dayList}</Txt>
           {entries.length > 1 ? (
@@ -166,6 +167,7 @@ export default function ShareScreen() {
             </Pressable>
           ) : null}
         </View>
+        ) : null}
         <View style={styles.privacy}>
           <Icon name="shield-checkmark" size={14} tone="textFaint" />
           <Txt variant="caption" tone="textFaint" style={styles.flex}>{photos.length === 1 ? t('sh.privacyOne') : t('sh.privacy', { n: photos.length })}</Txt>
