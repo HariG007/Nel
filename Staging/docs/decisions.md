@@ -2387,3 +2387,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - The Start button on open plant cards is light green (`accentSoft`) with a green plus (`accentText`).
 - Plant slots moved from the meter on the page to a light pill in the header (`SlotPill`: a bar per slot and "2/2");
   a tap says what opens the next slot, and a screen reader hears all of it.
+- 31 Dec 2026, later: the ice card is pick **F**. The line is the ice panel's own heading ("3 days to a new best") with a
+  dot per day to the new best (only up to 10 dots); the pair uses new wider, lower ice blocks (`wide-1`, `wide-2` from
+  `build-ice-podium.py`) that fill the card edge to edge, a thinner floor, and numbers centred by a row as wide as the
+  ice front (no letter spacing).

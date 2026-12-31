@@ -2727,7 +2727,11 @@ try {
   if (await page.locator('[data-testid="ice-3"]').count()) errors.push('the streak page should show only Now and Best, not a third block');
   {
     const line = await page.locator('[data-testid="ice-line"]').first().innerText({ timeout: 5000 }).catch(() => '');
-    if (!/^(\d+ more days? to beat your best|Your longest streak yet\. Keep it going\.|Your first streak\. Every snap makes it taller\.|Snap today to start your streak\.)$/.test(line)) errors.push(`the ice line should say how far the best is (${line})`);
+    // Pick F: the line is the ice's heading, with dots to the new best.
+    if (!/^(\d+ days? to a new best|Your best streak yet|Your first streak|Snap today to start a streak)$/.test(line)) errors.push(`the ice heading should say how far the best is (${line})`);
+    const head = await page.locator('[data-testid="ice-line"]').first().boundingBox().catch(() => null);
+    const ice = await page.locator('[data-testid="ice-podium"]').first().boundingBox().catch(() => null);
+    if (!head || !ice || head.y < ice.y || head.y + head.height > ice.y + ice.height) errors.push('the ice heading should sit inside the ice panel');
     const order = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="ice-"]')].filter((e) => /^ice-[12]$/.test(e.getAttribute('data-testid'))).map((e) => [e.getAttribute('aria-label') ?? '', e.getBoundingClientRect().left]).sort((a, b) => a[1] - b[1]).map((x) => x[0]));
     if (!(order[0] ?? '').startsWith('Current streak:')) errors.push(`Now should stand on the left (${JSON.stringify(order)})`);
   }

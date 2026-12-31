@@ -3036,4 +3036,9 @@ export const kn: Messages = {
   'unlock.confirmOne': '{name} ತೆರೆಯುತ್ತದೆ. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್‌ಗಳು {from} ರಿಂದ {to} ಆಗುತ್ತವೆ. ಕ್ರೆಡಿಟ್‌ಗಳಿಗೆ ನಗದು ಮೌಲ್ಯವಿಲ್ಲ.',
   'unlock.opensOne': '{name} ತೆರೆಯುತ್ತದೆ',
   'next.slotsPill': '{used}/{total}',
+  'streak.ice.head.toBeat': 'ಹೊಸ ದಾಖಲೆಗೆ {n} ದಿನಗಳು',
+  'streak.ice.head.toBeatOne': 'ಹೊಸ ದಾಖಲೆಗೆ 1 ದಿನ',
+  'streak.ice.head.record': 'ಇದುವರೆಗಿನ ನಿಮ್ಮ ಅತ್ಯುತ್ತಮ ಸರಣಿ',
+  'streak.ice.head.first': 'ನಿಮ್ಮ ಮೊದಲ ಸರಣಿ',
+  'streak.ice.head.start': 'ಸರಣಿ ಆರಂಭಿಸಲು ಇಂದು ಸ್ನ್ಯಾಪ್ ಮಾಡಿ',
 };

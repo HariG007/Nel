@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
@@ -29,6 +29,11 @@ const IMG = {
   1: { body: require('../../assets/ice/block-1-body.webp'), over: require('../../assets/ice/block-1-over.webp') },
   2: { body: require('../../assets/ice/block-2-body.webp'), over: require('../../assets/ice/block-2-over.webp') },
   3: { body: require('../../assets/ice/block-3-body.webp'), over: require('../../assets/ice/block-3-over.webp') },
+  // The streak page's pair (pick F): wider, lower blocks that fill the card.
+  wide: {
+    1: { body: require('../../assets/ice/wide-1-body.webp'), over: require('../../assets/ice/wide-1-over.webp') },
+    2: { body: require('../../assets/ice/wide-2-body.webp'), over: require('../../assets/ice/wide-2-over.webp') },
+  },
   frost: require('../../assets/ice/frost.webp'),
   flake: require('../../assets/ice/flake.webp'),
   flakeSoft: require('../../assets/ice/flake-soft.webp'),
@@ -46,6 +51,15 @@ const TOP = 12;      // above the labels
 const LABEL = 18;    // the "Now", "Best" line above each block
 const FLOOR = 16;    // below the blocks
 const SPR = ICE.sprites;
+const WIDE_FACE = ICE.wide[1].faceWidth;
+const PAIR_GAP = 10;   // between the pair's blocks
+const PAIR_SIDE = 12;  // from the panel's edges to the pair
+const PAIR_FLOOR = 12;
+
+type Geo = { w: number; h: number; faceLeft: number; faceWidth: number; faceTop: number; faceHeight: number; capBottom: number };
+/** The art and its geometry: the tall podium blocks, or the pair's wide ones (places 1 and 2 only). */
+function geoOf(place: Place, wide: boolean): Geo { return wide && place !== 3 ? ICE.wide[place] : ICE.blocks[place]; }
+function artOf(place: Place, wide: boolean) { return wide && place !== 3 ? IMG.wide[place] : IMG[place]; }
 
 export interface IceSpot {
   place: Place;
@@ -71,7 +85,11 @@ function seeded(seed: number) {
  * `three` (default): up to three runs, second / first / third left to right. `pair` (the streak page, founder 31 Dec
  * 2026): exactly the spots given, left to right (Now, then Best), each on the block of its place, a little larger.
  */
-export function IcePodium({ spots, testID, layout = 'three' }: { spots: IceSpot[]; testID?: string; layout?: 'three' | 'pair' }) {
+export function IcePodium({ spots, testID, layout = 'three', head }: {
+  spots: IceSpot[]; testID?: string; layout?: 'three' | 'pair';
+  /** Pair only: a line at the top of the ice (pick F: "3 days to a new best" and its dots). */
+  head?: ReactNode;
+}) {
   const lite = usePrefs((p) => p.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const active = useAppActive();
@@ -83,28 +101,38 @@ export function IcePodium({ spots, testID, layout = 'three' }: { spots: IceSpot[
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
   const pair = layout === 'pair';
+  const [headH, setHeadH] = useState(0);
   const cols = pair ? Math.max(1, Math.min(2, spots.length)) : 3;
-  const rowW = cols * FACE_W + (cols - 1) * GAP;
-  const s = w ? Math.min(pair ? 1.15 : 1, (w - 2 * space.sm) / rowW) : 1;
-  const tall = (ICE.blocks[1].faceTop + ICE.blocks[1].faceHeight) * s;
-  const base = TOP + LABEL + tall;                 // where the blocks stand
-  const height = base + FLOOR;
+  // The pair fills the panel, edge to edge (pick F); the podium keeps its size and centres.
+  const faceW = pair ? WIDE_FACE : FACE_W;
+  const gap = pair ? PAIR_GAP : GAP;
+  const rowW = cols * faceW + (cols - 1) * gap;
+  const s = w ? (pair ? Math.max(0.6, Math.min(cols === 1 ? 1 : 1.3, (w - 2 * PAIR_SIDE) / rowW)) : Math.min(1, (w - 2 * space.sm) / rowW)) : 1;
+  const tallGeo = pair ? ICE.wide[1] : ICE.blocks[1];
+  const tall = (tallGeo.faceTop + tallGeo.faceHeight) * s;
+  const floorH = pair ? PAIR_FLOOR : FLOOR;
+  const top = pair && head ? headH : TOP;
+  const base = top + LABEL + tall;                 // where the blocks stand
+  const height = base + floorH;
   const rowLeft = (w - rowW * s) / 2;
   const bySpot = new Map(spots.map((x) => [x.place, x]));
 
   return (
     <View style={[styles.panel, { height }]} onLayout={onLayout} testID={testID}>
-      <LinearGradient colors={[colors.icePanelTop, colors.icePanel]} style={[StyleSheet.absoluteFill, { bottom: FLOOR }]} />
-      <LinearGradient colors={[colors.iceFloor, colors.iceFloorLow]} style={[styles.floor, { top: base, height: FLOOR }]} />
+      <LinearGradient colors={[colors.icePanelTop, colors.icePanel]} style={[StyleSheet.absoluteFill, { bottom: floorH }]} />
+      <LinearGradient colors={[colors.iceFloor, colors.iceFloorLow]} style={[styles.floor, { top: base, height: floorH }]} />
+      {pair && head ? (
+        <View style={styles.head} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > 0 && h !== headH) setHeadH(h); }}>{head}</View>
+      ) : null}
       {w ? (
         <>
           <Snow width={w} height={height} running={running} still={still} depth="far" />
           {pair
             ? spots.slice(0, 2).map((spot, i) => {
-              const left = rowLeft + i * (FACE_W + GAP) * s;
+              const left = rowLeft + i * (faceW + gap) * s;
               return spot.ghost
-                ? <Ghost key={`g${i}`} place={spot.place} s={s} left={left} base={base} label={spot.label} />
-                : <Block key={spot.place} spot={spot} s={s} left={left} base={base} running={running} still={still} lite={lite} />;
+                ? <Ghost key={`g${i}`} place={spot.place} s={s} left={left} base={base} label={spot.label} wide />
+                : <Block key={spot.place} spot={spot} s={s} left={left} base={base} running={running} still={still} lite={lite} wide />;
             })
             : COLUMNS.map((place, i) => {
               const spot = bySpot.get(place);
@@ -126,17 +154,18 @@ export function IcePodium({ spots, testID, layout = 'three' }: { spots: IceSpot[
 }
 
 /** An empty place (fewer than three runs so far): a faint dashed outline where its block will stand. */
-function Ghost({ place, s, left, base, label }: { place: Place; s: number; left: number; base: number; label?: string }) {
-  const g = ICE.blocks[place];
+function Ghost({ place, s, left, base, label, wide = false }: { place: Place; s: number; left: number; base: number; label?: string; wide?: boolean }) {
+  const g = geoOf(place, wide);
   const h = g.faceHeight * s;
+  const fw = g.faceWidth * s;
   return (
     <>
       {label ? (
-        <View style={[styles.label, { left, width: FACE_W * s, top: base - h - LABEL - 2 }]} pointerEvents="none">
+        <View style={[styles.label, { left, width: fw, top: base - h - LABEL - 2 }]} pointerEvents="none">
           <Txt variant="caption" tone="textMuted" numberOfLines={1}>{label}</Txt>
         </View>
       ) : null}
-      <View style={[styles.ghost, { left, top: base - h, width: FACE_W * s, height: h, borderRadius: 6 * s }]} pointerEvents="none" />
+      <View style={[styles.ghost, { left, top: base - h, width: fw, height: h, borderRadius: 6 * s }]} pointerEvents="none" />
     </>
   );
 }
@@ -154,10 +183,11 @@ export function IceBadge({ size = 42 }: { size?: number }) {
 
 // ── One block ──────────────────────────────────────────────────────────────────────────────────────────────
 
-function Block({ spot, s, left, base, running, still, lite }: {
-  spot: IceSpot; s: number; left: number; base: number; running: boolean; still: boolean; lite: boolean;
+function Block({ spot, s, left, base, running, still, lite, wide = false }: {
+  spot: IceSpot; s: number; left: number; base: number; running: boolean; still: boolean; lite: boolean; wide?: boolean;
 }) {
-  const g = ICE.blocks[spot.place];
+  const g = geoOf(spot.place, wide);
+  const art = artOf(spot.place, wide);
   const imgW = g.w * s, imgH = g.h * s;
   const top = base - (g.faceTop + g.faceHeight) * s;
   const x = left - g.faceLeft * s;
@@ -216,7 +246,7 @@ function Block({ spot, s, left, base, running, still, lite }: {
   const faceH = (g.faceTop + g.faceHeight - g.capBottom) * s;
   const bandW = SPR.sweep[0] * s;
   const across = (v: Animated.Value) => v.interpolate({ inputRange: [0, 1], outputRange: [-bandW * 1.4, faceW + bandW * 0.4] });
-  const numSize = 34 * s;
+  const numSize = (wide ? 40 : 34) * s;
   const glintSize = SPR.glint[0] * s;
   const glintStyle = (v: Animated.Value, k: number) => ({
     opacity: v,
@@ -239,17 +269,22 @@ function Block({ spot, s, left, base, running, still, lite }: {
         testID={`ice-${spot.place}`}
       >
         <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: press }], transformOrigin: '50% 100%' }]}>
-          <Image source={IMG[spot.place].body} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
-          <Txt
-            variant="h1"
-            tone="iceNumber"
-            fixed
-            allowFontScaling={false}
-            style={[styles.number, { top: (g.faceTop + g.faceHeight * 0.55) * s - numSize * 0.66, fontSize: numSize, lineHeight: numSize * 1.2, left: faceL, width: faceW }]}
-          >
-            {String(spot.days)}
-          </Txt>
-          <Image source={IMG[spot.place].over} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+          <Image source={art.body} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+          {/* The number is centred on the ice's front by a row as wide as the front (no letter spacing, which pushed
+              it off centre on Android), and sits a little below the middle, under the snow. */}
+          <View style={[styles.numberRow, { left: faceL, width: faceW, top: (g.faceTop + g.faceHeight * 0.56) * s - numSize * 0.6, height: numSize * 1.2 }]} pointerEvents="none">
+            <Txt
+              variant="h1"
+              tone="iceNumber"
+              fixed
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={[styles.number, { fontSize: numSize, lineHeight: numSize * 1.2, letterSpacing: 0 }]}
+            >
+              {String(spot.days)}
+            </Txt>
+          </View>
+          <Image source={art.over} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
           <View style={{ position: 'absolute', left: faceL, top: faceT, width: faceW, height: faceH, borderRadius: 5 * s, overflow: 'hidden' }} pointerEvents="none">
             {!still ? (
               <>
@@ -442,7 +477,9 @@ const styles = StyleSheet.create({
   frost: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.4 },
   ghost: { position: 'absolute', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.iceGhost },
   label: { position: 'absolute', height: LABEL, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  number: { position: 'absolute', textAlign: 'center', textShadowColor: colors.iceNumberLight, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
+  head: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
+  numberRow: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  number: { textAlign: 'center', textShadowColor: colors.iceNumberLight, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   sweep: { position: 'absolute', left: 0, opacity: 0.85 },
   glint: { position: 'absolute' },
   trail: { position: 'absolute', backgroundColor: colors.iceTrail, transformOrigin: '50% 0%' },

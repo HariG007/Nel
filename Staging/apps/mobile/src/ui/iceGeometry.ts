@@ -29,6 +29,26 @@ export const ICE = {
       "capBottom": 27.8
     }
   },
+  "wide": {
+    "1": {
+      "w": 164,
+      "h": 134,
+      "faceLeft": 8,
+      "faceWidth": 148,
+      "faceTop": 26,
+      "faceHeight": 104,
+      "capBottom": 27.6
+    },
+    "2": {
+      "w": 164,
+      "h": 110,
+      "faceLeft": 8,
+      "faceWidth": 148,
+      "faceTop": 26,
+      "faceHeight": 80,
+      "capBottom": 27.9
+    }
+  },
   "sprites": {
     "frost": [
       360.0,

@@ -265,6 +265,11 @@ geo = {}
 for place, F, seed in ((1, 112, 1), (2, 86, 2), (3, 66, 3)):
     g = block(f'block-{place}', F, seed=seed, light=True)
     geo[place] = dict(w=g['w'], h=g['h'], faceLeft=g['x0'], faceWidth=g['W'], faceTop=g['yf0'], faceHeight=g['F'], capBottom=round(g['capbot'], 1))
+# The streak page's Now-vs-Best pair (founder's pick F, 31 Dec 2026): two wider, slightly lower blocks that fill the card.
+wide = {}
+for place, F, seed in ((1, 104, 11), (2, 80, 12)):
+    g = block(f'wide-{place}', F, W=148, seed=seed, light=True)
+    wide[place] = dict(w=g['w'], h=g['h'], faceLeft=g['x0'], faceWidth=g['W'], faceTop=g['yf0'], faceHeight=g['F'], capBottom=round(g['capbot'], 1))
 f, hz = frost(360 * 3, 260 * 3, seed=41, amount=1.4)
 a = np.clip(f * .9, 0, 1)
 OUTS['frost'] = np.dstack([np.full_like(a, 226), np.full_like(a, 212), np.full_like(a, 196), a * 255]).astype(np.uint8)
@@ -277,8 +282,8 @@ for name, im in OUTS.items():
         out = im if scale == 3 else cv2.resize(im, (max(1, round(w * scale / 3)), max(1, round(h * scale / 3))), interpolation=cv2.INTER_AREA)
         cv2.imwrite(os.path.join(OUT, f'{name}{suffix}.webp'), out, [cv2.IMWRITE_WEBP_QUALITY, 92])
 
-sizes = {k: [round(v.shape[1] / 3, 1), round(v.shape[0] / 3, 1)] for k, v in OUTS.items() if not k.startswith('block-')}
+sizes = {k: [round(v.shape[1] / 3, 1), round(v.shape[0] / 3, 1)] for k, v in OUTS.items() if not k.startswith(('block-', 'wide-'))}
 with open(GEO, 'w') as fh:
     fh.write('// Written by scripts/build-ice-podium.py: the ice podium\'s images, in dp. Do not edit by hand.\n')
-    fh.write('export const ICE = ' + json.dumps({'blocks': geo, 'sprites': sizes}, indent=2) + ' as const;\n')
+    fh.write('export const ICE = ' + json.dumps({'blocks': geo, 'wide': wide, 'sprites': sizes}, indent=2) + ' as const;\n')
 print('wrote', len(OUTS) * 3, 'images')

@@ -3036,4 +3036,9 @@ export const ta: Messages = {
   'unlock.confirmOne': '{name} திறக்கும். உங்கள் கிரெடிட்கள் {from}-இலிருந்து {to} ஆகும். கிரெடிட்களுக்குப் பண மதிப்பு இல்லை.',
   'unlock.opensOne': '{name} திறக்கும்',
   'next.slotsPill': '{used}/{total}',
+  'streak.ice.head.toBeat': 'புதிய சாதனைக்கு {n} நாட்கள்',
+  'streak.ice.head.toBeatOne': 'புதிய சாதனைக்கு 1 நாள்',
+  'streak.ice.head.record': 'இதுவரை உங்கள் சிறந்த தொடர்',
+  'streak.ice.head.first': 'உங்கள் முதல் தொடர்',
+  'streak.ice.head.start': 'தொடரைத் தொடங்க இன்று ஸ்னாப் செய்யுங்கள்',
 };

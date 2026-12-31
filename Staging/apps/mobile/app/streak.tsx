@@ -18,6 +18,8 @@ import {
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
 
 const CARD: SmoothSpec = { radius: radius.lg, fill: colors.surface };
+/** The most dots the ice heading draws (one per day to a new best). */
+const DOTS_MAX = 10;
 
 /**
  * S26 Streak and freezes (PRD 2.4, 5.2, 7.3, 16.4). It opens from the Garden header's streak pill (founder, 27 Dec
@@ -181,15 +183,28 @@ function Podium({ s }: { s: StreakInfo }) {
     }
     return out;
   }, [pair, t, locale]);
-  const line = pair.record
-    ? (pair.right ? t('streak.ice.record') : t('streak.ice.firstRun'))
+  // Pick F (founder, 31 Dec 2026): the line is the ice's own heading, with a dot per day to the new best.
+  const title = pair.record
+    ? (pair.right ? t('streak.ice.head.record') : t('streak.ice.head.first'))
     : pair.left.days === 0 && !pair.right
-      ? t('streak.ice.start')
-      : pair.toBeat === 1 ? t('streak.ice.toBeatOne') : t('streak.ice.toBeat', { n: pair.toBeat });
+      ? t('streak.ice.head.start')
+      : pair.toBeat === 1 ? t('streak.ice.head.toBeatOne') : t('streak.ice.head.toBeat', { n: pair.toBeat });
+  // Dots only while the target is small enough to count at a glance; past that the words say it.
+  const target = pair.record ? 0 : pair.left.days + pair.toBeat;
+  const dots = target > 1 && target <= DOTS_MAX ? target : 0;
+  const head = (
+    <View style={styles.iceHead}>
+      <Txt variant="bodyStrong" style={styles.iceTitle} numberOfLines={2} testID="ice-line">{title}</Txt>
+      {dots ? (
+        <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="ice-dots">
+          {Array.from({ length: dots }, (_, i) => <View key={i} style={[styles.iceDot, i < pair.left.days ? styles.dotOn : styles.dotOff]} />)}
+        </View>
+      ) : null}
+    </View>
+  );
   return (
     <View style={styles.podium} accessibilityLabel={t('streak.ice.pairA11y')}>
-      <IcePodium spots={spots} layout="pair" testID="ice-podium" />
-      <Txt variant="small" tone="textMuted" style={styles.podiumLine} testID="ice-line">{line}</Txt>
+      <IcePodium spots={spots} layout="pair" head={head} testID="ice-podium" />
     </View>
   );
 }
@@ -326,8 +341,13 @@ const styles = StyleSheet.create({
   heroIcon: { marginTop: -4, marginLeft: -6 },
   heroText: { flex: 1, minWidth: 0, gap: 0 },
   flex: { flex: 1, minWidth: 0 },
-  podium: { marginHorizontal: -space.xxs, gap: space.xs },
-  podiumLine: { textAlign: 'center' },
+  podium: { marginHorizontal: -space.xxs },
+  iceHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: 28 },
+  iceTitle: { flexShrink: 1 },
+  dots: { flexDirection: 'row', gap: 5 },
+  iceDot: { width: 8, height: 8, borderRadius: 4 },
+  dotOn: { backgroundColor: colors.accent },
+  dotOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.iceGhost },
   freezeOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, borderRadius: radius.sm },
   pressed: { opacity: 0.7 },
   dot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },

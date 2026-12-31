@@ -3037,6 +3037,11 @@ export const en = {
   'unlock.confirmOne': '{name} opens. Your credits go from {from} to {to}. Credits have no cash value.',
   'unlock.opensOne': 'Opens {name}',
   'next.slotsPill': '{used}/{total}',
+  'streak.ice.head.toBeat': '{n} days to a new best',
+  'streak.ice.head.toBeatOne': '1 day to a new best',
+  'streak.ice.head.record': 'Your best streak yet',
+  'streak.ice.head.first': 'Your first streak',
+  'streak.ice.head.start': 'Snap today to start a streak',
 } as const;
 
 export type MessageKey = keyof typeof en;
