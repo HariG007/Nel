@@ -2308,11 +2308,15 @@ try {
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no snapped-today card for one person I follow');
     {
       // The feeds refetch after a follow: give Today a moment to bring his snap day in.
+      // Followed earlier from his card, his snap day may sit further down (seen posts rank lower): look down the page.
       let row = false;
       for (let i = 0; i < 20 && !row; i++) { row = await onToday('status-f_6'); if (!row) await page.waitForTimeout(250); }
+      for (let i = 0; i < 14 && !row; i++) { await page.mouse.move(195, 700); await page.mouse.wheel(0, 500); await page.waitForTimeout(250); row = await onToday('status-f_6'); }
       if (!row) errors.push("with fewer than four, a followed grower's snap day stays a row");
+      else await page.locator('[data-testid="status-f_6"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
     }
     await shot('watch-followed-row');
+    await scrollTop();
     if (await onToday('status-f_2')) errors.push("Meena's snap day (not followed here) should not be on Today");
     await expectText('Snapped today · Day 11 of 25', "a followed grower's snap-day row says the day");
     // Today is ranked and capped: at most 20 posts, suggested ones say so.
