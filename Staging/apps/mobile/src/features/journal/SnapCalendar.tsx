@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   week: { marginTop: GAP },
   center: { alignItems: 'center', justifyContent: 'center' },
   photoCell: { borderRadius: 10, overflow: 'hidden', backgroundColor: colors.bg },
-  fill: { ...StyleSheet.absoluteFillObject },
+  fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   missing: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, borderRadius: 10 },
   veil: { backgroundColor: colors.snapMutedVeil },
   today: { borderRadius: 10, borderWidth: 2, borderColor: colors.accent },
