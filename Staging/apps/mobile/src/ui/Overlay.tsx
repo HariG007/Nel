@@ -399,24 +399,27 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
           {geo.grows && geo.full >= maxFull - 1 ? (
             <Animated.View pointerEvents="none" testID="sheet-cap" style={[styles.cap, tone === 'bg' && styles.sheetBg, { top: -insets.top, height: insets.top + radius.xl, opacity: fullness }]} />
           ) : null}
-          <GestureDetector gesture={handlePan}>
-            <View style={styles.head} testID="sheet-head">
-              <View style={styles.handle} />
-              {icon || closeButton ? (
-                <View style={styles.titleRow}>
-                  {icon ? <View style={styles.titleIcon}><Icon name={icon} size={20} tone="accentText" /></View> : null}
-                  <Txt variant="h2" accessibilityRole="header" numberOfLines={2} style={styles.titleText}>{title}</Txt>
-                  {closeButton ? (
-                    <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} testID="sheet-close" style={({ pressed }) => [styles.closeBtn, pressed && styles.closePressed]}>
-                      <Icon name="close" size={22} />
-                    </Pressable>
-                  ) : null}
-                </View>
-              ) : (
-                <Txt variant="h2">{title}</Txt>
-              )}
-            </View>
-          </GestureDetector>
+          <View style={styles.headWrap}>
+            <GestureDetector gesture={handlePan}>
+              <View style={styles.head} testID="sheet-head">
+                <View style={styles.handle} />
+                {icon || closeButton ? (
+                  <View style={[styles.titleRow, closeButton ? styles.titleRowClose : null]}>
+                    {icon ? <View style={styles.titleIcon}><Icon name={icon} size={20} tone="accentText" /></View> : null}
+                    <Txt variant="h2" accessibilityRole="header" numberOfLines={2} style={styles.titleText}>{title}</Txt>
+                  </View>
+                ) : (
+                  <Txt variant="h2">{title}</Txt>
+                )}
+              </View>
+            </GestureDetector>
+            {/* Close sits beside the drag area, not in it, so a tap is always a tap. */}
+            {closeButton ? (
+              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} testID="sheet-close" style={({ pressed }) => [styles.closeBtn, pressed && styles.closePressed]}>
+                <Icon name="close" size={22} />
+              </Pressable>
+            ) : null}
+          </View>
           <SheetScrollContext.Provider value={link}>
             {scroll ? (
               <SheetScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
@@ -440,7 +443,9 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   titleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   titleText: { flex: 1, minWidth: 0 },
-  closeBtn: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+  headWrap: { position: 'relative' },
+  titleRowClose: { paddingRight: 44 },
+  closeBtn: { position: 'absolute', right: -10, bottom: space.xxs - 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   closePressed: { opacity: 0.6 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   scrollBody: { gap: space.md, paddingBottom: space.lg },
