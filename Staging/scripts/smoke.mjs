@@ -2830,11 +2830,11 @@ try {
   await shot('insight-partner');
   await tap('Not interested', 'button');
   await page.getByText('You will not see this card for Coriander again.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('not interested should confirm'));
-  await tap('Close', 'button');
+  await closeInsight();
   await tapRx('button', /^Feeding:/);
   await page.waitForTimeout(800);
   if (await page.getByText('Sponsored', { exact: true }).count()) errors.push('not interested should keep the card away');
-  await tap('Close', 'button');
+  await closeInsight();
   await page.goBack();
   await page.waitForTimeout(500);
 
