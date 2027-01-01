@@ -2464,3 +2464,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   status bar, the top corners turn square), the rest scrolls; scrolling back to the top brings it down; it snaps to
   one of its two heights. Pull-down and the handle still close it or take it back; a flick up on the handle grows it.
 - 1 Jan 2027: no search button in the Watch header (founder); search lives in the Garden's header.
+- 1 Jan 2027: Share to feed shares only days whose photo is on this phone (a restore or new phone can keep a day's record without its photo). None there: a "Snap first to share" state with Snap now, never a stand-in picture or a post that would fail.

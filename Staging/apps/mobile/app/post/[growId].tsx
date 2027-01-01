@@ -37,7 +37,10 @@ export default function ShareScreen() {
   const { ready, index } = useJournal();
   useEffect(() => { void useJournal.getState().load(); }, []);
 
-  const entries = useMemo(() => journalFor(index, growId).filter((e) => e.counted !== false), [index, growId]);
+  // Only days whose photo is really on this phone can be shared (a restore, a new phone or a cleared journal can keep
+  // a day's record without its photo): never a stand-in picture, never a post that would fail.
+  const counted = useMemo(() => journalFor(index, growId).filter((e) => e.counted !== false), [index, growId]);
+  const entries = useMemo(() => counted.filter((e) => photoUri(e.file, e.thumb) !== null), [counted]);
   const presets = useMemo(() => collagePresets(entries), [entries]);
   const [own, setOwn] = useState<JournalEntry[] | null>(null);
   const [preset, setPreset] = useState<CollagePreset | null>(null);
@@ -65,7 +68,7 @@ export default function ShareScreen() {
   const lineError = line.ok ? null : t(`sh.line.${line.reason}` as MessageKey, { n: SHARE_CAPTION_MAX });
 
   const fallback = plantPhoto(plantId ?? 'mustard');
-  const sourceOf = useCallback((e: JournalEntry) => { const u = thumbUri(e.thumb); return u ? { uri: u } : fallback; }, [fallback]);
+  const sourceOf = useCallback((e: JournalEntry) => { const u = thumbUri(e.thumb) ?? photoUri(e.file, e.thumb); return u ? { uri: u } : fallback; }, [fallback]);
   const cards: PrintCard[] = photos.map((p) => ({ key: p.id, source: sourceOf(p), day: t('jr.day', { n: p.growDay }) }));
   const dayList = (() => {
     const d = photos.map((p) => t('jr.day', { n: p.growDay }));
@@ -134,7 +137,17 @@ export default function ShareScreen() {
   let footer;
   if (state.isPending || !ready) body = <LoadingState rows={4} />;
   else if (state.isError && !s) body = <ErrorState failure={failureOf(state.error)} onRetry={() => { void state.refetch(); }} />;
-  else if (entries.length === 0) body = <EmptyState scene="tray" title={t('sh.noPhotos')} body={t('sh.noPhotosBody')} action={{ label: t('jr.snap'), onPress: () => router.replace('/camera') }} />;
+  else if (entries.length === 0) {
+    // Nothing to share yet: snap first (founder, 1 Jan 2027). Days recorded without their photo say so.
+    body = (
+      <EmptyState
+        scene="tray"
+        title={counted.length ? t('sh.missingTitle') : t('sh.noPhotos')}
+        body={counted.length ? t('sh.missingBody') : t('sh.noPhotosBody')}
+        action={{ label: t('jr.snap'), onPress: () => router.replace('/camera') }}
+      />
+    );
+  }
   else if (!kind) body = <EmptyState title={t('sh.usedTitle')} body={s?.nextWeeklyOn ? t('sh.usedBody', { date: shortDay(s.nextWeeklyOn, locale) }) : t('sh.usedBodyPlain')} />;
   else {
     const options = presets.map((k) => ({ key: k as Pick, label: t(`sh.preset.${k === 'every' && entries.length > 7 ? 'spread' : k}` as MessageKey) }));

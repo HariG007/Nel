@@ -3093,6 +3093,8 @@ export const en = {
   'climb.pin.top': 'You are on Level {n}, the top of the climb.',
   'climb.empty.title': 'Your climb starts soon',
   'climb.empty.body': 'Snap a plant to take your first step.',
+  'sh.missingTitle': 'Snap first to share',
+  'sh.missingBody': 'Your earlier photos aren’t on this phone. Snap today, then share it.',
 } as const;
 
 export type MessageKey = keyof typeof en;
