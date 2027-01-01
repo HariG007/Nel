@@ -207,6 +207,8 @@ export const color = {
   brickShineClear: 'rgba(255,240,226,0)',
   nextGlow: 'rgba(45,190,108,0.55)', // the ring around the next level's medallion
   medalGreenInk: palette.green900, // a number engraved on a green medallion
+  snapMutedVeil: 'rgba(241,239,234,0.5)', // a snap still waiting or turned down, in My snaps
+  photoTextShadow: 'rgba(0,0,0,0.55)', // the shadow under a small date on a photo
   shimmer: 'rgba(255,255,255,0.55)', // the light that sweeps across loading placeholders
   shimmerClear: 'rgba(255,255,255,0)',
   // Rank reveal (PRD 28a): a dark stage for a moment, lit from above.

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clampMonth, shiftMonth, snapCalendar, snapMonths, snapReel,
   BACKUP_LIMIT_BYTES, collageRows, emptyJournal, fingerprintDistance, isJournalFile, isReusedPicture, journalAdd, journalFileNames,
   journalFor, journalLatest, journalMark, journalMonths, journalRemoveGrow, journalUse, parseJournal, pickCollage, pictureFingerprint,
   swapCollage, type JournalEntry,
@@ -191,4 +192,47 @@ test('service: the very same picture on a later day goes to review; turned off f
   assert.ok(on.ok && on.data.kind === 'review', JSON.stringify(on));
   const off = await run(false);
   assert.ok(off.ok && off.data.kind !== 'review', JSON.stringify(off));
+});
+
+test('My snaps calendar: Monday-first weeks, days carry their snaps, today and the future marked', () => {
+  const e = (growId: string, day: string, n: number) => entry(growId, day, { growDay: n });
+  const list = [e('g_1', '2027-01-01', 6), e('g_2', '2027-01-01', 3), e('g_1', '2026-12-31', 5), e('g_1', '2026-12-29', 3)];
+  const jan = snapCalendar(list, '2027-01', '2027-01-01');
+  // 1 Jan 2027 is a Friday: four empty slots first (Mon to Thu).
+  assert.deepEqual(jan[0]!.slice(0, 4), [null, null, null, null]);
+  assert.equal(jan[0]![4]!.date, 1);
+  assert.equal(jan[0]![4]!.entries.length, 2);
+  assert.equal(jan[0]![4]!.today, true);
+  assert.equal(jan[0]![5]!.future, true);
+  assert.ok(jan.every((w) => w.length === 7));
+  assert.equal(jan.flat().filter(Boolean).length, 31);
+  const only = snapCalendar(list, '2027-01', '2027-01-01', 'g_2');
+  assert.equal(only[0]![4]!.entries.length, 1);
+  const dec = snapCalendar(list, '2026-12', '2027-01-01');
+  assert.equal(dec.flat().filter((d) => d && d.entries.length).length, 2);
+  assert.ok(dec.flat().every((d) => !d || !d.future));
+  assert.deepEqual(snapCalendar(list, 'garbage', '2027-01-01'), []);
+  // February in a leap year and not.
+  assert.equal(snapCalendar([], '2028-02', '2028-03-01').flat().filter(Boolean).length, 29);
+  assert.equal(snapCalendar([], '2027-02', '2027-03-01').flat().filter(Boolean).length, 28);
+});
+
+test('My snaps months: from the oldest snap to this month, clamped, shifted across years', () => {
+  const list = [entry('g_1', '2026-11-20'), entry('g_1', '2027-01-01')];
+  assert.deepEqual(snapMonths(list, '2027-01-01'), { first: '2026-11', last: '2027-01' });
+  assert.deepEqual(snapMonths([], '2027-01-01'), { first: '2027-01', last: '2027-01' });
+  assert.equal(shiftMonth('2027-01', -1), '2026-12');
+  assert.equal(shiftMonth('2026-12', 1), '2027-01');
+  assert.equal(shiftMonth('2027-01', -13), '2025-12');
+  assert.equal(shiftMonth('nope', 1), 'nope');
+  const r = { first: '2026-11', last: '2027-01' };
+  assert.equal(clampMonth('2027-05', r), '2027-01');
+  assert.equal(clampMonth('2025-05', r), '2026-11');
+  assert.equal(clampMonth('junk', r), '2027-01');
+});
+
+test('My snaps reel: oldest first, one plant or all', () => {
+  const list = [entry('g_2', '2027-01-01'), entry('g_1', '2027-01-01'), entry('g_1', '2026-12-31')];
+  assert.deepEqual(snapReel(list).map((x) => `${x.growId}:${x.day}`), ['g_1:2026-12-31', 'g_1:2027-01-01', 'g_2:2027-01-01']);
+  assert.deepEqual(snapReel(list, 'g_2').map((x) => x.growId), ['g_2']);
 });

@@ -2173,17 +2173,36 @@ try {
   await page.waitForTimeout(300);
 
   // The streak journal (founder, 29 Dec 2026): today's snap was kept on this phone, not sent to the server. It shows
-  // in My journal; Share to feed posts a collage with this week's free share, and a second share waits for Monday.
+  // in My snaps; Share to feed posts a collage with this week's free share, and a second share waits for Monday.
   {
     await openMenu();
-    await tapTop('My journal');
-    await page.locator('[data-testid="journal-summary"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My journal should open with what it holds'));
-    await expectText('Your daily snaps stay on this phone', 'the journal says photos stay on the phone');
-    await expectText('back up to your own Google account', 'the journal says how it is backed up');
-    const cell = page.locator('[data-testid^="journal-"][role="button"]:visible').first();
-    await cell.waitFor({ timeout: 5000 }).catch(() => errors.push("today's snap should be in the journal"));
+    await tapTop('My snaps');
+    await page.locator('[data-testid="snaps-calendar"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('My snaps should open on its calendar'));
+    // The green badge says where the snaps are, and opens what the page does and how they are kept (1 Jan 2027).
+    await page.locator('[data-testid="snaps-safety"]:visible').first().click({ timeout: 5000 }).catch(() => errors.push('My snaps should have the On this phone badge'));
+    await page.locator('[data-testid="snaps-safety-sheet"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge should open how snaps are kept'));
+    for (const s of ['Your snaps stay with you', 'Saved on this phone', 'Leaves only when you share', 'Backed up to your Google', 'Removed with the app']) await expectText(s, `the safety sheet should say: ${s}`);
+    await shot('snaps-safety');
+    await tap('Close', 'button');
+    await page.waitForTimeout(500);
+    const cell = page.locator('[data-testid^="snap-day-"][role="button"]:visible').first();
+    await cell.waitFor({ timeout: 5000 }).catch(() => errors.push("today's snap should be on the calendar"));
     const cellLabel = (await cell.getAttribute('aria-label').catch(() => '')) ?? '';
-    if (!/^Mustard microgreens, day 6, /.test(cellLabel)) errors.push(`the journal cell should name the plant and day (${cellLabel})`);
+    if (!/^Mustard microgreens, day 6, /.test(cellLabel)) errors.push(`a calendar day should name the plant and day (${cellLabel})`);
+    // Pixel-true grid: every photo day is a square of one size, on the grid's columns and rows.
+    {
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-testid="snaps-calendar"] [data-testid^="snap-day-"]')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+      const cal = await page.locator('[data-testid="snaps-calendar"]').first().boundingBox().catch(() => null);
+      if (!boxes.length || !cal) errors.push('the calendar should draw its snapped days');
+      else {
+        const w0 = boxes[0].w;
+        if (boxes.some((b) => Math.abs(b.w - w0) > 0.5 || Math.abs(b.h - b.w) > 0.5)) errors.push(`calendar days should be equal squares (${JSON.stringify(boxes)})`);
+        const gap = 4;
+        const inner = cal.width - 32;
+        const cols = boxes.map((b) => (b.x - (cal.x + 16) - (inner - (w0 * 7 + gap * 6)) / 2) / (w0 + gap));
+        if (cols.some((c) => Math.abs(c - Math.round(c)) > 0.06)) errors.push(`calendar days should sit on the grid's columns (${JSON.stringify(cols.map((c) => c.toFixed(2)))})`);
+      }
+    }
     await shot('journal');
     await cell.click({ timeout: 4000 }).catch(() => undefined);
     await page.locator('[data-testid="journal-view"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a journal snap should open large'));

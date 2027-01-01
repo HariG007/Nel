@@ -64,7 +64,7 @@ export function AppDrawer() {
       { key: 'streak', icon: 'flame-outline', label: t('drawer.streak'), to: '/streak' },
       // Your climb (founder, 1 Jan 2027): the brick steps, easy to find from the menu.
       { key: 'climb', icon: 'trending-up', label: t('climb.title'), to: '/climb', value: lv ? t('climb.level', { n: lv.n }) : undefined },
-      // My journal (founder, 29 Dec 2026): daily snaps live on this phone.
+      // My snaps (founder, 29 Dec 2026; renamed 1 Jan 2027): daily snaps live on this phone.
       { key: 'journal', icon: 'journal-outline', label: t('journal.title'), to: '/journal' },
       // Care moved again (founder, 30 Dec 2026): the info button in the Profile header opens it as a sheet.
       { key: 'learn', icon: 'school-outline', label: t('lh.title'), to: '/learn' },

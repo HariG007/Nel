@@ -290,3 +290,80 @@ export const SAME_PICTURE_BITS = 0;
 export function isReusedPicture(print: string | null, earlier: readonly (string | null)[]): boolean {
   return !!print && earlier.some((p) => fingerprintDistance(print, p) <= SAME_PICTURE_BITS);
 }
+
+
+// ── My snaps: the calendar (founder, 1 Jan 2027) ──────────────────────────────────────────────────────────────────
+
+export interface SnapDay {
+  day: DayKey;
+  /** Day of the month, 1 to 31. */
+  date: number;
+  /** The snaps of that day (one a plant), newest plant first as the journal keeps them. */
+  entries: JournalEntry[];
+  today: boolean;
+  /** After today: drawn faint, never a snap. */
+  future: boolean;
+}
+
+const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** "2026-12" one month on (or back). Garbage in gives the month back unchanged. */
+export function shiftMonth(month: string, by: number): string {
+  const m = MONTH_RE.exec(month);
+  if (!m || !Number.isFinite(by)) return month;
+  const t = Number(m[1]) * 12 + (Number(m[2]) - 1) + Math.trunc(by);
+  const y = Math.floor(t / 12);
+  return `${String(y).padStart(4, '0')}-${String((t % 12) + 1).padStart(2, '0')}`;
+}
+
+/**
+ * The months the calendar can show: from the month of the oldest snap to this month (IST), never the future. With no
+ * snaps, only this month. Months are "YYYY-MM"; entries with a broken day are ignored.
+ */
+export function snapMonths(entries: readonly JournalEntry[], today: DayKey): { first: string; last: string } {
+  const last = MONTH_RE.test(today.slice(0, 7)) ? today.slice(0, 7) : '1970-01';
+  let first = last;
+  for (const e of entries) {
+    const m = typeof e?.day === 'string' ? e.day.slice(0, 7) : '';
+    if (MONTH_RE.test(m) && m < first) first = m;
+  }
+  return { first, last };
+}
+
+/** A month clamped into the range the calendar can show. */
+export function clampMonth(month: string, range: { first: string; last: string }): string {
+  if (!MONTH_RE.test(month)) return range.last;
+  return month < range.first ? range.first : month > range.last ? range.last : month;
+}
+
+/**
+ * One month as calendar weeks, Monday first: each week is 7 slots, null before the 1st and after the last day.
+ * Each day carries its snaps (all plants, or one grow's), and whether it is today or still to come.
+ */
+export function snapCalendar(entries: readonly JournalEntry[], month: string, today: DayKey, growId: string | null = null): Array<Array<SnapDay | null>> {
+  const m = MONTH_RE.exec(month);
+  if (!m) return [];
+  const y = Number(m[1]); const mo = Number(m[2]);
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Monday = 0
+  const byDay = new Map<string, JournalEntry[]>();
+  for (const e of entries) {
+    if (!e || typeof e.day !== 'string' || !e.day.startsWith(month) || (growId && e.growId !== growId)) continue;
+    const list = byDay.get(e.day);
+    if (list) list.push(e); else byDay.set(e.day, [e]);
+  }
+  const slots: Array<SnapDay | null> = Array.from({ length: lead }, () => null);
+  for (let d = 1; d <= days; d++) {
+    const day = `${month}-${String(d).padStart(2, '0')}` as DayKey;
+    slots.push({ day, date: d, entries: byDay.get(day) ?? [], today: day === today, future: day > today });
+  }
+  while (slots.length % 7) slots.push(null);
+  const weeks: Array<Array<SnapDay | null>> = [];
+  for (let i = 0; i < slots.length; i += 7) weeks.push(slots.slice(i, i + 7));
+  return weeks;
+}
+
+/** Every snap the viewer can swipe through, oldest first (one grow's, or every plant's). */
+export function snapReel(entries: readonly JournalEntry[], growId: string | null = null): JournalEntry[] {
+  return entries.filter((e) => !growId || e.growId === growId).slice().sort((a, b) => (a.day === b.day ? a.growId.localeCompare(b.growId) : a.day < b.day ? -1 : 1));
+}

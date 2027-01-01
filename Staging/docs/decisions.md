@@ -2465,3 +2465,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   one of its two heights. Pull-down and the handle still close it or take it back; a flick up on the handle grows it.
 - 1 Jan 2027: no search button in the Watch header (founder); search lives in the Garden's header.
 - 1 Jan 2027: Share to feed shares only days whose photo is on this phone (a restore or new phone can keep a day's record without its photo). None there: a "Snap first to share" state with Snap now, never a stand-in picture or a post that would fail.
+- 1 Jan 2027: My journal becomes **My snaps**, a calendar (founder; the wall was considered and set aside: daily snaps
+  of one tray look alike, and the calendar mirrors the one-snap-a-day habit). A month card, Monday first, draws each
+  snapped day's thumbnail; cells are sized from the measured width in whole device pixels so columns and rows line
+  up exactly (the smoke checks equal squares on the grid's columns). Missed days are plain dates, never a warning;
+  a day kept without its photo on this phone shows a phone mark. Tap a day: the snap large, swipe through every
+  snap oldest first (a window of three pages, full photos only in view), Share to feed (off for a missing photo).
+  A green "On this phone" badge in the header opens what the page does and how snaps are kept: the app's private
+  folder, out only when shared (small, city only), small copies in the grower's own Google backup, gone with the
+  app's storage. Months, grid and reel are tested rules (snapMonths, clampMonth, shiftMonth, snapCalendar, snapReel).
