@@ -1041,18 +1041,24 @@ try {
   await page.locator('[data-testid="grower-intro"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
   await page.goBack();
   await page.waitForTimeout(500);
-  // Back on Watch: skip on to Karthik and follow him from his card (Following shows for a beat, then the next one).
-  for (let i = 0; i < 4; i++) {
+  // Back on Watch: skip Divya, then follow Farhan and Karthik from their cards (Following shows for a beat, then
+  // the next one comes up).
+  for (let i = 0; i < 5; i++) {
     const card = page.locator('[data-testid="grower-pick"]:visible').first();
     const who = ((await card.getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '').split(',')[0];
-    if (!who || who === 'Karthik') break;
+    if (!who) break;
+    if (who === 'Farhan' || who === 'Karthik') {
+      await card.getByRole('button', { name: `Follow: ${who}` }).click({ timeout: 4000 }).catch(() => errors.push(`could not follow ${who} from the card`));
+      await page.getByLabel(`Following: ${who}`, { exact: true }).first().waitFor({ timeout: 600 }).catch(() => errors.push('the follow button should turn into Following'));
+      await page.waitForTimeout(1100);
+      const next = ((await page.locator('[data-testid="grower-pick"]:visible').first().getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '').split(',')[0];
+      if (next === who) errors.push(`after Follow the next grower should come up (${who})`);
+      if (who === 'Karthik') break;
+      continue;
+    }
     await card.getByRole('button', { name: `Skip: ${who}` }).click({ timeout: 4000 }).catch(() => errors.push(`could not skip ${who}`));
     await page.waitForTimeout(500);
   }
-  await tap('Follow: Karthik', 'button');
-  await page.getByLabel('Following: Karthik', { exact: true }).first().waitFor({ timeout: 600 }).catch(() => errors.push('the follow button should turn into Following'));
-  await page.waitForTimeout(900);
-  if (await page.getByRole('button', { name: /^Karthik, / }).count()) errors.push('after Follow the next grower should come up');
   await shot('watch');
 
   // S18 Harvest reveal (PRD 7.2): plants you follow that ended this week. Guessing is gone (23 Dec 2026).
@@ -2296,9 +2302,7 @@ try {
     // The pager keeps Nearby and Discover beside Today, so only a row on the Today page (on screen horizontally) counts.
     const onToday = (id) => page.evaluate((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; }), id);
     // Snap days come only from people I follow (founder, 31 Dec 2026): Farhan's appears once I follow him.
-    if (await onToday('status-f_6')) errors.push("a stranger's snap day should not be on Today");
-    await page.getByRole('button', { name: 'Follow: Farhan', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not follow Farhan from the suggestions'));
-    await page.waitForTimeout(1200);
+    // Farhan was followed from his suggestion card earlier (the one-at-a-time card moves on, so it is done there).
     // The snapped-today card needs more than three people I follow (founder, 31 Dec 2026): with Farhan alone his
     // snap day stays a row, and there is no card (the rule itself is tested in watch.test.ts).
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no snapped-today card for one person I follow');
