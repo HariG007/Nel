@@ -443,7 +443,9 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   titleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   titleText: { flex: 1, minWidth: 0 },
-  headWrap: { position: 'relative' },
+  // Above the scroller: at the start height the scroller is lifted over the title (its empty top keeps it still while
+  // the panel grows), and without this it would take the taps meant for Close and the handle.
+  headWrap: { position: 'relative', zIndex: 2 },
   titleRowClose: { paddingRight: 44 },
   closeBtn: { position: 'absolute', right: -10, bottom: space.xxs - 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   closePressed: { opacity: 0.6 },
