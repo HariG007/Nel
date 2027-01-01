@@ -25,7 +25,8 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
   step?: { n: number; total: number; label: string; kicker?: string };
   onBack?: () => void;
   backLabel?: string;
-  title: string;
+  /** Leave out when the content carries its own heading (the snap result's card). */
+  title?: string;
   body?: string;
   top?: ReactNode;
   children?: ReactNode;
@@ -47,11 +48,13 @@ export function FlowScreen({ step, onBack, backLabel, title, body, top, children
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {offline ? <OfflineBanner /> : null}
         {top}
-        <View style={styles.titles}>
-          {step ? <Txt variant="smallStrong" tone="accentText" accessibilityElementsHidden importantForAccessibility="no">{step.kicker ?? step.label}</Txt> : null}
-          <Txt variant="h1" accessibilityRole="header">{title}</Txt>
-          {body ? <Txt tone="textMuted">{body}</Txt> : null}
-        </View>
+        {title ? (
+          <View style={styles.titles}>
+            {step ? <Txt variant="smallStrong" tone="accentText" accessibilityElementsHidden importantForAccessibility="no">{step.kicker ?? step.label}</Txt> : null}
+            <Txt variant="h1" accessibilityRole="header">{title}</Txt>
+            {body ? <Txt tone="textMuted">{body}</Txt> : null}
+          </View>
+        ) : null}
         {children}
       </ScrollView>
       {footer ? <View style={[styles.foot, { paddingBottom: Math.max(insets.bottom, space.md) }]}>{footer}</View> : null}

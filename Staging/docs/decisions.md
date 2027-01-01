@@ -2488,3 +2488,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Real emoji from Google's Noto Emoji (SIL OFL 1.1, free, listed in Third-party notices): slightly smiling, smiling eyes, star-struck, built by `scripts/build-emoji.py` as 56 dp WebP at 1x/2x/3x (60 KB).
 - Motion on the native driver: cards pop in one by one; a pick bounces and wiggles its emoji, dims the others, sends a ripple (Fully adds a ring of sparkles) and then floats gently. Lite mode and Reduce Motion show the states without motion; loops stop when the sheet closes or the app is in the background. Selection haptic on pick, success haptic on Done; Done sends once per opening.
 - Shared: `HELP_SCORES`, `parseHelpScore`; `reportProblem` takes an optional `score`, kept only when it helped, on the same report key (a key from another plant is refused). Tested.
+
+## Snap result screen, variant 9 (2027-01-01)
+- Order by importance: the photo with a light badge (white, coloured text: green counted, amber checking or waiting, red retake, grey already today); the Send bar on the photo (watchers' nicknames, a full 44 dp Send); one result card (soft round icon top left in the state's colour, heading, one line, then what was earned under the text column); tips and notes in cards; the one-time reminder; the optional stage card; then at most two actions.
+- Actions: Snap {plant} next + Done; retake + "Think this is a mistake?"; offline: See the queue + Done; harvest day: Harvest now + Done only (founder). Share your streak milestone moved into the result card as a quiet link.
+- FlowScreen's title became optional so a screen can carry its heading inside a card. Parts live in `src/features/checkin/ResultParts.tsx`.

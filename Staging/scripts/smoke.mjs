@@ -2099,7 +2099,7 @@ try {
       await page.mouse.up();
     }
   }
-  await page.getByText(/Live capture verified|Snap counted/).first().waitFor({ timeout: 15000 }).catch(async () => {
+  await page.getByText(/^Day \d+ counted$/).first().waitFor({ timeout: 15000 }).catch(async () => {
     errors.push(`check-in result did not show. Page: ${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`);
   });
   // The day's first counted snap opens the streak splash (the number in a glowing star, the week, confetti).
@@ -2111,7 +2111,17 @@ try {
   if (await page.locator('[data-testid="streak-splash"]').count()) errors.push("Let's go! should close the streak splash");
   await expectText('Day 6 counted', 'result shows the day that counted');
   await expectText('What stage is it?', 'optional stage tap after a snap');
-  await expectText('XP for this snap', 'result explains the XP');
+  if (!(await page.getByText(/^\+\d+ XP/).count())) errors.push('the result card should say the XP earned');
+  // Result layout (founder, 1 Jan 2027): a light badge on the photo, the Send bar on it, one result card.
+  if (!(await page.locator('[data-testid="result-badge"]:visible').count())) errors.push('the photo should carry the result badge');
+  if (!(await page.locator('[data-testid="result-card"]:visible').count())) errors.push('the result should sit in one card');
+  await expectText('Send to watchers', 'the Send bar sits on the photo');
+  {
+    const bar = await page.locator('[data-testid="send-snap"]:visible').first().boundingBox().catch(() => null);
+    const pic = await page.locator('[data-testid="result-badge"]:visible').first().boundingBox().catch(() => null);
+    if (!bar || bar.height < 43) errors.push(`Send should be a full 44 dp button (${bar?.height})`);
+    if (bar && pic && bar.y < pic.y) errors.push('Send should sit below the badge, along the bottom of the photo');
+  }
   await shot('check-in');
   // PRD 9.3: the notification ask comes after the first counted snap, once.
   await page.getByText('Get your daily reminder').first().waitFor({ timeout: 5000 }).catch(() => errors.push('notification ask should follow the first counted snap'));

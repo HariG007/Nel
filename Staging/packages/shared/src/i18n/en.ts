@@ -3132,6 +3132,16 @@ export const en = {
   'doctor.rate.little': 'A little',
   'doctor.rate.somewhat': 'Somewhat',
   'doctor.rate.fully': 'Fully',
+  'res.send.title': 'Send to watchers',
+  'res.send.loading': 'Your followers',
+  'res.send.none': 'Or share outside Nel',
+  'res.send.two': '{a}, {b}',
+  'res.send.many': '{a}, {b} +{n}',
+  'res.send.again': 'Send more',
+  'res.stage.optional': 'Optional',
+  'res.badge.rejected': 'Not counted yet',
+  'res.badge.already': 'Counted earlier today',
+  'res.newBadge': 'New badge',
 } as const;
 
 export type MessageKey = keyof typeof en;

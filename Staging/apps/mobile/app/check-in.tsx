@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import {
-  canTapStage, celebrate, color as colors, expectedStage, formatClock, getPlant, hashSeed, istDayKey, MILESTONES, radius, space,
+  canTapStage, celebrate, expectedStage, formatClock, getPlant, hashSeed, istDayKey, MILESTONES,
   STAGE_TAPS, streakMilestone, themeIndexFor,
   type CheckInOutcome, type CountedSnap, type MessageKey, type MilestoneKey, type Stage,
 } from '@nel/shared';
-import { failureOf, useConsents, useSetStage, useSettings } from '../src/services';
+import { failureOf, useConsents, useSetStage, useSettings, useSnapTargets } from '../src/services';
 import { useCheckIn } from '../src/state/checkin';
 import { useSplashPreview } from '../src/state/splashPreview';
 import { snapKey, useSnapSends } from '../src/state/snapSends';
@@ -15,7 +15,8 @@ import { shortDay, weekdayShort } from '../src/lib/dates';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { askNotificationPermission, scheduleDailyReminder } from '../src/lib/notifications';
-import { AskPanel, Button, Chip, DetailRows, FlowScreen, Icon, MilestoneCard, Note, Row, StreakSplash, Txt, type IconName } from '../src/ui';
+import { AskPanel, Button, FlowScreen, Note, StreakSplash, type IconName } from '../src/ui';
+import { OutcomeCard, ResultNote, SnapPhoto, StageCard, type ResultTone } from '../src/features/checkin/ResultParts';
 
 const TITLE: Record<CheckInOutcome['kind'], MessageKey> = {
   pass: 'res.pass', soft_pass: 'res.soft', review: 'res.review', rejected: 'res.rejected', queued: 'res.queued',
@@ -55,6 +56,9 @@ export default function CheckInResultScreen() {
   const [asking, setAsking] = useState(false);
   const [denied, setDenied] = useState(false);
   const sends = useSnapSends((s) => s.sent);
+  const dayKey = istDayKey(new Date());
+  const lastGrow = useCheckIn((s) => s.last?.growId ?? '');
+  const targets = useSnapTargets(lastGrow, dayKey);
   const themeOffset = useSplashPreview((s) => s.offset);
   // Every counted snap opens the streak splash (late snaps from the offline queue were celebrated nowhere live,
   // so they go straight to the result). Decided once, so a re-render never shows it again.
@@ -70,13 +74,12 @@ export default function CheckInResultScreen() {
   const c = counted(outcome);
   const milestone: MilestoneKey | null = c?.milestone ?? (leaves ? 'first_leaves' : null);
   const reminderTime = settings.data?.reminderTime ?? '07:30';
-  const today = istDayKey(new Date());
+  const today = dayKey;
   const showAsk = !!c && !c.late && consents.data?.notifications === true
     && (notif.state === 'unasked' || (notif.state === 'later' && notif.day !== today));
 
   const body =
-    outcome.kind === 'soft_pass' ? outcome.hint
-    : outcome.kind === 'review' ? outcome.message
+    outcome.kind === 'review' ? outcome.message
     : outcome.kind === 'rejected' ? outcome.hint
     : outcome.kind === 'queued' ? t('res.queued.body', { h: outcome.expiresInHours })
     : undefined;
@@ -120,19 +123,6 @@ export default function CheckInResultScreen() {
   // A counted snap on or after the earliest harvest day is the final photo: offer Harvest now (PRD 5.4).
   const harvestReady = !!c && c.plantDay >= getPlant(last.plantId).cycle.min;
 
-  const xpRows: Array<{ icon: IconName; label: string; text: string }> = [];
-  if (c) {
-    xpRows.push({ icon: 'flame', label: t('res.row.streak'), text: t('res.streak', { n: c.streak }) });
-    xpRows.push({
-      icon: c.morning ? 'sunny' : 'sparkles',
-      label: t('res.row.xp'),
-      text: c.xp > 0 ? (c.morning ? t('res.row.xpMorning', { n: c.xp }) : t('res.row.xpSnap', { n: c.xp })) : t('res.row.xpNone'),
-    });
-    if (c.bonusXp > 0) xpRows.push({ icon: 'star', label: t('res.row.bonus'), text: t('res.row.bonusText', { n: c.bonusXp, d: c.streak }) });
-    if (c.milestoneXp > 0 && c.milestone) xpRows.push({ icon: 'trophy', label: t('res.row.milestone'), text: t('res.row.milestoneXp', { n: c.milestoneXp, name: t(`ms.${c.milestone}` as MessageKey) }) });
-    if (c.credits > 0) xpRows.push({ icon: 'wallet-outline', label: t('res.row.credits'), text: t('res.row.creditsText', { n: c.credits }) });
-  }
-
   const seed = hashSeed(`${last.growId}:${today}`);
   const story = c ? splashStory(c, plant, t, locale) : null;
   const splashWeek = c ? c.week.map((d) => ({
@@ -140,31 +130,54 @@ export default function CheckInResultScreen() {
     a11y: `${shortDay(d.day, locale)}: ${t(`cel.cell.${d.state}` as MessageKey)}`,
   })) : [];
 
+  // What the snap did, in one card: counted (with what it earned), being checked, retake, already today, or queued.
+  const outcomeCard = ((): { tone: ResultTone; icon: IconName; title: string; body?: string; earned?: Array<{ icon: IconName; text: string }>; link?: { icon: IconName; label: string; onPress: () => void } } => {
+    if (c) {
+      const earned: Array<{ icon: IconName; text: string }> = [];
+      if (milestone) earned.push({ icon: 'flame', text: t('res.streak', { n: c.streak }) });
+      earned.push(c.xp > 0
+        ? { icon: c.morning ? 'sunny' : 'sparkles', text: c.morning ? `${t('res.xp', { n: c.xp })} · ${t('res.morning')}` : t('res.xp', { n: c.xp }) }
+        : { icon: 'sparkles', text: t('res.row.xpNone') });
+      if (c.bonusXp > 0) earned.push({ icon: 'star', text: t('res.bonus', { n: c.bonusXp }) });
+      if (c.milestoneXp > 0 && c.milestone) earned.push({ icon: 'trophy', text: t('res.row.milestoneXp', { n: c.milestoneXp, name: t(`ms.${c.milestone}` as MessageKey) }) });
+      else if (milestone && MILESTONES[milestone].badge) earned.push({ icon: 'trophy', text: t('res.newBadge') });
+      if (c.credits > 0) earned.push({ icon: 'wallet-outline', text: t('res.row.creditsText', { n: c.credits }) });
+      // A streak milestone can go to the feed as a collage of this plant's journal (founder, 29 Dec 2026).
+      const link = c.story.kind === 'grow' && streakMilestone(c.streak)
+        ? { icon: 'share-up-outline' as const, label: t('res.shareMilestone', { n: c.streak }), onPress: () => router.push({ pathname: '/post/[growId]', params: { growId: last.growId } }) }
+        : undefined;
+      return milestone
+        ? { tone: 'ok', icon: MILESTONE_ICON[milestone], title: t(`ms.${milestone}` as MessageKey), body: t(`ms.${milestone}.tip` as MessageKey), earned, link }
+        : { tone: 'ok', icon: 'flame', title: t('res.streak', { n: c.streak }), body: title, earned, link };
+    }
+    if (outcome.kind === 'review') return { tone: 'wait', icon: 'time-outline', title, body };
+    if (outcome.kind === 'queued') return { tone: 'wait', icon: 'cloud-offline-outline', title, body };
+    if (outcome.kind === 'rejected' && outcome.reason === 'already_today') return { tone: 'quiet', icon: 'checkmark', title, body };
+    return { tone: 'bad', icon: 'refresh', title, body };
+  })();
+
+  const badge: { tone: ResultTone; icon: IconName; text: string } | null =
+    c ? { tone: 'ok', icon: 'shield-checkmark', text: t('res.dayCounted', { n: c.plantDay }) }
+    : outcome.kind === 'review' ? { tone: 'wait', icon: 'time-outline', text: t('res.badge.review') }
+    : outcome.kind === 'queued' ? { tone: 'wait', icon: 'cloud-offline-outline', text: t('res.badge.queued') }
+    : outcome.kind === 'rejected' && outcome.reason === 'already_today' ? { tone: 'quiet', icon: 'checkmark', text: t('res.badge.already') }
+    : outcome.kind === 'rejected' ? { tone: 'bad', icon: 'alert-circle-outline', text: t('res.badge.rejected') }
+    : null;
+
+  const people = (targets.data?.people ?? []).map((p) => p.nickname).filter((n) => n.trim().length > 0);
+  const send = c && !c.late ? {
+    people,
+    sent: sends[snapKey(last.growId, today)] ?? 0,
+    loading: targets.isPending,
+    onPress: () => router.push({ pathname: '/send/[growId]', params: { growId: last.growId, day: today } }),
+  } : null;
+
+  const doneButton = (primary: boolean) => <Button label={t('common.done')} variant={primary ? 'primary' : 'ghost'} size="lg" full onPress={toGarden} />;
+
   return (
     <View style={styles.root}>
     <FlowScreen
-      top={
-        <View>
-        <View style={styles.photo} accessible accessibilityLabel={t('res.yourSnap')}>
-          {last.photoUri && !lite ? (
-            <Image source={{ uri: last.photoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-          ) : (
-            <View style={[StyleSheet.absoluteFill, styles.center]}><Icon name="camera-outline" size={36} tone="accentText" /></View>
-          )}
-          {c ? (
-            <View style={[styles.badge, styles.badgeOk]}><Icon name="shield-checkmark" size={16} tone="textOnAccent" /><Txt variant="smallStrong" tone="textOnAccent">{t('res.dayCounted', { n: c.plantDay })}</Txt></View>
-          ) : outcome.kind === 'review' || outcome.kind === 'queued' ? (
-            <View style={[styles.badge, styles.badgeWait]}>
-              <Icon name={outcome.kind === 'review' ? 'time-outline' : 'cloud-offline-outline'} size={16} tone="warningText" />
-              <Txt variant="smallStrong" tone="warningText">{outcome.kind === 'review' ? t('res.badge.review') : t('res.badge.queued')}</Txt>
-            </View>
-          ) : null}
-        </View>
-        {c && !c.late ? <SendPill count={sends[snapKey(last.growId, today)] ?? 0} onPress={() => router.push({ pathname: '/send/[growId]', params: { growId: last.growId, day: today } })} /> : null}
-        </View>
-      }
-      title={title}
-      body={body}
+      top={<SnapPhoto uri={last.photoUri && !lite ? last.photoUri : null} badge={badge} send={send} />}
       footer={
         outcome.kind === 'rejected' && outcome.reason !== 'already_today' ? (
           <>
@@ -174,40 +187,27 @@ export default function CheckInResultScreen() {
         ) : outcome.kind === 'queued' ? (
           <>
             <Button label={t('queue.see')} icon="cloud-offline-outline" size="lg" full onPress={() => router.replace('/queue')} />
-            <Button label={t('common.done')} variant="ghost" size="lg" full onPress={toGarden} />
+            {doneButton(false)}
           </>
-        ) : (
+        ) : harvestReady ? (
+          // Harvest day: two actions only (founder, 1 Jan 2027). The next plant waits on the garden.
           <>
-            {/* A streak milestone can go to the feed as a collage of this plant's journal (founder, 29 Dec 2026). */}
-            {c && c.story.kind === 'grow' && streakMilestone(c.streak) ? (
-              <Button label={t('res.shareMilestone', { n: c.streak })} icon="share-up-outline" size="lg" full variant="secondary" onPress={() => router.push({ pathname: '/post/[growId]', params: { growId: last.growId } })} />
-            ) : null}
-            {harvestReady ? (
-              <Button label={t('res.harvestNow')} icon="content-cut" size="lg" full onPress={() => router.replace({ pathname: '/harvest/[id]', params: { id: last.growId } })} />
-            ) : null}
-            {next ? (
-              <Button label={t('res.next', { plant: getPlant(next.plantId).name[locale] })} icon="camera" size="lg" full variant={harvestReady ? 'secondary' : 'primary'} onPress={() => router.replace({ pathname: '/camera', params: { growId: next.growId } })} />
-            ) : null}
-            <Button label={t('common.done')} variant={next || harvestReady ? 'ghost' : 'primary'} size="lg" full onPress={toGarden} />
+            <Button label={t('res.harvestNow')} icon="content-cut" size="lg" full onPress={() => router.replace({ pathname: '/harvest/[id]', params: { id: last.growId } })} />
+            {doneButton(false)}
           </>
-        )
+        ) : next ? (
+          <>
+            <Button label={t('res.next', { plant: getPlant(next.plantId).name[locale] })} icon="camera" size="lg" full onPress={() => router.replace({ pathname: '/camera', params: { growId: next.growId } })} />
+            {doneButton(false)}
+          </>
+        ) : doneButton(true)
       }
     >
-      {c?.late ? <Note icon="cloud-offline-outline">{t('res.late')}</Note> : null}
+      <OutcomeCard {...outcomeCard} testID="result-card" />
 
-      {milestone ? (
-        <MilestoneCard
-          key={milestone}
-          icon={MILESTONE_ICON[milestone]}
-          title={t(`ms.${milestone}` as MessageKey)}
-          body={`${t(`ms.${milestone}.tip` as MessageKey)}${MILESTONES[milestone].badge ? ` ${t('ms.badge')}` : ''}`}
-          foot={t('ms.cheer')}
-        />
-      ) : null}
-
-      {xpRows.length ? <DetailRows items={xpRows} /> : null}
-
-      {tip ? <Note icon="bulb-outline">{`${t(`cam.issue.${tip}` as MessageKey)}. ${t(`cam.issue.${tip}.body` as MessageKey)}`}</Note> : null}
+      {c?.late ? <ResultNote icon="cloud-offline-outline">{t('res.late')}</ResultNote> : null}
+      {outcome.kind === 'soft_pass' && outcome.hint ? <ResultNote icon="bulb-outline">{outcome.hint}</ResultNote> : null}
+      {tip ? <ResultNote icon="bulb-outline">{`${t(`cam.issue.${tip}` as MessageKey)}. ${t(`cam.issue.${tip}.body` as MessageKey)}`}</ResultNote> : null}
 
       {showAsk && !denied ? (
         <AskPanel icon="bell-outline" title={t('notif.ask.title')} body={t('notif.ask.body', { time: formatClock(reminderTime) })}>
@@ -218,16 +218,12 @@ export default function CheckInResultScreen() {
       {denied ? <Note icon="bell-outline">{t('notif.denied')}</Note> : null}
 
       {stageable ? (
-        <View style={styles.stage}>
-          <Txt variant="h3">{t('res.stage.title')}</Txt>
-          <Txt variant="small" tone="textMuted">{t('res.stage.body')}</Txt>
-          <Row wrap gap={space.xs}>
-            {STAGE_TAPS.map((s) => (
-              <Chip key={s} label={t(`stage.${s}` as MessageKey)} selected={stage === s} onPress={() => pick(s)} />
-            ))}
-          </Row>
-          {suggested !== 'sown' ? <Txt variant="small" tone="textMuted">{t('res.stage.hint', { plant, stage: t(`stage.${suggested}` as MessageKey), n: last.day })}</Txt> : null}
-        </View>
+        <StageCard
+          taps={STAGE_TAPS}
+          picked={stage}
+          onPick={pick}
+          hint={suggested !== 'sown' ? t('res.stage.hint', { plant, stage: t(`stage.${suggested}` as MessageKey), n: last.day }) : null}
+        />
       ) : null}
     </FlowScreen>
     {splash && c && story ? (
@@ -292,36 +288,6 @@ function splashStory(c: CountedSnap, plant: string, t: T, locale: Parameters<typ
   }
 }
 
-/** Send this snap to people (PRD 7.14): a glass pill on the photo; after sending it says to how many. */
-function SendPill({ count, onPress }: { count: number; onPress: () => void }) {
-  const t = useT();
-  const label = count ? (count === 1 ? t('sn.sentCountOne') : t('sn.sentCount', { count })) : t('sn.send');
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={count ? `${label}. ${t('sn.sendA11y')}` : t('sn.sendA11y')}
-      hitSlop={8}
-      testID="send-snap"
-      style={({ pressed }) => [styles.send, pressed && styles.sendPressed]}
-    >
-      <Icon name={count ? 'checkmark' : 'send-outline'} size={16} tone="textOnPrimary" />
-      <Txt variant="smallStrong" tone="textOnPrimary">{label}</Txt>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  send: {
-    position: 'absolute', right: space.sm, top: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36,
-    paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.scrim,
-  },
-  sendPressed: { transform: [{ scale: 0.97 }] },
-  photo: { aspectRatio: 4 / 3, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.accentSoft },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', left: space.sm, bottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 6 },
-  badgeOk: { backgroundColor: colors.accent },
-  badgeWait: { backgroundColor: colors.warningSoft },
-  stage: { gap: space.xs },
 });
