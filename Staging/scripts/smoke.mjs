@@ -268,11 +268,19 @@ async function closeInsight() {
   } catch (e) {
     // Say what covers it, then press it anyway so the run can go on.
     const box = await btn.boundingBox().catch(() => null);
-    const top = box ? await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return el ? `${el.tagName}${el.getAttribute('data-testid') ? '#' + el.getAttribute('data-testid') : ''}` : 'nothing'; }, [box.x + box.width / 2, box.y + box.height / 2]) : 'no box';
-    errors.push(`could not tap the insight's Close (${String(e.message).split('\n')[0].slice(0, 120)}; on top: ${top})`);
-    await btn.click({ timeout: 4000, force: true }).catch(() => undefined);
+    const top = box ? await page.evaluate(([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      if (!el) return 'nothing';
+      let a = el; const trail = [];
+      while (a && trail.length < 6) { const id = a.getAttribute && a.getAttribute('data-testid'); if (id) trail.push(id); a = a.parentElement; }
+      return `${el.tagName} label=${el.getAttribute('aria-label')} role=${el.getAttribute('role')} z=${getComputedStyle(el).zIndex} in [${trail.join(' < ')}]`;
+    }, [box.x + box.width / 2, box.y + box.height / 2]) : 'no box';
+    errors.push(`could not tap the insight's Close (${String(e.message).split('\n').slice(0, 6).join(' | ').slice(0, 600)}; on top: ${top})`);
+    await btn.click({ timeout: 4000, force: true }).catch((x) => errors.push(`forced Close failed too: ${String(x.message).split('\n')[0]}`));
   }
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(900);
+  const left = { panel: await page.locator('[data-testid="sheet-panel"]:visible').count(), route: await page.locator('[data-testid="insight-route"]').count() };
+  if (left.panel || left.route) errors.push(`after Close the insight should be gone (panel ${left.panel}, route ${left.route})`);
 }
 
 async function tap(label, role) {
