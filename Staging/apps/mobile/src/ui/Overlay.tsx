@@ -28,6 +28,8 @@ type SheetScrollLink = {
   scrollY: Animated.Value;
   /** Room above the content while the sheet can grow: the panel's start height sits this far down. */
   top: number;
+  /** Room below the content when a filling sheet is taller than its content, so it can still scroll to full height. */
+  bottom: number;
   /** Where the scroller snaps: at its start height or full height, never halfway (undefined when it cannot grow). */
   snap?: number[];
   /** Holds the scroller still on screen while the panel around it moves (so the finger never fights the panel). */
@@ -78,7 +80,7 @@ export function SheetScrollView({ children, onLayout, onContentSizeChange, onScr
         keyboardShouldPersistTaps="handled"
         {...rest}
         style={[style, { transform: [{ translateY: link.counter }] }]}
-        contentContainerStyle={link.top ? { paddingTop: link.top } : undefined}
+        contentContainerStyle={link.top || link.bottom ? { paddingTop: link.top, paddingBottom: link.bottom } : undefined}
         bounces={false}
         overScrollMode="never"
         scrollEventThrottle={16}
@@ -112,8 +114,8 @@ export function SheetFooter({ children, style }: { children: ReactNode; style?: 
   );
 }
 
-type Geo = { start: number; full: number; grows: boolean };
-const FLAT: Geo = { start: 0, full: 0, grows: false };
+type Geo = { start: number; full: number; grows: boolean; pad: number };
+const FLAT: Geo = { start: 0, full: 0, grows: false, pad: 0 };
 type SheetMoves = {
   setDrag: (v: number) => void;
   /** To full height (true) or back to the start height, by scrolling the content. */
@@ -138,12 +140,14 @@ type SheetMoves = {
  * height a pull past a quarter of the panel or a flick closes, anything less springs back. A flick up on the handle
  * grows the sheet. Reduce Motion fades the panel in and out; Lite mode moves at once.
  */
-export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, icon, closeButton, tone = 'surface', onHidden }: {
+export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, fill = false, icon, closeButton, tone = 'surface', onHidden }: {
   visible: boolean; onClose: () => void; title: string; children: ReactNode;
   /** False when the content brings its own scroller (use SheetScrollView for it). */
   scroll?: boolean;
   /** The most of the screen it opens at (0.85 by default; the insight sheets open at half, founder 1 Jan 2027). */
   start?: number;
+  /** Grow to the whole screen on scroll even when the content is shorter than that (the insight sheets). */
+  fill?: boolean;
   /** A round icon before the title. */
   icon?: IconName;
   /** A Close button at the end of the title row (the title row stays put while the content scrolls). */
@@ -181,6 +185,8 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
   }, [mounted]);
   const hidden = useRef(onHidden);
   hidden.current = onHidden;
+  const fillRef = useRef(fill);
+  fillRef.current = fill;
   const scrim = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
@@ -216,11 +222,14 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
     if (!chrome) return;
     const natural = Math.round(chrome + content);
     const start = Math.min(natural, maxStart);
-    const full = Math.min(natural, maxFull);
+    // A filling sheet (the insights) grows to the whole screen once its content is longer than the start height,
+    // with room below short content so the scroll can still carry it there.
+    const full = fillRef.current && natural > start ? maxFull : Math.min(natural, maxFull);
     const room = full - start;
     const grows = geoNow.current.grows ? room >= MIN_GROW / 2 : room >= MIN_GROW;
-    const next = { start, full, grows };
-    setGeo((g) => (Math.abs(g.start - next.start) < 1 && Math.abs(g.full - next.full) < 1 && g.grows === next.grows ? g : next));
+    const pad = grows ? Math.max(0, full - natural) : 0;
+    const next = { start, full, grows, pad };
+    setGeo((g) => (Math.abs(g.start - next.start) < 1 && Math.abs(g.full - next.full) < 1 && g.grows === next.grows && Math.abs(g.pad - next.pad) < 1 ? g : next));
   };
   const schedule = useRef(() => {
     if (m.current.raf) return;
@@ -228,7 +237,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
   }).current;
   useEffect(() => () => { if (m.current.raf) cancelAnimationFrame(m.current.raf); }, []);
   // A new screen size (rotation, split screen) or status bar: measure again.
-  useEffect(() => schedule(), [maxStart, maxFull, schedule]);
+  useEffect(() => schedule(), [maxStart, maxFull, fill, schedule]);
   // Content that shrank below the start height cannot stay grown.
   useEffect(() => { if (!geo.grows) live.current.expanded = false; }, [geo.grows]);
 
@@ -359,11 +368,12 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
     gesture: contentGesture,
     scrollY,
     top: delta,
+    bottom: geo.pad,
     snap: delta > 0 ? [delta] : undefined,
     counter,
     footerShift: counter,
     ...reports,
-  }), [contentGesture, scrollY, delta, counter, reports]);
+  }), [contentGesture, scrollY, delta, geo.pad, counter, reports]);
 
   // Until the panel is measured it waits a full screen below, so it never flashes in place.
   const shown = geo.grows ? geo.full : panelH;

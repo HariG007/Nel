@@ -2655,11 +2655,11 @@ try {
     await page.waitForTimeout(400);
   }
   await shot('insight-weather');
-  await tap('Close', 'button');
+  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
   await page.getByText("Today's care").first().waitFor({ timeout: 8000 }).catch(() => errors.push('closing the sheet should return to the hub'));
   await tapRx('button', /^Market price:/);
   await page.getByText('Microgreens are not sold at mandis', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('mustard price should say it is the mature leaf'));
-  await tap('Close', 'button');
+  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
   // Plant SOS is descoped (founder, 29 Dec 2026): the plant page has no Ask for help.
   if (await page.getByRole('button', { name: /^Ask for help\./ }).count()) errors.push('the plant page should have no Plant SOS');
   // Part 36: the mustard hub lists growers of the same plant; a chat that exists opens (Karthik, Priya's request).
@@ -2767,13 +2767,13 @@ try {
       if (want !== pct) errors.push(`the change (${pct}%) should match the weekly bars (${nums[2]} → ${nums[3]} is ${want}%)`);
     } else if (!/steady/.test(txt ?? '')) errors.push(`could not read the price and bars (${txt} | ${bars})`);
   }
-  await tap('Close', 'button');
+  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
   await tapRx('button', /^Pests and problems:/);
   await page.getByText('This month near you').first().waitFor({ timeout: 8000 }).catch(() => errors.push('pests sheet should show the monthly note'));
   await expectText('KVK', 'no chemical doses, ask the KVK');
   if ((await page.getByRole('button', { name: 'Check with Plant Doctor' }).count()) !== 1) errors.push('the pests sheet should offer Plant Doctor once, not on every card');
   await shot('insight-pests');
-  await tap('Close', 'button');
+  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
   // The sample coriander was fed 3 days ago: the card says so and does not nudge (there is no schedule yet).
   if (!(await page.getByText(/^Natural · fed /).count())) errors.push('the Feeding card should show the plan and when it was last fed');
   if (await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count()) errors.push('a fed plan should not nudge');
@@ -2787,7 +2787,7 @@ try {
   await tap('Switch option', 'button');
   await tapRx('radio', /^Artificial/);
   await page.getByText('Feeding plan: Artificial').first().waitFor({ timeout: 8000 }).catch(() => errors.push('switching should show the artificial plan'));
-  await tap('Close', 'button');
+  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
   await page.waitForTimeout(800);
   if (!(await page.getByText(/^Artificial · fed /).count())) errors.push('the Feeding card should follow the switch to artificial');
   if (await page.getByText('Feeding plan: Artificial').count()) errors.push('the plan should live in the sheet, not on the plant page');

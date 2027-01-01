@@ -45,7 +45,7 @@ export default function InsightSheet() {
   };
   return (
     <View style={styles.sheet} testID="insight-route">
-      <Sheet visible={open} onClose={() => setOpen(false)} onHidden={leave} title={t(INSIGHT_TITLE[topic])} icon={INSIGHT_ICON[topic]} closeButton start={0.5} tone="bg">
+      <Sheet visible={open} onClose={() => setOpen(false)} onHidden={leave} title={t(INSIGHT_TITLE[topic])} icon={INSIGHT_ICON[topic]} closeButton start={0.5} fill tone="bg">
         {ins.isPending ? (
           <LoadingState rows={4} />
         ) : ins.isError || !ins.data ? (
