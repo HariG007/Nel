@@ -2667,8 +2667,21 @@ try {
   }
   await tapRx('button', /^Market price:/);
   await page.getByText('Last 4 weeks').first().waitFor({ timeout: 8000 }).catch(() => errors.push('price sheet should show the 4-week trend'));
-  await expectText('Wholesale mandi price for Coriander(Leaves)', 'honest wholesale label');
+  await expectText('Wholesale mandi price for Coriander (leaves)', 'honest wholesale label, tidy name');
+  await page.waitForTimeout(700); // let the bars rise
   await shot('insight-price');
+  {
+    // Variant 3: the latest price with where it is from, four weekly bars, and a change that matches the bars.
+    if (!(await page.getByText(/^Latest report, .* · Bengaluru mandi$/).count())) errors.push('the price should say it is the latest report and where');
+    const txt = await page.locator('[data-testid="price-now"]').first().getAttribute('aria-label').catch(() => '');
+    const bars = await page.getByRole('img', { name: /^3 wk ago: / }).first().getAttribute('aria-label').catch(() => '');
+    const nums = [...(bars ?? '').matchAll(/₹(\d+(?:\.\d)?)\/kg/g)].map((m) => Number(m[1]));
+    const pct = Number(((txt ?? '').match(/(up|down) (\d+)%/) ?? [])[2] ?? NaN);
+    if (nums.length === 4 && Number.isFinite(pct)) {
+      const want = Math.round(Math.abs((nums[3] - nums[2]) / nums[2]) * 100);
+      if (want !== pct) errors.push(`the change (${pct}%) should match the weekly bars (${nums[2]} → ${nums[3]} is ${want}%)`);
+    } else if (!/steady/.test(txt ?? '')) errors.push(`could not read the price and bars (${txt} | ${bars})`);
+  }
   await tap('Close', 'button');
   await tapRx('button', /^Pests and problems:/);
   await page.getByText('This month near you').first().waitFor({ timeout: 8000 }).catch(() => errors.push('pests sheet should show the monthly note'));

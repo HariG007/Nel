@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  mandiFor, priceSummary, pickPrice, perKg, weatherGroup, weatherConditions, weatherTip, pestsFor, recipesFor,
+  mandiFor, priceSummary, pickPrice, perKg, shownPerKg, commodityLabel, weatherGroup, weatherConditions, weatherTip, pestsFor, recipesFor,
   canShowPartner, showStruggles, STRUGGLE_NAME, CHEMICAL_NOTE, PANCHAGAVYA, NSKE, PESTS, WEATHER_TIPS, type PricePoint, type PartnerCard, type PartnerMemory,
 } from '../src/domain/insights.ts';
 import { addDays } from '../src/domain/time.ts';
@@ -125,4 +125,16 @@ test('sponsored card: flag, setting, matching product, paperwork, hide, not inte
   assert.equal(ok({}, { shownDays: three }), false, 'three days this week already');
   assert.equal(ok({}, { shownDays: [...three.slice(0, 2), TODAY] }), true, 'today already counted');
   assert.equal(ok({}, { shownDays: [addDays(TODAY, -7), addDays(TODAY, -8), addDays(TODAY, -9)] }), true, 'older days drop out');
+});
+
+test('market price: the change matches the weekly prices as shown, and names read cleanly', () => {
+  // Week averages ₹44.4 and ₹39.6 show as ₹44 and ₹40, so the change reads 10%, not the unrounded 12%.
+  const p = priceSummary(series(13, 0, (ago) => (ago < 7 ? 4440 : 3960)), TODAY);
+  assert.deepEqual(p?.weeks.slice(2), [39.6, 44.4]);
+  assert.equal(p?.changePct, 10);
+  assert.equal(shownPerKg(44.4), 44);
+  assert.equal(shownPerKg(8.25), 8.3);
+  assert.equal(commodityLabel('Coriander(Leaves)'), 'Coriander (leaves)');
+  assert.equal(commodityLabel(' Spinach '), 'Spinach');
+  assert.equal(commodityLabel('Onion Green'), 'Onion Green');
 });

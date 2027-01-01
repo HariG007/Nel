@@ -3142,6 +3142,12 @@ export const en = {
   'res.badge.rejected': 'Not counted yet',
   'res.badge.already': 'Counted earlier today',
   'res.newBadge': 'New badge',
+  'ins.price.weeksAgoShort': '{n} wk ago',
+  'ins.price.latest': 'Latest report, {date} · {place} mandi',
+  'ins.price.latestState': 'Latest report, {date} · {place} average',
+  'ins.price.weekly': 'Weekly average',
+  'ins.price.rupees': '₹{price}',
+  'ins.price.noReportShort': 'None',
 } as const;
 
 export type MessageKey = keyof typeof en;

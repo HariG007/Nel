@@ -30,7 +30,7 @@ export { GlassHeader, type GlassHeaderProps } from './GlassHeader';
 export { HEADER_BAR, PANEL_GAP, ROUND_BUTTON, RoundButton, BarPill, BarRow, TopBar, PanelCorners, LargeTitle, ListGroup, GroupRow, GroupLabel, OnSurfaceProvider } from './Shell';
 export { SidePanel } from './SidePanel';
 export { GlassLayers, OnGlassProvider, useGlassState } from './GlassChrome';
-export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter } from './Insights';
+export { InsightCard, InsightGrid, InsightSkeleton, TrendLine, SourceFooter, PriceBars } from './Insights';
 export { GlowUp, type GlowFrame } from './GlowUp';
 export { FilterBar, FilterButton } from './FilterBar';
 export { StoryBars, SproutLoop, CameraFade, VitalityChip, CameraAction, PlayerBadge, PlayerPage, type LoopFrameView } from './Sprouts';

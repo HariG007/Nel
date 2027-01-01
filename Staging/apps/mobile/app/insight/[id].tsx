@@ -4,11 +4,11 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  STRUGGLE_NAME, canShowPartner, color as colors, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
+  STRUGGLE_NAME, canShowPartner, color as colors, commodityLabel, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
   type InsightForecastDay, type InsightTopic, type PlantInsights, type Recipe, type Source,
 } from '@nel/shared';
 import {
-  Button, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, PartnerCard, Pill, Row,
+  Button, Card, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, PartnerCard, Pill, PriceBars, Row,
   SourceFooter, TrendLine, Txt, type IconName,
 } from '../../src/ui';
 import { failureOf, useGrow, usePlantInsights, useSettings } from '../../src/services';
@@ -97,37 +97,47 @@ function useSample(d: PlantInsights, source: string): string | undefined {
 function PriceBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
-  const lite = usePrefs((s) => s.lite);
   const p = d.price;
   const sample = useSample(d, 'Agmarknet');
   if (!p) return null;
   const s = p.summary;
   const trendIcon: IconName = s.trend === 'up' ? 'arrow-up-outline' : s.trend === 'down' ? 'arrow-down-outline' : 'remove';
-  const weekLabel = (i: number) => (i === 3 ? t('ins.price.thisWeek') : i === 2 ? t('ins.price.lastWeek') : t('ins.price.weeksAgo', { n: 3 - i }));
+  const weekLabel = (i: number) => (i === 3 ? t('ins.price.thisWeek') : i === 2 ? t('ins.price.lastWeek') : t('ins.price.weeksAgoShort', { n: 3 - i }));
   const weekText = (v: number | null) => (v === null ? t('ins.price.noReport') : t('ins.price.perKg', { price: rupees(v) }));
+  const price = t('ins.price.perKg', { price: rupees(s.perKg) });
+  const trend = trendText(t, s.trend, s.changePct);
+  const where = p.scope === 'state' ? t('ins.price.latestState', { date: shortDay(s.asOf, locale), place: p.place }) : t('ins.price.latest', { date: shortDay(s.asOf, locale), place: cityLabel(p.place) });
   return (
     <View style={styles.gap}>
-      <View style={styles.bigRow} accessible accessibilityLabel={`${t('ins.price.perKg', { price: rupees(s.perKg) })}, ${trendText(t, s.trend, s.changePct)}`}>
-        <Txt variant="h1">{t('ins.price.perKg', { price: rupees(s.perKg) })}</Txt>
-        <Pill label={trendText(t, s.trend, s.changePct)} icon={trendIcon} tone={s.trend === 'steady' ? 'neutral' : 'accent'} />
-      </View>
-      <Txt tone="textMuted">{t('ins.price.honest', { commodity: p.commodity })}</Txt>
+      {/* Card 1: the latest price, its change and where it is from (founder's pick: variant 3, barely lifted cards). */}
+      <Card tone="soft" style={styles.priceCard}>
+        <View style={styles.bigRow} accessible accessibilityLabel={`${price}, ${trend}. ${where}`} testID="price-now">
+          <Txt variant="price">{price}</Txt>
+          <Pill label={trend} icon={trendIcon} tone={s.trend === 'steady' ? 'neutral' : 'accent'} />
+        </View>
+        <Txt variant="small" tone="textMuted">{where}</Txt>
+        <Txt variant="small" tone="textMuted">{t('ins.price.honest', { commodity: commodityLabel(p.commodity) })}</Txt>
+      </Card>
       {p.label !== 'same' ? <Note icon="info-outline">{t(p.label === 'mature_leaf' ? 'ins.price.matureLeaf' : 'ins.price.matureRoot')}</Note> : null}
       {p.scope === 'state' && d.city ? <Note icon="location-outline">{t('ins.price.state', { city: cityLabel(d.city), state: p.place })}</Note> : null}
-      <FlowSection title={t('ins.price.weeks')}>
-        {!lite ? (
-          <TrendLine values={s.weeks} label={s.weeks.map((v, i) => `${weekLabel(i)}: ${weekText(v)}`).join('. ')} />
-        ) : null}
-        <View style={styles.weeks}>
-          {s.weeks.map((v, i) => (
-            <View key={i} style={styles.week} accessible accessibilityLabel={`${weekLabel(i)}: ${weekText(v)}`}>
-              <Txt variant="caption" tone="textMuted" numberOfLines={2} align="center">{weekLabel(i)}</Txt>
-              <Txt variant={i === 3 ? 'bodyStrong' : 'body'} align="center">{weekText(v)}</Txt>
-            </View>
-          ))}
+      {/* Card 2: four weekly averages as bars, this week in Magic Green. */}
+      <Card tone="soft" style={styles.priceCard}>
+        <View style={styles.cardHead}>
+          <Txt variant="bodyStrong" accessibilityRole="header" style={styles.flex}>{t('ins.price.weeks')}</Txt>
+          <Txt variant="caption" tone="textFaint">{t('ins.price.weekly')}</Txt>
         </View>
-      </FlowSection>
-      <SourceFooter sources={[p.source]} asOf={t('ins.asOf', { date: shortDay(s.asOf, locale) })} sample={sample} saved={saved} />
+        <PriceBars
+          values={s.weeks}
+          labels={s.weeks.map((_, i) => weekLabel(i))}
+          format={(v) => t('ins.price.rupees', { price: rupees(v) })}
+          empty={t('ins.price.noReportShort')}
+          label={s.weeks.map((v, i) => `${weekLabel(i)}: ${weekText(v)}`).join('. ')}
+        />
+      </Card>
+      {/* Card 3: the source and the honest notes. */}
+      <Card tone="soft" style={styles.priceCard}>
+        <SourceFooter sources={[p.source]} asOf={t('ins.asOf', { date: shortDay(s.asOf, locale) })} sample={sample} saved={saved} />
+      </Card>
     </View>
   );
 }
@@ -338,8 +348,8 @@ const styles = StyleSheet.create({
   iconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   bigRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  weeks: { flexDirection: 'row', gap: space.xs },
-  week: { flex: 1, gap: 2, paddingVertical: space.xs, borderRadius: radius.sm, backgroundColor: colors.surface, alignItems: 'center' },
+  priceCard: { padding: 18, gap: space.xs },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   list: { gap: space.xs },
   dayCard: { ...smoothBox(CARD), flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', padding: space.md },
   callout: { ...smoothBox(CALLOUT), gap: 2, padding: space.md },

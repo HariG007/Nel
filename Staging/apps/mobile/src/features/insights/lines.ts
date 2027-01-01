@@ -1,4 +1,4 @@
-import { STRUGGLE_NAME, type GrowDetail, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend, type WeatherCondition } from '@nel/shared';
+import { STRUGGLE_NAME, shownPerKg, type GrowDetail, type InsightTopic, type Locale, type MessageKey, type PlantInsights, type PriceTrend, type WeatherCondition } from '@nel/shared';
 import { shortDay } from '../../lib/dates';
 import type { IconName } from '../../ui';
 
@@ -24,7 +24,8 @@ export function trendText(t: T, trend: PriceTrend, pct: number): string {
 
 /** ₹ per kg as people say it: whole rupees, or one decimal under ₹10. */
 export function rupees(perKg: number): string {
-  return perKg >= 10 ? String(Math.round(perKg)) : perKg.toFixed(1);
+  const v = shownPerKg(perKg); // the same rounding the price change is worked out from
+  return v >= 10 ? String(v) : v.toFixed(1);
 }
 
 /** Lower-case the first letter of a title when it sits inside a sentence ("reported aphids"). */

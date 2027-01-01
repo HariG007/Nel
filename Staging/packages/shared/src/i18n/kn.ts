@@ -3141,4 +3141,10 @@ export const kn: Messages = {
   'res.badge.rejected': 'ಇನ್ನೂ ಎಣಿಕೆಯಾಗಿಲ್ಲ',
   'res.badge.already': 'ಇಂದು ಈಗಾಗಲೇ ಎಣಿಕೆಯಾಗಿದೆ',
   'res.newBadge': 'ಹೊಸ ಬ್ಯಾಡ್ಜ್',
+  'ins.price.weeksAgoShort': '{n} ವಾ. ಹಿಂದೆ',
+  'ins.price.latest': 'ಇತ್ತೀಚಿನ ವರದಿ, {date} · {place} ಮಂಡಿ',
+  'ins.price.latestState': 'ಇತ್ತೀಚಿನ ವರದಿ, {date} · {place} ಸರಾಸರಿ',
+  'ins.price.weekly': 'ವಾರದ ಸರಾಸರಿ',
+  'ins.price.rupees': '₹{price}',
+  'ins.price.noReportShort': 'ಇಲ್ಲ',
 };

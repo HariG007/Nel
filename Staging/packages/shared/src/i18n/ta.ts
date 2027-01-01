@@ -3141,4 +3141,10 @@ export const ta: Messages = {
   'res.badge.rejected': 'இன்னும் கணக்கில் இல்லை',
   'res.badge.already': 'இன்று முன்பே கணக்கிடப்பட்டது',
   'res.newBadge': 'புதிய பதக்கம்',
+  'ins.price.weeksAgoShort': '{n} வா. முன்',
+  'ins.price.latest': 'சமீபத்திய அறிக்கை, {date} · {place} மண்டி',
+  'ins.price.latestState': 'சமீபத்திய அறிக்கை, {date} · {place} சராசரி',
+  'ins.price.weekly': 'வார சராசரி',
+  'ins.price.rupees': '₹{price}',
+  'ins.price.noReportShort': 'இல்லை',
 };

@@ -61,6 +61,16 @@ export function perKg(modalPerQuintal: number): number {
   return Math.round(modalPerQuintal) / 100;
 }
 
+/** ₹ per kg as the app shows it: whole rupees from ₹10, one decimal under. Every shown price goes through this. */
+export function shownPerKg(perKgValue: number): number {
+  return perKgValue >= 10 ? Math.round(perKgValue) : Math.round(perKgValue * 10) / 10;
+}
+
+/** Agmarknet's commodity name as people read it: "Coriander(Leaves)" → "Coriander (leaves)". */
+export function commodityLabel(name: string): string {
+  return name.trim().replace(/\s*\(\s*([^)]*?)\s*\)/g, (_m, inner: string) => ` (${inner.toLowerCase()})`).replace(/\s+/g, ' ');
+}
+
 function avg(xs: number[]): number | null {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 }
@@ -81,9 +91,12 @@ export function priceSummary(points: readonly PricePoint[], today: DayKey): Pric
     const a = weekAvg(w);
     return a === null ? null : Math.round(a) / 100;
   });
-  const now = weekAvg(0);
-  const before = weekAvg(1);
-  const changePct = now !== null && before !== null && before > 0 ? Math.round(((now - before) / before) * 100) : 0;
+  // The change is worked out from the two weekly prices exactly as shown, so a grower's own sum agrees with it.
+  const now = weeks[3];
+  const before = weeks[2];
+  const a = now === null || now === undefined ? null : shownPerKg(now);
+  const b = before === null || before === undefined ? null : shownPerKg(before);
+  const changePct = a !== null && b !== null && b > 0 ? Math.round(((a - b) / b) * 100) : 0;
   const trend: PriceTrend = Math.abs(changePct) <= PRICE_STEADY_PCT ? 'steady' : changePct > 0 ? 'up' : 'down';
   return { perKg: perKg(latest.modal), changePct, trend, weeks, asOf: latest.day };
 }

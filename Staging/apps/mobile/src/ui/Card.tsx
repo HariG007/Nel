@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { color as colors, radius, shadow, space } from '@nel/shared';
 import { SmoothFill, smoothBox, type SmoothSpec } from './Smooth';
 
-export type CardTone = 'plain' | 'frost' | 'tinted' | 'today' | 'outline' | 'dashed';
+export type CardTone = 'plain' | 'soft' | 'frost' | 'tinted' | 'today' | 'outline' | 'dashed';
 
 /** Each tone's surface, drawn with smooth corners (see Smooth). */
 const SURFACE: Record<CardTone, SmoothSpec> = {
   plain: { radius: radius.lg, fill: colors.surface },
+  soft: { radius: radius.lg, fill: colors.surface },
   frost: { radius: radius.lg, fill: colors.frost },
   tinted: { radius: radius.lg, fill: colors.accentSoft },
   today: { radius: radius.lg, fill: colors.today },
@@ -15,7 +16,7 @@ const SURFACE: Record<CardTone, SmoothSpec> = {
   dashed: { radius: radius.lg, fill: colors.surface, stroke: colors.borderStrong, strokeWidth: 1.5, dashed: true },
 };
 const TONE = Object.fromEntries(
-  (Object.keys(SURFACE) as CardTone[]).map((k) => [k, { ...smoothBox(SURFACE[k]), ...(k === 'plain' ? shadow.card : null) }]),
+  (Object.keys(SURFACE) as CardTone[]).map((k) => [k, { ...smoothBox(SURFACE[k]), ...(k === 'plain' ? shadow.card : k === 'soft' ? shadow.soft : null) }]),
 ) as Record<CardTone, ViewStyle>;
 
 export interface CardProps {

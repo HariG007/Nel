@@ -1,5 +1,5 @@
-import { Children, useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Children, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Easing, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { color as colors, radius, space, type Source } from '@nel/shared';
 import { useT } from '../lib/i18n';
 import { usePrefs } from '../state/prefs';
@@ -111,6 +111,67 @@ export function TrendLine({ values, height = 72, label }: { values: Array<number
   );
 }
 
+const BAR_MAX = 132;
+const BAR_MIN = 6;
+
+/**
+ * Weekly prices as bars (market price, founder's pick): the value above each bar, the week under it, the newest in
+ * Magic Green and the rest soft green. Bars start at zero so a small rise looks small. A week with no report keeps
+ * its place with a dashed stub. The bars rise once, one after another, on the native driver; Lite mode and
+ * Reduce Motion draw them in place.
+ */
+export function PriceBars({ values, labels, format, empty, label }: {
+  values: ReadonlyArray<number | null>;
+  labels: readonly string[];
+  format: (v: number) => string;
+  empty: string;
+  label: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const hi = Math.max(0, ...values.filter((v): v is number => v !== null && Number.isFinite(v)));
+  const grow = useMemo(() => values.map(() => new Animated.Value(lite ? 1 : 0)), [values, lite]);
+  useEffect(() => {
+    if (lite) return;
+    let live = true;
+    let run: Animated.CompositeAnimation | null = null;
+    AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduced) => {
+      if (!live) return;
+      if (reduced) { grow.forEach((g) => g.setValue(1)); return; }
+      run = Animated.stagger(70, grow.map((g) => Animated.timing(g, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true })));
+      run.start();
+    });
+    return () => { live = false; run?.stop(); };
+  }, [grow, lite]);
+  const last = values.length - 1;
+  return (
+    <View style={styles.bars} accessible accessibilityRole="image" accessibilityLabel={label}>
+      {values.map((v, i) => {
+        const has = v !== null && Number.isFinite(v) && hi > 0;
+        const h = has ? Math.max(BAR_MIN, Math.round(((v as number) / hi) * BAR_MAX)) : BAR_MIN;
+        const g = grow[i];
+        const now = i === last;
+        const rise = g ? {
+          opacity: g.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }),
+          transform: [{ translateY: g.interpolate({ inputRange: [0, 1], outputRange: [h / 2, 0] }) }, { scaleY: g.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] }) }],
+        } : null;
+        return (
+          <View key={i} style={styles.barCol}>
+            <Txt variant={now ? 'bodyStrong' : 'small'} tone={has ? (now ? 'text' : 'textMuted') : 'textFaint'} numberOfLines={1}>{has ? format(v as number) : empty}</Txt>
+            <View style={[styles.barTrack, { height: BAR_MAX }]}>
+              {has ? (
+                <Animated.View style={[styles.bar, { height: h, backgroundColor: now ? colors.accent : colors.accentSoft }, rise]} />
+              ) : (
+                <View style={[styles.bar, styles.barEmpty, { height: BAR_MIN }]} />
+              )}
+            </View>
+            <Txt variant="caption" tone={now ? 'text' : 'textFaint'} numberOfLines={1} align="center">{labels[i] ?? ''}</Txt>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** The foot of every insight sheet: as-of date, the source with its link, and the Draft and sample notes. */
 export function SourceFooter({ sources, asOf, draft, sample, saved }: { sources: Source[]; asOf: string; draft?: boolean; sample?: string; saved?: string | null }) {
   const t = useT();
@@ -139,6 +200,11 @@ export function SourceFooter({ sources, asOf, draft, sample, saved }: { sources:
 }
 
 const styles = StyleSheet.create({
+  bars: { flexDirection: 'row', alignItems: 'flex-end' },
+  barCol: { flex: 1, alignItems: 'center', gap: space.xs },
+  barTrack: { justifyContent: 'flex-end', alignItems: 'center', alignSelf: 'stretch' },
+  bar: { width: 44, borderRadius: 12 },
+  barEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, backgroundColor: colors.surface, borderRadius: 3 },
   flex: { flex: 1 },
   grid: { gap: space.xs },
   skelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

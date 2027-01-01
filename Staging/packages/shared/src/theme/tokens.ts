@@ -397,6 +397,7 @@ export const shadow = {
   none: { boxShadow: '0 0 0 0 rgba(0,0,0,0)' },
   card: { boxShadow: '0 6px 20px rgba(43,38,23,0.06)' },
   raised: { boxShadow: '0 2px 10px rgba(43,38,23,0.08)' }, // search pill, small floating controls
+  soft: { boxShadow: '0 1px 4px rgba(43,38,23,0.04)' }, // a card that barely lifts (the market price sheet)
   float: { boxShadow: '0 12px 32px rgba(17,17,17,0.18)' },
   // The credits card: a soft green-tinted lift, like a real card lying on the page.
   sun: { boxShadow: '0 0 18px rgba(245,166,35,0.55)' }, // the sun on the reminder arc
