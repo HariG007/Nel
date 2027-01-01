@@ -975,9 +975,84 @@ try {
     const txt = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 1500);
     errors.push(`expected "Growers to follow" (cold-start suggestions). Page text: ${txt}`);
   });
+  await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
+  // Growers to follow, one at a time (founder, 1 Jan 2027): a Welcome Crew grower first, 5 a session, Skip and Follow.
+  {
+    const cards = await page.locator('[data-testid="grower-pick"]:visible').count();
+    if (cards !== 1) errors.push(`growers to follow should show one card at a time (${cards})`);
+    if (!(await page.getByText(/^1 of [1-5]$/).count())) errors.push('the suggestions should count "1 of 5" at most');
+    if (!(await page.getByRole('button', { name: /^Divya, Welcome Crew/ }).count())) errors.push('the first suggestion should be the Welcome Crew grower');
+    if (!(await page.getByRole('button', { name: 'Skip: Divya' }).count())) errors.push('the card should offer Skip');
+    const pick = await page.locator('[data-testid="grower-pick"]:visible').first().boundingBox().catch(() => null);
+    if (pick && pick.height > 190) errors.push(`the suggestion card should stay short (${pick.height} dp)`);
+    await page.locator('[data-testid="grower-picks"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
+    await shot('watch-grower-pick');
+  }
+  // S13 Grower profile (PRD 6.2, 6.3, 7.9, 16.6): intro story, Wall of cheers, follow, mute, report, block.
+  await tapRx('button', /^Divya, Welcome Crew/);
+  await page.locator('[data-testid="grower-featured"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a suggestion should open the grower profile, marked Featured'));
+  // The intro story (pick I7): the first answer in her card; Read Divya's story opens all of it.
+  await expectText('Teacher in Coimbatore. My kitchen window is my farm.', 'the first answer of the intro story in her card');
+  if (await page.getByText('Why I grow', { exact: true }).count()) errors.push('the rest of the story waits in its sheet');
+  await tapTopSel('[data-testid="grower-intro"]', 'the intro story');
+  await page.getByText('Why I grow', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push("Read Divya's story should open the whole story"));
+  await expectText('Featured this week', 'the story sheet says it is featured');
+  await shot('grower-story');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await expectText('Coimbatore area', 'city label only');
+  await page.locator('[data-testid="grower-hero"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the grower profile should use the profile card'));
+  await shot('grower');
+  await scrollShot('grower', 2);
+  // Cheers received opens the Wall of cheers with the opted-in top cheerers; Badges opens them all.
+  await tapTopSel('[data-testid="grower-cheers"]', 'the cheers row');
+  await page.getByText('Top cheerers: Karthik, Priya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the cheers row should open the Wall of cheers with top cheerers'));
+  await shot('grower-wall');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await tapTopSel('[data-testid="grower-badges"]', 'the badges row');
+  await page.getByText('Sprout Scout').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should open the badges'));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  await scrollTop();
+  await tapTop('Follow');
+  await page.getByText('You follow Divya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Follow should follow'));
+  await tapTop('Following');
+  await tapTop('Unfollow');
+  await page.getByRole('button', { name: 'Follow', exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Unfollow should go back to Follow'));
+  await tapTop('More options');
+  await tapRx('button', /^Mute\./);
+  await page.getByText('Muted. Divya is hidden from your feeds.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('mute should say so on the profile'));
+  await tapTop('More options');
+  await tapRx('button', /^Unmute\./);
+  await tapTop('More options');
+  await tapRx('button', /^Report\./);
+  await tapRx('radio', /^Someone may be at risk/);
+  await expectText('call 14416', 'the risk reason shows who to call');
+  await shot('grower-report');
+  await tapTop('Send report');
+  await page.getByText('Thanks. We review reports within 24 hours.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a report should be confirmed'));
+  await tapTop('More options');
+  await tapRx('button', /^Block\./);
+  await tapTop('Block');
+  await page.getByText('You blocked Divya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('block should hide the profile'));
+  await shot('grower-blocked');
+  await tapTop('Unblock');
+  await page.locator('[data-testid="grower-intro"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
+  await page.goBack();
+  await page.waitForTimeout(500);
+  // Back on Watch: skip on to Karthik and follow him from his card (Following shows for a beat, then the next one).
+  for (let i = 0; i < 4; i++) {
+    const card = page.locator('[data-testid="grower-pick"]:visible').first();
+    const who = ((await card.getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '').split(',')[0];
+    if (!who || who === 'Karthik') break;
+    await card.getByRole('button', { name: `Skip: ${who}` }).click({ timeout: 4000 }).catch(() => errors.push(`could not skip ${who}`));
+    await page.waitForTimeout(500);
+  }
   await tap('Follow: Karthik', 'button');
-  await page.waitForTimeout(800);
-  if (!(await page.getByLabel('Following: Karthik', { exact: true }).count())) errors.push('the follow button should turn into a Following tick');
+  await page.getByLabel('Following: Karthik', { exact: true }).first().waitFor({ timeout: 600 }).catch(() => errors.push('the follow button should turn into Following'));
+  await page.waitForTimeout(900);
+  if (await page.getByRole('button', { name: /^Karthik, / }).count()) errors.push('after Follow the next grower should come up');
   await shot('watch');
 
   // S18 Harvest reveal (PRD 7.2): plants you follow that ended this week. Guessing is gone (23 Dec 2026).
@@ -1152,19 +1227,6 @@ try {
   await scrollTop();
   await page.waitForTimeout(450);
   // Feed extras (PRD 6.1 cold start, 6.7, 6.9, 6.10).
-  await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
-  // Growers to follow, one at a time (founder, 1 Jan 2027): a Welcome Crew grower first, 5 a session, Skip and Follow.
-  {
-    const cards = await page.locator('[data-testid="grower-pick"]:visible').count();
-    if (cards !== 1) errors.push(`growers to follow should show one card at a time (${cards})`);
-    if (!(await page.getByText(/^1 of [1-5]$/).count())) errors.push('the suggestions should count "1 of 5" at most');
-    if (!(await page.getByRole('button', { name: /^Divya, Welcome Crew/ }).count())) errors.push('the first suggestion should be the Welcome Crew grower');
-    if (!(await page.getByRole('button', { name: 'Skip: Divya' }).count())) errors.push('the card should offer Skip');
-    const pick = await page.locator('[data-testid="grower-pick"]:visible').first().boundingBox().catch(() => null);
-    if (pick && pick.height > 190) errors.push(`the suggestion card should stay short (${pick.height} dp)`);
-    await page.locator('[data-testid="grower-picks"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
-    await shot('watch-grower-pick');
-  }
   await expectText('Invite a friend to grow', 'the cold-start invite');
   // The weather question cards are gone from Watch (founder, 30 Dec 2026).
   if (await page.getByRole('radio', { name: 'Survive', exact: true }).count()) errors.push('Watch should have no weather question cards');
@@ -1174,59 +1236,6 @@ try {
   await scrollTop();
   await page.waitForTimeout(400);
 
-  // S13 Grower profile (PRD 6.2, 6.3, 7.9, 16.6): intro story, Wall of cheers, follow, mute, report, block.
-  await tapRx('button', /^Divya, Welcome Crew/);
-  await page.locator('[data-testid="grower-featured"]').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a suggestion should open the grower profile, marked Featured'));
-  // The intro story (pick I7): the first answer in her card; Read Divya's story opens all of it.
-  await expectText('Teacher in Coimbatore. My kitchen window is my farm.', 'the first answer of the intro story in her card');
-  if (await page.getByText('Why I grow', { exact: true }).count()) errors.push('the rest of the story waits in its sheet');
-  await tapTopSel('[data-testid="grower-intro"]', 'the intro story');
-  await page.getByText('Why I grow', { exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push("Read Divya's story should open the whole story"));
-  await expectText('Featured this week', 'the story sheet says it is featured');
-  await shot('grower-story');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  await expectText('Coimbatore area', 'city label only');
-  await page.locator('[data-testid="grower-hero"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the grower profile should use the profile card'));
-  await shot('grower');
-  await scrollShot('grower', 2);
-  // Cheers received opens the Wall of cheers with the opted-in top cheerers; Badges opens them all.
-  await tapTopSel('[data-testid="grower-cheers"]', 'the cheers row');
-  await page.getByText('Top cheerers: Karthik, Priya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the cheers row should open the Wall of cheers with top cheerers'));
-  await shot('grower-wall');
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  await tapTopSel('[data-testid="grower-badges"]', 'the badges row');
-  await page.getByText('Sprout Scout').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badges row should open the badges'));
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  await scrollTop();
-  await tapTop('Follow');
-  await page.getByText('You follow Divya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Follow should follow'));
-  await tapTop('Following');
-  await tapTop('Unfollow');
-  await page.getByRole('button', { name: 'Follow', exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Unfollow should go back to Follow'));
-  await tapTop('More options');
-  await tapRx('button', /^Mute\./);
-  await page.getByText('Muted. Divya is hidden from your feeds.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('mute should say so on the profile'));
-  await tapTop('More options');
-  await tapRx('button', /^Unmute\./);
-  await tapTop('More options');
-  await tapRx('button', /^Report\./);
-  await tapRx('radio', /^Someone may be at risk/);
-  await expectText('call 14416', 'the risk reason shows who to call');
-  await shot('grower-report');
-  await tapTop('Send report');
-  await page.getByText('Thanks. We review reports within 24 hours.').first().waitFor({ timeout: 5000 }).catch(() => errors.push('a report should be confirmed'));
-  await tapTop('More options');
-  await tapRx('button', /^Block\./);
-  await tapTop('Block');
-  await page.getByText('You blocked Divya').first().waitFor({ timeout: 5000 }).catch(() => errors.push('block should hide the profile'));
-  await shot('grower-blocked');
-  await tapTop('Unblock');
-  await page.locator('[data-testid="grower-intro"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
-  await page.goBack();
-  await page.waitForTimeout(500);
   // Skip moves through the picks to Arjun (a followers-only grower) and counts along.
   for (let i = 0; i < 5; i++) {
     const card = page.locator('[data-testid="grower-pick"]:visible').first();
