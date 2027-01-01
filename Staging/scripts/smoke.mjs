@@ -2183,8 +2183,9 @@ try {
     await page.locator('[data-testid="snaps-safety-sheet"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the badge should open how snaps are kept'));
     for (const s of ['Your snaps stay with you', 'Saved on this phone', 'Leaves only when you share', 'Backed up to your Google', 'Removed with the app']) await expectText(s, `the safety sheet should say: ${s}`);
     await shot('snaps-safety');
-    await tap('Close', 'button');
-    await page.waitForTimeout(500);
+    await page.locator('[data-testid="snaps-safety-sheet"]').getByRole('button', { name: 'Close', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('the safety sheet should close from its button'));
+    await page.locator('[data-testid="snaps-safety-sheet"]:visible').first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => errors.push('the safety sheet should close'));
+    await page.waitForTimeout(300);
     const cell = page.locator('[data-testid^="snap-day-"][role="button"]:visible').first();
     await cell.waitFor({ timeout: 5000 }).catch(() => errors.push("today's snap should be on the calendar"));
     const cellLabel = (await cell.getAttribute('aria-label').catch(() => '')) ?? '';
