@@ -172,7 +172,8 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   const lift = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
-  const scroller = useRef<ScrollView | null>(null);
+  // The sheet's scroller, for growing or shrinking it by a handle flick (only scrollTo is used).
+  const scroller = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
 
   const maxStart = Math.round(winH * FIT);
   // Full height fills the screen: the panel stops under the status bar and a cap fills the bar behind it.
@@ -330,7 +331,10 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
     onViewport: (h: number) => { m.current.viewport = Math.round(h); schedule(); },
     onContent: (h: number) => { m.current.content = Math.round(h); schedule(); },
     onDetach: () => { m.current.viewport = 0; m.current.content = 0; m.current.chrome = 0; scroller.current = null; schedule(); },
-    register: (r: unknown) => { scroller.current = (r as ScrollView | null) ?? null; },
+    register: (r: unknown) => {
+      const c = r as { scrollTo?: unknown } | null;
+      scroller.current = c && typeof c.scrollTo === 'function' ? (c as { scrollTo: (o: { y: number; animated?: boolean }) => void }) : null;
+    },
     onScroll: (y: number) => {
       const L = live.current;
       L.scrollY = y;
