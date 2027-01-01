@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import {
-  addDays, bandCounts, DEFAULT_CHEER, DISCOVER_ALL, discoverFacets, DISTANCE_BANDS, matchesDiscover, formatIstClock, getPlant,
+  addDays, bandCounts, DEFAULT_CHEER, pickSuggestions, DISCOVER_ALL, discoverFacets, DISTANCE_BANDS, matchesDiscover, formatIstClock, getPlant,
   istDayKey, settleFilter, space, splitDigest, SPONSOR_FEED_AFTER, sproutQueue, watcherProgress,
   type CheerReaction, type DiscoverFilter, type Locale, type DistanceBand, type FeedItem, type FollowState, type Me,
 } from '@nel/shared';
@@ -16,6 +16,7 @@ import { useWatchNav } from '../../src/state/watchNav';
 import { seenToday, useSeenSprouts } from '../../src/state/sprouts';
 import { useCheerAction, useCheerGuard, useCheersToday, useReactions } from '../../src/features/watch/cheer';
 import { FactBlock, InviteBlock, RevealBlock } from '../../src/features/watch/Extras';
+import { useSuggest } from '../../src/state/suggest';
 import { FeedFallback } from '../../src/features/watch/FeedFallback';
 import { useSeenPosts } from '../../src/state/seenPosts';
 import { CheerGoal } from '../../src/features/watch/CheerGoal';
@@ -25,7 +26,7 @@ import { plantPhoto, postPhoto } from '../../src/lib/photos';
 import { DISTANCE_BAND, placeLabel } from '../../src/lib/place';
 import { DiscoverFilterSheet, STAGE_ORDER, useFacetLabel } from '../../src/features/watch/DiscoverFilters';
 import {
-  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedStatus, FeedPostSkeleton, GrowerSuggestion, InfoPill, Inset, SproutStrip, TodayDigest, Txt,
+  CategoryPager, Chip, FilterBar, FilterButton, RoundButton, TipBanner, Divider, EmptyState, ErrorState, FeedPost, FeedStatus, FeedPostSkeleton, GrowerPickCard, InfoPill, Inset, SproutStrip, TodayDigest, Txt,
   type Category,
 } from '../../src/ui';
 import { SponsorFeedCard } from '../../src/features/sponsors/SponsorFeedCard';
@@ -130,7 +131,7 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
   const [picked, setPicked] = useState<DiscoverFilter>(DISCOVER_ALL);
   const follow = useSetFollow();
   const [follows, setFollows] = useState<Record<string, FollowState>>({});
-  const pinned = useRef<string[] | null>(null);
+  const suggest = useSuggest();
   const data = feed.data ?? [];
 
   // Nearby (S11): your city only, nearest band first; a band chip narrows it. Discover (S12): plant, stage and
@@ -175,6 +176,41 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
   }) : []), [tab, me, data, othersPool, following, garden.data]);
   const watched = seenToday(seen, new Date());
 
+  // Growers to follow (founder, 1 Jan 2027): five picks a session, shown one at a time, Welcome Crew first, then by
+  // language and city (PRD 3.3, 6.1). The picks stay put for the session; Skip or Follow moves to the next, and a
+  // skipped grower is not suggested again. When all five are done the whole block, title included, goes away.
+  const pool = new Map<string, FeedItem>();
+  if (tab === 'today' && me && coldStart) for (const f of [...(suggestPool ?? []), ...data]) if (f && !pool.has(f.growerId)) pool.set(f.growerId, f);
+  const followedIds = new Set((following ?? []).map((f) => f.growerId));
+  useEffect(() => {
+    if (tab !== 'today' || !me || !coldStart || suggest.picks !== null && suggest.owner === me.id) return;
+    if (!suggestPool) return; // wait for the server's suggest list
+    const chosen = pickSuggestions(
+      [...pool.values()].map((f) => ({ growerId: f.growerId, language: f.language, city: f.city, welcomeCrew: !!f.welcomeCrew })),
+      { id: me.id, locale, city: me.city ?? null },
+      { followed: new Set([...followedIds, ...Object.keys(follows).filter((id) => follows[id] !== 'none')]), skipped: new Set(suggest.skipped) },
+    );
+    useSuggest.getState().setPicks(me.id, chosen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, me?.id, coldStart, suggest.session, suggest.picks === null, suggestPool, data.length]);
+  const queue = tab === 'today' && me && coldStart && suggest.owner === me.id ? (suggest.picks ?? []) : [];
+  // The first pick still to do that is on the feeds and not followed meanwhile (say, from their profile).
+  let at = suggest.done;
+  while (at < queue.length && (!pool.has(queue[at] as string) || followedIds.has(queue[at] as string))) at++;
+  const pick = at < queue.length ? pool.get(queue[at] as string) : undefined;
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (advance.current) clearTimeout(advance.current); }, []);
+  const followPick = (id: string) => {
+    follow.mutate({ id, on: true }, {
+      onSuccess: (st) => {
+        setFollows((m) => ({ ...m, [id]: st }));
+        // A beat on "Following" so the tap reads, then the next grower.
+        if (advance.current) clearTimeout(advance.current);
+        advance.current = setTimeout(() => useSuggest.getState().next(id), 650);
+      },
+    });
+  };
+
   if (feed.isPending) {
     return (
       <>
@@ -193,30 +229,6 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
     return <FeedFallback tab={tab} city={myCity} />;
   }
 
-  // Suggested growers by language, then city (PRD 3.3); always one Welcome Crew grower among them (PRD 6.1).
-  // The pool is every grower I do not follow yet (the server's suggest list), then anyone on Today; the rows stay put
-  // for this visit once shown, so following someone turns their button to Following instead of moving the list.
-  let suggestions: FeedItem[] = [];
-  if (tab === 'today' && me && coldStart) {
-    const pool = new Map<string, FeedItem>();
-    for (const f of [...(suggestPool ?? []), ...data]) if (f && !pool.has(f.growerId)) pool.set(f.growerId, f);
-    const kept = pinned.current;
-    if (kept && kept.length && kept.every((id) => pool.has(id))) suggestions = kept.map((id) => pool.get(id)!);
-    else {
-      const followed = new Set((following ?? []).map((f) => f.growerId));
-      const ranked = [...pool.values()]
-        .filter((f) => f.growerId !== me.id && !followed.has(f.growerId) && (follows[f.growerId] ?? 'none') === 'none')
-        .sort((a, b) => Number(b.language === locale) - Number(a.language === locale) || Number(b.city === me.city) - Number(a.city === me.city));
-      const crew = ranked.find((f) => f.welcomeCrew);
-      suggestions = crew && !ranked.slice(0, 4).includes(crew) ? [...ranked.slice(0, 3), crew] : ranked.slice(0, 4);
-      if (suggestions.length) pinned.current = suggestions.map((f) => f.growerId);
-    }
-  }
-  const toggleFollow = (id: string) => {
-    const on = (follows[id] ?? 'none') === 'none';
-    follow.mutate({ id, on }, { onSuccess: (st) => setFollows((m) => ({ ...m, [id]: st })) });
-  };
-
   return (
     <View style={styles.feed}>
       {tab === 'today' && me?.role === 'watcher' ? (
@@ -229,30 +241,33 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
 
       {tab === 'today' ? <RevealBlock /> : null}
 
-      {suggestions.length ? (
-        <View style={styles.sprouts}>
+      {pick ? (
+        <View style={styles.sprouts} testID="grower-picks">
           <Inset gap={2}>
-            <Txt variant="h3">{t('sugg.title')}</Txt>
+            <View style={styles.pickHead}>
+              <Txt variant="h3" style={styles.flex}>{t('sugg.title')}</Txt>
+              <Txt variant="caption" tone="textFaint" accessibilityLabel={t('sugg.countA11y', { n: at + 1, total: queue.length })}>{t('sugg.count', { n: at + 1, total: queue.length })}</Txt>
+            </View>
             <Txt variant="small" tone="textMuted">{t('sugg.body')}</Txt>
           </Inset>
-          <Inset gap={0}>
-            {suggestions.map((f) => (
-              <GrowerSuggestion
-                key={f.growerId}
-                name={f.growerNickname}
-                place={placeLabel(t, f.city, f.distanceBand)}
-                detail={`${getPlant(f.plantId).name[locale]} · ${t('home.dayOf', { n: f.day, total: f.totalDays })}`}
-                tag={f.welcomeCrew ? t('sugg.crew') : undefined}
-                state={follows[f.growerId] ?? 'none'}
-                labels={{ follow: t('sugg.follow'), following: t('sugg.following'), requested: t('sugg.requested') }}
-                onFollow={() => toggleFollow(f.growerId)}
-                onOpen={() => router.push({ pathname: '/grower/[id]', params: { id: f.growerId } })}
-              />
-            ))}
-            <InviteBlock />
+          <Inset>
+            <GrowerPickCard
+              key={pick.growerId}
+              name={pick.growerNickname}
+              place={placeLabel(t, pick.city, pick.distanceBand)}
+              detail={`${getPlant(pick.plantId).name[locale]} · ${t('home.dayOf', { n: pick.day, total: pick.totalDays })}`}
+              tag={pick.welcomeCrew ? t('sugg.crew') : undefined}
+              state={follows[pick.growerId] ?? 'none'}
+              behind={Math.min(2, queue.length - at - 1)}
+              labels={{ follow: t('sugg.follow'), following: t('sugg.following'), requested: t('sugg.requested'), skip: t('sugg.skip') }}
+              onFollow={() => followPick(pick.growerId)}
+              onSkip={() => useSuggest.getState().skip(pick.growerId)}
+              onOpen={() => router.push({ pathname: '/grower/[id]', params: { id: pick.growerId } })}
+            />
           </Inset>
         </View>
       ) : null}
+      {tab === 'today' && me && coldStart ? <Inset><InviteBlock /></Inset> : null}
 
       {tab === 'today' && sprouts.length ? (
         <View style={styles.sprouts}>
@@ -472,6 +487,8 @@ function harvestText(f: FeedItem, t: ReturnType<typeof useT>, locale: Locale): s
 const styles = StyleSheet.create({
   feed: { gap: 0 },
   sprouts: { gap: space.sm, paddingBottom: space.md },
+  pickHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  flex: { flex: 1 },
   head: { gap: space.sm, paddingBottom: space.sm },
   chipRow: { gap: space.xs, paddingHorizontal: space.gutter },
 });

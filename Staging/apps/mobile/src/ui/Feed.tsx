@@ -1,6 +1,7 @@
-import { memo, useRef, useState } from 'react';
-import { Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { color as colors, DEFAULT_CHEER, radius, space } from '@nel/shared';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { color as colors, DEFAULT_CHEER, radius, shadow, space } from '@nel/shared';
 import { usePrefs } from '../state/prefs';
 import { Txt } from './Text';
 import { Icon } from './Icon';
@@ -8,6 +9,7 @@ import { Avatar } from './Home';
 import { CheerButton, DoubleTapCheer, type CheerControl, type Reaction } from './Cheer';
 import { Sprinkle } from './Sprinkle';
 import { useStill } from './Motion';
+import { Button } from './Button';
 
 /*
  * Flat feed pieces for Watch: no cards, no shadows. Posts sit straight on the page and are separated by a
@@ -387,6 +389,109 @@ export const TodayDigest = memo(function TodayDigest({ title, sub, people, allLa
 });
 
 /** One suggested grower: avatar, nickname, city band, what they grow, and a Follow button (PRD 3.3). */
+const PICK_SWIPE = 90;
+
+/**
+ * One suggested grower at a time (founder's pick, 1 Jan 2027): who they are (tap opens the profile), then Skip and
+ * Follow side by side. The picks still to come show as two soft layers behind. Skip slides the card away to the
+ * left, and so does a swipe left (a flick is enough); the next card fades in. Lite mode and Reduce Motion change
+ * cards without motion. Skip and Follow are always there, so the swipe is never the only way.
+ */
+export function GrowerPickCard({ name, place, detail, tag, state, behind, labels, onFollow, onSkip, onOpen }: {
+  name: string; place: string; detail: string; tag?: string; state: 'none' | 'following' | 'requested';
+  /** How many picks wait behind this one (0, 1 or more): draws the layers. */
+  behind: number;
+  labels: { follow: string; following: string; requested: string; skip: string };
+  onFollow: () => void;
+  onSkip: () => void;
+  onOpen: () => void;
+}) {
+  const still = useStill();
+  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const drag = useRef(new Animated.Value(0)).current;
+  const [leaving, setLeaving] = useState(false);
+  const width = useRef(360);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    if (!still) Animated.timing(enter, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    return () => { live.current = false; };
+  }, [enter, still]);
+
+  const leave = () => {
+    if (leaving) return;
+    setLeaving(true);
+    if (still) { onSkip(); return; }
+    Animated.parallel([
+      Animated.timing(drag, { toValue: -width.current - 40, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]).start(() => { if (live.current) onSkip(); });
+  };
+
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(!leaving && state === 'none')
+    .activeOffsetX([-12, 12])
+    .failOffsetY([-14, 14])
+    .onUpdate((e) => drag.setValue(e.translationX < 0 ? e.translationX : e.translationX * 0.2))
+    .onEnd((e) => {
+      if (e.translationX < -PICK_SWIPE || e.velocityX < -700) { leave(); return; }
+      if (still) drag.setValue(0);
+      else Animated.spring(drag, { toValue: 0, tension: 180, friction: 18, useNativeDriver: true }).start();
+    });
+
+  const on = state !== 'none';
+  const a11y = [name, tag, place, detail].filter(Boolean).join(', ');
+  const card = (
+    <Animated.View
+      onLayout={(e) => { width.current = e.nativeEvent.layout.width; }}
+      style={[styles.pick, {
+        opacity: Animated.multiply(enter, drag.interpolate({ inputRange: [-360, 0], outputRange: [0.2, 1], extrapolate: 'clamp' })),
+        transform: [
+          { translateX: drag },
+          { rotate: drag.interpolate({ inputRange: [-360, 0, 360], outputRange: ['-4deg', '0deg', '4deg'] }) },
+          { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+        ],
+      }]}
+      testID="grower-pick"
+    >
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [styles.pickMain, pressed && styles.pickPressed]}>
+        <Avatar name={name} size={52} />
+        <View style={styles.flex}>
+          <View style={styles.nameRow}>
+            <Txt variant="bodyStrong" numberOfLines={1} style={styles.shrink}>{name}</Txt>
+            {tag ? <View style={styles.crew}><Txt variant="caption" tone="accentText" fixed numberOfLines={1}>{tag}</Txt></View> : null}
+          </View>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{place}</Txt>
+          <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
+        </View>
+      </Pressable>
+      <View style={styles.pickActions}>
+        <View style={styles.flex}>
+          <Button label={labels.skip} variant="secondary" full onPress={leave} disabled={leaving || on} accessibilityLabel={`${labels.skip}: ${name}`} />
+        </View>
+        <View style={styles.flex}>
+          <Button
+            label={state === 'following' ? labels.following : state === 'requested' ? labels.requested : labels.follow}
+            icon={on ? 'checkmark' : undefined}
+            variant={on ? 'secondary' : 'primary'}
+            full
+            onPress={onFollow}
+            disabled={leaving || on}
+            accessibilityLabel={`${on ? (state === 'following' ? labels.following : labels.requested) : labels.follow}: ${name}`}
+          />
+        </View>
+      </View>
+    </Animated.View>
+  );
+  return (
+    <View style={styles.pickStack}>
+      {behind > 1 ? <View style={[styles.pickLayer, styles.pickLayer2]} /> : null}
+      {behind > 0 ? <View style={[styles.pickLayer, styles.pickLayer1]} /> : null}
+      <GestureDetector gesture={pan}>{card}</GestureDetector>
+    </View>
+  );
+}
+
 export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFollow, onOpen }: {
   name: string; place: string; detail: string; tag?: string; state: 'none' | 'following' | 'requested';
   labels: { follow: string; following: string; requested: string };
@@ -460,6 +565,15 @@ export function Divider({ inset = true }: { inset?: boolean }) {
 
 const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // The pick card: the layers behind peek 7 dp and 14 dp below it.
+  pickStack: { paddingBottom: 14 },
+  pick: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: space.md, ...shadow.card },
+  pickMain: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.md },
+  pickPressed: { opacity: 0.7 },
+  pickActions: { flexDirection: 'row', gap: space.xs },
+  pickLayer: { position: 'absolute', backgroundColor: colors.surface, borderRadius: radius.lg, top: 0, bottom: 0 },
+  pickLayer1: { left: 8, right: 8, bottom: 7, opacity: 0.75, ...shadow.soft },
+  pickLayer2: { left: 16, right: 16, bottom: 0, opacity: 0.45, ...shadow.soft },
   shrink: { flexShrink: 1 },
   crew: { backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
   flex: { flex: 1 },

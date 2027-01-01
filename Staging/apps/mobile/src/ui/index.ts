@@ -18,7 +18,7 @@ export {
   CategoryTabs, CategoryPager, Inset, PageTitle, SectionHeader, Carousel, MediaCard, AddCard, MediaSkeleton,
   InfoPill, ActionCard, ComingSoonCard, QuietNote, useCardWidth, type Category, type MediaCardProps, type BadgeTone,
 } from './Explore';
-export { SproutStrip, FeedPost, FeedStatus, TodayDigest, type DigestPerson, FeedPostSkeleton, Divider, GrowerSuggestion, type SproutBubble, type FeedPostProps, type FeedStatusProps } from './Feed';
+export { SproutStrip, FeedPost, FeedStatus, TodayDigest, type DigestPerson, FeedPostSkeleton, Divider, GrowerSuggestion, GrowerPickCard, type SproutBubble, type FeedPostProps, type FeedStatusProps } from './Feed';
 export { CheerButton, DoubleTapCheer, Burst, closeCheerTray, type CheerControl, type Reaction } from './Cheer';
 export { TextField, SearchField, OtpInput, ChoiceGroup, ChoiceRow, SelectField, OrDivider, Stepper, type TextFieldProps } from './Form';
 export { FlowScreen, BrandMark, Note, TipBanner, DetailRows, FlowSection, NavRows } from './Flow';

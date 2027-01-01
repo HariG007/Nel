@@ -3154,6 +3154,9 @@ export const en = {
   'ins.weather.viaReminder': 'Tips come with your daily reminder',
   'ins.pests.chemicalShort': 'Chemical sprays: ask your KVK and follow the label',
   'ins.feed.scaledShort': 'Home amounts scaled by us',
+  'sugg.skip': 'Skip',
+  'sugg.count': '{n} of {total}',
+  'sugg.countA11y': 'Suggestion {n} of {total}',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -3153,4 +3153,7 @@ export const kn: Messages = {
   'ins.weather.viaReminder': 'ಸಲಹೆಗಳು ನಿಮ್ಮ ದೈನಂದಿನ ಜ್ಞಾಪನೆಯೊಂದಿಗೆ ಬರುತ್ತವೆ',
   'ins.pests.chemicalShort': 'ರಾಸಾಯನಿಕ ಸಿಂಪಡಣೆ: ನಿಮ್ಮ KVK ಕೇಳಿ, ಲೇಬಲ್ ಪಾಲಿಸಿ',
   'ins.feed.scaledShort': 'ಮನೆ ಪ್ರಮಾಣವನ್ನು ನಾವು ಲೆಕ್ಕಹಾಕಿದ್ದೇವೆ',
+  'sugg.skip': 'ಬಿಡಿ',
+  'sugg.count': '{total}ರಲ್ಲಿ {n}',
+  'sugg.countA11y': '{total} ಸಲಹೆಗಳಲ್ಲಿ {n}',
 };

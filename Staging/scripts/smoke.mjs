@@ -1153,6 +1153,18 @@ try {
   await page.waitForTimeout(450);
   // Feed extras (PRD 6.1 cold start, 6.7, 6.9, 6.10).
   await expectText('Welcome Crew', 'Welcome Crew growers are marked in the suggestions');
+  // Growers to follow, one at a time (founder, 1 Jan 2027): a Welcome Crew grower first, 5 a session, Skip and Follow.
+  {
+    const cards = await page.locator('[data-testid="grower-pick"]:visible').count();
+    if (cards !== 1) errors.push(`growers to follow should show one card at a time (${cards})`);
+    if (!(await page.getByText(/^1 of [1-5]$/).count())) errors.push('the suggestions should count "1 of 5" at most');
+    if (!(await page.getByRole('button', { name: /^Divya, Welcome Crew/ }).count())) errors.push('the first suggestion should be the Welcome Crew grower');
+    if (!(await page.getByRole('button', { name: 'Skip: Divya' }).count())) errors.push('the card should offer Skip');
+    const pick = await page.locator('[data-testid="grower-pick"]:visible').first().boundingBox().catch(() => null);
+    if (pick && pick.height > 190) errors.push(`the suggestion card should stay short (${pick.height} dp)`);
+    await page.locator('[data-testid="grower-picks"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
+    await shot('watch-grower-pick');
+  }
   await expectText('Invite a friend to grow', 'the cold-start invite');
   // The weather question cards are gone from Watch (founder, 30 Dec 2026).
   if (await page.getByRole('radio', { name: 'Survive', exact: true }).count()) errors.push('Watch should have no weather question cards');
@@ -1215,6 +1227,17 @@ try {
   await page.locator('[data-testid="grower-intro"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
   await page.goBack();
   await page.waitForTimeout(500);
+  // Skip moves through the picks to Arjun (a followers-only grower) and counts along.
+  for (let i = 0; i < 5; i++) {
+    const card = page.locator('[data-testid="grower-pick"]:visible').first();
+    const who = ((await card.getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '').split(',')[0];
+    if (!who || who === 'Arjun') break;
+    const before = await page.getByText(/^\d of \d$/).first().innerText().catch(() => '');
+    await card.getByRole('button', { name: `Skip: ${who}` }).click({ timeout: 4000 }).catch(() => errors.push(`could not skip ${who}`));
+    await page.waitForTimeout(500);
+    const now = await page.getByText(/^\d of \d$/).first().innerText().catch(() => '');
+    if (before && now && Number(now[0]) !== Number(before[0]) + 1) errors.push(`Skip should move on one (${before} → ${now})`);
+  }
   // A followers-only grower: request, then cancel.
   await tapRx('button', /^Arjun, /);
   await page.getByText("Only approved followers see Arjun's plants").first().waitFor({ timeout: 8000 }).catch(() => errors.push('a followers-only profile should show the gate'));
@@ -1226,6 +1249,15 @@ try {
   await page.getByRole('button', { name: 'Request to follow', exact: true }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('cancelling should go back to Request to follow'));
   await page.goBack();
   await page.waitForTimeout(500);
+  // Skip the rest: with all picks done the whole block goes, title included; the invite stays.
+  for (let i = 0; i < 5 && (await page.locator('[data-testid="grower-pick"]:visible').count()); i++) {
+    const card = page.locator('[data-testid="grower-pick"]:visible').first();
+    const who = ((await card.getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '').split(',')[0];
+    await card.getByRole('button', { name: `Skip: ${who}` }).click({ timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
+  }
+  if (await page.getByText('Growers to follow', { exact: true }).count()) errors.push('with every pick done, "Growers to follow" should go too');
+  await expectText('Invite a friend to grow', 'the invite stays when the picks are done');
 
   // S14 Plant page (PRD 6.6, 6.8): from a post's photo; Grow this too keeps the link to the grower.
   await tapRx('button', /^Divya, Methi microgreens$/);

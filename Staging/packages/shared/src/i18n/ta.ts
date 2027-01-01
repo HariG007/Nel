@@ -3153,4 +3153,7 @@ export const ta: Messages = {
   'ins.weather.viaReminder': 'குறிப்புகள் உங்கள் தினசரி நினைவூட்டலுடன் வரும்',
   'ins.pests.chemicalShort': 'ரசாயனத் தெளிப்பு: உங்கள் KVK-யிடம் கேட்டு லேபிளைப் பின்பற்றுங்கள்',
   'ins.feed.scaledShort': 'வீட்டு அளவுகளை நாங்கள் கணக்கிட்டோம்',
+  'sugg.skip': 'தவிர்',
+  'sugg.count': '{total}-இல் {n}',
+  'sugg.countA11y': '{total} பரிந்துரைகளில் {n}',
 };
