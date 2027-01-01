@@ -260,6 +260,21 @@ async function revealTabBar() {
   await page.locator('[data-testid="tab-bar-shown"]').first().waitFor({ timeout: 3000 }).catch(() => undefined);
 }
 
+/** Close an insight sheet with its own Close button (the scrim is labelled Close too, but it sits under the panel). */
+async function closeInsight() {
+  const btn = page.locator('[data-testid="sheet-close"]:visible').last();
+  try {
+    await btn.click({ timeout: 4000 });
+  } catch (e) {
+    // Say what covers it, then press it anyway so the run can go on.
+    const box = await btn.boundingBox().catch(() => null);
+    const top = box ? await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return el ? `${el.tagName}${el.getAttribute('data-testid') ? '#' + el.getAttribute('data-testid') : ''}` : 'nothing'; }, [box.x + box.width / 2, box.y + box.height / 2]) : 'no box';
+    errors.push(`could not tap the insight's Close (${String(e.message).split('\n')[0].slice(0, 120)}; on top: ${top})`);
+    await btn.click({ timeout: 4000, force: true }).catch(() => undefined);
+  }
+  await page.waitForTimeout(600);
+}
+
 async function tap(label, role) {
   if (role === 'tab') await revealTabBar();
   try {
@@ -2655,11 +2670,11 @@ try {
     await page.waitForTimeout(400);
   }
   await shot('insight-weather');
-  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
+  await closeInsight();
   await page.getByText("Today's care").first().waitFor({ timeout: 8000 }).catch(() => errors.push('closing the sheet should return to the hub'));
   await tapRx('button', /^Market price:/);
   await page.getByText('Microgreens are not sold at mandis', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('mustard price should say it is the mature leaf'));
-  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
+  await closeInsight();
   // Plant SOS is descoped (founder, 29 Dec 2026): the plant page has no Ask for help.
   if (await page.getByRole('button', { name: /^Ask for help\./ }).count()) errors.push('the plant page should have no Plant SOS');
   // Part 36: the mustard hub lists growers of the same plant; a chat that exists opens (Karthik, Priya's request).
@@ -2767,13 +2782,13 @@ try {
       if (want !== pct) errors.push(`the change (${pct}%) should match the weekly bars (${nums[2]} → ${nums[3]} is ${want}%)`);
     } else if (!/steady/.test(txt ?? '')) errors.push(`could not read the price and bars (${txt} | ${bars})`);
   }
-  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
+  await closeInsight();
   await tapRx('button', /^Pests and problems:/);
   await page.getByText('This month near you').first().waitFor({ timeout: 8000 }).catch(() => errors.push('pests sheet should show the monthly note'));
   await expectText('KVK', 'no chemical doses, ask the KVK');
   if ((await page.getByRole('button', { name: 'Check with Plant Doctor' }).count()) !== 1) errors.push('the pests sheet should offer Plant Doctor once, not on every card');
   await shot('insight-pests');
-  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
+  await closeInsight();
   // The sample coriander was fed 3 days ago: the card says so and does not nudge (there is no schedule yet).
   if (!(await page.getByText(/^Natural · fed /).count())) errors.push('the Feeding card should show the plan and when it was last fed');
   if (await page.getByRole('button', { name: /^Feeding: .*Needs a look/ }).count()) errors.push('a fed plan should not nudge');
@@ -2787,7 +2802,7 @@ try {
   await tap('Switch option', 'button');
   await tapRx('radio', /^Artificial/);
   await page.getByText('Feeding plan: Artificial').first().waitFor({ timeout: 8000 }).catch(() => errors.push('switching should show the artificial plan'));
-  await page.locator('[data-testid="sheet-close"]:visible').last().click({ timeout: 8000 }).catch(() => errors.push('could not close the insight'));
+  await closeInsight();
   await page.waitForTimeout(800);
   if (!(await page.getByText(/^Artificial · fed /).count())) errors.push('the Feeding card should follow the switch to artificial');
   if (await page.getByText('Feeding plan: Artificial').count()) errors.push('the plan should live in the sheet, not on the plant page');
