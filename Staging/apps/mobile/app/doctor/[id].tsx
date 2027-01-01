@@ -9,13 +9,13 @@ import { failureOf, service, useGrow } from '../../src/services';
 import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
-import { Button, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Txt, type IconName } from '../../src/ui';
+import { Button, Card, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Segmented, Txt, type IconName } from '../../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../src/ui/Smooth';
 
 const DANGER: SmoothSpec = { radius: radius.md, fill: colors.dangerSoft };
 
 const SYMPTOM_ICON: Record<Symptom, IconName> = {
-  fuzz: 'snow-outline', yellow: 'leaf-outline', leggy: 'arrow-up-outline', wilting: 'arrow-down-outline', not_sprouting: 'seedling-outline',
+  fuzz: 'snow-outline', yellow: 'leaf-outline', leggy: 'arrow-up-outline', wilting: 'arrow-down-outline', not_sprouting: 'seedling-outline', no_roots: 'water-outline',
   smell: 'alert-circle-outline', slimy: 'water', bugs: 'bug-outline', holes: 'content-cut', lines: 'edit-outline', stem: 'plant-outline',
   brown_tips: 'flame-outline', flowering: 'flower-outline', hulls: 'sunny-outline',
 };
@@ -28,7 +28,12 @@ const LEVEL: Record<Advice['level'], { tone: 'accent' | 'neutral' | 'warning' | 
 };
 
 
-type Phase = { kind: 'pick' } | { kind: 'ask'; symptom: Symptom; trail: Question[] } | { kind: 'result'; symptom: Symptom; problem: Problem; trail: Question[] };
+/** `answers[i]` is the grower's answer to `trail[i]`; a result's trail is fully answered. */
+type Phase =
+  | { kind: 'pick' }
+  | { kind: 'ask'; symptom: Symptom; trail: Question[]; answers: boolean[] }
+  | { kind: 'result'; symptom: Symptom; problem: Problem; trail: Question[]; answers: boolean[] };
+type Tab = 'now' | 'next' | 'why';
 
 /**
  * S22 Plant Doctor (PRD 4.2, 5.5, 16.5): pick what you see, answer one or two yes/no questions, get the likely
@@ -62,6 +67,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
   const [chatting, setChatting] = useState(false);
   const grow = useGrow(growId);
   const [answered, setAnswered] = useState<boolean | null>(null);
+  const [tab, setTab] = useState<Tab>('now');
   const plant = getPlant(plantId).name[locale];
   const key = (symptom: Symptom, problem: Problem) => `${growId}:${istDayKey(new Date())}:${symptom}:${problem}`;
 
@@ -69,13 +75,14 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
     service.reportProblem(growId, { symptom, problem, helped }, key(symptom, problem)).catch(() => undefined);
   };
 
-  const go = (symptom: Symptom, step: ReturnType<typeof firstStep>, trail: Question[]) => {
+  const go = (symptom: Symptom, step: ReturnType<typeof firstStep>, trail: Question[], answers: boolean[]) => {
     setAnswered(null);
     if ('result' in step) {
       report(symptom, step.result, null);
-      setPhase({ kind: 'result', symptom, problem: step.result, trail });
+      setTab('now');
+      setPhase({ kind: 'result', symptom, problem: step.result, trail, answers });
     } else {
-      setPhase({ kind: 'ask', symptom, trail: [...trail, step.q] });
+      setPhase({ kind: 'ask', symptom, trail: [...trail, step.q], answers });
     }
   };
 
@@ -85,14 +92,15 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
     if (started.current || !start) return;
     started.current = true;
     const sym = symptomsFor(plantId, day).find((x) => x === start);
-    if (sym) go(sym, firstStep(sym, plantId, day), []);
+    if (sym) go(sym, firstStep(sym, plantId, day), [], []);
   }, [start]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = () => {
     if (phase.kind === 'pick') { router.back(); return; }
-    const trail = phase.trail;
-    if (phase.kind === 'result' && trail.length > 0) { setPhase({ kind: 'ask', symptom: phase.symptom, trail }); return; }
-    if (phase.kind === 'ask' && trail.length > 1) { setPhase({ kind: 'ask', symptom: phase.symptom, trail: trail.slice(0, -1) }); return; }
+    const { trail, answers } = phase;
+    // Back from a result re-asks the last question, so its answer is dropped.
+    if (phase.kind === 'result' && trail.length > 0) { setPhase({ kind: 'ask', symptom: phase.symptom, trail, answers: answers.slice(0, trail.length - 1) }); return; }
+    if (phase.kind === 'ask' && trail.length > 1) { setPhase({ kind: 'ask', symptom: phase.symptom, trail: trail.slice(0, -1), answers: answers.slice(0, trail.length - 2) }); return; }
     setPhase({ kind: 'pick' });
   };
 
@@ -107,7 +115,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
           items={symptomsFor(plantId, day).map((sym) => ({
             icon: SYMPTOM_ICON[sym],
             label: t(`doctor.sym.${sym}` as MessageKey),
-            onPress: () => go(sym, firstStep(sym, plantId, day), []),
+            onPress: () => go(sym, firstStep(sym, plantId, day), [], []),
           }))}
         />
       </FlowScreen>
@@ -126,8 +134,8 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
         body={t(`doctor.sym.${phase.symptom}` as MessageKey)}
         footer={
           <>
-            <Button label={t('doctor.yes')} size="lg" full onPress={() => go(phase.symptom, q.yes, phase.trail)} />
-            <Button label={t('doctor.no')} variant="secondary" size="lg" full onPress={() => go(phase.symptom, q.no, phase.trail)} />
+            <Button label={t('doctor.yes')} size="lg" full onPress={() => go(phase.symptom, q.yes, phase.trail, [...phase.answers, true])} />
+            <Button label={t('doctor.no')} variant="secondary" size="lg" full onPress={() => go(phase.symptom, q.no, phase.trail, [...phase.answers, false])} />
           </>
         }
       >
@@ -136,13 +144,18 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
     );
   }
 
-  const a = adviceFor(phase.problem);
+  const a = adviceFor(phase.problem, plantId);
   const lv = LEVEL[a.level];
   const helped = (yes: boolean) => {
     setAnswered(yes);
     report(phase.symptom, phase.problem, yes);
     if (yes) toast(t('doctor.thanks'), 'done');
   };
+  const tabs: ReadonlyArray<{ key: Tab; label: string }> = [
+    { key: 'now', label: t('doctor.tab.now') },
+    { key: 'next', label: t('doctor.tab.next') },
+    { key: 'why', label: t('doctor.tab.why') },
+  ];
 
   return (
     <FlowScreen
@@ -163,26 +176,79 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
         )
       }
     >
-      {a.discardIf ? (
-        <View style={styles.danger} accessibilityRole="alert">
-          <SmoothFill {...DANGER} />
-          <Icon name="delete-outline" size={18} tone="danger" />
-          <Txt variant="smallStrong" tone="danger" style={styles.flex}>{`${t('doctor.discard')}: ${a.discardIf}`}</Txt>
-        </View>
-      ) : null}
-      <FlowSection title={t('doctor.steps')}>
-        <View style={styles.steps}>
-          {a.steps.map((s, i) => (
-            <View key={s} style={styles.stepRow}>
-              <View style={styles.num}><Txt variant="smallStrong" fixed>{i + 1}</Txt></View>
-              <Txt style={styles.flex}>{s}</Txt>
+      <View style={styles.tabs}>
+        <Segmented options={tabs} value={tab} onChange={setTab} />
+        {tab === 'now' ? (
+          <View style={styles.gapSm} testID="doctor-now">
+            {a.discardIf ? (
+              <View style={styles.danger} accessibilityRole="alert">
+                <SmoothFill {...DANGER} />
+                <Icon name="delete-outline" size={18} tone="danger" />
+                <Txt variant="smallStrong" tone="danger" style={styles.flex}>{`${t('doctor.discard')}: ${a.discardIf}`}</Txt>
+              </View>
+            ) : null}
+            <Card>
+              <View style={styles.steps} accessibilityLabel={t('doctor.steps')}>
+                {a.steps.map((s, i) => (
+                  <View key={s} style={styles.stepRow}>
+                    <View style={styles.num}><Txt variant="smallStrong" fixed>{i + 1}</Txt></View>
+                    <Txt style={styles.flex}>{s}</Txt>
+                  </View>
+                ))}
+                {a.checkAgain ? (
+                  <View style={[styles.stepRow, styles.check]}>
+                    <View style={styles.numOutline}><Icon name="time-outline" size={16} tone="textMuted" /></View>
+                    <Txt style={styles.flex}><Txt variant="bodyStrong">{t('doctor.checkAgain')}</Txt>{` · ${a.checkAgain}`}</Txt>
+                  </View>
+                ) : null}
+              </View>
+            </Card>
+          </View>
+        ) : tab === 'next' ? (
+          <Card>
+            <View style={styles.stepRow} testID="doctor-next">
+              <Icon name="leaf-outline" size={20} tone="accentText" />
+              <Txt style={styles.flex}>{a.prevent}</Txt>
             </View>
-          ))}
-        </View>
-      </FlowSection>
-      <FlowSection title={t('doctor.prevent')}>
-        <Txt>{a.prevent}</Txt>
-      </FlowSection>
+          </Card>
+        ) : (
+          <View style={styles.gapSm} testID="doctor-why">
+            <Card>
+              <View style={styles.gapSm}>
+                <Txt variant="caption" tone="textFaint">{t('doctor.youSaw')}</Txt>
+                <Txt variant="bodyStrong">{t(`doctor.sym.${phase.symptom}` as MessageKey)}</Txt>
+                {phase.trail.length > 0 ? <Txt variant="caption" tone="textFaint" style={styles.capGap}>{t('doctor.answers')}</Txt> : null}
+                {phase.trail.map((q, i) => (
+                  <View key={q.id} style={styles.answer}>
+                    <Txt variant="small" tone="textMuted" style={styles.flex}>{q.text}</Txt>
+                    <Txt variant="smallStrong">{t(phase.answers[i] ? 'doctor.answer.yes' : 'doctor.answer.no')}</Txt>
+                  </View>
+                ))}
+              </View>
+            </Card>
+            <Card>
+              <View style={styles.gapSm}>
+                <Txt variant="caption" tone="textFaint">{t('doctor.basedOn')}</Txt>
+                {a.sources.map((src) =>
+                  src.url ? (
+                    <Pressable key={src.name} style={styles.srcRow} hitSlop={6} onPress={() => { Linking.openURL(src.url ?? '').catch(() => undefined); }} accessibilityRole="link" accessibilityLabel={`${t('doctor.source')}: ${src.name}`}>
+                      <Icon name="verified" size={18} tone="accentText" />
+                      <Txt variant="smallStrong" tone="accentText" style={styles.flex}>{src.name}</Txt>
+                      <Icon name="open-outside" size={16} tone="textMuted" />
+                    </Pressable>
+                  ) : (
+                    <View key={src.name} style={styles.srcRow}>
+                      <Icon name="book-outline" size={18} tone="textMuted" />
+                      <Txt variant="small" tone="textMuted" style={styles.flex}>{t('doctor.ownGuide')}</Txt>
+                    </View>
+                  ),
+                )}
+              </View>
+            </Card>
+            <Txt variant="small" tone="textMuted">{t('doctor.notDiagnosis')}</Txt>
+          </View>
+        )}
+      </View>
       {answered === false ? (
         <FlowSection title={t('doctor.more')}>
           <NavRows
@@ -194,16 +260,6 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
           />
         </FlowSection>
       ) : null}
-      <View style={styles.source}>
-        {a.source.url ? (
-          <Pressable onPress={() => { Linking.openURL(a.source.url ?? '').catch(() => undefined); }} accessibilityRole="link" accessibilityLabel={`${t('doctor.source')}: ${a.source.name}`}>
-            <Txt variant="small" tone="accentText">{`${t('doctor.source')}: ${a.source.name}`}</Txt>
-          </Pressable>
-        ) : (
-          <Txt variant="small" tone="textMuted">{`${t('doctor.source')}: ${a.source.name}`}</Txt>
-        )}
-        <Txt variant="small" tone="textMuted">{t('doctor.draft')}</Txt>
-      </View>
       {englishNote}
       {grow.data ? <AskGrowerSheet grow={grow.data} visible={chatting} tag={tagForSymptom(phase.symptom)} onClose={() => setChatting(false)} /> : null}
     </FlowScreen>
@@ -212,9 +268,16 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  steps: { gap: space.sm },
+  steps: { gap: space.md },
   stepRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
-  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  // Step numbers: grey well, black figure; green stays for the state pill and links.
+  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.well, alignItems: 'center', justifyContent: 'center' },
+  numOutline: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  check: { paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   danger: { ...smoothBox(DANGER), flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', padding: space.sm },
-  source: { gap: 4 },
+  tabs: { gap: space.sm },
+  gapSm: { gap: space.sm },
+  capGap: { marginTop: space.xs },
+  answer: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  srcRow: { flexDirection: 'row', gap: space.xs, alignItems: 'center', minHeight: 32 },
 });

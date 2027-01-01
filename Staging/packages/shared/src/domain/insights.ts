@@ -8,6 +8,7 @@ import { getPlant } from './plants.ts';
 import type { DayKey } from './time.ts';
 import { daysBetween } from './time.ts';
 import type { Problem, Source, Symptom } from './doctor.ts';
+import { DOCTOR_SOURCES, NEL_GUIDE } from './doctor.ts';
 import { feedingCard } from './hub.ts';
 
 export type InsightTopic = 'price' | 'weather' | 'pests' | 'feeding';
@@ -172,11 +173,7 @@ export interface PestEntry {
   source: Source;
 }
 
-const GUIDE: Source = { name: 'Nel plant guide (PRD 4.1), draft', url: null };
-const UMN: Source = { name: 'University of Minnesota Extension: damping off', url: 'https://www.extension.umn.edu/garden/yard-garden/diseases/damping-off/' };
-const TNAU_AMARANTH: Source = { name: 'TNAU Agritech: pests of amaranthus', url: 'https://agritech.tnau.ac.in/crop_protection/crop_prot_crop_insect-veg_Amara_pest&disease.html' };
-const TNAU_APHID: Source = { name: 'TNAU Agritech: aphid', url: 'https://agritech.tnau.ac.in/crop_protection/bendi/bendi_9.html' };
-const TNAU_MINER: Source = { name: 'TNAU Agritech: leaf miner', url: 'https://agritech.tnau.ac.in/crop_protection/tomato/tomato_2.html' };
+const S = DOCTOR_SOURCES;
 export const VIKASPEDIA_NSKE: Source = {
   name: 'Vikaspedia: neem seed kernel extract (NSKE)',
   url: 'https://en.vikaspedia.in/viewcontent/agriculture/agri-inputs/bio-inputs/production-of-ipm-inputs/neem-seed-kernal-extract-nske?lgn=en',
@@ -186,18 +183,18 @@ const MOLD: PestEntry = {
   problem: 'Mold, damping off',
   looks: 'Fluffy white cobweb-like growth; seedlings collapse at the soil line.',
   fix: 'Trays with drainage, clean medium, less water, moving air, thinner sowing.',
-  discard: 'Moldy or sour: throw it away.',
+  discard: 'Mold on a tray you eat raw: throw the tray away.',
   symptom: 'fuzz',
-  source: UMN,
+  source: S.lsuMicro,
 };
 const ROOT_HAIRS: PestEntry = {
   problem: 'Root hairs (not a problem)',
-  looks: 'Fine white fuzz on the roots only, gone after misting.',
+  looks: 'Fine, even white fuzz on the roots only; it lies flat once misted.',
   fix: 'Nothing to do. Plant Doctor checks root hairs against mold.',
   discard: null,
   harmless: true,
   symptom: 'fuzz',
-  source: GUIDE,
+  source: NEL_GUIDE,
 };
 
 /** The 4.5.4 table per plant. Pudina waits for the expert, so it has none and its card is hidden. */
@@ -206,19 +203,20 @@ export const PESTS: Readonly<Partial<Record<PlantId, readonly PestEntry[]>>> = {
   methi: [MOLD, ROOT_HAIRS],
   radish: [MOLD, ROOT_HAIRS],
   sunflower: [MOLD, ROOT_HAIRS],
-  moong: [{ problem: 'Spoiling', looks: 'Sour smell, slimy sprouts.', fix: 'Rinse more often next time.', discard: 'Sour or slimy: throw them away.', symptom: 'smell', source: GUIDE }],
+  moong: [{ problem: 'Spoiling', looks: 'Sour smell, slimy sprouts.', fix: 'Rinse at least every 12 hours, every 6 to 8 in hot weather, and drain fully.', discard: 'Sour, slimy or moldy: throw them away.', symptom: 'smell', source: S.vtSprouts }],
   keerai: [
-    { problem: 'Leaf caterpillar', looks: 'Leaves webbed together with silk, drying up.', fix: 'Pick off and destroy the webbed leaves with the caterpillars.', discard: null, symptom: 'holes', source: TNAU_AMARANTH },
-    { problem: 'Stem weevil', looks: 'Zig-zag tunnels in the stem; the stem splits.', fix: 'Remove the affected plants.', discard: null, symptom: 'stem', source: TNAU_AMARANTH },
+    { problem: 'Leaf caterpillar', looks: 'Leaves webbed together with silk, drying up.', fix: 'Pick off and destroy the webbed leaves with the caterpillars.', discard: null, symptom: 'holes', source: S.tnauAmaranth },
+    { problem: 'Stem weevil', looks: 'Zig-zag tunnels in the stem; the stem splits.', fix: 'Remove the affected plants.', discard: null, symptom: 'stem', source: S.tnauAmaranth },
   ],
   coriander: [
-    { problem: 'Aphids', looks: 'Curled leaves, sticky honeydew, sooty mould.', fix: 'Wash them off with water; a yellow sticky card; neem kernel spray (NSKE).', discard: null, symptom: 'bugs', source: TNAU_APHID },
+    { problem: 'Aphids', looks: 'Curled leaves, sticky honeydew, sooty mould.', fix: 'Wash them off with water; a yellow sticky card; neem kernel spray (NSKE).', discard: null, symptom: 'bugs', source: S.tnauCorianderAphid },
   ],
   palak: [
-    { problem: 'Leaf miner', looks: 'Wavy (serpentine) tunnels inside the leaves.', fix: 'Pick the mined leaves; neem kernel spray (NSKE).', discard: null, symptom: 'lines', source: TNAU_MINER },
+    { problem: 'Leaf miner', looks: 'Wavy (serpentine) tunnels inside the leaves.', fix: 'Pick the mined leaves; neem kernel spray (NSKE).', discard: null, symptom: 'lines', source: S.tnauMiner },
   ],
   onion: [
-    { problem: 'Slimy roots', looks: 'Roots turn brown and slimy; the water smells.', fix: 'Change the water daily and rinse the roots.', discard: 'Mushy bulb or a bad smell after rinsing: start again.', symptom: 'slimy', source: GUIDE },
+    { problem: 'Slimy roots', looks: 'Roots turn brown and slimy; the water smells.', fix: 'Change the water daily and rinse the roots.', discard: 'Mushy bulb or a bad smell after rinsing: start again.', symptom: 'slimy', source: NEL_GUIDE },
+    { problem: 'Thrips', looks: 'White, silvery patches on the leaves; tips dry downward.', fix: 'Spray with plain water; cut off dried leaves; a sticky card.', discard: null, symptom: 'bugs', source: S.tnauThrips },
   ],
 };
 
@@ -231,10 +229,13 @@ export const CHEMICAL_NOTE = 'For a chemical spray, ask your local agriculture o
 
 /** How a Plant Doctor result reads inside "4 growers ... reported {name} this week". */
 export const STRUGGLE_NAME: Readonly<Record<Problem, string>> = {
-  root_hairs: 'root hairs', mold: 'mold', mold_watch: 'possible mold', yellow_covered: 'pale covered leaves',
-  yellow_wet: 'overwatering', yellow_light: 'pale leaves', leggy: 'leggy seedlings', wilting_dry: 'wilting',
+  root_hairs: 'root hairs', mold: 'mold', damping_off: 'damping off', mold_watch: 'possible mold',
+  sprout_mold: 'moldy sprouts', yellow_covered: 'pale covered leaves', yellow_wet: 'overwatering',
+  yellow_light: 'pale leaves', onion_tired: 'tired regrown onions', leggy: 'leggy seedlings', wilting_dry: 'wilting',
   wilting_rot: 'root rot', too_early: 'slow sprouting', dried_out: 'dried-out seeds', no_sprout: 'seeds not sprouting',
-  sour: 'spoiled sprouts', slimy_roots: 'slimy roots', aphids: 'aphids', caterpillar: 'leaf caterpillars',
+  sprout_slow: 'moong not sprouting', roots_soon: 'slow rooting', roots_slow: 'slow rooting', cutting_rot: 'rotting cuttings',
+  sour: 'spoiled sprouts', slimy_roots: 'slimy roots', aphids: 'aphids', thrips: 'thrips', caterpillar: 'leaf caterpillars',
+  leaf_caterpillar: 'leaf caterpillars',
   leaf_miner: 'leaf miners', weevil: 'stem weevils', burnt_tips: 'burnt leaf tips', heat_stress: 'heat stress',
   bolting: 'early flowering', hulls: 'stuck seed hulls',
 };

@@ -2474,3 +2474,11 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   A green "On this phone" badge in the header opens what the page does and how snaps are kept: the app's private
   folder, out only when shared (small, city only), small copies in the grower's own Google backup, gone with the
   app's storage. Months, grid and reel are tested rules (snapMonths, clampMonth, shiftMonth, snapCalendar, snapReel).
+
+## Plant Doctor: sourced advice per grow type, result screen variant 8 (2027-01-01)
+- Advice audited against TNAU Agritech, Vikaspedia, university extension (UMN, USU, LSU, WVU, UMD, Iowa State, Penn State, VT, NC State, Montana State, UF/IFAS, USask) and Wikipedia (CC BY-SA). Facts are paraphrased in our words and cited; no text or images copied. Lines with no public source say "Nel plant guide, awaiting expert review".
+- The tree now follows how a plant is grown (`growKind`): tray microgreens, jar sprouts, regrown onion, seed pots, mint cutting. Moong mold is always discard; microgreen tray mold is discard (LSU); pot seedlings get damping off (UMN, USU); onion pests are thrips (TNAU); pudina gets "No roots yet" (2 to 4 weeks, Montana State).
+- Sprouting waits per plant (`waitUntilDay`): coriander 15 days (TNAU 8 to 15), palak 12 and keerai 10 (our guide), moong 1, microgreens sproutDay + 1.
+- Advice carries `sources` (1 to 2) and `checkAgain`; `adviceFor(problem, plantId)` rewords per plant where needed.
+- Result screen: Now / Next time / Why tabs (Segmented). Step numbers are grey with black figures; the main action stays the black primary button; the step ring stays top right. Why shows what the grower saw, their answers and linked sources.
+- Flagged, not changed (affects streaks and levels): radish cycle 6 to 8 days vs USU 8 to 12; coriander harvest 21 to 28 days looks short. Sunflower soak changed to 8 to 12 hours (USU).

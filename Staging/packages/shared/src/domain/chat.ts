@@ -132,7 +132,7 @@ export function tagForSymptom(symptom: string | null | undefined): StruggleTag |
     case 'yellow': case 'brown_tips': return 'yellow';
     case 'leggy': return 'leggy';
     case 'bugs': case 'holes': case 'lines': return 'pests';
-    case 'not_sprouting': return 'not_sprouting';
+    case 'not_sprouting': case 'no_roots': return 'not_sprouting';
     case 'wilting': case 'stem': return 'wilting';
     default: return null;
   }

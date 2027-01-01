@@ -2598,8 +2598,18 @@ try {
   await tap('No', 'button');
   await tap('Yes', 'button');
   await page.getByText('Too much water').first().waitFor({ timeout: 5000 }).catch(() => errors.push('yellow leaves on soggy soil should be too much water'));
-  await expectText('What to do now', 'steps on the result');
+  // Result (variant 8): Now / Next time / Why tabs; Why shows the answers given and the linked sources.
+  if (!(await page.locator('[data-testid="doctor-now"]:visible').count())) errors.push('the result should open on the Now tab');
+  await expectText('Check again', 'the result says when to look again');
   await shot('doctor-result');
+  await page.getByRole('tab', { name: 'Why' }).first().click({ timeout: 5000 }).catch(() => errors.push('could not open the Why tab'));
+  await page.locator('[data-testid="doctor-why"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Why should show the reasons'));
+  await expectText('Your answers', 'Why lists the answers given');
+  await expectText('Based on', 'Why lists the sources');
+  if (!(await page.getByRole('link', { name: /^Source: University of Maryland Extension/ }).count())) errors.push('too much water should link University of Maryland Extension');
+  await shot('doctor-why');
+  await page.getByRole('tab', { name: 'Next time' }).first().click({ timeout: 5000 }).catch(() => errors.push('could not open the Next time tab'));
+  await page.locator('[data-testid="doctor-next"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next time should show prevention'));
   await tap('This helped', 'button');
   await page.getByText('Glad it helped', { exact: false }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('This helped should thank the grower'));
   await tap('Done', 'button');

@@ -62,7 +62,7 @@ export const PLANTS: readonly Plant[] = [
     setup: 'Shallow tray with drainage, coco-peat or garden soil about 2 cm. Sow densely, press gently, no soil cover.',
     water: 'Mist twice a day.', light: 'Light from Day 3.', watchOut: 'Mold from overwatering or poor airflow.', harvest: 'First true leaves, about Day 7 to 10.' }),
   launch('sunflower', 'Sunflower microgreens', 'சூரியகாந்தி முளைக்கீரை', 'ಸೂರ್ಯಕಾಂತಿ ಮೊಳಕೆ ಸೊಪ್ಪು', 'Tiny sunflowers on your balcony.', 8, 10, 'none', {
-    setup: 'Soak seeds 6 to 8 hours, sow densely on soil or coco-peat, cover for 2 to 3 days.',
+    setup: 'Soak seeds 8 to 12 hours, sow densely on soil or coco-peat, cover for 2 to 3 days.',
     water: 'Mist twice a day, bottom-water if the soil crusts.', watchOut: 'Seed hulls clinging; mold if humid.', harvest: 'When hulls drop and leaves open.' }),
   launch('methi', 'Methi microgreens', 'வெந்தய முளைக்கீரை', 'ಮೆಂತ್ಯ ಮೊಳಕೆ ಸೊಪ್ಪು', 'Kitchen hero in a week.', 6, 8, 'none', {
     setup: 'Soak 4 to 6 hours, sow on soil or coco-peat.', water: 'Light misting twice a day.',

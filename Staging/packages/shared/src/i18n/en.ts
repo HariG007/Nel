@@ -3115,6 +3115,19 @@ export const en = {
   'snaps.safe.remove': 'Removed with the app',
   'snaps.safe.removeBody': 'Uninstalling or clearing the app’s storage deletes them.',
   'snaps.use': '{snaps} · {size} on this phone',
+  'doctor.sym.no_roots': 'No roots yet',
+  'doctor.tab.now': 'Now',
+  'doctor.tab.next': 'Next time',
+  'doctor.tab.why': 'Why',
+  'doctor.tabs': 'Advice sections',
+  'doctor.checkAgain': 'Check again',
+  'doctor.youSaw': 'What you saw',
+  'doctor.answers': 'Your answers',
+  'doctor.basedOn': 'Based on',
+  'doctor.ownGuide': 'Nel plant guide. Our plant expert reviews it before launch.',
+  'doctor.notDiagnosis': 'Advice, not a diagnosis. Written in our own words from the sources above.',
+  'doctor.answer.yes': 'Yes',
+  'doctor.answer.no': 'No',
 } as const;
 
 export type MessageKey = keyof typeof en;
