@@ -3156,4 +3156,5 @@ export const kn: Messages = {
   'sugg.count': '{total}ರಲ್ಲಿ {n}',
   'sugg.countA11y': '{total} ಸಲಹೆಗಳಲ್ಲಿ {n}',
   'wl.weeks.summary': '{earned} ಗಳಿಸಿದ್ದು · {spent} ಖರ್ಚು',
+  'wl.earn.summary': 'ಕೊಯ್ಲು, ಸತತ ದಿನಗಳು, ಸ್ನೇಹಿತರು ಮತ್ತು ಇನ್ನಷ್ಟು',
 };

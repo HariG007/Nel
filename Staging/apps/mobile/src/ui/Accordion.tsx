@@ -120,6 +120,35 @@ export function Accordion({ id, icon, title, summary, trailing, children, testID
   );
 }
 
+/**
+ * A card that opens something else (a sheet, a page), styled exactly like a closed Accordion so the two sit together
+ * as one family: icon tile, title, one-line summary and a round chevron pointing onward.
+ */
+export function LinkCard({ icon, title, summary, onPress, testID }: {
+  icon: IconName; title: string; summary?: string; onPress: () => void; testID?: string;
+}) {
+  const lite = usePrefs((s) => s.lite);
+  const label = summary ? `${title}. ${summary}` : title;
+  return (
+    <View style={styles.card} testID={testID}>
+      <SmoothFill {...CARD} />
+      <Pressable
+        onPress={() => { selectFeedback(lite); onPress(); }}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => [styles.head, pressed && styles.pressed]}
+      >
+        <View style={styles.icon}><Icon name={icon} size={20} tone="accentText" /></View>
+        <View style={styles.titles}>
+          <Txt variant="h3" numberOfLines={2}>{title}</Txt>
+          {summary ? <Txt variant="small" tone="textMuted" numberOfLines={2}>{summary}</Txt> : null}
+        </View>
+        <View style={styles.chevron}><Icon name="chevron-forward" size={20} tone="textMuted" /></View>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { ...smoothBox(CARD), overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64, paddingVertical: 14, paddingHorizontal: space.md },

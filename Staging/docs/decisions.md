@@ -2509,3 +2509,14 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 ## Insight sheets use the app's one bottom sheet (2027-01-01, later the same day)
 - The insight route is now see-through and shows the shared `Sheet`: it opens at half the screen (`start={0.5}`), scrolling the content grows it to full height with square corners and the status bar filled (the existing cap), and the title row (round icon, title, Close) stays on top. Closing plays the sheet out, then goes back. `Sheet` gained optional `start`, `icon`, `closeButton`, `tone="bg"` (white cards on beige) and `onHidden`; no new sheet component.
 - Watch: a clear break (`space.lg`) above Today's Sprouts after the suggestions and the invite.
+
+## Wallet: one main action, earning in its own card (founder, 2 Jan 2027)
+- Use credits is the only button under the card. Ways to earn moved to a quiet card under Last 8 weeks (LinkCard: the
+  closed-Accordion look with an onward chevron), summed up as "Harvests, streaks, friends and more".
+- Last 8 weeks folds into an Accordion, closed by default; its header sums what the 8 weeks earned and spent.
+- Watch: the "Picked by your language, plants and city" line under Growers to follow is gone.
+
+## Sheets measure their own area (founder, 2 Jan 2027)
+- On Android the window height leaves out the status bar, so a full-height sheet stopped one status bar short of the
+  top. The Sheet now measures the modal's area (the whole screen) and uses the window height only until then; a
+  keyboard that resizes the window never shrinks it.

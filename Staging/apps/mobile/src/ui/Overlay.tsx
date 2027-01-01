@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color as colors, radius, space } from '@nel/shared';
@@ -194,9 +194,20 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
   // The sheet's scroller, for growing or shrinking it by a handle flick (only scrollTo is used).
   const scroller = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
 
-  const maxStart = Math.round(winH * Math.min(FIT, Math.max(0.3, start)));
+  // The sheet's own area (the modal covers the whole screen, status bar included). Android's window height leaves the
+  // status bar out, so taking it off again left a gap at the top of a full sheet (founder, 2 Jan 2027): the real
+  // area is measured, and the window height only stands in until then. A keyboard that resizes the window never
+  // shrinks it (the lift handles the keyboard).
+  const [areaH, setAreaH] = useState(0);
+  const screenH = areaH || winH;
+  const onArea = useCallback((e: LayoutChangeEvent) => {
+    const h = Math.round(e.nativeEvent.layout.height);
+    if (!(h > 0)) return;
+    setAreaH((was) => (Math.abs(was - h) < 1 || (was && h < was && Keyboard.isVisible()) ? was : h));
+  }, []);
+  const maxStart = Math.round(screenH * Math.min(FIT, Math.max(0.3, start)));
   // Full height fills the screen: the panel stops under the status bar and a cap fills the bar behind it.
-  const maxFull = Math.round(winH - insets.top);
+  const maxFull = Math.round(screenH - insets.top);
   const delta = geo.grows ? geo.full - geo.start : 0;
 
   // Everything the gestures need, read fresh at the moment they need it.
@@ -377,14 +388,14 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
 
   // Until the panel is measured it waits a full screen below, so it never flashes in place.
   const shown = geo.grows ? geo.full : panelH;
-  const translateY = Animated.add(Animated.add(lift.interpolate({ inputRange: [0, 1], outputRange: [shown || winH, 0] }), offset), drag);
+  const translateY = Animated.add(Animated.add(lift.interpolate({ inputRange: [0, 1], outputRange: [shown || screenH, 0] }), offset), drag);
   const panelMotion = reduceMotion ? { opacity: lift, transform: [{ translateY: Animated.add(offset, drag) }] } : { transform: [{ translateY }] };
   const size = geo.grows ? { height: geo.full } : { maxHeight: maxStart };
   const body = <OnSurfaceProvider>{children}</OnSurfaceProvider>;
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <GestureHandlerRootView style={styles.backdropWrap}>
+      <GestureHandlerRootView style={styles.backdropWrap} onLayout={onArea}>
         <Animated.View style={[styles.backdrop, { opacity: scrim }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
         </Animated.View>

@@ -3156,4 +3156,5 @@ export const ta: Messages = {
   'sugg.count': '{total}-இல் {n}',
   'sugg.countA11y': '{total} பரிந்துரைகளில் {n}',
   'wl.weeks.summary': '{earned} பெற்றது · {spent} செலவு',
+  'wl.earn.summary': 'அறுவடை, தொடர் நாட்கள், நண்பர்கள் மற்றும் பல',
 };

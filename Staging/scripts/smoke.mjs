@@ -3240,7 +3240,9 @@ try {
     await expectText('Welcome to Nel', 'the history goes back to the welcome credits');
     await scrollShot('wallet', 3);
     await scrollTop();
-    await tap('Ways to earn', 'button');
+    // Ways to earn is its own card under the 8 weeks (founder, 2 Jan 2027); Use credits is the one button.
+    if (await page.getByRole('button', { name: 'Ways to earn', exact: true }).count()) errors.push('Ways to earn should no longer be a button beside Use credits');
+    await page.locator('[data-testid="wallet-earn"] [role="button"]:visible').first().click({ timeout: 5000 }).catch(() => errors.push('could not open Ways to earn from its card'));
     await page.getByText('Every harvest').first().waitFor({ timeout: 4000 }).catch(() => errors.push('Ways to earn should list what earns credits'));
     await shot('wallet-earn');
     await page.keyboard.press('Escape');

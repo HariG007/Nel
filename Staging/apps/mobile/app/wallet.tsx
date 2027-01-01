@@ -12,7 +12,7 @@ import { shortDay } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import {
   ActivityCard, Banner, Button, Card, CardPocket, CreditCard, EmptyState, ErrorState, formatCredits, GroupRow, ListGroup, LoadingState,
-  Accordion, Pill, RoundButton, Screen, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
+  Accordion, LinkCard, Pill, RoundButton, Screen, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
 } from '../src/ui';
 
 type T = ReturnType<typeof useT>;
@@ -207,10 +207,8 @@ function WalletBody({ w, me, onEarn, onUse }: {
           outValue={w.monthSpent ? `${MINUS}${formatCredits(w.monthSpent)}` : '0'}
         />
       </View>
-      <View style={styles.actions}>
-        <Button label={t('wl.earn')} icon="add-circle" variant="secondary" onPress={onEarn} style={styles.flex} />
-        <Button label={t('wl.use')} icon="sparkles-outline" onPress={onUse} style={styles.flex} />
-      </View>
+      {/* One main action; earning lives in its own quiet card under the 8 weeks (founder, 2 Jan 2027). */}
+      <Button label={t('wl.use')} icon="sparkles-outline" onPress={onUse} />
 
       {w.negative ? <Banner icon="pause" title={t('wl.neg.title')} body={t('wl.neg.body')} /> : null}
 
@@ -224,6 +222,7 @@ function WalletBody({ w, me, onEarn, onUse }: {
         </View>
         <WeekBars weeks={w.weeks} labels={weekLabels} selected={week} onSelect={setWeek} weekA11y={weekA11y} />
       </Accordion>
+      <LinkCard icon="leaf" title={t('wl.earn')} summary={t('wl.earn.summary')} onPress={onEarn} testID="wallet-earn" />
     </>
   );
 }
@@ -270,7 +269,6 @@ function Activity({ filter, onEarn }: { filter: LedgerFilter; onEarn: () => void
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  actions: { flexDirection: 'row', gap: space.sm },
   stickyHead: { gap: space.sm },
   days: { gap: space.xs },
   weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },

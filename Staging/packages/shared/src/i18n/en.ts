@@ -3157,6 +3157,7 @@ export const en = {
   'sugg.count': '{n} of {total}',
   'sugg.countA11y': 'Suggestion {n} of {total}',
   'wl.weeks.summary': '{earned} earned · {spent} spent',
+  'wl.earn.summary': 'Harvests, streaks, friends and more',
 } as const;
 
 export type MessageKey = keyof typeof en;
