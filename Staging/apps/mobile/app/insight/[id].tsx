@@ -111,9 +111,10 @@ function PriceBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
     <View style={styles.gap}>
       {/* Card 1: the latest price, its change and where it is from (founder's pick: variant 3, barely lifted cards). */}
       <Card tone="soft" style={styles.priceCard}>
-        <View style={styles.bigRow} accessible accessibilityLabel={`${price}, ${trend}. ${where}`} testID="price-now">
+        {/* The change sits on its own line under the price: it lines up the same in every language and at Large text. */}
+        <View style={styles.priceHead} accessible accessibilityLabel={`${price}, ${trend}. ${where}`} testID="price-now">
           <Txt variant="price">{price}</Txt>
-          <Pill label={trend} icon={trendIcon} tone={s.trend === 'steady' ? 'neutral' : 'accent'} />
+          <View style={styles.pillRow}><Pill label={trend} icon={trendIcon} tone={s.trend === 'steady' ? 'neutral' : 'accent'} /></View>
         </View>
         <Txt variant="small" tone="textMuted">{where}</Txt>
         <Txt variant="small" tone="textMuted">{t('ins.price.honest', { commodity: commodityLabel(p.commodity) })}</Txt>
@@ -136,7 +137,7 @@ function PriceBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
       </Card>
       {/* Card 3: the source and the honest notes. */}
       <Card tone="soft" style={styles.priceCard}>
-        <SourceFooter sources={[p.source]} asOf={t('ins.asOf', { date: shortDay(s.asOf, locale) })} sample={sample} saved={saved} />
+        <SourceFooter sources={[p.source]} asOf={t('ins.asOf', { date: shortDay(s.asOf, locale) })} sample={sample} saved={saved} inCard />
       </Card>
     </View>
   );
@@ -347,8 +348,9 @@ const styles = StyleSheet.create({
   gap: { gap: space.md },
   iconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  bigRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   priceCard: { padding: 18, gap: space.xs },
+  priceHead: { gap: space.xs, marginBottom: space.xxs },
+  pillRow: { flexDirection: 'row' },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   list: { gap: space.xs },
   dayCard: { ...smoothBox(CARD), flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', padding: space.md },

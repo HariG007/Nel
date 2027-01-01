@@ -173,10 +173,10 @@ export function PriceBars({ values, labels, format, empty, label }: {
 }
 
 /** The foot of every insight sheet: as-of date, the source with its link, and the Draft and sample notes. */
-export function SourceFooter({ sources, asOf, draft, sample, saved }: { sources: Source[]; asOf: string; draft?: boolean; sample?: string; saved?: string | null }) {
+export function SourceFooter({ sources, asOf, draft, sample, saved, inCard }: { sources: Source[]; asOf: string; draft?: boolean; sample?: string; saved?: string | null; inCard?: boolean }) {
   const t = useT();
   return (
-    <View style={styles.footer}>
+    <View style={inCard ? styles.footerInCard : styles.footer}>
       {saved ? (
         <View style={styles.savedRow}>
           <Icon name="cloud-offline-outline" size={16} tone="warningText" />
@@ -224,5 +224,6 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.accentText },
   dotNow: { backgroundColor: colors.accentText },
   footer: { gap: 4, paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  footerInCard: { gap: 4 }, // a card already sets it apart: no rule above
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.warningSoft, borderRadius: radius.sm, padding: space.xs },
 });
