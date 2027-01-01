@@ -2117,6 +2117,12 @@ try {
   if (!(await page.locator('[data-testid="result-card"]:visible').count())) errors.push('the result should sit in one card');
   await expectText('Send to watchers', 'the Send bar sits on the photo');
   {
+    // The bar's title fits on one line next to the faces and the button (no "Send to watch…").
+    const fits = await page.evaluate(() => [...document.querySelectorAll('div')].filter((d) => d.textContent === 'Send to watchers' && d.getBoundingClientRect().width > 0)
+      .every((d) => d.scrollWidth <= d.clientWidth + 1));
+    if (!fits) errors.push('Send to watchers should fit without being cut');
+  }
+  {
     const bar = await page.locator('[data-testid="send-snap"]:visible').first().boundingBox().catch(() => null);
     const pic = await page.locator('[data-testid="result-badge"]:visible').first().boundingBox().catch(() => null);
     if (!bar || bar.height < 43) errors.push(`Send should be a full 44 dp button (${bar?.height})`);

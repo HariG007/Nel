@@ -53,7 +53,7 @@ function SendBar({ people, sent, loading, onPress }: { people: readonly string[]
     : t('res.send.many', { a, b, n: people.length - 2 });
   return (
     <View style={styles.bar}>
-      {people.length ? <AvatarStack names={people} size={30} /> : <View style={styles.barIcon}><Icon name="people-outline" size={18} tone="accentText" /></View>}
+      {people.length ? <AvatarStack names={people.slice(0, 2)} size={28} /> : <View style={styles.barIcon}><Icon name="people-outline" size={18} tone="accentText" /></View>}
       <View style={styles.flex}>
         <Txt variant="bodyStrong" numberOfLines={1}>{title}</Txt>
         <Txt variant="small" tone="textMuted" numberOfLines={1}>{who}</Txt>
@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
     position: 'absolute', left: space.sm, right: space.sm, bottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm,
     paddingVertical: 10, paddingLeft: space.sm, paddingRight: 10, borderRadius: radius.md + 4, backgroundColor: colors.glassVeilNoBlur,
   },
-  barIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  send: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.primary },
+  barIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  send: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.primary },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   card: { padding: 18, gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
