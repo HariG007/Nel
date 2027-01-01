@@ -12,7 +12,7 @@ import { shortDay } from '../src/lib/dates';
 import { selectFeedback, tapFeedback } from '../src/lib/haptics';
 import {
   ActivityCard, Banner, Button, Card, CardPocket, CreditCard, EmptyState, ErrorState, formatCredits, GroupRow, ListGroup, LoadingState,
-  Pill, RoundButton, Screen, Section, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
+  Accordion, Pill, RoundButton, Screen, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
 } from '../src/ui';
 
 type T = ReturnType<typeof useT>;
@@ -183,6 +183,11 @@ function WalletBody({ w, me, onEarn, onUse }: {
   const weekName = (i: number) => (i === w.weeks.length - 1 ? t('wl.thisWeek') : t('wl.weekOf', { date: shortDay(w.weeks[i]!.start, locale) }));
   const weekA11y = (i: number) => t('wl.week.a11y', { date: weekName(i), earned: w.weeks[i]!.earned, spent: w.weeks[i]!.spent });
   const chosen = w.weeks[Math.min(week, w.weeks.length - 1)]!;
+  const weeksSummary = useMemo(() => {
+    let earned = 0; let spent = 0;
+    for (const wk of w.weeks) { earned += Math.max(0, wk.earned || 0); spent += Math.max(0, wk.spent || 0); }
+    return t('wl.weeks.summary', { earned: earned ? `+${formatCredits(earned)}` : '0', spent: spent ? `${MINUS}${formatCredits(spent)}` : '0' });
+  }, [w.weeks, t]);
   return (
     <>
       <View>
@@ -209,17 +214,16 @@ function WalletBody({ w, me, onEarn, onUse }: {
 
       {w.negative ? <Banner icon="pause" title={t('wl.neg.title')} body={t('wl.neg.body')} /> : null}
 
-      <Section title={t('wl.weeks')}>
-        <Card>
-          <View style={styles.weekHead} accessibilityLiveRegion="polite">
-            <Txt variant="smallStrong" style={styles.flex} numberOfLines={1}>{weekName(week)}</Txt>
-            <Txt variant="smallStrong" tone="accentText">{chosen.earned ? `+${formatCredits(chosen.earned)}` : '0'}</Txt>
-            <Txt variant="small" tone="textFaint">{'\u00b7'}</Txt>
-            <Txt variant="smallStrong">{chosen.spent ? `${MINUS}${formatCredits(chosen.spent)}` : '0'}</Txt>
-          </View>
-          <WeekBars weeks={w.weeks} labels={weekLabels} selected={week} onSelect={setWeek} weekA11y={weekA11y} />
-        </Card>
-      </Section>
+      {/* Folded by default (founder, 2 Jan 2027): the header still says what the 8 weeks add up to. */}
+      <Accordion id="wallet-weeks" icon="bar-chart-outline" title={t('wl.weeks')} summary={weeksSummary} testID="wallet-weeks">
+        <View style={styles.weekHead} accessibilityLiveRegion="polite">
+          <Txt variant="smallStrong" style={styles.flex} numberOfLines={1}>{weekName(week)}</Txt>
+          <Txt variant="smallStrong" tone="accentText">{chosen.earned ? `+${formatCredits(chosen.earned)}` : '0'}</Txt>
+          <Txt variant="small" tone="textFaint">{'\u00b7'}</Txt>
+          <Txt variant="smallStrong">{chosen.spent ? `${MINUS}${formatCredits(chosen.spent)}` : '0'}</Txt>
+        </View>
+        <WeekBars weeks={w.weeks} labels={weekLabels} selected={week} onSelect={setWeek} weekA11y={weekA11y} />
+      </Accordion>
     </>
   );
 }

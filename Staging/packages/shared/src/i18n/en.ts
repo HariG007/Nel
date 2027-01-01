@@ -339,7 +339,6 @@ export const en = {
   'first.later': 'I will do it later today',
   'first.welcome': 'Welcome to Nel, {name}',
   'sugg.title': 'Growers to follow',
-  'sugg.body': 'Picked by your language, plants and city.',
   'sugg.follow': 'Follow',
   'sugg.following': 'Following',
   'sugg.requested': 'Requested',
@@ -3157,6 +3156,7 @@ export const en = {
   'sugg.skip': 'Skip',
   'sugg.count': '{n} of {total}',
   'sugg.countA11y': 'Suggestion {n} of {total}',
+  'wl.weeks.summary': '{earned} earned · {spent} spent',
 } as const;
 
 export type MessageKey = keyof typeof en;

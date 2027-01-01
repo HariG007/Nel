@@ -341,7 +341,6 @@ export const kn: Messages = {
   'first.later': 'ಇಂದು ನಂತರ ಮಾಡುತ್ತೇನೆ',
   'first.welcome': 'Nel ಗೆ ಸ್ವಾಗತ, {name}',
   'sugg.title': 'ಅನುಸರಿಸಲು ಬೆಳೆಗಾರರು',
-  'sugg.body': 'ನಿಮ್ಮ ಭಾಷೆ, ಗಿಡಗಳು ಮತ್ತು ನಗರದ ಪ್ರಕಾರ ಆಯ್ದವು.',
   'sugg.follow': 'ಅನುಸರಿಸಿ',
   'sugg.following': 'ಅನುಸರಿಸುತ್ತಿದ್ದೀರಿ',
   'sugg.requested': 'ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ',
@@ -3156,4 +3155,5 @@ export const kn: Messages = {
   'sugg.skip': 'ಬಿಡಿ',
   'sugg.count': '{total}ರಲ್ಲಿ {n}',
   'sugg.countA11y': '{total} ಸಲಹೆಗಳಲ್ಲಿ {n}',
+  'wl.weeks.summary': '{earned} ಗಳಿಸಿದ್ದು · {spent} ಖರ್ಚು',
 };

@@ -3216,6 +3216,17 @@ try {
     if (await page.getByText('Streaks you can save').count()) errors.push('the wallet should have no Freeze gifts');
     await expectText('Last 8 weeks', 'the weekly chart');
     await expectText('Spent this month', 'earned and spent sit in the pocket under the card');
+    // Last 8 weeks folds away (founder, 2 Jan 2027): closed, its header still sums the weeks; it opens on a tap.
+    {
+      const head = page.locator('[data-testid="wallet-weeks-head"]:visible').first();
+      const label = (await head.getAttribute('aria-label').catch(() => '')) ?? '';
+      if (!/^Last 8 weeks\. .+ earned · .+ spent$/.test(label)) errors.push(`the 8 weeks header should sum earned and spent (${label})`);
+      if (await page.getByRole('button', { name: /^Week of / }).count()) errors.push('the 8 weeks should start folded');
+      await head.click({ timeout: 5000 }).catch(() => errors.push('could not open the 8 weeks'));
+      await page.waitForTimeout(500);
+      if ((await head.getAttribute('aria-expanded').catch(() => null)) !== 'true') errors.push('the 8 weeks header should say it is open');
+      await shot('wallet-weeks-open');
+    }
     // The chart reads one week at a time: tap an earlier week.
     await tapRx('button', /^Week of /);
     await page.waitForTimeout(400);

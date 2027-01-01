@@ -243,12 +243,11 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
 
       {pick ? (
         <View style={styles.sprouts} testID="grower-picks">
-          <Inset gap={2}>
+          <Inset>
             <View style={styles.pickHead}>
               <Txt variant="h3" style={styles.flex}>{t('sugg.title')}</Txt>
               <Txt variant="caption" tone="textFaint" accessibilityLabel={t('sugg.countA11y', { n: at + 1, total: queue.length })}>{t('sugg.count', { n: at + 1, total: queue.length })}</Txt>
             </View>
-            <Txt variant="small" tone="textMuted">{t('sugg.body')}</Txt>
           </Inset>
           <Inset>
             <GrowerPickCard

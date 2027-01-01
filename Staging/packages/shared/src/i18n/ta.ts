@@ -341,7 +341,6 @@ export const ta: Messages = {
   'first.later': 'இன்று பின்னர் செய்கிறேன்',
   'first.welcome': 'Nel க்கு வரவேற்கிறோம், {name}',
   'sugg.title': 'பின்தொடர வளர்ப்பவர்கள்',
-  'sugg.body': 'உங்கள் மொழி, செடிகள், நகரத்தின்படி தேர்ந்தெடுக்கப்பட்டவை.',
   'sugg.follow': 'பின்தொடர்',
   'sugg.following': 'பின்தொடர்கிறீர்கள்',
   'sugg.requested': 'கோரிக்கை அனுப்பப்பட்டது',
@@ -3156,4 +3155,5 @@ export const ta: Messages = {
   'sugg.skip': 'தவிர்',
   'sugg.count': '{total}-இல் {n}',
   'sugg.countA11y': '{total} பரிந்துரைகளில் {n}',
+  'wl.weeks.summary': '{earned} பெற்றது · {spent} செலவு',
 };
