@@ -3128,6 +3128,10 @@ export const en = {
   'doctor.notDiagnosis': 'Advice, not a diagnosis. Written in our own words from the sources above.',
   'doctor.answer.yes': 'Yes',
   'doctor.answer.no': 'No',
+  'doctor.rate.title': 'Did it solve the problem?',
+  'doctor.rate.little': 'A little',
+  'doctor.rate.somewhat': 'Somewhat',
+  'doctor.rate.fully': 'Fully',
 } as const;
 
 export type MessageKey = keyof typeof en;

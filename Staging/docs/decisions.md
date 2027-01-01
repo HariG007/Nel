@@ -2482,3 +2482,9 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Advice carries `sources` (1 to 2) and `checkAgain`; `adviceFor(problem, plantId)` rewords per plant where needed.
 - Result screen: Now / Next time / Why tabs (Segmented). Step numbers are grey with black figures; the main action stays the black primary button; the step ring stays top right. Why shows what the grower saw, their answers and linked sources.
 - Flagged, not changed (affects streaks and levels): radish cycle 6 to 8 days vs USU 8 to 12; coriander harvest 21 to 28 days looks short. Sunflower soak changed to 8 to 12 hours (USU).
+
+## Plant Doctor: "how much did it help?" (2027-01-01)
+- After This helped, a sheet asks "Did it solve the problem?" with three choices: A little, Somewhat, Fully (the founder picked the three-choice design). Optional: closing the sheet keeps the plain "helped" report.
+- Real emoji from Google's Noto Emoji (SIL OFL 1.1, free, listed in Third-party notices): slightly smiling, smiling eyes, star-struck, built by `scripts/build-emoji.py` as 56 dp WebP at 1x/2x/3x (60 KB).
+- Motion on the native driver: cards pop in one by one; a pick bounces and wiggles its emoji, dims the others, sends a ripple (Fully adds a ring of sparkles) and then floats gently. Lite mode and Reduce Motion show the states without motion; loops stop when the sheet closes or the app is in the background. Selection haptic on pick, success haptic on Done; Done sends once per opening.
+- Shared: `HELP_SCORES`, `parseHelpScore`; `reportProblem` takes an optional `score`, kept only when it helped, on the same report key (a key from another plant is refused). Tested.

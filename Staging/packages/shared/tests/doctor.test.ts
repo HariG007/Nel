@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adviceFor, ALL_PROBLEMS, firstStep, growKind, NEL_GUIDE, resultsFrom, symptomsFor, waitUntilDay, type Problem, type Symptom } from '../src/domain/doctor.ts';
+import { adviceFor, ALL_PROBLEMS, firstStep, growKind, NEL_GUIDE, parseHelpScore, resultsFrom, symptomsFor, waitUntilDay, type Problem, type Symptom } from '../src/domain/doctor.ts';
 import { LAUNCH_PLANT_IDS } from '../src/domain/plants.ts';
 import { createMockService } from '../src/services/mock/mockService.ts';
 
@@ -123,4 +123,21 @@ test('food safety lines stay in: raw sprouts and mined leaves', () => {
   assert.match(adviceFor('sour').prevent, /cooked, not raw/);
   assert.equal(adviceFor('sprout_mold').level, 'discard');
   assert.match(adviceFor('leaf_miner').steps[0] ?? '', /do not eat/);
+});
+
+test('how much it helped: three choices, kept only when it helped, updated on the same report', async () => {
+  assert.equal(parseHelpScore('fully'), 'fully');
+  assert.equal(parseHelpScore('FULLY'), null);
+  assert.equal(parseHelpScore(3), null);
+  assert.equal(parseHelpScore(undefined), null);
+  const s = createMockService({ latencyMs: 0 });
+  const first = await s.reportProblem('g_1', { symptom: 'yellow', problem: 'yellow_wet', helped: true }, 'k1');
+  assert.ok(first.ok);
+  const scored = await s.reportProblem('g_1', { symptom: 'yellow', problem: 'yellow_wet', helped: true, score: 'somewhat' }, 'k1');
+  assert.ok(scored.ok && scored.data.id === 'k1');
+  // A stray value is dropped, not an error; a score with "not helped" is ignored.
+  const junk = await s.reportProblem('g_1', { symptom: 'yellow', problem: 'yellow_wet', helped: false, score: 'fully' }, 'k2');
+  assert.ok(junk.ok);
+  const bad = await s.reportProblem('g_1', { symptom: 'yellow', problem: 'yellow_wet', helped: true, score: 'lots' as never }, 'k3');
+  assert.ok(bad.ok);
 });

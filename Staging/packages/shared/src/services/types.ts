@@ -41,7 +41,7 @@ import type { CareTask } from '../domain/hub.ts';
 import type { LearnKind, LearnRegion, Season, SessionStatus } from '../domain/learn.ts';
 import type { StreakCell, StreakStory } from '../domain/celebrate.ts';
 import type { Locale } from '../theme/tokens.ts';
-import type { Problem, Source, Symptom } from '../domain/doctor.ts';
+import type { HelpScore, Problem, Source, Symptom } from '../domain/doctor.ts';
 import type { ChatStartCheck, ChatStatus, QuickQuestion, StruggleTag } from '../domain/chat.ts';
 import type { DayForecast, MandiLabel, PartnerCard, PestEntry, PriceSummary, Recipe, WeatherCondition } from '../domain/insights.ts';
 import type { FeedingCardState } from '../domain/hub.ts';
@@ -990,7 +990,8 @@ export interface NelService {
    * A Plant Doctor result (S22). Feeds "Struggles near you" (city level only) and the admin's bad-seed-batch
    * note (PRD 4.5.4, 16.5). `helped` is null until the grower says.
    */
-  reportProblem(growId: string, report: { symptom: Symptom; problem: Problem; helped: boolean | null }, key: string): Promise<Result<{ id: string }>>;
+  /** One report per key: a later call with the same key updates whether it helped and, only when it helped, how much. */
+  reportProblem(growId: string, report: { symptom: Symptom; problem: Problem; helped: boolean | null; score?: HelpScore | null }, key: string): Promise<Result<{ id: string }>>;
   /** Spring onion moved from water to soil: the feeding choice opens (PRD 4.4). */
   markPotted(growId: string): Promise<Result<GrowDetail>>;
   harvest(growId: string, input: HarvestInput, key: string): Promise<Result<HarvestResult>>;

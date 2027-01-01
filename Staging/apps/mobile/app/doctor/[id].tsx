@@ -3,10 +3,11 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   adviceFor, color as colors, firstStep, tagForSymptom, getPlant, istDayKey, radius, space, symptomsFor,
-  type Advice, type MessageKey, type Problem, type Question, type Symptom,
+  type Advice, type HelpScore, type MessageKey, type Problem, type Question, type Symptom,
 } from '@nel/shared';
 import { failureOf, service, useGrow } from '../../src/services';
 import { AskGrowerSheet } from '../../src/features/chat/AskGrowerSheet';
+import { HelpRating } from '../../src/features/doctor/HelpRating';
 import { usePrefs, useToast } from '../../src/state/prefs';
 import { useT } from '../../src/lib/i18n';
 import { Button, Card, EmptyState, ErrorState, FlowScreen, FlowSection, Icon, LoadingState, NavRows, Note, Pill, Segmented, Txt, type IconName } from '../../src/ui';
@@ -68,11 +69,12 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
   const grow = useGrow(growId);
   const [answered, setAnswered] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>('now');
+  const [rating, setRating] = useState(false);
   const plant = getPlant(plantId).name[locale];
   const key = (symptom: Symptom, problem: Problem) => `${growId}:${istDayKey(new Date())}:${symptom}:${problem}`;
 
-  const report = (symptom: Symptom, problem: Problem, helped: boolean | null) => {
-    service.reportProblem(growId, { symptom, problem, helped }, key(symptom, problem)).catch(() => undefined);
+  const report = (symptom: Symptom, problem: Problem, helped: boolean | null, score: HelpScore | null = null) => {
+    service.reportProblem(growId, { symptom, problem, helped, score }, key(symptom, problem)).catch(() => undefined);
   };
 
   const go = (symptom: Symptom, step: ReturnType<typeof firstStep>, trail: Question[], answers: boolean[]) => {
@@ -146,10 +148,17 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
 
   const a = adviceFor(phase.problem, plantId);
   const lv = LEVEL[a.level];
+  // "This helped" counts at once; the sheet then asks how much (optional). "Still a problem" opens More help.
   const helped = (yes: boolean) => {
     setAnswered(yes);
     report(phase.symptom, phase.problem, yes);
-    if (yes) toast(t('doctor.thanks'), 'done');
+    if (yes) setRating(true);
+  };
+  const rated = (score: HelpScore | null) => {
+    setRating(false);
+    if (score) report(phase.symptom, phase.problem, true, score);
+    toast(t('doctor.thanks'), 'done');
+    router.back();
   };
   const tabs: ReadonlyArray<{ key: Tab; label: string }> = [
     { key: 'now', label: t('doctor.tab.now') },
@@ -262,6 +271,7 @@ function Doctor({ growId, plantId, day, start }: { growId: string; plantId: Para
       ) : null}
       {englishNote}
       {grow.data ? <AskGrowerSheet grow={grow.data} visible={chatting} tag={tagForSymptom(phase.symptom)} onClose={() => setChatting(false)} /> : null}
+      <HelpRating visible={rating} onClose={() => setRating(false)} onDone={rated} />
     </FlowScreen>
   );
 }

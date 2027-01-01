@@ -2611,8 +2611,21 @@ try {
   await page.getByRole('tab', { name: 'Next time' }).first().click({ timeout: 5000 }).catch(() => errors.push('could not open the Next time tab'));
   await page.locator('[data-testid="doctor-next"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('Next time should show prevention'));
   await tap('This helped', 'button');
-  await page.getByText('Glad it helped', { exact: false }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('This helped should thank the grower'));
-  await tap('Done', 'button');
+  // How much it helped: three emoji choices in a sheet; a pick is checked, Done thanks and goes back.
+  const rate = page.locator('[data-testid="doctor-rate"]:visible').first();
+  await rate.waitFor({ timeout: 5000 }).catch(() => errors.push('This helped should ask how much it helped'));
+  await expectText('Did it solve the problem?', 'the rating sheet asks the question');
+  if ((await rate.getByRole('radio').count()) !== 3) errors.push('the rating should offer three choices');
+  for (const name of ['A little', 'Somewhat', 'Fully']) if (!(await rate.getByRole('radio', { name }).count())) errors.push(`the rating should offer ${name}`);
+  await page.waitForTimeout(700); // let the emoji pop in
+  await shot('doctor-rate');
+  await rate.locator('[data-testid="doctor-rate-fully"]').click({ timeout: 5000 }).catch(() => errors.push('could not pick Fully'));
+  await page.waitForTimeout(500);
+  if ((await rate.locator('[data-testid="doctor-rate-fully"]').getAttribute('aria-checked').catch(() => null)) !== 'true') errors.push('Fully should be checked after a tap');
+  if ((await rate.locator('[data-testid="doctor-rate-little"]').getAttribute('aria-checked').catch(() => null)) === 'true') errors.push('only one choice should be checked');
+  await shot('doctor-rate-picked');
+  await rate.getByRole('button', { name: 'Done' }).click({ timeout: 5000 }).catch(() => errors.push('could not tap Done in the rating'));
+  await page.getByText('Glad it helped', { exact: false }).first().waitFor({ timeout: 5000 }).catch(() => errors.push('Done should thank the grower'));
   await page.getByText("Today's care").first().waitFor({ timeout: 8000 }).catch(() => errors.push('Done should return to the plant hub'));
   await page.goBack();
   await page.waitForTimeout(500);

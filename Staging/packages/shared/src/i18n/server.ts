@@ -115,6 +115,7 @@ const STATIC: Record<string, readonly [ta: string, kn: string]> = {
   "This plant needs no fertiliser.": ["இந்தச் செடிக்கு உரம் தேவையில்லை.", "ಈ ಗಿಡಕ್ಕೆ ಗೊಬ್ಬರ ಬೇಡ."],
   "This plant was harvested.": ["இந்தச் செடி அறுவடை செய்யப்பட்டது.", "ಈ ಗಿಡ ಕೊಯ್ಲಾಗಿದೆ."],
   "This plant was not found.": ["இந்தச் செடி கிடைக்கவில்லை.", "ಈ ಗಿಡ ಸಿಗಲಿಲ್ಲ."],
+  "This report belongs to another plant.": ["இந்தப் புகார் வேறொரு செடிக்கானது.", "ಈ ವರದಿ ಬೇರೆ ಗಿಡಕ್ಕೆ ಸೇರಿದ್ದು."],
   "This poll has closed.": ["இந்த வாக்கெடுப்பு முடிந்துவிட்டது.", "ಈ ಮತದಾನ ಮುಚ್ಚಿದೆ."],
   "This question is for growers.": ["இந்தக் கேள்வி வளர்ப்பவர்களுக்கானது.", "ಈ ಪ್ರಶ್ನೆ ಬೆಳೆಗಾರರಿಗಾಗಿ."],
   "This request is no longer open.": ["இந்தக் கோரிக்கை இப்போது திறந்திருக்கவில்லை.", "ಈ ವಿನಂತಿ ಈಗ ತೆರೆದಿಲ್ಲ."],

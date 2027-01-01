@@ -62,7 +62,8 @@ import { SOON_GAMES, splashBonusOpen, splashReward, splashSchedule, splashScore,
 import { expectedStage, SESSION_MINUTES, STAGE_TAPS } from '../../domain/capture.ts';
 import { gardenOrder, growState } from '../../domain/garden.ts';
 import { careToday, timeline, type CareTask, type SnapRecord } from '../../domain/hub.ts';
-import type { Problem, Symptom } from '../../domain/doctor.ts';
+import type { HelpScore, Problem, Symptom } from '../../domain/doctor.ts';
+import { parseHelpScore } from '../../domain/doctor.ts';
 import type { PlantId } from '../../domain/plants.ts';
 import { checkInMilestone, MILESTONES, QUEUE_HOURS, queueHoursLeft, sproutDay, trustScore, type MilestoneKey, type TrustReason } from '../../domain/checkin.ts';
 import { dailyVoice, plantVoice } from '../../domain/voice.ts';
@@ -227,7 +228,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let inspirations: Array<{ inspirerId: string; plantId: PlantId; growId: string }>;
   let userReports: Array<{ id: string; targetId: string; reason: ReportReason; at: string }>;
   let requestsToday: { day: string; count: number };
-  let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null }>;
+  let reports: Array<{ id: string; growId: string; plantId: PlantId; city: string; day: string; symptom: Symptom; problem: Problem; helped: boolean | null; score: HelpScore | null }>;
   let harvests: Map<string, HarvestResult>;
   let endedOn: Map<string, string>;
   let failures: Map<string, FailResult>;
@@ -1319,9 +1320,17 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     reportProblem: (growId, report, key) => run<{ id: string }>(() => {
       const g = grows.get(growId);
       if (!g) return fail('not_found', 'This plant was not found.');
+      // A score only counts when it helped, and only one of the three choices; anything else is dropped, not failed.
+      const helped = report.helped === true || report.helped === false ? report.helped : null;
+      const score = helped === true ? parseHelpScore(report.score) : null;
       const existing = reports.find((r) => r.id === key);
-      if (existing) { existing.helped = report.helped; return { ok: true, data: { id: existing.id } }; }
-      reports.push({ id: key, growId, plantId: g.plantId, city: me.city ?? 'Unknown', day: today(), ...report });
+      if (existing) {
+        if (existing.growId !== growId) return fail('validation', 'This report belongs to another plant.', 'report_key');
+        existing.helped = helped;
+        existing.score = helped === true ? score ?? existing.score : null;
+        return { ok: true, data: { id: existing.id } };
+      }
+      reports.push({ id: key, growId, plantId: g.plantId, city: me.city ?? 'Unknown', day: today(), symptom: report.symptom, problem: report.problem, helped, score });
       return { ok: true, data: { id: key } };
     }),
     markPotted: (growId) => run<GrowDetail>(() => {

@@ -3127,4 +3127,8 @@ export const kn: Messages = {
   'doctor.notDiagnosis': 'ಇದು ಸಲಹೆ, ರೋಗನಿರ್ಣಯವಲ್ಲ. ಮೇಲಿನ ಮೂಲಗಳಿಂದ ನಮ್ಮ ಮಾತಿನಲ್ಲಿ ಬರೆದದ್ದು.',
   'doctor.answer.yes': 'ಹೌದು',
   'doctor.answer.no': 'ಇಲ್ಲ',
+  'doctor.rate.title': 'ಸಮಸ್ಯೆ ಬಗೆಹರಿಯಿತೇ?',
+  'doctor.rate.little': 'ಸ್ವಲ್ಪ',
+  'doctor.rate.somewhat': 'ಸ್ವಲ್ಪಮಟ್ಟಿಗೆ',
+  'doctor.rate.fully': 'ಪೂರ್ತಿಯಾಗಿ',
 };

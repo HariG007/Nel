@@ -109,7 +109,7 @@ export const SAMPLE_PARTNERS: Record<'organic' | 'npk', PartnerCard> = {
 export interface ReportRow { growId: string; plantId: PlantId; city: string; day: DayKey; problem: Problem }
 
 /** Problems that are not real struggles: look-alikes, patience, or a watch-only result. */
-const NOT_A_STRUGGLE = new Set<Problem>(['root_hairs', 'too_early', 'mold_watch']);
+const NOT_A_STRUGGLE = new Set<Problem>(['root_hairs', 'too_early', 'mold_watch', 'roots_soon']);
 
 export function sampleInsights(input: {
   growId: string;

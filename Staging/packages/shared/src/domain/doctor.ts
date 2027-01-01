@@ -440,6 +440,15 @@ export function adviceFor(problem: Problem, plantId?: PlantId): Advice {
   return extra ? { ...base, ...extra } : base;
 }
 
+/** How much a result helped, asked after "This helped": three plain choices (no 1-to-5 scale to think about). */
+export const HELP_SCORES = ['little', 'somewhat', 'fully'] as const;
+export type HelpScore = (typeof HELP_SCORES)[number];
+
+/** A help score from anywhere (a tap, a stored report, the network); anything else is no score. */
+export function parseHelpScore(x: unknown): HelpScore | null {
+  return typeof x === 'string' && (HELP_SCORES as readonly string[]).includes(x) ? (x as HelpScore) : null;
+}
+
 /** Every reachable result for a plant: used by tests to prove each symptom ends in advice. */
 export function resultsFrom(step: Step): Problem[] {
   if ('result' in step) return [step.result];

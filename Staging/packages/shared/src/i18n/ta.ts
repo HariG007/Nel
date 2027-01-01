@@ -3127,4 +3127,8 @@ export const ta: Messages = {
   'doctor.notDiagnosis': 'இது ஆலோசனை, நோயறிதல் அல்ல. மேலே உள்ள ஆதாரங்களிலிருந்து எங்கள் சொற்களில் எழுதியது.',
   'doctor.answer.yes': 'ஆம்',
   'doctor.answer.no': 'இல்லை',
+  'doctor.rate.title': 'பிரச்சனை தீர்ந்ததா?',
+  'doctor.rate.little': 'கொஞ்சம்',
+  'doctor.rate.somewhat': 'ஓரளவு',
+  'doctor.rate.fully': 'முழுமையாக',
 };

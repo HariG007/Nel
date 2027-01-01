@@ -15,6 +15,7 @@ const NOTICES: ReadonlyArray<{ name: string; licence: string }> = [
   { name: 'Expo, React Native and React', licence: 'MIT' },
   { name: 'Expo Router, TanStack Query and Zustand', licence: 'MIT' },
   { name: 'Material Symbols Rounded (icons)', licence: 'Apache 2.0' },
+  { name: 'Noto Emoji (three feedback emoji)', licence: 'SIL Open Font License 1.1' },
   { name: 'Plus Jakarta Sans, Noto Sans Tamil and Noto Sans Kannada (fonts)', licence: 'SIL Open Font License 1.1' },
   { name: 'Patterns from gluestack-ui, React Native Reusables and Untitled UI React', licence: 'MIT' },
 ];
