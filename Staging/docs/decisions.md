@@ -2456,3 +2456,4 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   (`climb.m4a`, scripts/build-sounds.py): a soft felt-mallet note as each step lands, rising through G major
   pentatonic, then the pin landing (a low soft thump and two plucked tine notes), with one light haptic. Real bar and
   tine overtones, not pure tones; quiet, mixed under other audio; silent with sounds off, in Lite mode or Reduce Motion.
+- 1 Jan 2027: the Watch invite row takes the grower suggestion's measures (a 44 circle with the avatar's ring, the same gaps, a Follow-sized button), so it lines up straight under the people above it.

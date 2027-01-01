@@ -105,11 +105,15 @@ export function ImpactStrip({ items, label, note, inset = true }: {
   );
 }
 
-/** A quiet invite row for the cold start (PRD 6.1): what you get, and one button. */
+/**
+ * A quiet invite row for the cold start (PRD 6.1): what you get, and one button. It shares the grower suggestion's
+ * measures (Feed.tsx: a 44 circle with the avatar's ring, the same gaps and padding, a Follow-sized button), so it
+ * lines up straight under the people above it (founder, 1 Jan 2027).
+ */
 export function InviteRow({ title, body, button, onPress }: { title: string; body: string; button: string; onPress: () => void }) {
   return (
     <View style={styles.invite}>
-      <View style={styles.dotLg}><Icon name="gift-outline" size={20} tone="textOnAccent" /></View>
+      <View style={styles.inviteDot}><Icon name="gift-outline" size={20} tone="textOnAccent" /></View>
       <View style={styles.flex}>
         <Txt variant="bodyStrong">{title}</Txt>
         <Txt variant="small" tone="textMuted">{body}</Txt>
@@ -144,6 +148,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: space.xs },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, maxWidth: '100%' },
   statRule: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  inviteBtn: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 10 },
+  inviteDot: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  inviteBtn: { minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });
