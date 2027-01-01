@@ -372,8 +372,9 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
           accessibilityViewIsModal
           testID="sheet-panel"
         >
-          {geo.grows ? (
-            <Animated.View pointerEvents="none" style={[styles.cap, { top: -insets.top, height: insets.top + radius.xl, opacity: fullness }]} />
+          {/* Only a sheet whose full height reaches the top fills the status bar and squares its corners. */}
+          {geo.grows && geo.full >= maxFull - 1 ? (
+            <Animated.View pointerEvents="none" testID="sheet-cap" style={[styles.cap, { top: -insets.top, height: insets.top + radius.xl, opacity: fullness }]} />
           ) : null}
           <GestureDetector gesture={handlePan}>
             <View style={styles.head}>

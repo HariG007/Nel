@@ -1740,8 +1740,13 @@ try {
         const full = await panel.boundingBox().catch(() => null);
         if (!full || full.y > 72) errors.push(`scrolling a long sheet should grow it to full height (${JSON.stringify({ box, full })})`);
         await shot('sheet-full');
-        // Full height fills the screen (1 Jan 2027, like LinkedIn's sheets): the panel reaches the top.
-        if (full && full.y > 2) errors.push(`a sheet at full height should fill the screen to the top (y ${full.y})`);
+        // Full height (1 Jan 2027, like LinkedIn's sheets): a sheet tall enough to reach the top fills the status bar and
+        // squares its corners; a shorter one keeps its rounded corners.
+        {
+          const capped = await page.locator('[data-testid="sheet-cap"]').count();
+          if (full && capped && full.y > 60) errors.push(`a sheet that fills the screen should reach its top (y ${full.y})`);
+          if (full && !capped && full.y < 1) errors.push('a sheet at the very top should fill the status bar');
+        }
         if (full) {
           await page.mouse.move(full.x + full.width / 2, full.y + 10);
           await page.mouse.down();
