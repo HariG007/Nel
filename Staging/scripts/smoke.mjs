@@ -779,6 +779,7 @@ try {
     const top = await page.evaluate(() => { const el = [...document.querySelectorAll('[data-testid="page-frame"]')].find((d) => d.getBoundingClientRect().width > 0); return el ? Math.round(el.getBoundingClientRect().top) : null; });
     if (top === null || Math.abs(top - 72) > 2) errors.push(`the page panel should sit 8 pt under the top bar (top ${top}, want 72)`);
   }
+  if (await page.locator('[data-testid="watch-search"]').count()) errors.push('Watch should have no search button (it lives in the Garden)');
   // The side drawer (menu button): extras that do not earn a tab. Unbuilt places are listed, disabled, with Soon.
   await tapTop('Menu');
   await page.locator('[data-testid="side-panel"]:visible').first().waitFor({ timeout: 5000 }).catch(() => errors.push('the menu button should open the side drawer'));
@@ -1716,8 +1717,8 @@ try {
     await page.locator('[data-testid="mascot-woman-scarf"]').first().waitFor({ timeout: 4000 }).catch(() => errors.push('the Women group should show its mascots'));
     await shot('profile-mascot-women');
     await page.getByRole('tab', { name: 'Animals' }).first().click().catch(() => errors.push('the picker should go back to Animals'));
-    // Every sheet (founder, 27 Dec 2026): Edit profile is longer than its start height (85% of the screen), so scrolling
-    // its content grows it to full height, just under the status bar; a short pull on the handle takes it back.
+    // Every sheet (founder, 27 Dec 2026; 1 Jan 2027): Edit profile is longer than its start height (85% of the screen), so
+    // scrolling its content grows it to full height, filling the screen; a short pull on the handle takes it back.
     {
       const panel = page.locator('[data-testid="sheet-panel"]').last();
       const vh = page.viewportSize()?.height ?? 844;
@@ -1725,13 +1726,22 @@ try {
       if (!box || box.y < vh * 0.12) errors.push(`Edit profile should open at its start height (${JSON.stringify(box)})`);
       else {
         await page.mouse.move(box.x + box.width / 2, box.y + 220);
+        // Growing follows the scroll one way only: small steps never move the panel back down (no juggling).
+        const ys = [box.y];
+        for (let k = 0; k < 5; k++) {
+          await page.mouse.wheel(0, 20);
+          await page.waitForTimeout(120);
+          const b = await panel.boundingBox().catch(() => null);
+          if (b) ys.push(b.y);
+        }
+        if (ys.some((y, k) => k > 0 && y > ys[k - 1] + 1)) errors.push(`a growing sheet should only move up as it scrolls (${JSON.stringify(ys.map(Math.round))})`);
         await page.mouse.wheel(0, 240);
         await page.waitForTimeout(700);
         const full = await panel.boundingBox().catch(() => null);
         if (!full || full.y > 72) errors.push(`scrolling a long sheet should grow it to full height (${JSON.stringify({ box, full })})`);
         await shot('sheet-full');
-        await page.mouse.wheel(0, -600);
-        await page.waitForTimeout(300);
+        // Full height fills the screen (1 Jan 2027, like LinkedIn's sheets): the panel reaches the top.
+        if (full && full.y > 2) errors.push(`a sheet at full height should fill the screen to the top (y ${full.y})`);
         if (full) {
           await page.mouse.move(full.x + full.width / 2, full.y + 10);
           await page.mouse.down();

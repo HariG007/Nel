@@ -93,8 +93,8 @@ export default function WatchScreen() {
         leading: <RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />,
         actions: (
           <>
+            {/* No search here (founder, 1 Jan 2027): it lives in the Garden's header. */}
             <CheerGoal growers={progress.growers} target={progress.target} done={progress.done} />
-            <RoundButton icon="search-outline" label={t('search.title')} onPress={() => router.push('/search')} testID="watch-search" />
             <RoundButton
               icon="people-outline"
               label={pending === 0 ? t('following.title') : pending === 1 ? t('following.a11yOne') : t('following.a11y', { count: pending })}

@@ -2457,3 +2457,10 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   pentatonic, then the pin landing (a low soft thump and two plucked tine notes), with one light haptic. Real bar and
   tine overtones, not pure tones; quiet, mixed under other audio; silent with sounds off, in Lite mode or Reduce Motion.
 - 1 Jan 2027: the Watch invite row takes the grower suggestion's measures (a 44 circle with the avatar's ring, the same gaps, a Follow-sized button), so it lines up straight under the people above it.
+- 1 Jan 2027: every bottom sheet reworked after the Ask sheet juggled when scrolled on Android (a finger on a scroller
+  that itself moved read that movement as more scrolling, on the JS thread). Now, like LinkedIn's sheets: the scroller
+  never moves on screen; the panel, its title and its footer move around it, driven by the scroll offset on the native
+  driver (no per-frame JS). The first part of a scroll grows the sheet to full height (it fills the screen behind the
+  status bar, the top corners turn square), the rest scrolls; scrolling back to the top brings it down; it snaps to
+  one of its two heights. Pull-down and the handle still close it or take it back; a flick up on the handle grows it.
+- 1 Jan 2027: no search button in the Watch header (founder); search lives in the Garden's header.
