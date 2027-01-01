@@ -1041,13 +1041,13 @@ try {
   await page.locator('[data-testid="grower-intro"]').first().waitFor({ timeout: 5000 }).catch(() => errors.push('unblock should show the profile again'));
   await page.goBack();
   await page.waitForTimeout(500);
-  // Back on Watch: skip Divya, then follow Farhan and Karthik from their cards (Following shows for a beat, then
-  // the next one comes up).
+  // Back on Watch: skip Divya and Farhan, then follow Karthik from his card (Following shows for a beat, then the
+  // next one comes up).
   for (let i = 0; i < 5; i++) {
     const card = page.locator('[data-testid="grower-pick"]:visible').first();
     const who = ((await card.getByRole('button').first().getAttribute('aria-label').catch(() => '')) ?? '').split(',')[0];
     if (!who) break;
-    if (who === 'Farhan' || who === 'Karthik') {
+    if (who === 'Karthik') {
       await card.getByRole('button', { name: `Follow: ${who}` }).click({ timeout: 4000 }).catch(() => errors.push(`could not follow ${who} from the card`));
       await page.getByLabel(`Following: ${who}`, { exact: true }).first().waitFor({ timeout: 600 }).catch(() => errors.push('the follow button should turn into Following'));
       await page.waitForTimeout(1100);
@@ -2302,13 +2302,24 @@ try {
     // The pager keeps Nearby and Discover beside Today, so only a row on the Today page (on screen horizontally) counts.
     const onToday = (id) => page.evaluate((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= window.innerWidth + 1; }), id);
     // Snap days come only from people I follow (founder, 31 Dec 2026): Farhan's appears once I follow him.
-    // Farhan was followed from his suggestion card earlier (the one-at-a-time card moves on, so it is done there).
+    if (await onToday('status-f_6')) errors.push("a stranger's snap day should not be on Today");
+    // Farhan was skipped on Watch, so follow him from Search, then back to Today.
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(500);
+    await tapTopSel('[aria-label="Search plants and growers"]', 'the Garden search opens Search');
+    await page.locator('[data-testid="search-field"]').first().fill('farhan').catch(() => errors.push('could not type in Search'));
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: 'Follow: Farhan', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not follow Farhan from Search'));
+    await page.waitForTimeout(800);
+    await page.goBack().catch(() => undefined);
+    await tap('Watch', 'tab');
+    await page.waitForTimeout(1200);
+    await scrollTop();
     // The snapped-today card needs more than three people I follow (founder, 31 Dec 2026): with Farhan alone his
     // snap day stays a row, and there is no card (the rule itself is tested in watch.test.ts).
     if (await page.locator('[data-testid="today-digest"]').count()) errors.push('no snapped-today card for one person I follow');
     {
       // The feeds refetch after a follow: give Today a moment to bring his snap day in.
-      // Followed earlier from his card, his snap day may sit further down (seen posts rank lower): look down the page.
       let row = false;
       for (let i = 0; i < 20 && !row; i++) { row = await onToday('status-f_6'); if (!row) await page.waitForTimeout(250); }
       for (let i = 0; i < 14 && !row; i++) { await page.mouse.move(195, 700); await page.mouse.wheel(0, 500); await page.waitForTimeout(250); row = await onToday('status-f_6'); }
