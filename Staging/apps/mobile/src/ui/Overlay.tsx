@@ -7,6 +7,7 @@ import { usePrefs } from '../state/prefs';
 import { useSystemFlag } from '../lib/a11y';
 import { useT } from '../lib/i18n';
 import { Txt } from './Text';
+import { Icon, type IconName } from './Icon';
 import { OnSurfaceProvider } from './Shell';
 
 /** The iOS sheet curve for the panel; a strong ease-out for the scrim. Both run on the native driver. */
@@ -137,10 +138,20 @@ type SheetMoves = {
  * height a pull past a quarter of the panel or a flick closes, anything less springs back. A flick up on the handle
  * grows the sheet. Reduce Motion fades the panel in and out; Lite mode moves at once.
  */
-export function Sheet({ visible, onClose, title, children, scroll = true }: {
+export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, icon, closeButton, tone = 'surface', onHidden }: {
   visible: boolean; onClose: () => void; title: string; children: ReactNode;
   /** False when the content brings its own scroller (use SheetScrollView for it). */
   scroll?: boolean;
+  /** The most of the screen it opens at (0.85 by default; the insight sheets open at half, founder 1 Jan 2027). */
+  start?: number;
+  /** A round icon before the title. */
+  icon?: IconName;
+  /** A Close button at the end of the title row (the title row stays put while the content scrolls). */
+  closeButton?: boolean;
+  /** 'bg' for content made of white cards (the insight sheets); the default is a white panel. */
+  tone?: 'surface' | 'bg';
+  /** Called once the sheet has fully gone after closing (a sheet that is its own route goes back then). */
+  onHidden?: () => void;
 }) {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
@@ -168,6 +179,8 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
     const hide = Keyboard.addListener(hideEv, () => setLift(0));
     return () => { show.remove(); hide.remove(); setLift(0); };
   }, [mounted]);
+  const hidden = useRef(onHidden);
+  hidden.current = onHidden;
   const scrim = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
@@ -175,7 +188,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
   // The sheet's scroller, for growing or shrinking it by a handle flick (only scrollTo is used).
   const scroller = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
 
-  const maxStart = Math.round(winH * FIT);
+  const maxStart = Math.round(winH * Math.min(FIT, Math.max(0.3, start)));
   // Full height fills the screen: the panel stops under the status bar and a cap fills the bar behind it.
   const maxFull = Math.round(winH - insets.top);
   const delta = geo.grows ? geo.full - geo.start : 0;
@@ -236,7 +249,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
     if (lite) {
       scrim.setValue(to);
       lift.setValue(to);
-      if (!visible) setMounted(false);
+      if (!visible) { setMounted(false); hidden.current?.(); }
       return;
     }
     const anim = Animated.parallel([
@@ -244,7 +257,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
       Animated.timing(lift, { toValue: to, duration: visible ? (reduceMotion ? SCRIM_MS : OPEN_MS) : CLOSE_MS, easing: SHEET_EASE, useNativeDriver: true }),
     ]);
     anim.start(({ finished }) => {
-      if (finished && !visible) setMounted(false);
+      if (finished && !visible) { setMounted(false); hidden.current?.(); }
     });
     return () => anim.stop();
   }, [visible, mounted, lite, reduceMotion, scrim, lift]);
@@ -368,18 +381,30 @@ export function Sheet({ visible, onClose, title, children, scroll = true }: {
         <Animated.View
           ref={panelRef}
           onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); m.current.panel = h; setPanelH(h); schedule(); }}
-          style={[styles.sheet, size, { paddingBottom: (scroll ? 0 : space.lg) + (lift_ > 0 ? space.sm : insets.bottom), marginBottom: lift_ }, panelMotion]}
+          style={[styles.sheet, tone === 'bg' && styles.sheetBg, size, { paddingBottom: (scroll ? 0 : space.lg) + (lift_ > 0 ? space.sm : insets.bottom), marginBottom: lift_ }, panelMotion]}
           accessibilityViewIsModal
           testID="sheet-panel"
         >
           {/* Only a sheet whose full height reaches the top fills the status bar and squares its corners. */}
           {geo.grows && geo.full >= maxFull - 1 ? (
-            <Animated.View pointerEvents="none" testID="sheet-cap" style={[styles.cap, { top: -insets.top, height: insets.top + radius.xl, opacity: fullness }]} />
+            <Animated.View pointerEvents="none" testID="sheet-cap" style={[styles.cap, tone === 'bg' && styles.sheetBg, { top: -insets.top, height: insets.top + radius.xl, opacity: fullness }]} />
           ) : null}
           <GestureDetector gesture={handlePan}>
-            <View style={styles.head}>
+            <View style={styles.head} testID="sheet-head">
               <View style={styles.handle} />
-              <Txt variant="h2">{title}</Txt>
+              {icon || closeButton ? (
+                <View style={styles.titleRow}>
+                  {icon ? <View style={styles.titleIcon}><Icon name={icon} size={20} tone="accentText" /></View> : null}
+                  <Txt variant="h2" accessibilityRole="header" numberOfLines={2} style={styles.titleText}>{title}</Txt>
+                  {closeButton ? (
+                    <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} testID="sheet-close" style={({ pressed }) => [styles.closeBtn, pressed && styles.closePressed]}>
+                      <Icon name="close" size={22} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : (
+                <Txt variant="h2">{title}</Txt>
+              )}
             </View>
           </GestureDetector>
           <SheetScrollContext.Provider value={link}>
@@ -401,6 +426,12 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: space.lg, paddingTop: space.xs, gap: space.md },
   head: { gap: space.md, paddingTop: space.xs, paddingBottom: space.xxs },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  sheetBg: { backgroundColor: colors.bg },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  titleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  titleText: { flex: 1, minWidth: 0 },
+  closeBtn: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+  closePressed: { opacity: 0.6 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   scrollBody: { gap: space.md, paddingBottom: space.lg },
   footer: { backgroundColor: colors.surface, zIndex: 1 },

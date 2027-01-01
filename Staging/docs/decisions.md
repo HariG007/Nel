@@ -2505,3 +2505,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 ## Growers to follow, one at a time (2027-01-01)
 - Watch, Today: five picks a session in one short card (founder's pick: info, then Skip and Follow side by side), soft layers behind while more wait, "1 of 5" by the title. A Welcome Crew grower comes first, then language and city (`pickSuggestions`). Follow shows Following for a beat, then the next card; Skip (or a swipe left) slides it away. Skipped growers are not suggested again (kept on the phone, capped at 300). When all picks are done the whole block, title included, goes; the invite stays.
 - A session is opening the app, signing in, or coming back after 30 minutes away (`isNewSession`); picks stay put within it. A pick who was followed meanwhile, or dropped off the feeds, is passed over.
+
+## Insight sheets use the app's one bottom sheet (2027-01-01, later the same day)
+- The insight route is now see-through and shows the shared `Sheet`: it opens at half the screen (`start={0.5}`), scrolling the content grows it to full height with square corners and the status bar filled (the existing cap), and the title row (round icon, title, Close) stays on top. Closing plays the sheet out, then goes back. `Sheet` gained optional `start`, `icon`, `closeButton`, `tone="bg"` (white cards on beige) and `onHidden`; no new sheet component.
+- Watch: a clear break (`space.lg`) above Today's Sprouts after the suggestions and the invite.

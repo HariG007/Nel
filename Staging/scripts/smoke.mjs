@@ -2634,17 +2634,25 @@ try {
     if (await page.getByText(gone, { exact: false }).count()) errors.push(`the weather sheet should not say "${gone}"`);
   }
   {
-    // Full height with the title and Close fixed on top while the content scrolls.
-    const bar = page.locator('[data-testid="insight-title-bar"]:visible').first();
-    const before = await bar.boundingBox().catch(() => null);
-    await page.mouse.move(195, 600);
-    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
-    await page.waitForTimeout(300);
-    const after = await bar.boundingBox().catch(() => null);
-    if (!before || !after || Math.abs(after.y - before.y) > 1) errors.push(`the title bar should stay put while scrolling (${before?.y} → ${after?.y})`);
-    if (before && before.y > 8) errors.push(`the sheet should fill the screen from the top (title bar at ${before.y})`);
-    if (!(await page.getByRole('button', { name: 'Close' }).first().isVisible().catch(() => false))) errors.push('Close should stay visible while scrolling');
-    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(40); }
+    // The one bottom sheet (founder, 1 Jan 2027): opens at half the screen; scrolling grows it to full height with
+    // square corners (the cap), and the title row with Close stays on top.
+    const vh = page.viewportSize()?.height ?? 844;
+    await page.waitForTimeout(600);
+    const start = await page.locator('[data-testid="sheet-panel"]:visible').last().boundingBox().catch(() => null);
+    if (!start || start.y < vh * 0.45 || start.y > vh * 0.55) errors.push(`an insight should open at half the screen (top at ${start?.y} of ${vh})`);
+    await page.mouse.move(195, vh - 120);
+    for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(60); }
+    await page.waitForTimeout(500);
+    const head = await page.locator('[data-testid="sheet-head"]:visible').last().boundingBox().catch(() => null);
+    if (!head || head.y > 24) errors.push(`scrolling should grow the insight to full height (title at ${head?.y})`);
+    if (!(await page.locator('[data-testid="sheet-cap"]').count())) errors.push('at full height the insight should square its corners');
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    const still = await page.locator('[data-testid="sheet-head"]:visible').last().boundingBox().catch(() => null);
+    if (head && still && Math.abs(still.y - head.y) > 1) errors.push('the title row should stay on top while the content scrolls');
+    if (!(await page.locator('[data-testid="sheet-close"]:visible').count())) errors.push('Close should stay in the title row');
+    await shot('insight-weather-full');
+    for (let i = 0; i < 16; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(40); }
+    await page.waitForTimeout(400);
   }
   await shot('insight-weather');
   await tap('Close', 'button');

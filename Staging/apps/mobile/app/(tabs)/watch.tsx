@@ -270,7 +270,8 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
       {tab === 'today' && me && coldStart ? <Inset><InviteBlock /></Inset> : null}
 
       {tab === 'today' && sprouts.length ? (
-        <View style={styles.sprouts}>
+        // A clear break after the suggestions and the invite before Today's Sprouts (founder, 1 Jan 2027).
+        <View style={[styles.sprouts, me && coldStart ? styles.afterPicks : null]}>
           <Inset><Txt variant="h3">{t('watch.sprouts')}</Txt></Inset>
           <SproutStrip
             label={t('watch.sprouts')}
@@ -488,6 +489,7 @@ const styles = StyleSheet.create({
   feed: { gap: 0 },
   sprouts: { gap: space.sm, paddingBottom: space.md },
   pickHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  afterPicks: { marginTop: space.lg },
   flex: { flex: 1 },
   head: { gap: space.sm, paddingBottom: space.sm },
   chipRow: { gap: space.xs, paddingHorizontal: space.gutter },

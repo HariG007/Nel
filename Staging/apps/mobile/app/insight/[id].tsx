@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cityLabel } from '../../src/lib/place';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   STRUGGLE_NAME, canShowPartner, color as colors, commodityLabel, getPlant, istDayKey, radius, space, INSIGHT_TOPICS,
   type InsightForecastDay, type InsightTopic, type PlantInsights, type Recipe, type Source,
 } from '@nel/shared';
 import {
   Button, Card, DetailRows, EmptyState, ErrorState, FlowSection, Icon, LoadingState, Note, PartnerCard, Pill, PriceBars, Row,
-  SourceFooter, TrendLine, Txt, type IconName,
+  Sheet, SourceFooter, TrendLine, Txt, type IconName,
 } from '../../src/ui';
 import { failureOf, useGrow, usePlantInsights, useSettings } from '../../src/services';
 import { useT } from '../../src/lib/i18n';
@@ -29,35 +28,24 @@ const CALLOUT: SmoothSpec = { radius: radius.md, fill: colors.warningSoft };
  */
 export default function InsightSheet() {
   const t = useT();
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; topic: string }>();
   const id = params.id ?? '';
   const topic: InsightTopic = (INSIGHT_TOPICS as readonly string[]).includes(params.topic ?? '') ? (params.topic as InsightTopic) : 'price';
   const ins = usePlantInsights(id);
-  const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/plant/[id]', params: { id } }));
-
-  // The title and close button stay put; a hairline appears once the content scrolls under them.
-  const [scrolled, setScrolled] = useState(false);
+  // The app's one bottom sheet (founder, 1 Jan 2027): it opens at half the screen; scrolling the content grows it to
+  // full height with square corners, the title and Close staying on top. This route is see-through: closing plays
+  // the sheet out, then goes back.
+  const [open, setOpen] = useState(true);
+  const left = useRef(false);
+  const leave = () => {
+    if (left.current) return;
+    left.current = true;
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/plant/[id]', params: { id } });
+  };
   return (
-    <View style={styles.sheet}>
-      <View style={[styles.titleBar, { paddingTop: insets.top + space.sm }, scrolled && styles.titleBarLine]} testID="insight-title-bar">
-        <View style={styles.iconWrap}><Icon name={INSIGHT_ICON[topic]} size={20} tone="accentText" /></View>
-        <Txt variant="h2" accessibilityRole="header" numberOfLines={1} style={styles.flex}>{t(INSIGHT_TITLE[topic])}</Txt>
-        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}>
-          <Icon name="close" size={22} />
-        </Pressable>
-      </View>
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[styles.body, { paddingBottom: space.xl + insets.bottom }]}
-        nestedScrollEnabled
-        keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={16}
-        onScroll={(e) => {
-          const v = e.nativeEvent.contentOffset.y > 2;
-          if (v !== scrolled) setScrolled(v);
-        }}
-      >
+    <View style={styles.sheet} testID="insight-route">
+      <Sheet visible={open} onClose={() => setOpen(false)} onHidden={leave} title={t(INSIGHT_TITLE[topic])} icon={INSIGHT_ICON[topic]} closeButton start={0.5} tone="bg">
         {ins.isPending ? (
           <LoadingState rows={4} />
         ) : ins.isError || !ins.data ? (
@@ -65,7 +53,7 @@ export default function InsightSheet() {
         ) : (
           <Topic topic={topic} d={ins.data} savedAt={ins.savedAt} />
         )}
-      </ScrollView>
+      </Sheet>
     </View>
   );
 }
@@ -362,19 +350,11 @@ function EnglishNote() {
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.bg },
-  titleBar: {
-    flexDirection: 'row', alignItems: 'center', gap: space.sm,
-    paddingLeft: space.gutter, paddingRight: space.gutter - 10, paddingBottom: space.sm,
-    backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent',
-  },
-  titleBarLine: { borderBottomColor: colors.border },
-  body: { paddingHorizontal: space.gutter, paddingTop: space.sm, gap: space.md },
+  sheet: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
   flexGap: { flex: 1, gap: 2 },
   gap: { gap: space.md },
   iconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   priceCard: { padding: 18, gap: space.xs },
   stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: 2 },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },

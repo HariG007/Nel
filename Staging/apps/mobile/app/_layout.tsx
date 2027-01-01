@@ -141,15 +141,16 @@ export default function RootLayout() {
             <Stack.Screen name="hall-of-fame" options={{ title: t('lb.hall') }} />
             <Stack.Screen name="certificate/[id]" options={{ title: t('cert.title') }} />
             <Stack.Screen name="reveal/[id]" options={{ title: t('reveal.title') }} />
-            {/* S58: an insight slides up and fills the screen, square corners, no gap (founder, 1 Jan 2027); its title
-                and close stay on top while the content scrolls; Close or Back takes it down. */}
+            {/* S58: an insight is the app's one bottom sheet on a see-through route: it opens at half the screen and
+                scrolling grows it to full height with square corners, the title and Close staying on top (founder,
+                1 Jan 2027). The sheet plays its own motion, so the route has none. */}
             <Stack.Screen
               name="insight/[id]"
               options={{
                 headerShown: false,
-                presentation: 'fullScreenModal',
-                animation: 'slide_from_bottom',
-                contentStyle: { backgroundColor: colors.bg },
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
               }}
             />
           </Stack>
