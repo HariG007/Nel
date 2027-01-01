@@ -208,7 +208,7 @@ function WalletBody({ w, me, onEarn, onUse }: {
         />
       </View>
       {/* One main action; earning lives in its own quiet card under the 8 weeks (founder, 2 Jan 2027). */}
-      <Button label={t('wl.use')} icon="sparkles-outline" onPress={onUse} />
+      <Button label={t('wl.use')} icon="sparkles-outline" onPress={onUse} full />
 
       {w.negative ? <Banner icon="pause" title={t('wl.neg.title')} body={t('wl.neg.body')} /> : null}
 
