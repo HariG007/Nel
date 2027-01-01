@@ -40,7 +40,7 @@ export default function InsightSheet() {
   const [scrolled, setScrolled] = useState(false);
   return (
     <View style={styles.sheet}>
-      <View style={[styles.titleBar, scrolled && styles.titleBarLine]}>
+      <View style={[styles.titleBar, { paddingTop: insets.top + space.sm }, scrolled && styles.titleBarLine]} testID="insight-title-bar">
         <View style={styles.iconWrap}><Icon name={INSIGHT_ICON[topic]} size={20} tone="accentText" /></View>
         <Txt variant="h2" accessibilityRole="header" numberOfLines={1} style={styles.flex}>{t(INSIGHT_TITLE[topic])}</Txt>
         <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={10} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.6 : 1 }]}>
@@ -87,9 +87,10 @@ function localClock(iso: string): string {
   return clockText(at.getHours(), at.getMinutes());
 }
 
-function useSample(d: PlantInsights, source: string): string | undefined {
+/** 'Sample data' while the preview runs on sample data; the source line already names where live data comes from. */
+function useSample(d: PlantInsights): string | undefined {
   const t = useT();
-  return d.sample ? t('ins.sample', { source }) : undefined;
+  return d.sample ? t('ins.sampleShort') : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -98,7 +99,7 @@ function PriceBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const p = d.price;
-  const sample = useSample(d, 'Agmarknet');
+  const sample = useSample(d);
   if (!p) return null;
   const s = p.summary;
   const trendIcon: IconName = s.trend === 'up' ? 'arrow-up-outline' : s.trend === 'down' ? 'arrow-down-outline' : 'remove';
@@ -149,14 +150,13 @@ function WeatherBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const w = d.weather;
-  const sample = useSample(d, 'IMD');
+  const sample = useSample(d);
   if (!w) return null;
   const today = istDayKey(new Date());
   const dayName = (f: InsightForecastDay, i: number) => (f.day === today || i === 0 ? t('ins.weather.today') : i === 1 ? t('ins.weather.tomorrow') : shortDay(f.day, locale));
   const icon = (f: InsightForecastDay): IconName => (f.condition === 'hot' ? 'thermometer-outline' : f.condition === 'humid' ? 'rainy-outline' : f.condition === 'cold' ? 'snow-outline' : 'sunny-outline');
   return (
     <View style={styles.gap}>
-      <Txt tone="textMuted">{t('ins.weather.city', { city: cityLabel(w.city) })}</Txt>
       <View style={styles.list}>
         {w.days.map((f, i) => {
           const row = t('ins.weather.row', { max: f.max, min: f.min, hum: f.humidity, rain: f.rainChance });
@@ -167,16 +167,30 @@ function WeatherBody({ d, saved }: { d: PlantInsights; saved: string | null }) {
               <View style={styles.iconWrap}><Icon name={icon(f)} size={20} tone="accentText" /></View>
               <View style={styles.flexGap}>
                 <Txt variant="bodyStrong">{dayName(f, i)}</Txt>
-                <Txt variant="small" tone="textMuted">{row}</Txt>
-                <Txt variant="small">{tip}</Txt>
+                {/* High / low, humidity and chance of rain as icon and number; the full words are read out. */}
+                <View style={styles.stats}>
+                  <View style={styles.stat}><Icon name="thermometer-outline" size={15} tone="textMuted" /><Txt variant="small" tone="textMuted">{`${f.max}° / ${f.min}°`}</Txt></View>
+                  <View style={styles.stat}><Icon name="water-outline" size={15} tone="textMuted" /><Txt variant="small" tone="textMuted">{`${f.humidity}%`}</Txt></View>
+                  <View style={styles.stat}><Icon name="rainy-outline" size={15} tone="textMuted" /><Txt variant="small" tone="textMuted">{`${f.rainChance}%`}</Txt></View>
+                </View>
+                <Txt variant="small" tone={f.tip ? 'text' : 'textFaint'}>{tip}</Txt>
               </View>
             </View>
           );
         })}
       </View>
-      <Note icon="bell-outline">{t('ins.weather.calmNote')}</Note>
       <EnglishNote />
-      <SourceFooter sources={[w.source]} asOf={t('ins.updated', { time: `${shortDay(istDayKey(new Date(w.updatedAt)), locale)}, ${localClock(w.updatedAt)}` })} draft sample={sample} saved={saved} />
+      <Card tone="soft" style={styles.priceCard}>
+        <SourceFooter
+          sources={[w.source]}
+          asOf={t('ins.weather.updated', { time: `${shortDay(istDayKey(new Date(w.updatedAt)), locale)}, ${localClock(w.updatedAt)}`, city: cityLabel(w.city) })}
+          notes={[t('ins.weather.viaReminder')]}
+          draft
+          sample={sample}
+          saved={saved}
+          inCard
+        />
+      </Card>
     </View>
   );
 }
@@ -187,7 +201,7 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
   const t = useT();
   const locale = usePrefs((s) => s.locale);
   const p = d.pests;
-  const sample = useSample(d, 'TNAU');
+  const sample = useSample(d);
   const sources = useMemo(() => {
     const seen = new Map<string, Source>();
     for (const e of p?.entries ?? []) seen.set(e.source.name, e.source);
@@ -222,12 +236,22 @@ function PestsBody({ d, saved, plantName }: { d: PlantInsights; saved: string | 
               ...(e.discard ? [{ icon: 'delete-outline' as const, label: t('ins.pests.discard'), text: e.discard }] : []),
             ]}
           />
-          <Button label={t('ins.pests.doctor')} icon="medkit-outline" variant="secondary" onPress={toDoctor} />
         </View>
       ))}
-      <Note icon="shield-checkmark">{t('ins.pests.chemical')}</Note>
+      {/* One way on to Plant Doctor for the whole list, not one per card. */}
+      <Button label={t('ins.pests.doctor')} icon="medkit-outline" variant="secondary" onPress={toDoctor} />
       <EnglishNote />
-      <SourceFooter sources={sources} asOf={t('ins.asOf', { date: shortDay(istDayKey(new Date(d.asOf)), locale) })} draft sample={sample} saved={saved} />
+      <Card tone="soft" style={styles.priceCard}>
+        <SourceFooter
+          sources={sources}
+          asOf={t('ins.asOf', { date: shortDay(istDayKey(new Date(d.asOf)), locale) })}
+          notes={[t('ins.pests.chemicalShort')]}
+          draft
+          sample={sample}
+          saved={saved}
+          inCard
+        />
+      </Card>
     </View>
   );
 }
@@ -242,7 +266,7 @@ function FeedingBody({ d, saved, plantName }: { d: PlantInsights; saved: string 
   const grow = useGrow(d.growId);
   const settings = useSettings();
   const memory = usePartners();
-  const sample = useSample(d, 'TNAU, Vikaspedia');
+  const sample = useSample(d);
   const today = istDayKey(new Date());
   const potted = grow.data?.feeding.potted ?? false;
   const card = f.partner;
@@ -273,17 +297,20 @@ function FeedingBody({ d, saved, plantName }: { d: PlantInsights; saved: string 
       {f.recipes.length ? (
         <FlowSection title={t('ins.feed.recipes')}>
           {f.recipes.map((r) => <RecipeCard key={r.id} r={r} />)}
-          <Note icon="info-outline">{t('ins.feed.scaled')}</Note>
         </FlowSection>
       ) : null}
       {f.recipes.length ? <EnglishNote /> : null}
-      <SourceFooter
-        sources={sources}
-        asOf={t('ins.asOf', { date: shortDay(istDayKey(new Date(d.asOf)), locale) })}
-        draft={f.recipes.length > 0}
-        sample={f.recipes.length ? sample : undefined}
-        saved={saved}
-      />
+      <Card tone="soft" style={styles.priceCard}>
+        <SourceFooter
+          sources={sources}
+          asOf={t('ins.asOf', { date: shortDay(istDayKey(new Date(d.asOf)), locale) })}
+          notes={f.recipes.some((r) => r.scaledByUs) ? [t('ins.feed.scaledShort')] : undefined}
+          draft={f.recipes.length > 0}
+          sample={f.recipes.length ? sample : undefined}
+          saved={saved}
+          inCard
+        />
+      </Card>
     </View>
   );
 }
@@ -338,7 +365,7 @@ const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.bg },
   titleBar: {
     flexDirection: 'row', alignItems: 'center', gap: space.sm,
-    paddingLeft: space.gutter, paddingRight: space.gutter - 10, paddingTop: space.lg, paddingBottom: space.sm,
+    paddingLeft: space.gutter, paddingRight: space.gutter - 10, paddingBottom: space.sm,
     backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent',
   },
   titleBarLine: { borderBottomColor: colors.border },
@@ -349,6 +376,8 @@ const styles = StyleSheet.create({
   iconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   priceCard: { padding: 18, gap: space.xs },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: 2 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   priceHead: { gap: space.xs, marginBottom: space.xxs },
   pillRow: { flexDirection: 'row' },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },

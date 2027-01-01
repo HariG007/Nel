@@ -173,8 +173,12 @@ export function PriceBars({ values, labels, format, empty, label }: {
 }
 
 /** The foot of every insight sheet: as-of date, the source with its link, and the Draft and sample notes. */
-export function SourceFooter({ sources, asOf, draft, sample, saved, inCard }: { sources: Source[]; asOf: string; draft?: boolean; sample?: string; saved?: string | null; inCard?: boolean }) {
+export function SourceFooter({ sources, asOf, draft, sample, notes, saved, inCard }: {
+  sources: Source[]; asOf: string; draft?: boolean; sample?: string; notes?: readonly string[]; saved?: string | null; inCard?: boolean;
+}) {
   const t = useT();
+  // The small print on one line: our own notes, then expert review and sample data ("Sample data · Expert review pending").
+  const small = [...(notes ?? []), ...(draft ? [t('ins.draftShort')] : []), ...(sample ? [sample] : [])].join(' · ');
   return (
     <View style={inCard ? styles.footerInCard : styles.footer}>
       {saved ? (
@@ -193,8 +197,7 @@ export function SourceFooter({ sources, asOf, draft, sample, saved, inCard }: { 
           <Txt key={s.name} variant="small" tone="textMuted">{`${t('ins.source')}: ${s.name}`}</Txt>
         ),
       )}
-      {draft ? <Txt variant="small" tone="textMuted">{t('ins.draft')}</Txt> : null}
-      {sample ? <Txt variant="small" tone="textMuted">{sample}</Txt> : null}
+      {small ? <Txt variant="small" tone="textFaint">{small}</Txt> : null}
     </View>
   );
 }

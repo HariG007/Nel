@@ -3147,4 +3147,10 @@ export const kn: Messages = {
   'ins.price.weekly': 'ವಾರದ ಸರಾಸರಿ',
   'ins.price.rupees': '₹{price}',
   'ins.price.noReportShort': 'ಇಲ್ಲ',
+  'ins.sampleShort': 'ಮಾದರಿ ದತ್ತಾಂಶ',
+  'ins.draftShort': 'ತಜ್ಞರ ಪರಿಶೀಲನೆ ಬಾಕಿ',
+  'ins.weather.updated': 'ನವೀಕರಿಸಲಾಗಿದೆ {time} · {city}',
+  'ins.weather.viaReminder': 'ಸಲಹೆಗಳು ನಿಮ್ಮ ದೈನಂದಿನ ಜ್ಞಾಪನೆಯೊಂದಿಗೆ ಬರುತ್ತವೆ',
+  'ins.pests.chemicalShort': 'ರಾಸಾಯನಿಕ ಸಿಂಪಡಣೆ: ನಿಮ್ಮ KVK ಕೇಳಿ, ಲೇಬಲ್ ಪಾಲಿಸಿ',
+  'ins.feed.scaledShort': 'ಮನೆ ಪ್ರಮಾಣವನ್ನು ನಾವು ಲೆಕ್ಕಹಾಕಿದ್ದೇವೆ',
 };

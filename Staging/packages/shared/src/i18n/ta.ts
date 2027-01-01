@@ -3147,4 +3147,10 @@ export const ta: Messages = {
   'ins.price.weekly': 'வார சராசரி',
   'ins.price.rupees': '₹{price}',
   'ins.price.noReportShort': 'இல்லை',
+  'ins.sampleShort': 'மாதிரித் தரவு',
+  'ins.draftShort': 'நிபுணர் சரிபார்ப்பு நிலுவையில்',
+  'ins.weather.updated': 'புதுப்பித்தது {time} · {city}',
+  'ins.weather.viaReminder': 'குறிப்புகள் உங்கள் தினசரி நினைவூட்டலுடன் வரும்',
+  'ins.pests.chemicalShort': 'ரசாயனத் தெளிப்பு: உங்கள் KVK-யிடம் கேட்டு லேபிளைப் பின்பற்றுங்கள்',
+  'ins.feed.scaledShort': 'வீட்டு அளவுகளை நாங்கள் கணக்கிட்டோம்',
 };

@@ -3148,6 +3148,12 @@ export const en = {
   'ins.price.weekly': 'Weekly average',
   'ins.price.rupees': '₹{price}',
   'ins.price.noReportShort': 'None',
+  'ins.sampleShort': 'Sample data',
+  'ins.draftShort': 'Expert review pending',
+  'ins.weather.updated': 'Updated {time} · {city}',
+  'ins.weather.viaReminder': 'Tips come with your daily reminder',
+  'ins.pests.chemicalShort': 'Chemical sprays: ask your KVK and follow the label',
+  'ins.feed.scaledShort': 'Home amounts scaled by us',
 } as const;
 
 export type MessageKey = keyof typeof en;

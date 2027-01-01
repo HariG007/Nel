@@ -2566,9 +2566,26 @@ try {
     if (!(await page.getByRole('button', { name: rx }).count())) errors.push(`plant hub should show the insight card ${rx}`);
   }
   await tapRx('button', /^Weather care:/);
-  await page.getByText('Forecast for Bengaluru').first().waitFor({ timeout: 8000 }).catch(() => errors.push('weather sheet should show the Bengaluru forecast'));
+  await page.getByText(/^Updated .* · Bengaluru$/).first().waitFor({ timeout: 8000 }).catch(() => errors.push('weather sheet should say it is the Bengaluru forecast'));
   await expectText('Tomorrow', 'four forecast days');
-  await expectText('Sample data for the preview', 'sample data is labelled');
+  if (!(await page.getByText(/Sample data/).count())) errors.push('sample data is labelled');
+  // Less text (founder, 1 Jan 2027): no separate city line or long notes; the small print sits on one line.
+  for (const gone of ['Forecast for Bengaluru', 'These tips join your one daily reminder', 'Live data comes from']) {
+    if (await page.getByText(gone, { exact: false }).count()) errors.push(`the weather sheet should not say "${gone}"`);
+  }
+  {
+    // Full height with the title and Close fixed on top while the content scrolls.
+    const bar = page.locator('[data-testid="insight-title-bar"]:visible').first();
+    const before = await bar.boundingBox().catch(() => null);
+    await page.mouse.move(195, 600);
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+    await page.waitForTimeout(300);
+    const after = await bar.boundingBox().catch(() => null);
+    if (!before || !after || Math.abs(after.y - before.y) > 1) errors.push(`the title bar should stay put while scrolling (${before?.y} → ${after?.y})`);
+    if (before && before.y > 8) errors.push(`the sheet should fill the screen from the top (title bar at ${before.y})`);
+    if (!(await page.getByRole('button', { name: 'Close' }).first().isVisible().catch(() => false))) errors.push('Close should stay visible while scrolling');
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(40); }
+  }
   await shot('insight-weather');
   await tap('Close', 'button');
   await page.getByText("Today's care").first().waitFor({ timeout: 8000 }).catch(() => errors.push('closing the sheet should return to the hub'));
@@ -2686,6 +2703,7 @@ try {
   await tapRx('button', /^Pests and problems:/);
   await page.getByText('This month near you').first().waitFor({ timeout: 8000 }).catch(() => errors.push('pests sheet should show the monthly note'));
   await expectText('KVK', 'no chemical doses, ask the KVK');
+  if ((await page.getByRole('button', { name: 'Check with Plant Doctor' }).count()) !== 1) errors.push('the pests sheet should offer Plant Doctor once, not on every card');
   await shot('insight-pests');
   await tap('Close', 'button');
   // The sample coriander was fed 3 days ago: the card says so and does not nudge (there is no schedule yet).
