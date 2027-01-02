@@ -2525,3 +2525,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Every bottom sheet closes on a tap on the dimmed area. On a sheet that can grow, the still scroller reaches up over
   that area at the start height, so its room above the content now answers a tap the same way (a drag still grows
   the sheet). Screen readers keep the dimmed area's own Close button.
+
+## No poll card in My Garden (founder, 2 Jan 2027)
+- The occasional marketplace poll card is gone from My Garden; polls live in Play only.

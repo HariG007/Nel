@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useAppStatus, useDismissPollPrompt, useGarden, useMe, usePastCrops, usePollPrompt, useStreakInfo, failureOf } from '../../src/services';
-import { PollBlock } from '../../src/features/polls/PollBlock';
+import { useAppStatus, useGarden, useMe, usePastCrops, useStreakInfo, failureOf } from '../../src/services';
 import { GardenStreak } from '../../src/features/garden/GardenStreak';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
@@ -33,8 +32,7 @@ export default function GardenScreen() {
   const me = useMe();
   const garden = useGarden();
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
-  const prompt = usePollPrompt();
-  const refresh = () => { me.refetch(); garden.refetch(); prompt.refetch(); };
+  const refresh = () => { me.refetch(); garden.refetch(); };
   // The banners (founder, 24 Dec 2026): what the app can do. No subscription offer (founder, 29 Dec 2026).
   const slides: PromoSlide[] = [
     { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
@@ -68,7 +66,7 @@ export default function GardenScreen() {
           <InfoPill icon="cloud-offline-outline" text={queued === 1 ? t('queue.bannerOne') : t('queue.bannerMany', { n: queued })} onPress={() => router.push('/queue')} />
         </Inset>
       ) : null}
-      <MyGardenPage me={me.data} garden={garden} prompt={prompt} onRetry={refresh} banners={<PromoCarousel slides={slides} label={t('promo.label')} testID="garden-promos" />} />
+      <MyGardenPage me={me.data} garden={garden} onRetry={refresh} banners={<PromoCarousel slides={slides} label={t('promo.label')} testID="garden-promos" />} />
       <GrassFooter
         wordmark={t('app.name')}
         tagline={t('garden.foot.tagline')}
@@ -86,10 +84,9 @@ type GardenQuery = ReturnType<typeof useGarden>;
  * The page under the search bar: today's word on the streak first (weather pause, streak at risk, or the snap nudge;
  * founder, 24 Dec 2026), then the banners, the plants growing now, past crops and the fact of the day.
  */
-function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
-  me: Me | undefined; garden: GardenQuery; prompt: ReturnType<typeof usePollPrompt>; onRetry: () => void; banners: ReactNode;
+function MyGardenPage({ me, garden, onRetry, banners }: {
+  me: Me | undefined; garden: GardenQuery; onRetry: () => void; banners: ReactNode;
 }) {
-  const dismiss = useDismissPollPrompt();
   const appStatus = useAppStatus();
   const t = useT();
   const locale = usePrefs((s) => s.locale);
@@ -272,12 +269,7 @@ function MyGardenPage({ me, garden, prompt, onRetry, banners }: {
       </View>
 
 
-      {/* The marketplace poll, after Day 5 or a harvest, at most every 2 weeks (PRD 7.6). */}
-      {prompt.data ? (
-        <Inset>
-          <PollBlock poll={prompt.data} onDismiss={prompt.data.myVote ? undefined : () => dismiss.mutate(prompt.data!.id)} testID="garden-poll" />
-        </Inset>
-      ) : null}
+      {/* No poll card in My Garden (founder, 2 Jan 2027): polls live in Play only. */}
 
       {past.data && past.data.length > 0 ? (
         <View style={styles.block}>

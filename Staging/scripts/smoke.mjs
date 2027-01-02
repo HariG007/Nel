@@ -1586,21 +1586,16 @@ try {
   await tap('On mobile data', 'button');
   await page.goBack();
   await page.waitForTimeout(400);
-  // The marketplace card in My Garden (after Day 5; the preview control makes it due) and Not now. Before voting: it never shows after you vote.
+  // No poll card in My Garden (founder, 2 Jan 2027), even when one is due: polls live in Play only.
   {
     await openDev();
     await tapTop('Polls: My Garden card due');
     await page.goBack();
     await page.waitForTimeout(300);
     await tap('Garden', 'tab');
-    const gp = page.locator('[data-testid="garden-poll"]').first();
-    await gp.waitFor({ timeout: 8000 }).catch(() => errors.push('the marketplace poll should show in My Garden when due'));
-    await gp.scrollIntoViewIfNeeded().catch(() => undefined);
-    await page.waitForTimeout(300);
-    await shot('garden-poll');
-    await gp.getByRole('button', { name: 'Not now' }).click({ timeout: 4000 }).catch(() => errors.push('the garden poll should have Not now'));
-    await page.waitForTimeout(600);
-    if (await page.locator('[data-testid="garden-poll"]:visible').count()) errors.push('Not now should hide the poll card');
+    await page.waitForTimeout(1200);
+    if (await page.locator('[data-testid="garden-poll"]').count()) errors.push('My Garden should show no poll card');
+    if (await page.getByText('What should Nel add for your city?').count()) errors.push('My Garden should not ask the marketplace poll');
     await scrollTop();
   }
   await tap('Play', 'tab');
