@@ -31,7 +31,7 @@ export function Avatar({ name, size = 44, mascot }: { name: string; size?: numbe
   }
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }]} accessibilityLabel={name}>
-      {name.trim() ? <Txt variant="bodyStrong" tone="textOnPrimary">{initialOf(name)}</Txt> : <Icon name="person" size={size / 2.4} tone="textOnPrimary" />}
+      {name.trim() ? <Txt variant="bodyStrong" tone="textOnInk">{initialOf(name)}</Txt> : <Icon name="person" size={size / 2.4} tone="textOnInk" />}
     </View>
   );
 }
@@ -63,7 +63,7 @@ export function PhotoHero({ source, height = 360, topInset, children }: { source
 
 /** Horizontal task card. The active one is lime ("today"), the rest are white. */
 export function TaskCard({ time, title, status, active, onPress }: { time: string; title: string; status: 'progress' | 'todo' | 'done'; active?: boolean; onPress: () => void }) {
-  const pill = status === 'progress' ? { bg: colors.primary, fg: 'textOnPrimary' as const, text: 'In progress' }
+  const pill = status === 'progress' ? { bg: colors.primary, fg: 'textOnInk' as const, text: 'In progress' }
     : status === 'done' ? { bg: colors.accent, fg: 'textOnAccent' as const, text: 'Done' }
     : { bg: colors.border, fg: 'textMuted' as const, text: 'Not started' };
   return (

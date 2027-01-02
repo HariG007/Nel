@@ -65,9 +65,9 @@ export function ChoicePills({ options, chosen, winner, disabled, onPick }: {
             aria-checked={on}
             style={({ pressed }) => [styles.option, options.length > 2 && styles.optionSmall, on && styles.optionOn, won && styles.optionWon, { opacity: pressed ? 0.7 : disabled && !on && !won ? 0.55 : 1 }]}
           >
-            {won ? <Icon name="checkmark-circle" size={18} tone={on ? 'textOnPrimary' : 'accentText'} /> : null}
-            <Txt variant="bodyStrong" tone={on ? 'textOnPrimary' : 'text'} numberOfLines={1} style={styles.shrink}>{o.label}</Txt>
-            {o.pct ? <Txt variant="small" tone={on ? 'textOnPrimary' : 'textMuted'} fixed>{o.pct}</Txt> : null}
+            {won ? <Icon name="checkmark-circle" size={18} tone={on ? 'textOnInk' : 'accentText'} /> : null}
+            <Txt variant="bodyStrong" tone={on ? 'textOnInk' : 'text'} numberOfLines={1} style={styles.shrink}>{o.label}</Txt>
+            {o.pct ? <Txt variant="small" tone={on ? 'textOnInk' : 'textMuted'} fixed>{o.pct}</Txt> : null}
           </Pressable>
         );
       })}
@@ -119,7 +119,7 @@ export function InviteRow({ title, body, button, onPress }: { title: string; bod
         <Txt variant="small" tone="textMuted">{body}</Txt>
       </View>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${button}: ${title}`} hitSlop={6} style={({ pressed }) => [styles.inviteBtn, { opacity: pressed ? 0.7 : 1 }]}>
-        <Txt variant="smallStrong" tone="textOnPrimary">{button}</Txt>
+        <Txt variant="smallStrong" tone="textOnInk">{button}</Txt>
       </Pressable>
     </View>
   );

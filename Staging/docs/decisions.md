@@ -2561,3 +2561,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   day (a quiet reload, back on My Garden). A preview override (Preview: Theme) wins.
 - At night the main button is light with dark text, and the water effect on it stays off (it is tuned for black).
 - The smoke run pins the day theme at its start and checks the night theme at its end.
+- Two text colours for fills (2 Jan 2027): `textOnPrimary` stays white in both themes (photos, banners, green and
+  danger fills); the new `textOnInk` is for the ink fill (main buttons, picked chips, the streak pill's ink) and turns
+  dark at night, when the ink is light. The page's dot grid uses the panel edge colour, so it dims at night.
+- While the app is in the night theme, My Garden's header keeps the night sky (so the white title always sits on a
+  dark sky) until the next start picks the day theme.

@@ -29,7 +29,7 @@ export const darkColor: Readonly<Partial<Record<ColorKey, string>>> = {
   text: '#F2EFE8',
   textMuted: '#B9B5AD',
   textFaint: '#9E9A92',
-  textOnPrimary: '#111111', // the main button turns light at night, with dark text on it
+  textOnInk: '#111111', // the main button and picked chips turn light at night, with dark text on them
   primary: '#F2EFE8',
   accentText: '#5AD894',
   accentSoft: '#17301F',

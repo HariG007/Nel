@@ -22,7 +22,7 @@ const plantName = (id: 'radish' | 'mustard', locale: Locale) => getPlant(id).nam
 
 /** The phone's own status bar: time, signal and battery, in the screen's ink. */
 export function MiniStatus({ dark }: { dark?: boolean }) {
-  const ink = dark ? colors.textOnPrimary : colors.text;
+  const ink = dark ? colors.textOnInk : colors.text;
   return (
     <View style={styles.status} pointerEvents="none">
       <Txt variant="caption" fixed style={[styles.time, { color: ink }]}>9:41</Txt>
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   thumbImg: { width: 30, height: 30 },
   hintWrap: { alignItems: 'center', marginTop: 8 },
   hint: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.onDarkVeil },
-  onDark: { color: colors.textOnPrimary, fontSize: 9.5 },
+  onDark: { color: colors.textOnInk, fontSize: 9.5 },
   camPlant: { position: 'absolute', left: 30, top: 70, height: 170 },
   ghost: { position: 'absolute', left: 48, top: 80, width: 104, height: 150, borderTopLeftRadius: 52, borderTopRightRadius: 52, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderWidth: 1.6, borderStyle: 'dashed', borderColor: colors.onDarkFaint },
   ghostLocked: { borderStyle: 'solid', borderColor: colors.today },

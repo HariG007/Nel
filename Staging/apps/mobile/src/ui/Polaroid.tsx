@@ -100,7 +100,7 @@ export const PrintFan = memo(function PrintFan({ cards, more, onPress, label, hi
         {layer(last, n === 2 ? Math.round(spread * 0.55) : 0, n === 2 ? 4 : -1, front, true)}
         {more > 0 ? (
           <View style={[styles.more, { marginLeft: front / 2 - 44 }]}>
-            <Txt variant="caption" tone="textOnPrimary">{`+${more}`}</Txt>
+            <Txt variant="caption" tone="textOnInk">{`+${more}`}</Txt>
           </View>
         ) : null}
       </View>

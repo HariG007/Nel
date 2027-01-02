@@ -18,9 +18,9 @@ export const DotGrid = memo(function DotGrid({ height = 300, gap = 14 }: { heigh
             <Circle cx={gap / 2} cy={gap / 2} r={1.1} fill={colors.text} fillOpacity={0.13} />
           </Pattern>
           <LinearGradient id={`fade${id}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.textOnPrimary} stopOpacity={1} />
-            <Stop offset="0.5" stopColor={colors.textOnPrimary} stopOpacity={0.5} />
-            <Stop offset="1" stopColor={colors.textOnPrimary} stopOpacity={0} />
+            <Stop offset="0" stopColor={colors.panelEdge} stopOpacity={1} />
+            <Stop offset="0.5" stopColor={colors.panelEdge} stopOpacity={0.5} />
+            <Stop offset="1" stopColor={colors.panelEdge} stopOpacity={0} />
           </LinearGradient>
           <Mask id={`mask${id}`} x="0" y="0" width="100%" height={height}>
             <Rect x="0" y="0" width="100%" height={height} fill={`url(#fade${id})`} />

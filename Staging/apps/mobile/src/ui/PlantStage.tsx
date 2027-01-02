@@ -477,8 +477,8 @@ export function TodayCard({ title, date, week, children, footer, testID }: {
             const faint = c.state === 'upcoming';
             return (
               <View key={c.key} style={[styles.weekCell, today && styles.weekToday]} accessible accessibilityLabel={c.a11y}>
-                <Txt variant="bodyStrong" tone={today ? 'textOnPrimary' : faint ? 'textFaint' : 'text'} fixed>{c.num}</Txt>
-                <Txt variant="caption" tone={today ? 'textOnPrimary' : faint ? 'textFaint' : 'textMuted'} fixed numberOfLines={1}>{c.weekday}</Txt>
+                <Txt variant="bodyStrong" tone={today ? 'textOnInk' : faint ? 'textFaint' : 'text'} fixed>{c.num}</Txt>
+                <Txt variant="caption" tone={today ? 'textOnInk' : faint ? 'textFaint' : 'textMuted'} fixed numberOfLines={1}>{c.weekday}</Txt>
                 <View style={[styles.weekDot, today && styles.weekDotToday, (c.state === 'done' || c.state === 'soft') && styles.weekDotDone]}>
                   {icon ? <Icon name={icon} size={12} tone={today ? (c.state === 'todayDone' ? 'textOnAccent' : 'text') : c.state === 'done' || c.state === 'soft' ? 'textOnAccent' : 'textMuted'} /> : null}
                 </View>

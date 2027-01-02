@@ -31,7 +31,8 @@ test('night text stays readable (WCAG AA, 4.5:1) on the night page, shell and ca
       assert.ok(r >= 4.5, `${fg} on ${bg}: ${r.toFixed(2)}`);
     }
   }
-  assert.ok(contrastRatio(d.textOnPrimary!, d.primary!) >= 4.5, 'text on the main button');
+  assert.ok(contrastRatio(d.textOnInk!, d.primary!) >= 4.5, 'text on the main button');
+  assert.equal(d.textOnPrimary, undefined, 'white on photos and banners stays white at night');
   assert.ok(contrastRatio(d.accentText!, d.accentSoft!) >= 4.5, 'green text on the soft green');
   assert.ok(contrastRatio(d.warningText!, d.warningSoft!) >= 4.5);
   assert.ok(contrastRatio(d.danger!, d.dangerSoft!) >= 4.5);

@@ -130,7 +130,7 @@ export const LockedPhotoCard = memo(function LockedPhotoCard(props: Base & {
           style={({ pressed }) => [styles.btn, pressed && styles.actionPressed]}
           testID={primary.testID}
         >
-          <Txt variant="smallStrong" fixed tone="textOnPrimary" numberOfLines={1}>{primary.label}</Txt>
+          <Txt variant="smallStrong" fixed tone="textOnInk" numberOfLines={1}>{primary.label}</Txt>
         </Pressable>
       </View>
     </Pressable>

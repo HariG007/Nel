@@ -134,7 +134,7 @@ export function Legend({ children }: { children: ReactNode }) {
 
 /** The dark pill that reads one value ("Thu · 5"). */
 export function Tip({ text }: { text: string }) {
-  return <View style={styles.tip} pointerEvents="none"><Txt variant="caption" tone="textOnPrimary" numberOfLines={1}>{text}</Txt></View>;
+  return <View style={styles.tip} pointerEvents="none"><Txt variant="caption" tone="textOnInk" numberOfLines={1}>{text}</Txt></View>;
 }
 
 // ── The garden score gauge (ref: a tick-mark half circle) ─────────────────────────────────────────────────

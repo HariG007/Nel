@@ -71,8 +71,8 @@ export function FilterButton({ label, count, accessibilityLabel, onPress, clearL
         hitSlop={split ? { top: 6, bottom: 6, left: 6 } : 6}
         style={({ pressed }) => [styles.button, on && styles.buttonOn, split && styles.mainHalf, pressed && styles.pressed]}
       >
-        <Icon name="options-outline" size={18} tone={on ? 'textOnPrimary' : 'text'} />
-        <Txt variant="smallStrong" tone={on ? 'textOnPrimary' : 'text'}>{label}</Txt>
+        <Icon name="options-outline" size={18} tone={on ? 'textOnInk' : 'text'} />
+        <Txt variant="smallStrong" tone={on ? 'textOnInk' : 'text'}>{label}</Txt>
         {on ? (
           <View style={styles.badge}><Txt variant="caption" tone="textOnAccent" fixed>{String(count)}</Txt></View>
         ) : null}

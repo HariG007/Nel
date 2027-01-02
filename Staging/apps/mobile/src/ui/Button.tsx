@@ -14,7 +14,7 @@ import { WATER_GL_BLEED as BLEED, type WaterGLInput, type WaterGLState } from '.
 export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
 
 const LOOK: Record<ButtonVariant, { bg: string; border: string; text: SemanticColor }> = {
-  primary: { bg: colors.primary, border: colors.primary, text: 'textOnPrimary' },
+  primary: { bg: colors.primary, border: colors.primary, text: 'textOnInk' },
   accent: { bg: colors.accent, border: colors.accent, text: 'textOnAccent' },
   secondary: { bg: colors.surface, border: colors.borderStrong, text: 'text' },
   ghost: { bg: 'transparent', border: 'transparent', text: 'text' },

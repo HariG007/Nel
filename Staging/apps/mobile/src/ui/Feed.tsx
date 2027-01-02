@@ -532,7 +532,7 @@ export function GrowerSuggestion({ name, place, detail, tag, state, labels, onFo
       >
         {/* Following is a quiet tick (its words are in the label), so long Tamil and Kannada words never crowd the name. */}
         {on ? <Icon name="checkmark" size={16} tone="text" /> : null}
-        {state === 'following' ? null : <Txt variant="smallStrong" tone={on ? 'text' : 'textOnPrimary'} numberOfLines={1}>{on ? labels.requested : labels.follow}</Txt>}
+        {state === 'following' ? null : <Txt variant="smallStrong" tone={on ? 'text' : 'textOnInk'} numberOfLines={1}>{on ? labels.requested : labels.follow}</Txt>}
       </Pressable> : null}
     </View>
   );

@@ -71,7 +71,8 @@ export const color = {
   text: palette.black,
   textMuted: palette.grey600,
   textFaint: palette.grey500,
-  textOnPrimary: palette.white,
+  textOnPrimary: palette.white, // white on dark fills: photos, banners, green and danger fills (both themes)
+  textOnInk: palette.white, // text on the ink fill (main buttons, picked chips); dark at night, when the ink is light
   textOnAccent: palette.black,
   primary: palette.black, // main buttons
   accent: palette.green500, // streaks, success, active tab, Snap button

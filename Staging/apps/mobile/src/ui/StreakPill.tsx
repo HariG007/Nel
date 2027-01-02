@@ -89,7 +89,7 @@ export const StreakPill = memo(function StreakPill({ count, state, from, label, 
         <Txt variant={variant} fixed numberOfLines={1}>{text}</Txt>
       </Animated.View>
       <Animated.View style={[styles.abs, { opacity: fade ? Animated.multiply(glow, fade) : glow, transform: moving ? [{ translateY: moving }] : [] }]}>
-        <Txt variant={variant} tone="textOnPrimary" fixed numberOfLines={1}>{text}</Txt>
+        <Txt variant={variant} tone="textOnInk" fixed numberOfLines={1}>{text}</Txt>
       </Animated.View>
     </>
   );

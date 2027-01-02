@@ -125,7 +125,7 @@ export function CandidateRow({ c, first, onPress }: { c: ChatCandidate; first: b
         <Txt variant="small" tone="textMuted" numberOfLines={2}>{line}</Txt>
       </View>
       <View style={[styles.cta, c.chatId ? styles.ctaQuiet : styles.ctaOn]}>
-        <Txt variant="smallStrong" tone={c.chatId ? 'text' : 'textOnPrimary'} numberOfLines={1}>{label}</Txt>
+        <Txt variant="smallStrong" tone={c.chatId ? 'text' : 'textOnInk'} numberOfLines={1}>{label}</Txt>
       </View>
     </Pressable>
   );

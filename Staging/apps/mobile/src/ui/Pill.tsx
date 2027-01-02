@@ -10,7 +10,7 @@ const PILL: Record<PillTone, { bg: string; fg: SemanticColor; border: string }> 
   accent: { bg: colors.accentSoft, fg: 'accentText', border: colors.accentSoft },
   warning: { bg: colors.warningSoft, fg: 'warningText', border: colors.warningSoft },
   danger: { bg: colors.dangerSoft, fg: 'danger', border: colors.dangerSoft },
-  dark: { bg: colors.primary, fg: 'textOnPrimary', border: colors.primary },
+  dark: { bg: colors.primary, fg: 'textOnInk', border: colors.primary },
   today: { bg: colors.today, fg: 'text', border: colors.today },
 };
 
@@ -43,8 +43,8 @@ export function Chip({ label, selected, onPress, icon, disabled, accessibilityLa
         { backgroundColor: selected ? colors.primary : colors.surface, borderColor: selected ? colors.primary : colors.border, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
       ]}
     >
-      {icon ? <Icon name={icon} size={16} tone={selected ? 'textOnPrimary' : 'text'} /> : null}
-      <Txt variant="small" tone={selected ? 'textOnPrimary' : 'text'} style={disabled ? styles.struck : undefined}>{label}</Txt>
+      {icon ? <Icon name={icon} size={16} tone={selected ? 'textOnInk' : 'text'} /> : null}
+      <Txt variant="small" tone={selected ? 'textOnInk' : 'text'} style={disabled ? styles.struck : undefined}>{label}</Txt>
     </Pressable>
   );
 }

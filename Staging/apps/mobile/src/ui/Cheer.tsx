@@ -420,7 +420,7 @@ function TrayOption({ r, on, rise, still, camera, onPress }: { r: Reaction; on: 
         testID={`cheer-opt-${r.key}`}
       >
         <Animated.View pointerEvents="none" style={[styles.tip, { opacity: lift }]}>
-          <Txt variant="caption" tone="textOnPrimary" numberOfLines={1} fixed>{r.label}</Txt>
+          <Txt variant="caption" tone="textOnInk" numberOfLines={1} fixed>{r.label}</Txt>
         </Animated.View>
         {r.key === MORE ? (
           <View style={[styles.more, camera && styles.moreCamera]}><Icon name="add" size={22} tone={camera ? 'onCamera' : 'text'} /></View>

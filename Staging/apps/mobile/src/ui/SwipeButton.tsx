@@ -143,13 +143,13 @@ export const SwipeButton = memo(function SwipeButton({ label, onComplete, loadin
           style={[styles.trail, { width: w, opacity: x.interpolate({ inputRange: [0, 12], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: x.interpolate({ inputRange: [0, range], outputRange: [THUMB + PAD - w, THUMB + PAD - w + range], extrapolate: 'clamp' }) }] }]}
         />}
         <Animated.View pointerEvents="none" style={[styles.labelWrap, { opacity: x.interpolate({ inputRange: [0, range * 0.55], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
-          <Txt variant="bodyStrong" tone={tone === 'light' ? 'text' : 'textOnPrimary'} numberOfLines={1}>{label}</Txt>
+          <Txt variant="bodyStrong" tone={tone === 'light' ? 'text' : 'textOnInk'} numberOfLines={1}>{label}</Txt>
           <View style={styles.chevrons}>
-            <Icon name="chevron-forward" size={16} tone={tone === 'light' ? 'accentText' : 'textOnPrimary'} />
+            <Icon name="chevron-forward" size={16} tone={tone === 'light' ? 'accentText' : 'textOnInk'} />
           </View>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.thumb, tone === 'light' && styles.thumbLight, { transform: [{ translateX: x }] }]} testID={`${testID}-thumb`}>
-          {loading ? <ActivityIndicator size="small" color={tone === 'light' ? colors.surface : colors.text} /> : thumb ?? <Icon name="arrow-forward" size={22} tone={tone === 'light' ? 'textOnPrimary' : 'text'} />}
+          {loading ? <ActivityIndicator size="small" color={tone === 'light' ? colors.surface : colors.text} /> : thumb ?? <Icon name="arrow-forward" size={22} tone={tone === 'light' ? 'textOnInk' : 'text'} />}
         </Animated.View>
       </Pressable>
     </GestureDetector>

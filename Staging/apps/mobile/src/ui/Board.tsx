@@ -93,7 +93,7 @@ export function MeBar({ rank, title, detail, score, unit, move, onShare, shareLa
     <View style={styles.bar} testID="board-mebar">
       <SmoothFill {...BAR} />
       <View style={styles.barMain} accessible accessibilityRole="summary" accessibilityLabel={accessibilityLabel}>
-        <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnPrimary" fixed numberOfLines={1}>{rank}</Txt></View>
+        <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnInk" fixed numberOfLines={1}>{rank}</Txt></View>
         <View style={styles.who}>
           <Txt variant="bodyStrong" numberOfLines={1}>{title}</Txt>
           <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>

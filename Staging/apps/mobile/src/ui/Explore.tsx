@@ -85,7 +85,7 @@ export function CategoryTabs({ items, active, onSelect, scrollX, pageWidth }: {
                 <Icon name={on ? c.iconOn ?? c.icon : c.icon} size={26} tone={on ? 'text' : 'textMuted'} />
                 {c.badge ? (
                   <View style={styles.catBadge}>
-                    <Txt variant="caption" tone="textOnPrimary" fixed numberOfLines={1}>{c.badge}</Txt>
+                    <Txt variant="caption" tone="textOnInk" fixed numberOfLines={1}>{c.badge}</Txt>
                   </View>
                 ) : null}
               </View>
@@ -557,8 +557,8 @@ export function MediaCard({ source, width, title, lines, meta, badge, corner, fo
         {locked ? <View style={[FILL, styles.lockScrim]} /> : null}
         {badge ? (
           <View style={[styles.badge, BADGE[badge.tone ?? 'light']]}>
-            {badge.icon ? <Icon name={badge.icon} size={13} tone={badge.tone === 'dark' ? 'textOnPrimary' : 'text'} /> : null}
-            <Txt variant="smallStrong" tone={badge.tone === 'dark' ? 'textOnPrimary' : 'text'} numberOfLines={1}>{badge.label}</Txt>
+            {badge.icon ? <Icon name={badge.icon} size={13} tone={badge.tone === 'dark' ? 'textOnInk' : 'text'} /> : null}
+            <Txt variant="smallStrong" tone={badge.tone === 'dark' ? 'textOnInk' : 'text'} numberOfLines={1}>{badge.label}</Txt>
           </View>
         ) : null}
         {corner ? (

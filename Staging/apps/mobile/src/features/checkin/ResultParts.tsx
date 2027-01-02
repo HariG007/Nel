@@ -66,8 +66,8 @@ function SendBar({ people, sent, loading, onPress }: { people: readonly string[]
         testID="send-snap"
         style={({ pressed }) => [styles.send, pressed && styles.pressed]}
       >
-        <Icon name="send-outline" size={18} tone="textOnPrimary" />
-        <Txt variant="bodyStrong" tone="textOnPrimary">{sent ? t('res.send.again') : t('sn.send')}</Txt>
+        <Icon name="send-outline" size={18} tone="textOnInk" />
+        <Txt variant="bodyStrong" tone="textOnInk">{sent ? t('res.send.again') : t('sn.send')}</Txt>
       </Pressable>
     </View>
   );
