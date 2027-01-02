@@ -4079,7 +4079,8 @@ try {
     const frame = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
     if (frame !== 'rgb(18, 21, 27)') errors.push(`at night the page should be dark (${frame})`);
     const ink = await page.evaluate((want) => { const el = [...document.querySelectorAll('[data-testid="bar-title"] *')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim() === want && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().left < innerWidth); return el ? getComputedStyle(el).color : ''; }, GARDEN_TITLE).catch(() => '');
-    if (ink !== 'rgb(242, 239, 232)' && ink !== 'rgb(255, 255, 255)') errors.push(`at night the title should be light (${ink})`);
+    if (ink !== 'rgb(255, 255, 255)') errors.push(`at night the title should be white on the night sky (${ink})`);
+    if (!(await page.locator('[data-testid^="sky-night-"]').count())) errors.push('in the night theme the header should show the night sky');
     await shot('night-garden');
     await scrollShot('night-garden', 2);
     await tap('பார்க்க', 'tab');

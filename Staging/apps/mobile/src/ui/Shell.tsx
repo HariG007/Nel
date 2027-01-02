@@ -94,7 +94,7 @@ function SmallTitle({ text, heading, onDark = false }: { text: string; heading: 
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [6, 0] });
   return (
     <Animated.View testID="bar-title" style={{ opacity: v, transform: [{ translateY }] }}>
-      <Txt variant="h3" numberOfLines={1} tone={onDark ? 'textOnPrimary' : 'text'} accessibilityRole={heading ? 'header' : undefined}>{text}</Txt>
+      <Txt variant="h3" numberOfLines={1} tone={onDark ? 'textOnSky' : 'text'} accessibilityRole={heading ? 'header' : undefined}>{text}</Txt>
     </Animated.View>
   );
 }

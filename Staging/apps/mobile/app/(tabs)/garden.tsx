@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, skyIsDark, type Grow, type Me } from '@nel/shared';
+import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, skyIsDark, themeMode, type Grow, type Me } from '@nel/shared';
 import { useAppStatus, useGarden, useMe, usePastCrops, useSky, useStreakInfo, failureOf } from '../../src/services';
 import { useDayPhase } from '../../src/lib/sky';
 import { useAppActive } from '../../src/lib/live';
@@ -39,7 +39,10 @@ export default function GardenScreen() {
   const refresh = () => { me.refetch(); garden.refetch(); sky.refetch(); };
   // The sky over the city (founder, 2 Jan 2027): its weather now and the time of day there. It moves only while
   // this tab is showing and the app is open; a browse-only account or a missing reading gets the plain sky.
-  const phase = useDayPhase(me.data?.city);
+  const sunPhase = useDayPhase(me.data?.city);
+  // While the app is in the night theme (it switches at the next start), the header keeps the night sky, so the
+  // light title always sits on a dark sky.
+  const phase = themeMode() === 'dark' ? 'night' : sunPhase;
   const weather = sky.data?.weather ?? 'clear';
   const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));

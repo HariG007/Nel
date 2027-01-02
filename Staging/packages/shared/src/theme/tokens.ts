@@ -339,6 +339,7 @@ export const color = {
   rainInk: '#687C94',
   rainInkOnDark: '#D6DEEB',
   rainHit: '#FFFFFF', // the bright point where a drop strikes, and the highlight on its wet bead
+  textOnSky: '#FFFFFF', // the bar's title over a dark sky, in both themes
 } as const;
 
 export type SemanticColor = keyof typeof color;
