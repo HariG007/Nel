@@ -11,7 +11,7 @@ const PILL: Record<PillTone, { bg: string; fg: SemanticColor; border: string }> 
   warning: { bg: colors.warningSoft, fg: 'warningText', border: colors.warningSoft },
   danger: { bg: colors.dangerSoft, fg: 'danger', border: colors.dangerSoft },
   dark: { bg: colors.primary, fg: 'textOnInk', border: colors.primary },
-  today: { bg: colors.today, fg: 'text', border: colors.today },
+  today: { bg: colors.today, fg: 'textOnAccent', border: colors.today }, // black on lime in both themes
 };
 
 /** Small status label: "Snap today", "On track", "Partner". Not tappable. */

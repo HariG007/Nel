@@ -70,10 +70,10 @@ export function TaskCard({ time, title, status, active, onPress }: { time: strin
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${time}, ${title}, ${pill.text}`} style={({ pressed }) => [styles.task, { opacity: pressed ? 0.9 : 1 }]}>
       <SmoothFill {...(active ? TASK_ON : PANEL)} />
       <View style={styles.taskTime}>
-        <Icon name="time-outline" size={14} tone="text" />
-        <Txt variant="small">{time}</Txt>
+        <Icon name="time-outline" size={14} tone={active ? 'textOnAccent' : 'text'} />
+        <Txt variant="small" tone={active ? 'textOnAccent' : 'text'}>{time}</Txt>
       </View>
-      <Txt variant="h3" numberOfLines={3} style={styles.flex}>{title}</Txt>
+      <Txt variant="h3" numberOfLines={3} tone={active ? 'textOnAccent' : 'text'} style={styles.flex}>{title}</Txt>
       <View style={[styles.taskPill, { backgroundColor: pill.bg }]}>
         <Txt variant="caption" tone={pill.fg}>{pill.text}</Txt>
       </View>

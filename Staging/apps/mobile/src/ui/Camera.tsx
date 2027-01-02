@@ -30,13 +30,13 @@ export function CameraButton({ icon, label, onPress, selected, disabled }: { ico
 export function CameraPill({ label, sub, icon, tone = 'plain', onPress, accessibilityLabel }: {
   label: string; sub?: string; icon?: IconName; tone?: 'plain' | 'today'; onPress?: () => void; accessibilityLabel?: string;
 }) {
-  const fg = tone === 'today' ? 'text' : 'onCamera';
+  const fg = tone === 'today' ? 'textOnAccent' : 'onCamera';
   const body = (
     <>
       {icon ? <Icon name={icon} size={16} tone={fg} /> : null}
       <View style={styles.shrink}>
         <Txt variant="smallStrong" tone={fg} numberOfLines={1}>{label}</Txt>
-        {sub ? <Txt variant="caption" tone={tone === 'today' ? 'text' : 'onCameraMuted'} numberOfLines={1}>{sub}</Txt> : null}
+        {sub ? <Txt variant="caption" tone={tone === 'today' ? 'textOnAccent' : 'onCameraMuted'} numberOfLines={1}>{sub}</Txt> : null}
       </View>
       {onPress ? <Icon name="chevron-down" size={16} tone={fg} /> : null}
     </>

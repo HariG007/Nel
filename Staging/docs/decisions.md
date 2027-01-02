@@ -2573,3 +2573,5 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   ice podium, the Splash game's sky (its words were unreadable), the Hall of Fame winner row (own `winnerRow` and
   `winnerInk`, so coins and medals keep `goldInk`) and the camera inside Welcome's phone (a camera is black in both
   themes). The certificate stays white: it is a paper document. Badges keep their pale art.
+- Lime ("today") fills always take black text (`textOnAccent`), in pills, the camera's lime pill and the task card.
+- `SMOKE_THEME=dark` runs the whole smoke in the night theme for a full review; the normal run stays on the day theme.

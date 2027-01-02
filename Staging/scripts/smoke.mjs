@@ -433,7 +433,7 @@ async function scenario(label) {
   await page.waitForTimeout(300);
 }
 
-const RUN_THEME = process.env.SMOKE_THEME === 'dark' ? 'dark' : 'dark'; // TEMPORARY: one full run in the night theme
+const RUN_THEME = process.env.SMOKE_THEME === 'dark' ? 'dark' : 'light';
 
 try {
   // The run starts in the day theme whatever the hour in Bengaluru (the night theme has its own check at the end).
