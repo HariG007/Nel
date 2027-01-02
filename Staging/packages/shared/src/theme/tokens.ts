@@ -180,6 +180,8 @@ export const color = {
   gold: palette.gold500,
   goldSoft: palette.gold100,
   goldInk: palette.gold900,
+  winnerRow: palette.gold100, // the Hall of Fame's winner row (a deep gold at night)
+  winnerInk: palette.gold900, // its words and points (a light gold at night); coins and medals keep goldInk
   silver: palette.silver400,
   silverSoft: palette.silver100,
   silverInk: palette.silver900,

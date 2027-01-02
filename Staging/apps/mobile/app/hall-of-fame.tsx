@@ -13,7 +13,7 @@ import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
 import { CertificateList } from '../src/features/certificate/CertificateList';
 import { CertificateNudge } from '../src/features/certificate/CertificateNudge';
 
-const WINNER: SmoothSpec = { radius: radius.lg, fill: colors.goldSoft, stroke: colors.gold, strokeWidth: 1 };
+const WINNER: SmoothSpec = { radius: radius.lg, fill: colors.winnerRow, stroke: colors.gold, strokeWidth: 1 };
 
 type Who = 'grower' | 'watcher';
 
@@ -58,11 +58,11 @@ export default function HallOfFameScreen() {
                     <View style={styles.ring}><Avatar name={first.nickname} size={56} /></View>
                   </View>
                   <View style={styles.flex}>
-                    <Txt variant="caption" tone="goldInk">{t('lb.hall.winner')}</Txt>
+                    <Txt variant="caption" tone="winnerInk">{t('lb.hall.winner')}</Txt>
                     <Txt variant="h3" numberOfLines={1}>{first.nickname}</Txt>
                     {first.city ? <Txt variant="small" tone="textMuted" numberOfLines={1}>{cityLabel(first.city)}</Txt> : null}
                   </View>
-                  <CountUp value={first.score} run variant="h3" tone="goldInk" suffix={` ${t('lb.pts')}`} />
+                  <CountUp value={first.score} run variant="h3" tone="winnerInk" suffix={` ${t('lb.pts')}`} />
                 </View>
               ) : null}
                 {rest.map((r, i) => (

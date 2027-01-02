@@ -22,7 +22,7 @@ const plantName = (id: 'radish' | 'mustard', locale: Locale) => getPlant(id).nam
 
 /** The phone's own status bar: time, signal and battery, in the screen's ink. */
 export function MiniStatus({ dark }: { dark?: boolean }) {
-  const ink = dark ? colors.textOnInk : colors.text;
+  const ink = dark ? colors.onCamera : colors.text;
   return (
     <View style={styles.status} pointerEvents="none">
       <Txt variant="caption" fixed style={[styles.time, { color: ink }]}>9:41</Txt>
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   signField: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderColor: colors.text, overflow: 'hidden' },
   signPrefix: { alignSelf: 'stretch', justifyContent: 'center', borderRightWidth: 1, borderRightColor: colors.border },
   fill: { flex: 1, backgroundColor: colors.surfaceMuted },
-  dark: { backgroundColor: colors.primary },
+  dark: { backgroundColor: colors.cameraBg },
   flex: { flex: 1 },
   status: { height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24, paddingRight: 18 },
   time: { fontSize: 10, fontWeight: '600' },
@@ -245,12 +245,12 @@ const styles = StyleSheet.create({
   thumbImg: { width: 30, height: 30 },
   hintWrap: { alignItems: 'center', marginTop: 8 },
   hint: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, backgroundColor: colors.onDarkVeil },
-  onDark: { color: colors.textOnInk, fontSize: 9.5 },
+  onDark: { color: colors.onCamera, fontSize: 9.5 },
   camPlant: { position: 'absolute', left: 30, top: 70, height: 170 },
   ghost: { position: 'absolute', left: 48, top: 80, width: 104, height: 150, borderTopLeftRadius: 52, borderTopRightRadius: 52, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderWidth: 1.6, borderStyle: 'dashed', borderColor: colors.onDarkFaint },
   ghostLocked: { borderStyle: 'solid', borderColor: colors.today },
-  shutter: { position: 'absolute', left: 71, top: 300, width: 58, height: 58, borderRadius: 29, borderWidth: 3, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  shutterIn: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface },
+  shutter: { position: 'absolute', left: 71, top: 300, width: 58, height: 58, borderRadius: 29, borderWidth: 3, borderColor: colors.onCamera, alignItems: 'center', justifyContent: 'center' },
+  shutterIn: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.onCamera },
   flash: { backgroundColor: colors.surface },
   post: { marginHorizontal: 10, marginTop: 4, padding: 9 },
   face26: { width: 26, height: 26, borderRadius: 13, overflow: 'hidden', backgroundColor: colors.surfaceMuted },

@@ -73,6 +73,23 @@ export const darkColor: Readonly<Partial<Record<ColorKey, string>>> = {
   waterRing: 'rgba(17,17,17,0.22)',
   waterSplash: 'rgba(17,17,17,0.08)',
   cheerGlassOn: 'rgba(242,239,232,0.94)',
+  // Full review of every screen at night (2 Jan 2027): the launch screen, the ice podium, the Splash game's sky and
+  // the Hall of Fame's winner row were still day-coloured.
+  splash: '#12151B',
+  icePanelTop: '#1D252F',
+  icePanel: '#18202A',
+  iceFloor: '#22303C',
+  iceFloorLow: '#1D2934',
+  iceFace: '#2B3F4C',
+  iceNumber: '#D6EAF2',
+  iceNumberLight: 'rgba(255,255,255,0.16)',
+  iceGhost: 'rgba(150,190,210,0.30)',
+  iceShadow: 'rgba(0,0,0,0.35)',
+  gameSkyTop: '#141A24',
+  gameSkyBottom: '#12271C',
+  cloud: '#3A4252',
+  winnerRow: '#33290F',
+  winnerInk: '#F6DE8D',
 };
 
 /** The day values, kept so the theme can go back without a restart (the tests, and the preview). */

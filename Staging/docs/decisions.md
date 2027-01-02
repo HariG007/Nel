@@ -2569,3 +2569,7 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - Settings > Display and data > "Dark theme at night" (founder, 2 Jan 2027): on by default. Off keeps the app light at
   night too (My Garden's header still shows the night sky). Kept in the start-up hint so the choice applies before
   anything draws; switching it at night restarts the app into the new theme, by day it simply applies at night.
+- Full night review (2 Jan 2027, all ~400 smoke screenshots in the night theme): fixed the launch screen, the streak
+  ice podium, the Splash game's sky (its words were unreadable), the Hall of Fame winner row (own `winnerRow` and
+  `winnerInk`, so coins and medals keep `goldInk`) and the camera inside Welcome's phone (a camera is black in both
+  themes). The certificate stays white: it is a paper document. Badges keep their pale art.

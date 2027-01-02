@@ -36,6 +36,10 @@ test('night text stays readable (WCAG AA, 4.5:1) on the night page, shell and ca
   assert.ok(contrastRatio(d.accentText!, d.accentSoft!) >= 4.5, 'green text on the soft green');
   assert.ok(contrastRatio(d.warningText!, d.warningSoft!) >= 4.5);
   assert.ok(contrastRatio(d.danger!, d.dangerSoft!) >= 4.5);
+  assert.ok(contrastRatio(d.iceNumber!, d.iceFace!) >= 4.5, 'streak numbers on the night ice');
+  assert.ok(contrastRatio(d.winnerInk!, d.winnerRow!) >= 4.5, 'the Hall of Fame winner at night');
+  assert.ok(contrastRatio(d.text!, d.gameSkyTop!) >= 4.5 && contrastRatio(d.text!, d.gameSkyBottom!) >= 4.5, 'the Splash game\'s words at night');
+  assert.ok(contrastRatio(color.winnerInk, color.winnerRow) >= 4.5, 'the winner by day');
   assert.ok(contrastRatio(color.textOnAccent, color.accent) >= 4.5, 'black on Magic Green, both themes');
 });
 
