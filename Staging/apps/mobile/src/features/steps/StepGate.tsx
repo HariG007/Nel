@@ -127,6 +127,7 @@ function StepSheet() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: space.lg, paddingTop: space.xs },
+  // The line reads as the title's subtitle: pulled up under it.
+  body: { gap: space.lg, marginTop: -space.sm },
   actions: { gap: space.xs },
 });

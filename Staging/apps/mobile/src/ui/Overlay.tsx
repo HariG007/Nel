@@ -475,7 +475,8 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
   sheetBg: { backgroundColor: colors.bg },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  eyebrow: { flexDirection: 'row', marginBottom: space.sm },
+  // The badge sits close over the title it belongs to (the head's gap is for the handle).
+  eyebrow: { flexDirection: 'row', marginBottom: -space.xs },
   titleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   titleText: { flex: 1, minWidth: 0 },
   // Above the scroller: at the start height the scroller is lifted over the title (its empty top keeps it still while
