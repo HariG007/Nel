@@ -1604,9 +1604,16 @@ try {
   }
   // My Garden's sky (founder, 2 Jan 2027): the time of day at the city and the weather over it, behind the header.
   {
+    const GARDEN_TITLE = 'My Garden';
     const skyState = async (chips, want, name) => {
       await openDev();
-      for (const c of chips) await tapTop(c);
+      // By role and name, waiting until nothing (a toast from the chip before) covers the next one.
+      for (const c of chips) {
+        const chip = page.getByRole('button', { name: c, exact: true }).first();
+        await chip.scrollIntoViewIfNeeded().catch(() => undefined);
+        await chip.click({ timeout: 8000 }).catch(() => errors.push(`could not press the preview chip ${c}`));
+        await page.waitForTimeout(150);
+      }
       await page.goBack();
       await page.waitForTimeout(300);
       await tap('Garden', 'tab');
@@ -1615,10 +1622,10 @@ try {
       await page.waitForTimeout(1600);
       await shot(name);
     };
-    await skyState(['Sky: storm', 'Sky time: night'], 'sky-night-storm', 'garden-sky-night-storm');
+    await skyState(['Sky time: night', 'Sky: storm'], 'sky-night-storm', 'garden-sky-night-storm');
     {
       // Light title over the dark sky; the sky sits behind the bar (it never takes a tap).
-      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => { const leaf = [...n.querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim().length > 0) ?? n; return getComputedStyle(leaf).color; }).catch(() => '');
+      const tone = await page.evaluate((want) => { const el = [...document.querySelectorAll('[data-testid="bar-title"] *')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim() === want && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().left < innerWidth); return el ? getComputedStyle(el).color : ''; }, GARDEN_TITLE).catch(() => '');
       if (!/rgb\(255, 255, 255\)/.test(tone)) errors.push(`the Garden title should turn light over a night sky (${tone})`);
       const pe = await page.locator('[data-testid="sky-night-storm"]').first().evaluate((n) => getComputedStyle(n).pointerEvents).catch(() => '');
       if (pe && pe !== 'none') errors.push(`the sky should never take a tap (${pe})`);
@@ -1627,11 +1634,11 @@ try {
       await page.goBack();
       await page.waitForTimeout(400);
     }
-    await skyState(['Sky: rain', 'Sky time: morning'], 'sky-morning-rain', 'garden-sky-morning-rain');
-    await skyState(['Sky: fog', 'Sky time: evening'], 'sky-evening-fog', 'garden-sky-evening-fog');
-    await skyState(['Sky: clear', 'Sky time: afternoon'], 'sky-afternoon-clear', 'garden-sky-afternoon-clear');
+    await skyState(['Sky time: morning', 'Sky: rain'], 'sky-morning-rain', 'garden-sky-morning-rain');
+    await skyState(['Sky time: evening', 'Sky: fog'], 'sky-evening-fog', 'garden-sky-evening-fog');
+    await skyState(['Sky time: afternoon', 'Sky: clear'], 'sky-afternoon-clear', 'garden-sky-afternoon-clear');
     {
-      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => { const leaf = [...n.querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim().length > 0) ?? n; return getComputedStyle(leaf).color; }).catch(() => '');
+      const tone = await page.evaluate((want) => { const el = [...document.querySelectorAll('[data-testid="bar-title"] *')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim() === want && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().left < innerWidth); return el ? getComputedStyle(el).color : ''; }, GARDEN_TITLE).catch(() => '');
       if (/rgb\(255, 255, 255\)/.test(tone)) errors.push('the Garden title should be dark over a day sky');
     }
     // Back to the sample reading and the real sun.
@@ -4051,13 +4058,14 @@ try {
   // The night theme (founder, 2 Jan 2027, variant B): picked as the app starts, before any screen builds its styles.
   // Forced here through the preview hint, then the app reloads; every page, card and text follows.
   {
+    const GARDEN_TITLE = 'என் தோட்டம்';
     await page.evaluate(() => localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'dark' })));
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('tab', { name: 'தோட்டம்' }).first().waitFor({ timeout: 30000 }).catch(() => errors.push('the app should come back after the theme reload'));
     await page.waitForTimeout(2500);
     const frame = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
     if (frame !== 'rgb(18, 21, 27)') errors.push(`at night the page should be dark (${frame})`);
-    const ink = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => { const leaf = [...n.querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim().length > 0) ?? n; return getComputedStyle(leaf).color; }).catch(() => '');
+    const ink = await page.evaluate((want) => { const el = [...document.querySelectorAll('[data-testid="bar-title"] *')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim() === want && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().left < innerWidth); return el ? getComputedStyle(el).color : ''; }, GARDEN_TITLE).catch(() => '');
     if (ink !== 'rgb(242, 239, 232)' && ink !== 'rgb(255, 255, 255)') errors.push(`at night the title should be light (${ink})`);
     await shot('night-garden');
     await scrollShot('night-garden', 2);
@@ -4070,7 +4078,7 @@ try {
     await page.waitForTimeout(600);
     // Back to the day theme for whatever runs after.
     await page.evaluate(() => localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'light' })));
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.getByRole('tab', { name: 'தோட்டம்' }).first().waitFor({ timeout: 30000 }).catch(() => undefined);
     await page.waitForTimeout(1500);
     const day = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
