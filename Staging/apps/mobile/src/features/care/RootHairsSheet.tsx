@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { color as colors, space } from '@nel/shared';
 import { useT } from '../../lib/i18n';
-import { Button, Icon, Sheet, Txt } from '../../ui';
+import { Button, Icon, Sheet } from '../../ui';
 
 export function RootHairsSheet({ growId, onClose }: { growId: string | null; onClose: () => void }) {
   const t = useT();
@@ -23,9 +23,9 @@ export function RootHairsSheet({ growId, onClose }: { growId: string | null; onC
       title={t('normal.title')}
       closeButton
       eyebrow={<View style={styles.tile}><Icon name="checkmark" size={26} tone="accentText" /></View>}
+      subtitle={t('normal.body')}
     >
       <View style={styles.body} testID="root-hairs-sheet">
-        <Txt variant="body" tone="textMuted">{t('normal.body')}</Txt>
         <View style={styles.actions}>
           <Button label={t('normal.back')} size="lg" full onPress={onClose} />
           <Button label={t('normal.mould')} variant="ghost" full onPress={check} />
@@ -36,7 +36,7 @@ export function RootHairsSheet({ growId, onClose }: { growId: string | null; onC
 }
 
 const styles = StyleSheet.create({
-  body: { gap: space.md, marginTop: -space.sm },
+  body: { gap: space.md },
   tile: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   actions: { gap: space.xs, marginTop: space.xs },
 });

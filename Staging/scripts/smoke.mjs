@@ -4186,7 +4186,7 @@ try {
     const heavy = page.locator('[data-testid="care-alert-heavy"]').first();
     if (!(await heavy.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('heavy rain should show the weather line');
     else {
-      if (!(await page.getByText('Heavy rain now · keep your trays under cover', { exact: true }).count())) errors.push('the heavy-rain line should say what to do');
+      if (!(await page.getByText('Heavy rain · keep trays under cover', { exact: true }).count())) errors.push('the heavy-rain line should say what to do');
       await heavy.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-care-alert-heavy.png` }).catch(() => undefined);
       await shot('garden-care-alert');
       await page.locator('[data-testid="care-alert-heavy-close"]').first().click({ timeout: 4000 }).catch(() => errors.push('could not close the weather line'));
@@ -4197,7 +4197,7 @@ try {
     if (!(await page.locator('[data-testid="care-alert-storm"]').count())) errors.push('a storm should still show its line after heavy rain was closed');
     await page.locator('[data-testid="care-alert-storm-close"]').first().click({ timeout: 4000 }).catch(() => undefined);
     await chips('Sky: clear', 'Care: heat 38°');
-    if (!(await page.getByText('Hot today, 38° · keep trays out of direct sun', { exact: true }).count())) errors.push('38° should show the heat line');
+    if (!(await page.getByText('38° today · keep trays in the shade', { exact: true }).count())) errors.push('38° should show the heat line');
     await chips('Care: sample heat', 'Sky: sample', 'Care: a plant on Day 3');
     const note = page.locator('[data-testid^="garden-card-"][data-testid$="-note"]:visible').first();
     const noteId = await note.getAttribute('data-testid', { timeout: 6000 }).catch(() => null);

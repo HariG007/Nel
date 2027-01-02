@@ -158,7 +158,7 @@ type SheetMoves = {
  * height a pull past a quarter of the panel or a flick closes, anything less springs back. A flick up on the handle
  * grows the sheet. Reduce Motion fades the panel in and out; Lite mode moves at once.
  */
-export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, fill = false, icon, closeButton, tone = 'surface', onHidden, eyebrow }: {
+export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, fill = false, icon, closeButton, tone = 'surface', onHidden, eyebrow, subtitle }: {
   visible: boolean; onClose: () => void; title: string; children: ReactNode;
   /** False when the content brings its own scroller (use SheetScrollView for it). */
   scroll?: boolean;
@@ -176,6 +176,8 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
   onHidden?: () => void;
   /** A small label above the title (the step-by-step sheet's badge). */
   eyebrow?: ReactNode;
+  /** One short line under the title, in the header (so it sits close under it and never scrolls off). */
+  subtitle?: string;
 }) {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
@@ -445,6 +447,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
                 ) : (
                   <Txt variant="h2">{title}</Txt>
                 )}
+                {subtitle ? <Txt variant="body" tone="textMuted" style={[styles.subtitle, closeButton ? styles.titleRowClose : null]}>{subtitle}</Txt> : null}
               </View>
             </GestureDetector>
             {/* Close sits beside the drag area, not in it, so a tap is always a tap. */}
@@ -477,6 +480,8 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // The badge sits close over the title it belongs to (the head's gap is for the handle).
   eyebrow: { flexDirection: 'row', marginBottom: -space.xs },
+  // The line reads as the title's subtitle: close under it (the head's gap is for the handle).
+  subtitle: { marginTop: -space.sm },
   titleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   titleText: { flex: 1, minWidth: 0 },
   // Above the scroller: at the start height the scroller is lifted over the title (its empty top keeps it still while

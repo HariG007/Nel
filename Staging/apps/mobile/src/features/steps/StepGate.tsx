@@ -17,7 +17,7 @@ import { selectFeedback, tapFeedback } from '../../lib/haptics';
 import { useSystemFlag } from '../../lib/a11y';
 import { usePrefs } from '../../state/prefs';
 import { useSession } from '../../state/session';
-import { Button, Pill, Sheet, Txt, UnlockedCard } from '../../ui';
+import { Button, Pill, Sheet, UnlockedCard } from '../../ui';
 
 interface StepSheetState { action: StepAction | null; open(a: StepAction): void; close(): void }
 
@@ -137,10 +137,10 @@ function StepSheet() {
       onClose={close}
       title={shown ? t(`step.${shown.action}.title` as MessageKey) : ''}
       eyebrow={shown ? <Pill icon="lock-closed" label={badgeText(t, shown.badge)} /> : undefined}
+      subtitle={shown ? t(`step.${shown.action}.body` as MessageKey) : undefined}
     >
       {shown ? (
         <View style={styles.body} testID={`step-sheet-${shown.action}`}>
-          <Txt variant="body" tone="textMuted">{t(`step.${shown.action}.body` as MessageKey)}</Txt>
           <View style={styles.actions}>
             <Button label={t('step.snap')} icon="camera" size="lg" full onPress={snap} />
             <Button label={t('step.notNow')} variant="ghost" full onPress={close} />
@@ -153,7 +153,6 @@ function StepSheet() {
 }
 
 const styles = StyleSheet.create({
-  // The line reads as the title's subtitle: pulled up under it.
-  body: { gap: space.lg, marginTop: -space.sm },
+  body: { gap: space.lg },
   actions: { gap: space.xs },
 });
