@@ -158,3 +158,15 @@ test('a long run across a month and a year boundary', () => {
   assert.equal(s.current, 40);
   assert.equal(s.lastCheckInDay, '2027-01-18');
 });
+
+test('a new account gets this month\'s Freeze even when the app asked for the streak before sign-up ended', async () => {
+  const { createMockService } = await import('../src/services/mock/mockService.ts');
+  const s = createMockService({ latencyMs: 0, now: () => new Date('2027-01-02T02:00:00Z') });
+  const early = await s.getStreakInfo(); // the sample account, settled for January first
+  assert.ok(early.ok);
+  const done = await s.completeOnboarding({ locale: 'en', nickname: 'Asha', reminderTime: '07:30', dob: '1995-05-05', role: 'grower', consents: { camera: true, location: true, notifications: true, storage: true } });
+  assert.ok(done.ok);
+  const info = await s.getStreakInfo();
+  assert.ok(info.ok);
+  if (info.ok) assert.equal(info.data.streak.freezes, 1);
+});

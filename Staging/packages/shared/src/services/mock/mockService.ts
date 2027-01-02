@@ -915,6 +915,9 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         me.streak = { current: 0, longest: 0, freezes: 0 };
         streakEng = newStreak(0);
         streakDone = new Set();
+        // A new account gets this month's Freeze even if the sample account was already settled this month (the
+        // app may ask for the account before sign-up ends), and carries no break or repair from it.
+        grantedMonth = null; lastBreak = null; lastRepairOn = null; unseenEvents = [];
         runs = [];
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;

@@ -4059,9 +4059,22 @@ try {
   // Forced here through the preview hint, then the app reloads; every page, card and text follows.
   {
     const GARDEN_TITLE = 'என் தோட்டம்';
+    // A returning grower with a snap due opens on the camera, with My Garden under it: close it to land there.
+    const landOnGarden = async () => {
+      const tab = page.getByRole('tab', { name: 'தோட்டம்' }).first();
+      for (let i = 0; i < 30; i++) {
+        if (await tab.isVisible().catch(() => false)) break;
+        const close = page.getByRole('button', { name: 'மூடு', exact: true }).first();
+        if (await close.isVisible().catch(() => false)) await close.click({ timeout: 3000 }).catch(() => undefined);
+        await page.waitForTimeout(1000);
+      }
+      if (!(await tab.isVisible().catch(() => false))) errors.push('the app should come back to My Garden after the theme reload');
+      else await tab.click({ timeout: 4000 }).catch(() => undefined);
+      await page.waitForTimeout(1500);
+    };
     await page.evaluate(() => localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'dark' })));
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.getByRole('tab', { name: 'தோட்டம்' }).first().waitFor({ timeout: 30000 }).catch(() => errors.push('the app should come back after the theme reload'));
+    await landOnGarden();
     await page.waitForTimeout(2500);
     const frame = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
     if (frame !== 'rgb(18, 21, 27)') errors.push(`at night the page should be dark (${frame})`);
@@ -4079,7 +4092,7 @@ try {
     // Back to the day theme for whatever runs after.
     await page.evaluate(() => localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'light' })));
     await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.getByRole('tab', { name: 'தோட்டம்' }).first().waitFor({ timeout: 30000 }).catch(() => undefined);
+    await landOnGarden();
     await page.waitForTimeout(1500);
     const day = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
     if (day !== 'rgb(241, 239, 234)') errors.push(`by day the page should be beige again (${day})`);
