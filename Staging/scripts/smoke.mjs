@@ -767,15 +767,6 @@ try {
       await stepSheet('play', 'Splash before the fifth snap', '5 more snaps', 'Play Splash');
       if (page.url().includes('/splash')) errors.push('a locked Splash should not open the game');
     } else errors.push('Play should show the Splash card');
-    // Ranks: Your place says what gets you ranked and opens the sheet.
-    await tap('Ranks', 'tab');
-    await page.waitForTimeout(1200);
-    const bar = page.locator('[data-testid="board-mebar-open"]:visible').first();
-    if (await bar.count()) {
-      if (!(await page.getByText('Harvest once or keep a 7-day streak', { exact: true }).count())) errors.push('Your place should say how a new grower gets ranked');
-      await bar.click({ timeout: 5000 }).catch(() => errors.push('could not press Your place'));
-      await stepSheet('board', 'Your place before the first harvest', 'At your first harvest', 'Join the board');
-    } else errors.push('Your place should be a button for a grower not yet ranked');
     // Sprout Credits: Use credits waits for the third snap (the balance itself is always there).
     await openMenu();
     await tapTop('Sprout Credits');
@@ -4154,6 +4145,35 @@ try {
   await page.waitForTimeout(2600);
   await shot('leaderboards-tamil-large');
   await scrollShot('leaderboards-tamil-large', 2);
+  // Step by step on the board (founder, 2 Jan 2027), here at the end so the first visit to Ranks keeps its reveal.
+  {
+    await openDev();
+    await tapTop('Steps: new grower');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Ranks', 'tab');
+    await page.waitForTimeout(1200);
+    const bar = page.locator('[data-testid="board-mebar-open"]:visible').first();
+    if (await bar.count()) {
+      if (!(await page.getByText('Harvest once or keep a 7-day streak', { exact: true }).count())) errors.push('Your place should say how a new grower gets ranked');
+      await bar.click({ timeout: 5000 }).catch(() => errors.push('could not press Your place'));
+      const el = page.locator('[data-testid="step-sheet-board"]').first();
+      if (!(await el.waitFor({ timeout: 5000 }).then(() => true, () => false))) errors.push('Your place before the first harvest should open the step sheet');
+      else {
+        await page.waitForTimeout(500);
+        if (!(await page.getByText('At your first harvest', { exact: true }).count())) errors.push('the board sheet badge should say At your first harvest');
+        await shot('step-sheet-board');
+        await page.getByRole('button', { name: 'Not now', exact: true }).last().click({ timeout: 4000 }).catch(() => errors.push('Not now should close the board sheet'));
+        await page.waitForTimeout(600);
+      }
+    } else errors.push('Your place should be a button for a grower not yet ranked');
+    await openDev();
+    await tapTop('Steps: all open');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(600);
+  }
   // The night theme (founder, 2 Jan 2027, variant B): picked as the app starts, before any screen builds its styles.
   // Forced here through the preview hint, then the app reloads; every page, card and text follows.
   {
