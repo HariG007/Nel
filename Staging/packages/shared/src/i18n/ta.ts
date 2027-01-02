@@ -3157,4 +3157,6 @@ export const ta: Messages = {
   'sugg.countA11y': '{total} பரிந்துரைகளில் {n}',
   'wl.weeks.summary': '{earned} பெற்றது · {spent} செலவு',
   'wl.earn.summary': 'அறுவடை, தொடர் நாட்கள், நண்பர்கள் மற்றும் பல',
+  'st.nightDark': 'இரவில் இருண்ட தீம்',
+  'st.nightDarkBody': 'உங்கள் நகரில் சூரியன் மறைவது முதல் உதிப்பது வரை.',
 };

@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
-import { formatClock, istDayKey, LOCALE_LABEL, LOCALES, space, type ConsentKey, type Consents, type Locale, type MessageKey, type Settings } from '@nel/shared';
+import { formatClock, istDayKey, LOCALE_LABEL, LOCALES, space, themeMode, type ConsentKey, type Consents, type Locale, type MessageKey, type Settings } from '@nel/shared';
 import { failureOf, useConsents, useMe, useSetConsents, useSettings, useUpdateSettings } from '../src/services';
 import { usePrefs, useToast } from '../src/state/prefs';
 import { useT } from '../src/lib/i18n';
 import { shortDay } from '../src/lib/dates';
 import { selectFeedback } from '../src/lib/haptics';
 import { LogoutSheet } from '../src/features/account/LogoutSheet';
+import { readThemeHint, saveThemeHint } from '../src/theme/hint';
+import { reloadApp, wantedTheme } from '../src/theme/ThemeSync';
 import {
   Banner, Button, ChoiceGroup, ChoiceRow, GroupRow, ListGroup, Screen, Section, Sheet, SwitchRow, Txt, type IconName,
 } from '../src/ui';
@@ -86,6 +88,7 @@ export default function SettingsScreen() {
 
         <Section title={t('st.display')}>
           <ListGroup>
+            <NightDarkRow />
             <SwitchRow icon="text-outline" label={t('st.large')} body={t('st.largeBody')} value={p.largeText} onChange={(v) => { selectFeedback(p.lite); p.setLargeText(v); }} />
             <SwitchRow icon="flash-off-outline" label={t('st.lite')} body={t('st.liteBody')} value={p.lite} onChange={(v) => { selectFeedback(v); p.setLite(v); }} />
             <SwitchRow icon="data-saver" label={t('st.saver')} body={t('st.saverBody')} value={p.dataSaver} onChange={(v) => { selectFeedback(p.lite); p.setDataSaver(v); }} />
@@ -179,3 +182,28 @@ function Permissions({ c }: { c: Consents }) {
 const styles = StyleSheet.create({
   langs: { gap: space.xs },
 });
+
+/**
+ * "Dark theme at night" (founder, 2 Jan 2027): on by default. The theme is picked as the app starts, so when the
+ * change would switch the theme right now (it is night), the app restarts into it a moment after the switch moves;
+ * by day it simply applies at night.
+ */
+function NightDarkRow() {
+  const t = useT();
+  const lite = usePrefs((p) => p.lite);
+  const [on, setOn] = useState(() => readThemeHint().nightDark);
+  return (
+    <SwitchRow
+      icon="moon-outline"
+      label={t('st.nightDark')}
+      body={t('st.nightDarkBody')}
+      value={on}
+      onChange={(v) => {
+        selectFeedback(lite);
+        setOn(v);
+        saveThemeHint({ nightDark: v });
+        if (wantedTheme() !== themeMode()) setTimeout(reloadApp, 450);
+      }}
+    />
+  );
+}

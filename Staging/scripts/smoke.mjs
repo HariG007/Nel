@@ -3637,6 +3637,23 @@ try {
     await tapTop('Settings');
     await page.getByText('Display and data').first().waitFor({ timeout: 8000 }).catch(() => errors.push('Settings should open'));
     await expectText('Digest at', 'Settings sums up the notification choices');
+    {
+      // "Dark theme at night" (founder, 2 Jan 2027): on by default; turning it off is kept for the next start. The run
+      // pins the day theme, so the switch never restarts the app here.
+      const sw = page.getByRole('switch', { name: 'Dark theme at night', exact: true }).first();
+      await sw.scrollIntoViewIfNeeded().catch(() => errors.push('Settings should offer Dark theme at night'));
+      if ((await sw.getAttribute('aria-checked').catch(() => null)) !== 'true') errors.push('Dark theme at night should be on by default');
+      await sw.click({ timeout: 5000 }).catch(() => errors.push('could not switch Dark theme at night'));
+      await page.waitForTimeout(700);
+      const off = await page.evaluate(() => JSON.parse(localStorage.getItem('nel.themeHint.v1') ?? '{}').nightDark);
+      if (off !== false) errors.push(`turning off Dark theme at night should be kept for the next start (${off})`);
+      if ((await sw.getAttribute('aria-checked').catch(() => null)) !== 'false') errors.push('the switch should show off');
+      await sw.click({ timeout: 5000 }).catch(() => undefined);
+      await page.waitForTimeout(500);
+      const on = await page.evaluate(() => JSON.parse(localStorage.getItem('nel.themeHint.v1') ?? '{}').nightDark);
+      if (on !== true) errors.push(`turning it back on should be kept (${on})`);
+      await shot('settings-night-dark');
+    }
     await page.waitForTimeout(400);
     await shot('settings');
     await scrollShot('settings', 3);

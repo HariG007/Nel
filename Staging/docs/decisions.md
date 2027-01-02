@@ -2566,3 +2566,6 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   dark at night, when the ink is light. The page's dot grid uses the panel edge colour, so it dims at night.
 - While the app is in the night theme, My Garden's header keeps the night sky (so the white title always sits on a
   dark sky) until the next start picks the day theme.
+- Settings > Display and data > "Dark theme at night" (founder, 2 Jan 2027): on by default. Off keeps the app light at
+  night too (My Garden's header still shows the night sky). Kept in the start-up hint so the choice applies before
+  anything draws; switching it at night restarts the app into the new theme, by day it simply applies at night.

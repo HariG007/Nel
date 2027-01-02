@@ -4,13 +4,14 @@ import { HUBS, type ThemeMode } from '@nel/shared';
 
 /**
  * What the app needs to pick its theme before anything draws, read synchronously at start-up: the grower's city
- * hub (the city name only, never a place) and a preview override. Kept in a tiny file (localStorage on the web);
+ * hub (the city name only, never a place), the Settings switch "Dark theme at night" (on unless turned off) and a
+ * preview override. Kept in a tiny file (localStorage on the web);
  * anything missing or malformed reads as "no hint", and the theme then follows the sun at Bengaluru.
  */
-export interface ThemeHint { city: string | null; force: ThemeMode | null }
+export interface ThemeHint { city: string | null; force: ThemeMode | null; nightDark: boolean }
 
 const KEY = 'nel.themeHint.v1';
-const EMPTY: ThemeHint = { city: null, force: null };
+const EMPTY: ThemeHint = { city: null, force: null, nightDark: true };
 
 function hintFile(): File | null {
   try {
@@ -27,7 +28,9 @@ export function parseThemeHint(raw: string | null | undefined): ThemeHint {
     const v = JSON.parse(raw) as Record<string, unknown>;
     const city = typeof v.city === 'string' && HUBS.some((h) => h.city === v.city) ? v.city : null;
     const force = v.force === 'light' || v.force === 'dark' ? v.force : null;
-    return { city, force };
+    // Only an explicit false turns it off: anything else (missing, malformed) keeps the default, dark at night.
+    const nightDark = v.nightDark !== false;
+    return { city, force, nightDark };
   } catch {
     return EMPTY;
   }

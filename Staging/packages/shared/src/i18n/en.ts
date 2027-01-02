@@ -3158,6 +3158,8 @@ export const en = {
   'sugg.countA11y': 'Suggestion {n} of {total}',
   'wl.weeks.summary': '{earned} earned · {spent} spent',
   'wl.earn.summary': 'Harvests, streaks, friends and more',
+  'st.nightDark': 'Dark theme at night',
+  'st.nightDarkBody': 'From sunset to sunrise in your city.',
 } as const;
 
 export type MessageKey = keyof typeof en;

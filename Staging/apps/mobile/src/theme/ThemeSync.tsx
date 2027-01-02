@@ -1,13 +1,20 @@
 import { useEffect } from 'react';
 import { AppState, DevSettings, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
-import { dayPhase, HUBS, themeForPhase, themeMode } from '@nel/shared';
+import { dayPhase, HUBS, themeForPhase, themeMode, type ThemeMode } from '@nel/shared';
 import { useMe } from '../services';
 import { useSession } from '../state/session';
-import { readThemeHint, saveThemeHint } from './hint';
+import { readThemeHint, saveThemeHint, type ThemeHint } from './hint';
 
 /** After this long away, coming back into a different part of the day reloads quietly into the right theme. */
 export const THEME_AWAY_MS = 10 * 60 * 1000;
+
+/** The theme the grower's settings and the sun at their city call for now (a preview override wins). */
+export function wantedTheme(hint: ThemeHint = readThemeHint()): ThemeMode {
+  if (hint.force) return hint.force;
+  const hub = HUBS.find((h) => h.city === hint.city) ?? HUBS[0];
+  return themeForPhase(dayPhase(new Date(), hub?.lat, hub?.lng), hint.nightDark);
+}
 
 /** Reloads the app's code (the next start picks the theme). Never throws. */
 export function reloadApp(): void {
@@ -37,9 +44,7 @@ export function ThemeSync() {
       if (!long) return;
       const hint = readThemeHint();
       if (hint.force) return;
-      const hub = HUBS.find((h) => h.city === hint.city) ?? HUBS[0];
-      const want = themeForPhase(dayPhase(new Date(), hub?.lat, hub?.lng));
-      if (want !== themeMode()) reloadApp();
+      if (wantedTheme(hint) !== themeMode()) reloadApp();
     });
     return () => sub.remove();
   }, []);

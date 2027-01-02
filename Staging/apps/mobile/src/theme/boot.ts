@@ -9,7 +9,7 @@ function pick(): ThemeMode {
   const hint = readThemeHint();
   if (hint.force) return hint.force;
   const hub = HUBS.find((h) => h.city === hint.city) ?? HUBS[0];
-  return themeForPhase(dayPhase(new Date(), hub?.lat, hub?.lng));
+  return themeForPhase(dayPhase(new Date(), hub?.lat, hub?.lng), hint.nightDark);
 }
 
 let booted: ThemeMode = 'light';

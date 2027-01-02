@@ -96,7 +96,10 @@ export function applyTheme(next: ThemeMode): void {
   mode = next;
 }
 
-/** Night is dark, every other part of the day is light. */
-export function themeForPhase(phase: 'morning' | 'afternoon' | 'evening' | 'night'): ThemeMode {
-  return phase === 'night' ? 'dark' : 'light';
+/**
+ * Night is dark, every other part of the day is light. With "Dark theme at night" off in Settings (on by default,
+ * founder 2 Jan 2027), the app stays light all day and night.
+ */
+export function themeForPhase(phase: 'morning' | 'afternoon' | 'evening' | 'night', nightDark = true): ThemeMode {
+  return nightDark && phase === 'night' ? 'dark' : 'light';
 }

@@ -3157,4 +3157,6 @@ export const kn: Messages = {
   'sugg.countA11y': '{total} ಸಲಹೆಗಳಲ್ಲಿ {n}',
   'wl.weeks.summary': '{earned} ಗಳಿಸಿದ್ದು · {spent} ಖರ್ಚು',
   'wl.earn.summary': 'ಕೊಯ್ಲು, ಸತತ ದಿನಗಳು, ಸ್ನೇಹಿತರು ಮತ್ತು ಇನ್ನಷ್ಟು',
+  'st.nightDark': 'ರಾತ್ರಿ ಡಾರ್ಕ್ ಥೀಮ್',
+  'st.nightDarkBody': 'ನಿಮ್ಮ ನಗರದಲ್ಲಿ ಸೂರ್ಯಾಸ್ತದಿಂದ ಸೂರ್ಯೋದಯದವರೆಗೆ.',
 };

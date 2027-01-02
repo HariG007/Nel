@@ -42,4 +42,7 @@ test('night text stays readable (WCAG AA, 4.5:1) on the night page, shell and ca
 test('only night is dark', () => {
   assert.equal(themeForPhase('night'), 'dark');
   for (const p of ['morning', 'afternoon', 'evening'] as const) assert.equal(themeForPhase(p), 'light');
+  // The Settings switch off: light at night too.
+  assert.equal(themeForPhase('night', false), 'light');
+  assert.equal(themeForPhase('night', true), 'dark');
 });
