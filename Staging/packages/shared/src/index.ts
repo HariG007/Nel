@@ -59,6 +59,7 @@ export * from './domain/sponsors.ts';
 export * from './domain/journal.ts';
 export * from './domain/suggest.ts';
 export * from './domain/sky.ts';
+export * from './domain/steps.ts';
 export * from './domain/share.ts';
 export * from './domain/talk.ts';
 export * from './domain/ask.ts';

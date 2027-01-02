@@ -85,24 +85,35 @@ export function BoardBreak({ label }: { label: string }) {
 }
 
 /** Your place, pinned over the bottom of the board, with an optional quiet share button at its end. */
-export function MeBar({ rank, title, detail, score, unit, move, onShare, shareLabel, accessibilityLabel }: {
+export function MeBar({ rank, title, detail, score, unit, move, onShare, shareLabel, accessibilityLabel, onPress }: {
   rank: string; title: string; detail: string; score: string; unit: string; move?: ReactNode;
   onShare?: () => void; shareLabel?: string; accessibilityLabel: string;
+  /** The whole bar becomes a button (before you are on the board: it says what gets you ranked). */
+  onPress?: () => void;
 }) {
+  const main = (
+    <>
+      <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnInk" fixed numberOfLines={1}>{rank}</Txt></View>
+      <View style={styles.who}>
+        <Txt variant="bodyStrong" numberOfLines={1}>{title}</Txt>
+        <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
+      </View>
+      <View style={styles.right}>
+        <Txt variant="bodyStrong" fixed>{score}<Txt variant="caption" tone="textMuted" fixed>{` ${unit}`}</Txt></Txt>
+        {move}
+      </View>
+    </>
+  );
   return (
     <View style={styles.bar} testID="board-mebar">
       <SmoothFill {...BAR} />
-      <View style={styles.barMain} accessible accessibilityRole="summary" accessibilityLabel={accessibilityLabel}>
-        <View style={styles.barRank}><Txt variant="bodyStrong" tone="textOnInk" fixed numberOfLines={1}>{rank}</Txt></View>
-        <View style={styles.who}>
-          <Txt variant="bodyStrong" numberOfLines={1}>{title}</Txt>
-          <Txt variant="small" tone="textMuted" numberOfLines={1}>{detail}</Txt>
-        </View>
-        <View style={styles.right}>
-          <Txt variant="bodyStrong" fixed>{score}<Txt variant="caption" tone="textMuted" fixed>{` ${unit}`}</Txt></Txt>
-          {move}
-        </View>
-      </View>
+      {onPress ? (
+        <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID="board-mebar-open" style={({ pressed }) => [styles.barMain, pressed && styles.pressed]}>
+          {main}
+        </Pressable>
+      ) : (
+        <View style={styles.barMain} accessible accessibilityRole="summary" accessibilityLabel={accessibilityLabel}>{main}</View>
+      )}
       {onShare ? (
         <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={shareLabel} hitSlop={6} testID="board-share" style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
           <Icon name="share-outline" size={18} tone="text" />

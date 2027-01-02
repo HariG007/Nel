@@ -158,7 +158,7 @@ type SheetMoves = {
  * height a pull past a quarter of the panel or a flick closes, anything less springs back. A flick up on the handle
  * grows the sheet. Reduce Motion fades the panel in and out; Lite mode moves at once.
  */
-export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, fill = false, icon, closeButton, tone = 'surface', onHidden }: {
+export function Sheet({ visible, onClose, title, children, scroll = true, start = FIT, fill = false, icon, closeButton, tone = 'surface', onHidden, eyebrow }: {
   visible: boolean; onClose: () => void; title: string; children: ReactNode;
   /** False when the content brings its own scroller (use SheetScrollView for it). */
   scroll?: boolean;
@@ -174,6 +174,8 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
   tone?: 'surface' | 'bg';
   /** Called once the sheet has fully gone after closing (a sheet that is its own route goes back then). */
   onHidden?: () => void;
+  /** A small label above the title (the step-by-step sheet's badge). */
+  eyebrow?: ReactNode;
 }) {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
@@ -434,6 +436,7 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
             <GestureDetector gesture={handlePan}>
               <View style={styles.head} testID="sheet-head">
                 <View style={styles.handle} />
+                {eyebrow ? <View style={styles.eyebrow}>{eyebrow}</View> : null}
                 {icon || closeButton ? (
                   <View style={[styles.titleRow, closeButton ? styles.titleRowClose : null]}>
                     {icon ? <View style={styles.titleIcon}><Icon name={icon} size={20} tone="accentText" /></View> : null}
@@ -472,6 +475,7 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
   sheetBg: { backgroundColor: colors.bg },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  eyebrow: { flexDirection: 'row', marginBottom: space.sm },
   titleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   titleText: { flex: 1, minWidth: 0 },
   // Above the scroller: at the start height the scroller is lifted over the title (its empty top keeps it still while

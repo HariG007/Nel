@@ -4,7 +4,7 @@ import { Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { createURL } from 'expo-linking';
 import {
-  BOARD_MIN_PEOPLE, BOARD_SCOPES, boardLayout, boardSettling, formatIstClock, getPlant, LAUNCH_PLANT_IDS, rankMove, resetLabelParts, REVEAL_WAIT_MS, revealTier, shouldReveal, space,
+  BOARD_MIN_PEOPLE, BOARD_SCOPES, boardLayout, boardSettling, formatIstClock, getPlant, LAUNCH_PLANT_IDS, rankMove, readSteps, resetLabelParts, REVEAL_WAIT_MS, revealTier, shouldReveal, space, stepOpen,
   type Board, type BoardRow, type BoardScope, type Me, type MessageKey, type PlantId, type RankMove,
 } from '@nel/shared';
 import { failureOf, useBoard, useBoardGroups, useGarden, useJoinBoardGroup, useMe } from '../../src/services';
@@ -20,6 +20,7 @@ import {
   ActionCard, BoardBreak, BoardRowView, Button, Chip, ChipScroll, EmptyState, ErrorState, GroupRow, Icon, InfoTag, ListGroup, LoadingState,
   MeBar, MovePill, Podium, RankReveal, RoundButton, Screen, Segmented, Sheet, Stage, Txt, type IconName, type PodiumEntry, type RevealInfo,
 } from '../../src/ui';
+import { useStepGate } from '../../src/features/steps/StepGate';
 
 type Who = 'grower' | 'watcher';
 /** The leaves burst on the podium once per app session. */
@@ -306,8 +307,11 @@ function YourPlace({ board }: { board: Board }) {
   const me = useMe();
   const show = useToast((s) => s.show);
   const mine = board.me!;
+  const gate = useStepGate();
+  // A grower joins the ranks at the first harvest or a 7-day streak (steps.ts); until then the bar says how.
+  const waiting = board.who === 'grower' && !stepOpen('board', readSteps(me.data));
   const m = mine.rank !== null ? rankMove(mine.prevRank, mine.rank) : null;
-  const detail = !mine.shown
+  const detail = waiting ? t('step.boardHint') : !mine.shown
     ? board.scope === 'rising' ? t('lb.me.notRising') : board.scope === 'plant' ? t('lb.me.notPlant') : t('lb.me.hidden')
     : !mine.reward.ok && mine.reward.reason === 'new_account' ? t('lb.me.newAccount', { count: mine.reward.inDays })
     : t('lb.me.of', { rank: mine.rank ?? '–', total: board.rows.length });
@@ -336,7 +340,8 @@ function YourPlace({ board }: { board: Board }) {
       score={mine.score.toLocaleString('en-IN')}
       unit={t('lb.pts')}
       move={m ? <MovePill move={m} newLabel={t('lb.new')} label={moveText(t, m)} /> : undefined}
-      onShare={mine.shown && mine.rank !== null ? share : undefined}
+      onShare={!waiting && mine.shown && mine.rank !== null ? share : undefined}
+      onPress={waiting ? () => { gate('board'); } : undefined}
       shareLabel={t('lb.share.a11y')}
       accessibilityLabel={t('lb.me.a11y', { rank: mine.rank !== null ? mine.rank : t('lb.me.noRank'), score: mine.score, detail })}
     />

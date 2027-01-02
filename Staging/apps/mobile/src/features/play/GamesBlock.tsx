@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { color as colors, radius, space, type GamesHub, type MessageKey, type SoonGame } from '@nel/shared';
+import { color as colors, radius, space, stepLock, type GamesHub, type MessageKey, type SoonGame } from '@nel/shared';
 import { failureOf, useGameInterest } from '../../services';
 import { useToast } from '../../state/prefs';
 import { useT } from '../../lib/i18n';
 import { tapFeedback } from '../../lib/haptics';
 import { Cloud, Drop, Icon, Pill, SeedlingPot, Txt, type IconName } from '../../ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../../ui/Smooth';
+import { useStepGate, useSteps } from '../steps/StepGate';
 
 const LIST: SmoothSpec = { radius: radius.group, fill: colors.surface };
 
@@ -17,8 +18,13 @@ const SOON_ICON: Record<SoonGame, IconName> = { spot: 'eye-outline', garden: 'fl
 export function SplashHero({ hub, lite }: { hub: GamesHub['splash'] | undefined; lite: boolean }) {
   const t = useT();
   const bonus = hub?.bonusOpen ?? true;
-  const status = lite ? t('sp.lite') : bonus ? t('sp.bonusReady') : t('sp.bonusDone');
-  const open = () => { tapFeedback('light'); router.push('/splash'); };
+  const gate = useStepGate();
+  const badge = stepLock('play', useSteps())?.badge;
+  const left = badge && badge.kind === 'moreSnaps' ? badge.n : 0;
+  // Before the fifth snap the card says how many are left; a tap explains (the step sheet).
+  const status = lite ? t('sp.lite') : left > 0 ? (left === 1 ? t('step.badge.oneMore') : t('step.badge.more', { count: left }))
+    : bonus ? t('sp.bonusReady') : t('sp.bonusDone');
+  const open = () => { if (!gate('play')) return; tapFeedback('light'); router.push('/splash'); };
   return (
     <Pressable
       onPress={open}
@@ -42,7 +48,7 @@ export function SplashHero({ hub, lite }: { hub: GamesHub['splash'] | undefined;
         <Txt variant="h2">{t('sp.title')}</Txt>
         <Txt variant="small" tone="textMuted" numberOfLines={3} style={styles.line}>{t('sp.line')}</Txt>
         <View style={styles.foot}>
-          <Pill label={status} tone={lite ? 'neutral' : bonus ? 'today' : 'neutral'} icon={lite ? undefined : bonus ? 'gift-outline' : 'checkmark'} />
+          <Pill label={status} tone={lite || left > 0 ? 'neutral' : bonus ? 'today' : 'neutral'} icon={lite ? undefined : left > 0 ? 'lock-closed' : bonus ? 'gift-outline' : 'checkmark'} />
           {hub && hub.best > 0 ? <Txt variant="caption" tone="textFaint">{t('sp.best', { n: hub.best })}</Txt> : null}
         </View>
       </View>

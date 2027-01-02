@@ -2575,3 +2575,22 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   themes). The certificate stays white: it is a paper document. Badges keep their pale art.
 - Lime ("today") fills always take black text (`textOnAccent`), in pills, the camera's lime pill and the task card.
 - `SMOKE_THEME=dark` runs the whole smoke in the night theme for a full review; the normal run stays on the day theme.
+
+## 2 Jan 2027: Step by step (UX review idea 1)
+- Founder's pick after five rounds of mockups: every section stays open from day one (no locked tabs, no blurred
+  screens); only a few actions wait for a little progress, and tapping one early opens one simple sheet (option 2):
+  a badge above the title (lock + what opens it), the title, one short line (at most 1.5 lines, about 55 characters
+  so Tamil fits), "Snap a plant" and "Not now". No progress bar or chart.
+- Rules (`@nel/shared` steps.ts, tested): cheer and follow after the first snap; spend credits after 3 snap days;
+  Splash after 5; a place on the grower boards at the first harvest or a 7-day streak. Watchers and existing growers
+  (`Me.steps.all`) never see a step; undoing (unfollow, taking a cheer back, changing today's cheer) is never gated.
+- The server enforces the same rules and refuses with `forbidden` / `step_locked:<action>`; the app explains them.
+  `Me.steps` is optional and read tolerantly: missing or broken means everything open on the client (the server
+  still refuses), so an older server keeps today's behaviour.
+- Nudges: the Splash card and Your place say what is left ("5 more snaps", "Harvest once or keep a 7-day streak");
+  after a snap opens something, one toast says so ("You can cheer and follow growers now").
+- A locked grower is left off the grower boards (only they see their score), like a private account.
+- One sheet for the app (StepSheetHost in the root layout, onboarded accounts only). From inside another sheet
+  (early unlock), that sheet slides away first, so two sheets never present at once.
+- Preview chips: Steps: new grower / 1, 3, 5 snaps / all open. The smoke run checks each sheet as a new grower,
+  then opens every step for the rest of the run.

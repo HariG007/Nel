@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { color as colors, radius, shadow, space, typicalDays, type CatalogEntry } from '@nel/shared';
+import { color as colors, radius, shadow, space, stepOpen, typicalDays, type CatalogEntry } from '@nel/shared';
 import { failureOf, useUnlockWithCredits } from '../../services';
 import { usePrefs, useToast } from '../../state/prefs';
 import { useCelebrate } from '../../state/celebrate';
@@ -9,6 +9,7 @@ import { Button, Sheet, Txt } from '../../ui';
 import { unlockPath } from './text';
 import { plantArt, plantTile } from '../../lib/photos';
 import { PLANT_CATEGORY } from '../../lib/plantCategory';
+import { useStepSheet, useSteps } from '../steps/StepGate';
 
 /**
  * Unlock early with credits (PRD 10.2; founder's pick C6 "ticket", 30 Dec 2026). The locked card already says how far
@@ -25,6 +26,7 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
   const locale = usePrefs((s) => s.locale);
   const toast = useToast((s) => s.show);
   const unlock = useUnlockWithCredits();
+  const steps = useSteps();
   const showCelebration = useCelebrate((s) => s.show);
   const [error, setError] = useState<string | null>(null);
   const key = useRef('');
@@ -48,6 +50,9 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
 
   const spend = () => {
     if (!entry || short > 0 || unlock.isPending) return;
+    // Spending waits for the third snap (steps.ts): this sheet slides away first, then the step sheet says why, so
+    // two sheets never present at once.
+    if (!stepOpen('spend', steps)) { onClose(); setTimeout(() => useStepSheet.getState().open('spend'), SHEET_OUT_MS); return; }
     setError(null);
     unlock.mutate({ plantId: entry.plant.id, key: key.current }, {
       // The celebration says it (pick 17); the toast is only the fallback if the plant is unknown here.
@@ -60,6 +65,7 @@ export function LockedPlantSheet({ entry, credits, onClose }: {
       },
       onError: (e) => {
         const f = failureOf(e);
+        if (f.code === 'step_locked:spend') { onClose(); setTimeout(() => useStepSheet.getState().open('spend'), SHEET_OUT_MS); return; }
         setError(f.code === 'not_enough_credits' ? t('unlock.errCredits') : f.code === 'already_open' ? t('unlock.errOpen') : f.message);
       },
     });

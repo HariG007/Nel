@@ -1,4 +1,5 @@
 import type { SkyNow } from '../domain/sky.ts';
+import type { StepProgress } from '../domain/steps.ts';
 import type { StreakRun } from '../domain/streak.ts';
 import type { StreakLog } from '../domain/streakCalendar.ts';
 import type { CertRank } from '../domain/certificate.ts';
@@ -102,6 +103,11 @@ export interface Me {
   intro?: IntroStory | null;
   /** Your number and email and whether each is confirmed; only on your own record, never on a public profile. */
   contact: Contact;
+  /**
+   * Step by step (steps.ts): which actions are open yet. Optional so an older server still works (everything open);
+   * the server enforces the same rules and refuses a locked action with code 'step_locked'.
+   */
+  steps?: StepProgress;
 }
 
 /** A code sent to confirm a number or an email (only the masked value comes back). */

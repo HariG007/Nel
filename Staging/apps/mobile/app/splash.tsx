@@ -15,6 +15,7 @@ import { tapFeedback } from '../src/lib/haptics';
 import { SplashGame } from '../src/features/play/SplashGame';
 import { Button, Icon, Pill, RoundButton, SeedlingPot, Txt } from '../src/ui';
 import { SmoothFill, smoothBox, type SmoothSpec } from '../src/ui/Smooth';
+import { openStepFromError, useStepGate } from '../src/features/steps/StepGate';
 
 const PAUSE: SmoothSpec = { radius: radius.lg, fill: colors.surface };
 
@@ -36,6 +37,7 @@ export default function SplashScreen() {
   const games = useGames();
   const start = useStartSplash();
   const finish = useFinishSplash();
+  const gate = useStepGate();
   const [phase, setPhase] = useState<Phase>('intro');
   const [round, setRound] = useState<Round | null>(null);
   const [count, setCount] = useState(3);
@@ -52,11 +54,14 @@ export default function SplashScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/play'));
 
   const begin = () => {
+    // A deep link can land here before the fifth snap: the step sheet says why, and nothing starts.
+    if (!gate('play')) return;
     tapFeedback('light');
     setStartError(null);
     start.mutate(undefined, {
       onSuccess: (r) => go({ roundId: r.roundId, schedule: splashSchedule(r.seed), practice: false }),
       onError: (e) => {
+        if (openStepFromError(e)) return;
         const f = failureOf(e);
         // Offline: a round for fun on a local seed; the bonus waits for a counted one.
         if (f.kind === 'offline') go({ roundId: null, schedule: splashSchedule(`local:${Date.now()}`), practice: true });

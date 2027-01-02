@@ -14,6 +14,7 @@ import { plantPhoto } from '../src/lib/photos';
 import { PLANT_CATEGORY } from '../src/lib/plantCategory';
 import { LockedPlantSheet } from '../src/features/unlock/LockedPlantSheet';
 import { Chip, EmptyState, GrowerSuggestion, ListRow, LoadingState, Note, Screen, SearchField, Section, Txt } from '../src/ui';
+import { openStepFromError, useStepGate } from '../src/features/steps/StepGate';
 
 const DEBOUNCE_MS = 250;
 /** Every symptom the Plant Doctor knows, for the Problems section. */
@@ -82,8 +83,10 @@ export default function SearchScreen() {
     const kind = `${t('home.next.days', { count: typicalDays(p) })} · ${t(PLANT_CATEGORY[p.id])}`;
     return e?.state === 'locked' ? `${t('search.locked')} · ${kind}` : kind;
   };
+  const gate = useStepGate();
   const toggleFollow = (g: GrowerHit) => {
-    follow.mutate({ id: g.id, on: g.follow === 'none' }, { onError: (e) => toast(failureOf(e).message, 'problem') });
+    if (g.follow === 'none' && !gate('follow')) return;
+    follow.mutate({ id: g.id, on: g.follow === 'none' }, { onError: (e) => { if (!openStepFromError(e)) toast(failureOf(e).message, 'problem'); } });
   };
   const live = sheet ? entries.find((e) => e.plant.id === sheet.plant.id && e.state === 'locked') ?? null : null;
 

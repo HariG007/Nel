@@ -30,6 +30,7 @@ import {
   type Category,
 } from '../../src/ui';
 import { SponsorFeedCard } from '../../src/features/sponsors/SponsorFeedCard';
+import { openStepFromError, useStepGate } from '../../src/features/steps/StepGate';
 
 // Following lives on its own page (the people button, top right); Watch keeps three tabs that do not swipe.
 type Tab = 'today' | 'nearby' | 'discover';
@@ -200,8 +201,11 @@ function FeedPage({ tab, me, coldStart, following, suggestPool, othersPool, pick
   const pick = at < queue.length ? pool.get(queue[at] as string) : undefined;
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (advance.current) clearTimeout(advance.current); }, []);
+  const gate = useStepGate();
   const followPick = (id: string) => {
+    if (!gate('follow')) return;
     follow.mutate({ id, on: true }, {
+      onError: (e) => { openStepFromError(e); },
       onSuccess: (st) => {
         setFollows((m) => ({ ...m, [id]: st }));
         // A beat on "Following" so the tap reads, then the next grower.

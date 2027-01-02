@@ -723,6 +723,85 @@ try {
     else if (!order) errors.push('the streak nudge should sit above the banners');
     await page.locator('[data-testid="streak-nudge"]').first().screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-streak-nudge.png` }).catch(() => undefined);
   }
+  // Step by step (founder, 2 Jan 2027): a new grower sees every section; cheer, follow, spend, Play and the board
+  // each open one simple sheet (a badge, a title, one short line, Snap a plant, Not now) until they open.
+  {
+    const stepSheet = async (action, why, badge, title) => {
+      const el = page.locator(`[data-testid="step-sheet-${action}"]`).first();
+      const open = await el.waitFor({ timeout: 5000 }).then(() => true, () => false);
+      if (!open) { errors.push(`${why} should open the step sheet for ${action}`); return; }
+      await page.waitForTimeout(500);
+      if (!(await page.getByText(badge, { exact: true }).count())) errors.push(`the ${action} sheet badge should say "${badge}"`);
+      if (!(await page.getByText(title, { exact: true }).count())) errors.push(`the ${action} sheet should be titled "${title}"`);
+      for (const b of ['Snap a plant', 'Not now']) if (!(await page.getByRole('button', { name: b, exact: true }).count())) errors.push(`the ${action} sheet should offer ${b}`);
+      // One short line: never more than two lines of body text.
+      const lines = await el.evaluate((n) => {
+        const t = [...n.querySelectorAll('div')].find((d) => d.children.length === 0 && d.textContent.length > 10);
+        if (!t) return 0;
+        const lh = parseFloat(getComputedStyle(t).lineHeight) || 20;
+        return Math.round(t.getBoundingClientRect().height / lh);
+      }).catch(() => 0);
+      if (lines < 1 || lines > 2) errors.push(`the ${action} sheet line should be short (${lines} lines)`);
+      await shot(`step-sheet-${action}`);
+      await page.getByRole('button', { name: 'Not now', exact: true }).last().click({ timeout: 4000 }).catch(() => errors.push(`Not now should close the ${action} sheet`));
+      await page.waitForTimeout(600);
+      if (await page.locator(`[data-testid="step-sheet-${action}"]`).count()) errors.push(`the ${action} sheet should close on Not now`);
+    };
+    // Watch: a new cheer waits for the first snap; nothing is sent.
+    await tap('Watch', 'tab');
+    await page.waitForTimeout(800);
+    const cheer = page.locator('[data-testid="cheer-button"]:visible').first();
+    if (await cheer.count()) {
+      await cheer.click({ timeout: 5000 }).catch(() => errors.push('could not press a cheer as a new grower'));
+      await stepSheet('cheer', 'a cheer before the first snap', 'After your first snap', 'Cheer other growers');
+      if (await page.locator('[data-testid="cheer-tray"]').count()) errors.push('a locked cheer should not open the cheer tray');
+    } else errors.push('Watch should show plants to cheer for a new grower');
+    // Play: the Splash card counts the snaps left, and a tap explains.
+    await tap('Play', 'tab');
+    await page.waitForTimeout(800);
+    const hero = page.locator('[data-testid="splash-hero"]:visible').first();
+    if (await hero.count()) {
+      const label = (await hero.getAttribute('aria-label')) ?? '';
+      if (!label.includes('5 more snaps')) errors.push(`the Splash card should say 5 more snaps for a new grower (${label})`);
+      await hero.click({ timeout: 5000 }).catch(() => errors.push('could not press the Splash card'));
+      await stepSheet('play', 'Splash before the fifth snap', '5 more snaps', 'Play Splash');
+      if (page.url().includes('/splash')) errors.push('a locked Splash should not open the game');
+    } else errors.push('Play should show the Splash card');
+    // Ranks: Your place says what gets you ranked and opens the sheet.
+    await tap('Ranks', 'tab');
+    await page.waitForTimeout(1200);
+    const bar = page.locator('[data-testid="board-mebar-open"]:visible').first();
+    if (await bar.count()) {
+      if (!(await page.getByText('Harvest once or keep a 7-day streak', { exact: true }).count())) errors.push('Your place should say how a new grower gets ranked');
+      await bar.click({ timeout: 5000 }).catch(() => errors.push('could not press Your place'));
+      await stepSheet('board', 'Your place before the first harvest', 'At your first harvest', 'Join the board');
+    } else errors.push('Your place should be a button for a grower not yet ranked');
+    // Sprout Credits: Use credits waits for the third snap (the balance itself is always there).
+    await openMenu();
+    await tapTop('Sprout Credits');
+    await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a new grower should still see the credits card'));
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'Use credits', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not press Use credits'));
+    await stepSheet('spend', 'Use credits before the third snap', '3 more snaps', 'Spend your credits');
+    if (await page.getByText('Unlock plants early').count()) errors.push('a locked Use credits should not list what credits buy');
+    // The sheet closes from its backdrop too.
+    await page.getByRole('button', { name: 'Use credits', exact: true }).first().click({ timeout: 5000 }).catch(() => undefined);
+    await page.locator('[data-testid="step-sheet-spend"]').first().waitFor({ timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
+    await page.mouse.click(20, 60);
+    await page.waitForTimeout(700);
+    if (await page.locator('[data-testid="step-sheet-spend"]').count()) errors.push('the step sheet should close from its backdrop');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    // Every step open for the rest of the run (it checks each feature in full).
+    await openDev();
+    await tapTop('Steps: all open');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(800);
+    await scrollTop();
+  }
   // Banners under the search bar: they swipe, move on by themselves, and dots follow (founder, 24 Dec 2026).
   {
     const slides = await page.locator('[data-testid^="promo-"]').count();

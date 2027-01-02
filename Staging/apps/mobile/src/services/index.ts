@@ -1468,6 +1468,12 @@ export function devSky(w: SkyWeather | null, qc: ReturnType<typeof useQueryClien
   qc.invalidateQueries({ queryKey: ['sky'] });
 }
 
+/** Preview only: step by step as a new grower ('new' or a number of snap days) or with every step open. */
+export function devSteps(mode: 'all' | 'new' | number, qc: ReturnType<typeof useQueryClient>) {
+  service.devSteps(mode);
+  qc.invalidateQueries();
+}
+
 /** Preview only: a regional weather pause over your city (PRD 16.5). */
 export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClient>) {
   service.devWeatherPause(on);

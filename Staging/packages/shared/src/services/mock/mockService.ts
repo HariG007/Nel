@@ -57,6 +57,7 @@ import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type Feedback
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
 import { sampleInsights, sampleSky } from './insights.ts';
 import type { SkyNow, SkyWeather } from '../../domain/sky.ts';
+import { STEP_LOCKED, stepOpen, type StepAction, type StepProgress } from '../../domain/steps.ts';
 import { emptyReactions, ownInsights, sampleHealth, sampleMinute } from './myInsights.ts';
 import { meanHealth, readyWindow, weekOf, windowDays, type CareRecord, type FinishedGrow } from '../../domain/myInsights.ts';
 import { SOON_GAMES, splashBonusOpen, splashReward, splashSchedule, splashScore, splashTimingOk } from '../../domain/splash.ts';
@@ -151,7 +152,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devSky(w: SkyWeather | null): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devSky(w: SkyWeather | null): void; devSteps(mode: 'all' | 'new' | number): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** The feed share (founder, 29 Dec 2026): weekly shares used, milestones reached and posted, picture fingerprints. */
@@ -190,6 +191,15 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Preview: a regional weather pause the console declared (PRD 16.5). */
   let weatherPause: WeatherPause | null = null;
   let skyOverride: SkyWeather | null = null;
+  // Step by step (steps.ts): days with a counted snap, ever; and whether this account is past the steps (the sample
+  // account is: it has grown for weeks; a new account is not).
+  let snapDays = new Set<string>();
+  let pastSteps = true;
+  const stepsNow = (): StepProgress => (pastSteps || me.role === 'watcher'
+    ? { all: true, snaps: snapDays.size, harvests: me.harvests, longestStreak: me.streak.longest }
+    : { all: false, snaps: snapDays.size, harvests: me.harvests, longestStreak: me.streak.longest });
+  const locked = (action: StepAction) => !stepOpen(action, stepsNow());
+  const lockedFail = <T,>(action: StepAction): Result<T> => fail('forbidden', 'This opens a little later.', `${STEP_LOCKED}:${action}`);
   /** When grower searches ran (rate limit, PRD 16.2). */
   let searchTimes: number[] = [];
   /** Grower chats (PRD 7.13): messages as stored (masked already) and how many chats I started today. */
@@ -242,6 +252,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
 
   function reset() {
     weeklyUsedOn = []; reached = []; postedMilestones = []; prints.clear();
+    snapDays = new Set(); pastSteps = true;
     me = clone(sampleMe);
     settings = clone(sampleSettings);
     consents = clone(sampleConsents);
@@ -918,6 +929,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
         // A new account gets this month's Freeze even if the sample account was already settled this month (the
         // app may ask for the account before sign-up ends), and carries no break or repair from it.
         grantedMonth = null; lastBreak = null; lastRepairOn = null; unseenEvents = [];
+        snapDays = new Set(); pastSteps = false;
         runs = [];
         me.watcherStreak = { current: 0, longest: 0, freezes: 0 };
         me.followers = 0;
@@ -1023,6 +1035,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       me.followers = [...myFollowers.keys()].filter((id) => !growers.get(id)?.blocked).length;
       me.lastHarvestOn = [...grows.values()].filter((g) => g.status === 'harvested').map((g) => endedOn.get(g.id) ?? '').filter(Boolean).sort().at(-1) ?? null;
       settleLevel();
+      me.steps = stepsNow();
       return me;
     }),
     getSettings: () => run(() => settings),
@@ -1148,6 +1161,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
     /** Preview only: force the sky over your city (null goes back to the sample reading). */
     devSky: (w: SkyWeather | null) => { skyOverride = w; },
+    /** Preview only: step by step as a new grower ('new', or a number of snap days) or past every step ('all'). */
+    devSteps: (mode: 'all' | 'new' | number) => {
+      if (mode === 'all') { pastSteps = true; return; }
+      pastSteps = false;
+      const n = mode === 'new' ? 0 : Math.max(0, Math.min(60, Math.floor(mode)));
+      snapDays = new Set(Array.from({ length: n }, (_, k) => addDays(today(), -(k + 1))));
+    },
     getAppStatus: () => run<AppStatus>(() => ({ ok: true, data: status() }), undefined, { whileSuspended: true, config: true }),
     /** Preview only: a cyclone pause over your city for today and the next 2 days (PRD 16.5), or none. */
     devWeatherPause: (on: boolean) => {
@@ -1222,6 +1242,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     }),
     unlockWithCredits: (plantId, key) => run<{ unlocked: PlantId[]; credits: number }>(() => once(`unlock:${key}`, () => {
       if (me.credits < 0) return fail('validation', 'Spending is paused until your balance is back above zero.', 'negative_balance');
+      if (locked('spend')) return lockedFail('spend');
       const check = canUnlockWithCredits(plantId, { ...unlocks(), credits: me.credits });
       if (check === 'launch' || check === 'open') return fail('validation', 'This plant is already open to you.', 'already_open');
       const plant = getPlant(plantId);
@@ -1646,6 +1667,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
           me.streak.freezes = streakEng.freezes;
         }
         streakDone.add(day);
+        snapDays.add(day);
         if (!lastCheckInDay || day > lastCheckInDay) lastCheckInDay = day;
         // A streak milestone can be posted for a few days, with this plant's journal photos.
         const m = streakMilestoneFor(g.id, me.streak.current, day);
@@ -2160,6 +2182,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
     setFollow: (gid, on) => run<FollowState>(() => {
       const g = growers.get(gid);
       if (!g) return fail('not_found', 'This grower is not available.');
+      if (on && g.follow === 'none' && locked('follow')) return lockedFail('follow');
       if (on && g.follow === 'none' && me.following >= LIMITS.follows) return fail('rate_limited', `You can follow up to ${LIMITS.follows} growers.`, 'follow_cap');
       if (g.blocked) return fail('validation', 'Unblock this grower first.', 'blocked');
       if (on && g.follow === 'none' && g.privacy !== 'public') {
@@ -2310,6 +2333,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (!item || !g || g.blocked) return fail('not_found', 'This plant is no longer shared.');
       if (item.growerId === me.id) return fail('validation', "Your own plants can't take your cheers.", 'own_plant');
       if (reaction !== null && !isCheerReaction(reaction)) return fail('validation', 'A cheer is one emoji.', 'bad_reaction');
+      if (reaction !== null && locked('cheer') && !cheers.some((c) => c.growId === growId && istDayKey(c.at) === today())) return lockedFail('cheer');
       const now = options.now();
       // Today's cheer on this plant can be changed, taken back and given again (cheerChange); only a new one counts.
       const had = cheers.find((c) => c.growId === growId && istDayKey(c.at) === today());
@@ -2392,7 +2416,8 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       const players = boardPlayers.filter(inScope);
       const meIn = shownOnBoard(scope, { privateMode: me.privacy === 'private', publicBoards: settings.publicBoards })
         && (scope !== 'rising' || isRising(me.joinedOn, t))
-        && (scope !== 'plant' || [...grows.values()].some((g) => g.plantId === plantId));
+        && (scope !== 'plant' || [...grows.values()].some((g) => g.plantId === plantId))
+        && (q.who !== 'grower' || !locked('board'));
       const mine = myMonth(now);
       // Rank today and yesterday (points minus the drift) for the movement pills.
       const rank = (yesterday: boolean) => {
@@ -2529,6 +2554,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       };
     }),
     startSplash: () => run<SplashRound>(() => {
+      if (locked('play')) return lockedFail('play');
       const roundId = id('sr');
       const seed = `${me.id}:${roundId}:${options.now().getTime()}`;
       splash.rounds.set(roundId, { seed, startedAt: options.now().getTime() });

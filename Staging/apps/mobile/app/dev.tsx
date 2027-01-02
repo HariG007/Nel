@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { DAY_PHASES, LOCALES, LOCALE_LABEL, SKY_WEATHERS, getPlant, type Scenario } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devSky, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devSky, devSteps, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
 import { useSkyPreview } from '../src/state/skyPreview';
 import { saveThemeHint } from '../src/theme/hint';
 import { reloadApp } from '../src/theme/ThemeSync';
@@ -98,6 +98,12 @@ export default function DevPanel() {
           <Chip label="Water GL (reference engine)" icon="water" selected={waterGL} onPress={() => setWaterGL(!waterGL)} />
           <Chip label="Weather pause: on" icon="rainy-outline" selected={false} onPress={() => { devWeatherPause(true, qc); useToast.getState().show('A cyclone pause covers your city for 3 days'); }} />
           <Chip label="Weather pause: off" icon="sunny-outline" selected={false} onPress={() => { devWeatherPause(false, qc); useToast.getState().show('No weather pause'); }} />
+          {/* Step by step (founder, 2 Jan 2027): act as a new grower, a few snaps in, or with every step open. */}
+          <Chip label="Steps: new grower" icon="lock-closed" selected={false} onPress={() => { devSteps('new', qc); useToast.getState().show('Steps: a new grower, no snaps yet'); }} />
+          {[1, 3, 5].map((n) => (
+            <Chip key={n} label={`Steps: ${n} snaps`} icon="lock-closed" selected={false} onPress={() => { devSteps(n, qc); useToast.getState().show(`Steps: ${n} snap days`); }} />
+          ))}
+          <Chip label="Steps: all open" icon="lock-closed" selected={false} onPress={() => { devSteps('all', qc); useToast.getState().show('Steps: everything open'); }} />
           {/* My Garden's sky (founder, 2 Jan 2027): force the weather and the time of day to check each state. */}
           {SKY_WEATHERS.map((w) => (
             <Chip key={w} label={`Sky: ${w}`} icon="rainy-outline" selected={false} onPress={() => { devSky(w, qc); useToast.getState().show(`Sky over your city: ${w}`); }} />

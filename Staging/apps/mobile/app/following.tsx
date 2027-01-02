@@ -10,6 +10,7 @@ import { useWatchNav } from '../src/state/watchNav';
 import { selectFeedback } from '../src/lib/haptics';
 import { FollowRequestsBlock } from '../src/features/watch/Requests';
 import { EmptyState, ErrorState, GrowerSuggestion, ListGroup, LoadingState, QuietTabs, Screen, SearchField, Txt } from '../src/ui';
+import { openStepFromError, useStepGate } from '../src/features/steps/StepGate';
 
 type Tab = 'followers' | 'following';
 
@@ -77,12 +78,14 @@ function Lists({ followers, following, tab, query }: { followers: ConnectionPers
     return [...following, ...[...seen.current.values()].filter((p) => !ids.has(p.id))];
   }, [following]);
 
+  const gate = useStepGate();
   const stateOf = (p: ConnectionPerson): FollowState => states[p.id] ?? p.follow;
   const toggle = (p: ConnectionPerson) => {
     const on = stateOf(p) === 'none';
+    if (on && !gate('follow')) return;
     follow.mutate({ id: p.id, on }, {
       onSuccess: (st) => setStates((m) => ({ ...m, [p.id]: st })),
-      onError: (e) => toast(failureOf(e).message, 'problem'),
+      onError: (e) => { if (!openStepFromError(e)) toast(failureOf(e).message, 'problem'); },
     });
   };
   const discover = () => {

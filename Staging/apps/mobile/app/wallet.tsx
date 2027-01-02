@@ -14,6 +14,7 @@ import {
   ActivityCard, Banner, Button, Card, CardPocket, CreditCard, EmptyState, ErrorState, formatCredits, GroupRow, ListGroup, LoadingState,
   Accordion, LinkCard, Pill, RoundButton, Screen, Segmented, Sheet, Txt, WeekBars, type ActivityLine, type IconName,
 } from '../src/ui';
+import { useStepGate } from '../src/features/steps/StepGate';
 
 type T = ReturnType<typeof useT>;
 const MINUS = '−';
@@ -70,6 +71,7 @@ function sinceText(me: Me | undefined): string {
 export default function WalletScreen() {
   const t = useT();
   const lite = usePrefs((s) => s.lite);
+  const gate = useStepGate();
   const me = useMe();
   const wallet = useWallet();
   const w = wallet.data;
@@ -115,7 +117,7 @@ export default function WalletScreen() {
             w={w}
             me={me.data}
             onEarn={() => { tapFeedback('light', lite); setSheet('earn'); }}
-            onUse={() => { tapFeedback('light', lite); setSheet('use'); }}
+            onUse={() => { if (!gate('spend')) return; tapFeedback('light', lite); setSheet('use'); }}
           />
         ) : null}
       </Screen>

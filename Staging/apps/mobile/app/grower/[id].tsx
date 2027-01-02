@@ -16,6 +16,7 @@ import {
   Button, CheerWall, EmojiStack, EmptyState, ErrorState, GroupRow, IntroList, IntroPeek, ListGroup, ListRow, LoadingState, NavRows, Note, Pill,
   ProfileCard, ProfileGate, ProfileHeader, ProfilePill, Screen, Sheet, Txt, RoundButton, type IconName,
 } from '../../src/ui';
+import { openStepFromError, useStepGate } from '../../src/features/steps/StepGate';
 
 type Dialog = null | 'menu' | 'unfollow' | 'cancel' | 'block' | 'report' | 'wall' | 'badges' | 'story';
 
@@ -77,9 +78,10 @@ function Profile({ g, dialog, setDialog }: { g: GrowerProfile; dialog: Dialog; s
   const access = profileAccess({ privacy: g.privacy, follow: g.follow, blocked: g.blocked });
   const action = followAction({ privacy: g.privacy, follow: g.follow });
   const place = g.city ? t('grower.area', { city: cityLabel(g.city), band: g.band ? t(DISTANCE_BAND[g.band]) : '' }).replace(/ · $/, '') : t('grower.areaHidden');
-  const fail = (e: unknown) => toast(failureOf(e).message, 'problem');
+  const fail = (e: unknown) => { if (!openStepFromError(e)) toast(failureOf(e).message, 'problem'); };
 
-  const setFollow = (on: boolean) => follow.mutate({ id: g.id, on }, {
+  const gate = useStepGate();
+  const setFollow = (on: boolean) => (on && !gate('follow')) ? undefined : follow.mutate({ id: g.id, on }, {
     onSuccess: (st) => { setDialog(null); if (st === 'following') toast(t('grower.followed', { name }), 'done'); if (st === 'requested') toast(t('grower.requestSent', { name }), 'done'); },
     onError: fail,
   });
