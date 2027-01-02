@@ -1689,7 +1689,14 @@ try {
     await page.waitForTimeout(1200);
     if (await page.locator('[data-testid="garden-poll"]').count()) errors.push('My Garden should show no poll card');
     // Visible text only: Play (a mounted tab behind) has its own poll.
-    if (await page.locator('text="What should Nel add for your city?" >> visible=true').count()) errors.push('My Garden should not ask the marketplace poll');
+    const pollOnScreen = await page.evaluate(() => [...document.querySelectorAll('div')].some((d) => {
+      if (d.children.length || d.textContent !== 'What should Nel add for your city?') return false;
+      const r = d.getBoundingClientRect();
+      if (r.width === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!top && (top === d || d.contains(top));
+    }));
+    if (pollOnScreen) errors.push('My Garden should not ask the marketplace poll');
     await scrollTop();
   }
   // My Garden's sky (founder, 2 Jan 2027): the time of day at the city and the weather over it, behind the header.
@@ -4193,6 +4200,7 @@ try {
     if (!(await page.getByText('Hot today, 38° · keep trays out of direct sun', { exact: true }).count())) errors.push('38° should show the heat line');
     await chips('Care: sample heat', 'Sky: sample', 'Care: a plant on Day 3');
     const note = page.locator('[data-testid^="garden-card-"][data-testid$="-note"]:visible').first();
+    const noteId = await note.getAttribute('data-testid', { timeout: 6000 }).catch(() => null);
     if (!(await note.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('a plant on Day 3 should carry the Is this normal line');
     else {
       if (!(await page.getByText('White fuzz on roots? Usually normal', { exact: true }).count())) errors.push('the card line should ask about the white fuzz');
@@ -4209,7 +4217,8 @@ try {
         await page.waitForTimeout(700);
         if (await page.locator('[data-testid="root-hairs-sheet"]').count()) errors.push('the answer sheet should close');
       }
-      if (await page.locator('[data-testid^="garden-card-"][data-testid$="-note"]:visible').count()) errors.push('once read, the card line should not come back');
+      // Another plant on Days 2 to 4 keeps its own line; the one read is gone for good.
+      if (noteId && (await page.locator(`[data-testid="${noteId}"]:visible`).count())) errors.push('once read, the card line should not come back');
     }
   }
   // Meena's Learning reveal by its link (in the app, no reload). Done late: the jump re-creates the tabs.
