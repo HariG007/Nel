@@ -723,92 +723,6 @@ try {
     else if (!order) errors.push('the streak nudge should sit above the banners');
     await page.locator('[data-testid="streak-nudge"]').first().screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-streak-nudge.png` }).catch(() => undefined);
   }
-  // Step by step (founder, 2 Jan 2027): a new grower sees every section; cheer, follow, spend, Play and the board
-  // each open one simple sheet (a badge, a title, one short line, Snap a plant, Not now) until they open.
-  {
-    const stepSheet = async (action, why, badge, title) => {
-      const el = page.locator(`[data-testid="step-sheet-${action}"]`).first();
-      const open = await el.waitFor({ timeout: 5000 }).then(() => true, () => false);
-      if (!open) { errors.push(`${why} should open the step sheet for ${action}`); return; }
-      await page.waitForTimeout(500);
-      if (!(await page.getByText(badge, { exact: true }).count())) errors.push(`the ${action} sheet badge should say "${badge}"`);
-      if (!(await page.getByText(title, { exact: true }).count())) errors.push(`the ${action} sheet should be titled "${title}"`);
-      for (const b of ['Snap a plant', 'Not now']) if (!(await page.getByRole('button', { name: b, exact: true }).count())) errors.push(`the ${action} sheet should offer ${b}`);
-      // One short line: never more than two lines of body text.
-      const lines = await el.evaluate((n) => {
-        const t = [...n.querySelectorAll('div')].find((d) => d.children.length === 0 && d.textContent.length > 10);
-        if (!t) return 0;
-        const lh = parseFloat(getComputedStyle(t).lineHeight) || 20;
-        return Math.round(t.getBoundingClientRect().height / lh);
-      }).catch(() => 0);
-      if (lines < 1 || lines > 2) errors.push(`the ${action} sheet line should be short (${lines} lines)`);
-      await shot(`step-sheet-${action}`);
-      await page.getByRole('button', { name: 'Not now', exact: true }).last().click({ timeout: 4000 }).catch(() => errors.push(`Not now should close the ${action} sheet`));
-      await page.waitForTimeout(600);
-      if (await page.locator(`[data-testid="step-sheet-${action}"]`).count()) errors.push(`the ${action} sheet should close on Not now`);
-    };
-    // Watch: a new cheer waits for the first snap; nothing is sent.
-    await tap('Watch', 'tab');
-    await page.waitForTimeout(800);
-    const cheer = page.locator('[data-testid="cheer-button"]:visible').first();
-    if (await cheer.count()) {
-      await cheer.click({ timeout: 5000 }).catch(() => errors.push('could not press a cheer as a new grower'));
-      await stepSheet('cheer', 'a cheer before the first snap', 'After your first snap', 'Cheer other growers');
-      if (await page.locator('[data-testid="cheer-tray"]').count()) errors.push('a locked cheer should not open the cheer tray');
-    } else errors.push('Watch should show plants to cheer for a new grower');
-    // Play: the Splash card counts the snaps left, and a tap explains.
-    await tap('Play', 'tab');
-    await page.waitForTimeout(800);
-    const hero = page.locator('[data-testid="splash-hero"]:visible').first();
-    if (await hero.count()) {
-      const label = (await hero.getAttribute('aria-label')) ?? '';
-      if (!label.includes('5 more snaps')) errors.push(`the Splash card should say 5 more snaps for a new grower (${label})`);
-      await hero.click({ timeout: 5000 }).catch(() => errors.push('could not press the Splash card'));
-      await stepSheet('play', 'Splash before the fifth snap', '5 more snaps', 'Play Splash');
-      if (page.url().includes('/splash')) errors.push('a locked Splash should not open the game');
-    } else errors.push('Play should show the Splash card');
-    // Sprout Credits: Use credits waits for the third snap (the balance itself is always there).
-    await openMenu();
-    await tapTop('Sprout Credits');
-    await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a new grower should still see the credits card'));
-    await page.waitForTimeout(1200);
-    await page.getByRole('button', { name: 'Use credits', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not press Use credits'));
-    await stepSheet('spend', 'Use credits before the third snap', '3 more snaps', 'Spend your credits');
-    if (await page.getByText('Unlock plants early').count()) errors.push('a locked Use credits should not list what credits buy');
-    // The sheet closes from its backdrop too.
-    await page.getByRole('button', { name: 'Use credits', exact: true }).first().click({ timeout: 5000 }).catch(() => undefined);
-    await page.locator('[data-testid="step-sheet-spend"]').first().waitFor({ timeout: 4000 }).catch(() => undefined);
-    await page.waitForTimeout(500);
-    await page.mouse.click(20, 60);
-    await page.waitForTimeout(700);
-    if (await page.locator('[data-testid="step-sheet-spend"]').count()) errors.push('the step sheet should close from its backdrop');
-    await page.goBack();
-    await page.waitForTimeout(300);
-    // The first snap opens cheer and follow: the "now open" card drops in at the top, opens, and tucks away.
-    await openDev();
-    await tapTop('Steps: 1 snaps');
-    await page.goBack();
-    const up = page.locator('[data-testid="step-up-social"]').first();
-    if (!(await up.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('opening cheer and follow should drop in the now-open card');
-    else {
-      await page.waitForTimeout(1300);
-      const label = (await up.getAttribute('aria-label')) ?? '';
-      if (label !== 'Cheer and Follow are open. Your first snap did it.') errors.push(`the now-open card should say what opened (${label})`);
-      const box = await up.boundingBox();
-      if (!box || box.y < 0 || box.y > 140) errors.push(`the now-open card should sit at the top (${JSON.stringify(box)})`);
-      await shot('step-up-card');
-      await page.waitForTimeout(4200);
-      if (await page.locator('[data-testid="step-up-social"]').count()) errors.push('the now-open card should tuck itself away');
-    }
-    // Every step open for the rest of the run (it checks each feature in full).
-    await openDev();
-    await tapTop('Steps: all open');
-    await page.goBack();
-    await page.waitForTimeout(300);
-    await tap('Garden', 'tab');
-    await page.waitForTimeout(800);
-    await scrollTop();
-  }
   // Banners under the search bar: they swipe, move on by themselves, and dots follow (founder, 24 Dec 2026).
   {
     const slides = await page.locator('[data-testid^="promo-"]').count();
@@ -1065,6 +979,92 @@ try {
   await page.goBack();
   await page.waitForTimeout(500);
   await shot('home-back');
+  // Step by step (founder, 2 Jan 2027): a new grower sees every section; cheer, follow, spend, Play and the board
+  // each open one simple sheet (checked here, after the Garden's own checks, as Watch is first opened) (a badge, a title, one short line, Snap a plant, Not now) until they open.
+  {
+    const stepSheet = async (action, why, badge, title) => {
+      const el = page.locator(`[data-testid="step-sheet-${action}"]`).first();
+      const open = await el.waitFor({ timeout: 5000 }).then(() => true, () => false);
+      if (!open) { errors.push(`${why} should open the step sheet for ${action}`); return; }
+      await page.waitForTimeout(500);
+      if (!(await page.getByText(badge, { exact: true }).count())) errors.push(`the ${action} sheet badge should say "${badge}"`);
+      if (!(await page.getByText(title, { exact: true }).count())) errors.push(`the ${action} sheet should be titled "${title}"`);
+      for (const b of ['Snap a plant', 'Not now']) if (!(await page.getByRole('button', { name: b, exact: true }).count())) errors.push(`the ${action} sheet should offer ${b}`);
+      // One short line: never more than two lines of body text.
+      const lines = await el.evaluate((n) => {
+        const t = [...n.querySelectorAll('div')].find((d) => d.children.length === 0 && d.textContent.length > 10);
+        if (!t) return 0;
+        const lh = parseFloat(getComputedStyle(t).lineHeight) || 20;
+        return Math.round(t.getBoundingClientRect().height / lh);
+      }).catch(() => 0);
+      if (lines < 1 || lines > 2) errors.push(`the ${action} sheet line should be short (${lines} lines)`);
+      await shot(`step-sheet-${action}`);
+      await page.getByRole('button', { name: 'Not now', exact: true }).last().click({ timeout: 4000 }).catch(() => errors.push(`Not now should close the ${action} sheet`));
+      await page.waitForTimeout(600);
+      if (await page.locator(`[data-testid="step-sheet-${action}"]`).count()) errors.push(`the ${action} sheet should close on Not now`);
+    };
+    // Watch: a new cheer waits for the first snap; nothing is sent.
+    await tap('Watch', 'tab');
+    await page.waitForTimeout(800);
+    const cheer = page.locator('[data-testid="cheer-button"]:visible').first();
+    if (await cheer.count()) {
+      await cheer.click({ timeout: 5000 }).catch(() => errors.push('could not press a cheer as a new grower'));
+      await stepSheet('cheer', 'a cheer before the first snap', 'After your first snap', 'Cheer other growers');
+      if (await page.locator('[data-testid="cheer-tray"]').count()) errors.push('a locked cheer should not open the cheer tray');
+    } else errors.push('Watch should show plants to cheer for a new grower');
+    // Play: the Splash card counts the snaps left, and a tap explains.
+    await tap('Play', 'tab');
+    await page.waitForTimeout(800);
+    const hero = page.locator('[data-testid="splash-hero"]:visible').first();
+    if (await hero.count()) {
+      const label = (await hero.getAttribute('aria-label')) ?? '';
+      if (!label.includes('5 more snaps')) errors.push(`the Splash card should say 5 more snaps for a new grower (${label})`);
+      await hero.click({ timeout: 5000 }).catch(() => errors.push('could not press the Splash card'));
+      await stepSheet('play', 'Splash before the fifth snap', '5 more snaps', 'Play Splash');
+      if (page.url().includes('/splash')) errors.push('a locked Splash should not open the game');
+    } else errors.push('Play should show the Splash card');
+    // Sprout Credits: Use credits waits for the third snap (the balance itself is always there).
+    await openMenu();
+    await tapTop('Sprout Credits');
+    await page.locator('[data-testid="credit-card"]:visible').first().waitFor({ timeout: 8000 }).catch(() => errors.push('a new grower should still see the credits card'));
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'Use credits', exact: true }).first().click({ timeout: 5000 }).catch(() => errors.push('could not press Use credits'));
+    await stepSheet('spend', 'Use credits before the third snap', '3 more snaps', 'Spend your credits');
+    if (await page.getByText('Unlock plants early').count()) errors.push('a locked Use credits should not list what credits buy');
+    // The sheet closes from its backdrop too.
+    await page.getByRole('button', { name: 'Use credits', exact: true }).first().click({ timeout: 5000 }).catch(() => undefined);
+    await page.locator('[data-testid="step-sheet-spend"]').first().waitFor({ timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
+    await page.mouse.click(20, 60);
+    await page.waitForTimeout(700);
+    if (await page.locator('[data-testid="step-sheet-spend"]').count()) errors.push('the step sheet should close from its backdrop');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    // The first snap opens cheer and follow: the "now open" card drops in at the top, opens, and tucks away.
+    await openDev();
+    await tapTop('Steps: 1 snaps');
+    await page.goBack();
+    const up = page.locator('[data-testid="step-up-social"]').first();
+    if (!(await up.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('opening cheer and follow should drop in the now-open card');
+    else {
+      await page.waitForTimeout(1300);
+      const label = (await up.getAttribute('aria-label')) ?? '';
+      if (label !== 'Cheer and Follow are open. Your first snap did it.') errors.push(`the now-open card should say what opened (${label})`);
+      const box = await up.boundingBox();
+      if (!box || box.y < 0 || box.y > 140) errors.push(`the now-open card should sit at the top (${JSON.stringify(box)})`);
+      await shot('step-up-card');
+      await page.waitForTimeout(4200);
+      if (await page.locator('[data-testid="step-up-social"]').count()) errors.push('the now-open card should tuck itself away');
+    }
+    // Every step open for the rest of the run (it checks each feature in full).
+    await openDev();
+    await tapTop('Steps: all open');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await tap('Garden', 'tab');
+    await page.waitForTimeout(800);
+    await scrollTop();
+  }
   await tap('Watch', 'tab');
   await expectChrome('pager-header', 'solid', 'Watch at the top');
   // The title stays in the bar like every tab (founder, 27 Dec 2026); today's cheer goal sits beside it.
@@ -1688,7 +1688,8 @@ try {
     await tap('Garden', 'tab');
     await page.waitForTimeout(1200);
     if (await page.locator('[data-testid="garden-poll"]').count()) errors.push('My Garden should show no poll card');
-    if (await page.getByText('What should Nel add for your city?').count()) errors.push('My Garden should not ask the marketplace poll');
+    // Visible text only: Play (a mounted tab behind) has its own poll.
+    if (await page.locator('text="What should Nel add for your city?" >> visible=true').count()) errors.push('My Garden should not ask the marketplace poll');
     await scrollTop();
   }
   // My Garden's sky (founder, 2 Jan 2027): the time of day at the city and the weather over it, behind the header.
@@ -4124,44 +4125,7 @@ try {
     if (await page.getByRole('button', { name: 'Done', exact: true }).count()) await tap('Done', 'button');
     await page.waitForTimeout(400);
   }
-  // Meena's Learning reveal by its link (in the app, no reload). Done late: the jump re-creates the tabs.
-  await page.evaluate(() => { history.pushState({}, '', '/reveal/pg_old_meena'); window.dispatchEvent(new PopStateEvent('popstate')); });
-  await page.getByText('What probably happened').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should explain what probably happened'));
-  await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
-  await shot('reveal-learning');
-  await page.goBack();
-  await page.waitForTimeout(800);
-  await openDev();
-  // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
-  await tapTop('தமிழ்');
-  await tapTop('Large text');
-  await page.goBack();
-  await tap('தோட்டம்', 'tab');
-  // A tab left scrolled keeps its glass bar and collapsed title after visiting other tabs and pages.
-  await page.waitForTimeout(900);
-  {
-    const y = await mainScrollTop();
-    const titles = await barTitles();
-    if (y > 120 && !titles.includes('என் தோட்டம்')) {
-      const state = await page.evaluate(() => (window.__nelChrome ? window.__nelChrome() : null));
-      errors.push(`garden left scrolled (${y}) should keep its small title; bars show ${JSON.stringify(titles)}; chrome ${JSON.stringify(state)}`);
-    }
-  }
-  await shot('garden-tamil-large');
-  await tap('பார்க்க', 'tab');
-  await shot('watch-tamil-large');
-  await openMenu();
-  await shot('drawer-tamil-large');
-  await tapTopSel('[data-testid="drawer-profile"]', 'the profile card in the drawer');
-  await page.waitForTimeout(500);
-  await scrollShot('profile-tamil-large', 2);
-  await page.goBack();
-  await page.waitForTimeout(400);
-  await tap('தரவரிசை', 'tab');
-  await page.waitForTimeout(2600);
-  await shot('leaderboards-tamil-large');
-  await scrollShot('leaderboards-tamil-large', 2);
-  // Step by step on the board (founder, 2 Jan 2027), here at the end so the first visit to Ranks keeps its reveal.
+  // Step by step on the board (founder, 2 Jan 2027), late in the run so the first visit to Ranks keeps its reveal (before the Tamil pass).
   {
     await openDev();
     await tapTop('Steps: new grower');
@@ -4248,6 +4212,43 @@ try {
       if (await page.locator('[data-testid^="garden-card-"][data-testid$="-note"]:visible').count()) errors.push('once read, the card line should not come back');
     }
   }
+  // Meena's Learning reveal by its link (in the app, no reload). Done late: the jump re-creates the tabs.
+  await page.evaluate(() => { history.pushState({}, '', '/reveal/pg_old_meena'); window.dispatchEvent(new PopStateEvent('popstate')); });
+  await page.getByText('What probably happened').first().waitFor({ timeout: 8000 }).catch(() => errors.push('the learning reveal should explain what probably happened'));
+  await expectBarTitle('Learning reveal', true, 'a failed crop gets the learning reveal');
+  await shot('reveal-learning');
+  await page.goBack();
+  await page.waitForTimeout(800);
+  await openDev();
+  // tapTop: Discover's language chips (mounted behind, on Watch) carry the same names.
+  await tapTop('தமிழ்');
+  await tapTop('Large text');
+  await page.goBack();
+  await tap('தோட்டம்', 'tab');
+  // A tab left scrolled keeps its glass bar and collapsed title after visiting other tabs and pages.
+  await page.waitForTimeout(900);
+  {
+    const y = await mainScrollTop();
+    const titles = await barTitles();
+    if (y > 120 && !titles.includes('என் தோட்டம்')) {
+      const state = await page.evaluate(() => (window.__nelChrome ? window.__nelChrome() : null));
+      errors.push(`garden left scrolled (${y}) should keep its small title; bars show ${JSON.stringify(titles)}; chrome ${JSON.stringify(state)}`);
+    }
+  }
+  await shot('garden-tamil-large');
+  await tap('பார்க்க', 'tab');
+  await shot('watch-tamil-large');
+  await openMenu();
+  await shot('drawer-tamil-large');
+  await tapTopSel('[data-testid="drawer-profile"]', 'the profile card in the drawer');
+  await page.waitForTimeout(500);
+  await scrollShot('profile-tamil-large', 2);
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await tap('தரவரிசை', 'tab');
+  await page.waitForTimeout(2600);
+  await shot('leaderboards-tamil-large');
+  await scrollShot('leaderboards-tamil-large', 2);
   // The night theme (founder, 2 Jan 2027, variant B): picked as the app starts, before any screen builds its styles.
   // Forced here through the preview hint, then the app reloads; every page, card and text follows.
   {
