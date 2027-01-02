@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { DAY_PHASES, LOCALES, LOCALE_LABEL, SKY_WEATHERS, getPlant, type Scenario } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devSky, devSteps, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devSky, devSkyTemp, devSteps, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
 import { useSkyPreview } from '../src/state/skyPreview';
 import { saveThemeHint } from '../src/theme/hint';
 import { reloadApp } from '../src/theme/ThemeSync';
@@ -149,6 +149,24 @@ export default function DevPanel() {
               }).catch(() => undefined);
             }}
           />
+          {/* Care nudges (founder, 2 Jan 2027): a plant on Day 3 for "Is this normal?", heat, and both shown again. */}
+          <Chip
+            label="Care: a plant on Day 3"
+            icon="leaf"
+            selected={false}
+            onPress={() => {
+              service.getGarden().then((r) => {
+                const g = r.ok ? r.data.find((x) => x.plantId === 'mustard') ?? r.data[0] : undefined;
+                if (!g) { useToast.getState().show('No growing plant to move'); return; }
+                service.devSetDay(g.id, 3);
+                qc.invalidateQueries().catch(() => undefined);
+                useToast.getState().show(`${getPlant(g.plantId).name.en} is on Day 3`);
+              }).catch(() => undefined);
+            }}
+          />
+          <Chip label="Care: heat 38°" icon="sunny-outline" selected={false} onPress={() => { devSkyTemp(38, qc); useToast.getState().show('Sky: 38° over your city'); }} />
+          <Chip label="Care: sample heat" icon="sunny-outline" selected={false} onPress={() => { devSkyTemp(null, qc); useToast.getState().show('Sky temperature follows the sample'); }} />
+          <Chip label="Care: show tips again" icon="leaf" selected={false} onPress={() => { usePrefs.setState({ alertsClosed: [], notesHidden: [] }); useToast.getState().show('Care tips will show again'); }} />
         </Row>
         <Txt variant="small" tone="textMuted">Moves your mustard (or your first plant) to its earliest harvest day, keeping today's snap, so the harvest flow can be tried.</Txt>
       </Section>

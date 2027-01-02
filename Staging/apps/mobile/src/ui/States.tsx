@@ -182,6 +182,25 @@ export function OfflineBanner() {
  * A tappable notice at the top of a page: amber for something about to be lost (streak at risk), green for good
  * news. One per page at most.
  */
+/**
+ * A subtle one-line strip with a × (the weather banner on My Garden, founder 2 Jan 2027): it says one thing and
+ * goes when closed. Not tappable itself, so it never pulls the grower away from the garden.
+ */
+export function NoteStrip({ icon, text, onClose, closeLabel, testID }: {
+  icon: IconName; text: string; onClose: () => void; closeLabel: string; testID?: string;
+}) {
+  return (
+    <View style={styles.strip} testID={testID} accessibilityLiveRegion="polite">
+      <SmoothFill {...WARN} />
+      <Icon name={icon} size={18} tone="warningText" />
+      <Txt variant="small" tone="warningText" numberOfLines={2} style={styles.flex}>{text}</Txt>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} hitSlop={10} testID={testID ? `${testID}-close` : undefined} style={({ pressed }) => [styles.stripClose, pressed && styles.pressed]}>
+        <Icon name="close" size={16} tone="warningText" />
+      </Pressable>
+    </View>
+  );
+}
+
 export function Banner({ tone = 'warning', icon, title, body, onPress, actionLabel }: {
   tone?: 'warning' | 'accent'; icon: IconName; title: string; body: string; onPress?: () => void; actionLabel?: string;
 }) {
@@ -229,6 +248,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { alignSelf: 'stretch', alignItems: 'center', gap: space.xs, paddingTop: space.xs },
   centered: { alignSelf: 'center' },
+  strip: { ...smoothBox(WARN), flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingLeft: space.md, paddingRight: space.xxs },
+  stripClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   bannerBox: { ...smoothBox(NOTE), flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
   bannerIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },

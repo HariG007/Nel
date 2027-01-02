@@ -2594,3 +2594,16 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   (early unlock), that sheet slides away first, so two sheets never present at once.
 - Preview chips: Steps: new grower / 1, 3, 5 snaps / all open. The smoke run checks each sheet as a new grower,
   then opens every step for the rest of the run.
+
+## 2 Jan 2027: Care nudges (UX review idea 2)
+- Weather (founder: "just a simple subtle banner with a dismiss icon; if it's not needed, don't show it"): one
+  warning-tinted line with a × on My Garden, only for heavy rain, a storm, or heat of 36° or more (care.ts). Drizzle,
+  rain, cloud and fog say nothing. × hides that kind for the IST day; a storm after closed heavy rain still shows.
+  A regional weather pause (PRD 16.5) takes its place when one is declared. The line is not tappable.
+- The sky reading gained an optional `tempC` (parsed tolerantly; the sample follows each city's December low/high).
+- "Is this normal?" (picks 4 and 12): on Days 2 to 4 of a plant, one quiet line on its card, "White fuzz on roots?
+  Usually normal", with a ×. Tapping opens the answer sheet (check tile, "Root hairs. All good.", one line, Back to
+  my plant, and "Grey web or musty smell? Check it" into Plant Doctor's fuzz check). Once opened or closed, the line
+  never comes back for that plant. The sheet reassures; it never diagnoses.
+- Dismissals live in prefs (today's weather keys only; at most 50 plant ids). Preview chips: Care: a plant on Day 3,
+  heat 38°, sample heat, show tips again.

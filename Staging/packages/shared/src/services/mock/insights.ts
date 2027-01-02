@@ -206,7 +206,7 @@ export function cityWeatherDays(city: string, days: readonly DayKey[]): Array<{ 
  * (December: dry inland, showers on the Tamil Nadu coast). The live feed will come from a weather service at the
  * same city level.
  */
-export function sampleSky(city: string, now: Date): { city: string; weather: SkyWeather; updatedAt: string; sample: true } | null {
+export function sampleSky(city: string, now: Date): { city: string; weather: SkyWeather; updatedAt: string; sample: true; tempC: number } | null {
   const normal = CLIMATE[city];
   if (!normal) return null;
   const rainChance = normal[3] / 100;
@@ -218,5 +218,9 @@ export function sampleSky(city: string, now: Date): { city: string; weather: Sky
   else if (h < rainChance + 0.25) weather = 'cloudy';
   else if (h < rainChance + 0.3) weather = 'fog';
   else weather = 'clear';
-  return { city, weather, updatedAt: new Date(slot * 3 * 3_600_000).toISOString(), sample: true };
+  // The day's curve between the normal low (about 5 am IST) and high (about 2 pm IST).
+  const istHour = ((now.getUTCHours() + 5.5) % 24 + 24) % 24;
+  const warm = Math.max(0, Math.cos(((istHour - 14) / 24) * 2 * Math.PI));
+  const tempC = Math.round((normal[1] + (normal[0] - normal[1]) * warm) * 10) / 10;
+  return { city, weather, updatedAt: new Date(slot * 3 * 3_600_000).toISOString(), sample: true, tempC };
 }

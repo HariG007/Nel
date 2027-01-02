@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, skyIsDark, themeMode, type Grow, type Me } from '@nel/shared';
+import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, skyIsDark, themeMode, alertKey, rootHairNoteDue, shownAlert, weatherAlert, type Grow, type Me } from '@nel/shared';
 import { useAppStatus, useGarden, useMe, usePastCrops, useSky, useStreakInfo, failureOf } from '../../src/services';
 import { useDayPhase } from '../../src/lib/sky';
 import { useAppActive } from '../../src/lib/live';
@@ -10,12 +10,13 @@ import { GardenStreak } from '../../src/features/garden/GardenStreak';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
 import { FactBlock } from '../../src/features/watch/Extras';
+import { RootHairsSheet } from '../../src/features/care/RootHairsSheet';
 import { useT } from '../../src/lib/i18n';
 import { BANNER_ART, plantArt, plantArtRatio, plantPhoto } from '../../src/lib/photos';
 import { cityLabel } from '../../src/lib/place';
 import { clockText, shortDay } from '../../src/lib/dates';
 import {
-  Banner, Card, DotGrid,
+  Banner, Card, DotGrid, NoteStrip,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
   PromoCarousel, RoundButton, Screen, SectionHeader, Sky, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
@@ -135,6 +136,17 @@ function MyGardenPage({ me, garden, onRetry, banners }: {
   const today = istDayKey(new Date());
   // A regional weather pause the console declared (PRD 16.5); browse-only accounts have no city to pause.
   const weather = me && !me.browseOnly ? activeWeatherPause(appStatus.data, me.city, today) : null;
+  // Care nudges (founder, 2 Jan 2027): one subtle weather line only when the sky asks for something (closed for the
+  // day with its ×), and "Is this normal?" on a plant's card on Days 2 to 4 (closed for good with its ×).
+  const sky = useSky();
+  const alertsClosed = usePrefs((s) => s.alertsClosed);
+  const closeAlert = usePrefs((s) => s.closeAlert);
+  const notesHidden = usePrefs((s) => s.notesHidden);
+  const hideNote = usePrefs((s) => s.hideNote);
+  const hidden = Array.isArray(notesHidden) ? notesHidden : [];
+  const [hairsFor, setHairsFor] = useState<string | null>(null);
+  const alert = me && !me.browseOnly && !weather ? shownAlert(weatherAlert(sky.data), today, Array.isArray(alertsClosed) ? alertsClosed : []) : null;
+  const alertText = alert === 'heat' ? t('care.heat', { temp: Math.round(sky.data?.tempC ?? 0) }) : alert ? t(`care.${alert}` as MessageKey) : '';
   // After a harvest with nothing growing, the streak rests while the next crop is set up (PRD 16.4).
   const rest = me && garden.isSuccess ? harvestRest({ harvestedOn: me.lastHarvestOn ?? null, activePlants: grows.length, today }) : null;
 
@@ -184,6 +196,17 @@ function MyGardenPage({ me, garden, onRetry, banners }: {
 
   return (
     <>
+      {alert ? (
+        <Inset>
+          <NoteStrip
+            icon={alert === 'heat' ? 'sunny-outline' : 'rainy-outline'}
+            text={alertText}
+            onClose={() => closeAlert(alertKey(alert, today), today)}
+            closeLabel={t('care.hide')}
+            testID={`care-alert-${alert}`}
+          />
+        </Inset>
+      ) : null}
       {weather ? (
         <Inset>
           <Banner
@@ -274,6 +297,7 @@ function MyGardenPage({ me, garden, onRetry, banners }: {
                   onPress={r.open}
                   a11yLabel={r.a11y}
                   testID={`garden-card-${g.id}`}
+                  note={rootHairNoteDue(g, hidden) ? { text: t('normal.note'), onPress: () => { setHairsFor(g.id); hideNote(g.id); }, onClose: () => hideNote(g.id), closeLabel: t('normal.hide') } : undefined}
                 />
               );
             })}
@@ -288,6 +312,7 @@ function MyGardenPage({ me, garden, onRetry, banners }: {
 
 
       {/* No poll card in My Garden (founder, 2 Jan 2027): polls live in Play only. */}
+      <RootHairsSheet growId={hairsFor} onClose={() => setHairsFor(null)} />
 
       {past.data && past.data.length > 0 ? (
         <View style={styles.block}>

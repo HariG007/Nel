@@ -152,7 +152,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devSky(w: SkyWeather | null): void; devSteps(mode: 'all' | 'new' | number): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devSky(w: SkyWeather | null): void; devSkyTemp(c: number | null): void; devSteps(mode: 'all' | 'new' | number): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** The feed share (founder, 29 Dec 2026): weekly shares used, milestones reached and posted, picture fingerprints. */
@@ -191,6 +191,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   /** Preview: a regional weather pause the console declared (PRD 16.5). */
   let weatherPause: WeatherPause | null = null;
   let skyOverride: SkyWeather | null = null;
+  let skyTempOverride: number | null = null;
   // Step by step (steps.ts): days with a counted snap, ever; and whether this account is past the steps (the sample
   // account is: it has grown for weeks; a new account is not).
   let snapDays = new Set<string>();
@@ -1157,10 +1158,13 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       if (me.browseOnly || !me.city) return { ok: true, data: null };
       const base = sampleSky(me.city, options.now());
       if (!base) return { ok: true, data: null };
-      return { ok: true, data: skyOverride ? { ...base, weather: skyOverride, updatedAt: options.now().toISOString() } : base };
+      const forced = skyOverride ? { ...base, weather: skyOverride, updatedAt: options.now().toISOString() } : base;
+      return { ok: true, data: forced && skyTempOverride !== null ? { ...forced, tempC: skyTempOverride } : forced };
     }),
     /** Preview only: force the sky over your city (null goes back to the sample reading). */
     devSky: (w: SkyWeather | null) => { skyOverride = w; },
+    /** Preview only: the temperature over your city (null goes back to the sample reading). */
+    devSkyTemp: (c: number | null) => { skyTempOverride = c === null || !Number.isFinite(c) ? null : Math.max(-10, Math.min(55, c)); },
     /** Preview only: step by step as a new grower ('new', or a number of snap days) or past every step ('all'). */
     devSteps: (mode: 'all' | 'new' | number) => {
       if (mode === 'all') { pastSteps = true; return; }

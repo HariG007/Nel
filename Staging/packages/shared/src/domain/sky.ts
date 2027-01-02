@@ -25,6 +25,8 @@ export interface SkyNow {
   updatedAt: string;
   /** True for the sample feed. */
   sample: boolean;
+  /** The temperature now, in °C, when the feed has it (the heat banner); null when it does not. */
+  tempC?: number | null;
 }
 
 /** How often the app asks again for the sky (the server caches city readings for the same time). */
@@ -55,7 +57,8 @@ export function parseSkyNow(raw: unknown, now: Date): SkyNow | null {
   // A reading from the future beyond a little clock skew, or too old, is not trusted.
   const age = now.getTime() - at;
   if (age > SKY_STALE_MS || age < -10 * 60 * 1000) return null;
-  return { city, weather: parseSkyWeather(r.weather), updatedAt: new Date(at).toISOString(), sample: r.sample !== false };
+  const t = typeof r.tempC === 'number' && Number.isFinite(r.tempC) && r.tempC > -30 && r.tempC < 60 ? Math.round(r.tempC * 10) / 10 : null;
+  return { city, weather: parseSkyWeather(r.weather), updatedAt: new Date(at).toISOString(), sample: r.sample !== false, tempC: t };
 }
 
 /**

@@ -31,7 +31,10 @@ const ACTION = 44;
 /** Room above the art inside its tile. */
 const ART_GAP = 10;
 
-export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, lineTone = 'textMuted', progress, progressLabel, action, onPress, a11yLabel, testID }: {
+/** A quiet line under a plant row ("White fuzz on roots? Usually normal"): tap to read, × to hide it. */
+export interface GardenNote { text: string; onPress: () => void; onClose: () => void; closeLabel: string }
+
+export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, lineTone = 'textMuted', progress, progressLabel, action, onPress, a11yLabel, testID, note }: {
   art: ImageSourcePropType;
   /** Width over height of the art. */
   artRatio: number;
@@ -45,6 +48,7 @@ export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, l
   onPress: () => void;
   a11yLabel: string;
   testID?: string;
+  note?: GardenNote;
 }) {
   // A clear gap above the leaves (founder, 24 Dec 2026): the pot still sinks into the tile's foot, the top breathes.
   // Wide art (its own per-plant drawing) is scaled to the tile's width instead.
@@ -62,10 +66,11 @@ export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, l
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, note ? styles.rowNote : null, pressed && styles.pressed]}
       testID={testID}
     >
       <SmoothFill {...ROW} />
+      <View style={styles.main}>
       <View style={styles.tile}>
         <SmoothFill {...TILE} />
         <Image source={art} style={[styles.art, { width: artH * artRatio, height: artH }]} resizeMode="contain" accessibilityIgnoresInvertColors />
@@ -91,6 +96,18 @@ export const GardenRow = memo(function GardenRow({ art, artRatio, title, line, l
       ) : (
         <View accessible accessibilityLabel={action.label}>{disc}</View>
       )}
+      </View>
+      {note ? (
+        <View style={styles.note}>
+          <Pressable onPress={note.onPress} accessibilityRole="button" accessibilityLabel={note.text} hitSlop={4} testID={testID ? `${testID}-note` : undefined} style={({ pressed }) => [styles.noteMain, pressed && styles.notePressed]}>
+            <Icon name="help-outline" size={16} tone="accentText" />
+            <Txt variant="small" numberOfLines={1} style={styles.noteText}>{note.text}</Txt>
+          </Pressable>
+          <Pressable onPress={note.onClose} accessibilityRole="button" accessibilityLabel={note.closeLabel} hitSlop={10} testID={testID ? `${testID}-note-close` : undefined} style={({ pressed }) => [styles.noteClose, pressed && styles.notePressed]}>
+            <Icon name="close" size={16} tone="textMuted" />
+          </Pressable>
+        </View>
+      ) : null}
     </Pressable>
   );
 });
@@ -144,6 +161,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10, paddingLeft: 10, paddingRight: 12, ...shadow.card,
   },
   pressed: { transform: [{ scale: 0.985 }] },
+  // With a note the row stacks: the plant line on top, the note under it, inside the same card.
+  rowNote: { flexDirection: 'column', alignItems: 'stretch', gap: space.xs, paddingBottom: space.xs },
+  main: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'stretch', flexGrow: 1 },
+  note: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceMuted, borderRadius: radius.md, minHeight: 36, paddingLeft: space.sm },
+  noteMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.xs },
+  noteText: { flex: 1, minWidth: 0 },
+  noteClose: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  notePressed: { opacity: 0.7 },
   add: { ...smoothBox(ADD), ...shadow.none },
   tile: { width: TILE_W, height: TILE_H, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', borderRadius: 18 },
   addTile: { backgroundColor: colors.surfaceMuted, justifyContent: 'center' },

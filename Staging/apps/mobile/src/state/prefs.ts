@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { isSingleEmoji, type Locale, type Scenario } from '@nel/shared';
+import { isSingleEmoji, keepAlertKeys, type Locale, type Scenario } from '@nel/shared';
 import { appStorage } from './storage';
 
 /**
@@ -58,6 +58,12 @@ interface PrefsState {
   /** The emojis last cheered with through "+", newest first (at most 8, each one real emoji). */
   recentEmoji: string[];
   addRecentEmoji: (e: string) => void;
+  /** Weather banners closed today, as "day:kind" (care.ts); only today's are kept. Saved. */
+  alertsClosed: string[];
+  closeAlert: (key: string, today: string) => void;
+  /** Plants whose "Is this normal?" line was closed, for good. Saved. */
+  notesHidden: string[];
+  hideNote: (growId: string) => void;
   setCertDir: (uri: string | null) => void;
 }
 
@@ -95,13 +101,17 @@ export const usePrefs = create<PrefsState>()(
       setCertDir: (certDir) => set({ certDir }),
       streakSeen: null,
       setStreakSeen: (n) => set({ streakSeen: Number.isFinite(n) && n >= 0 ? Math.floor(n) : null }),
+      alertsClosed: [],
+      closeAlert: (key, today) => set((st) => ({ alertsClosed: keepAlertKeys([...(Array.isArray(st.alertsClosed) ? st.alertsClosed : []), key], today) })),
+      notesHidden: [],
+      hideNote: (id) => set((st) => { const had = Array.isArray(st.notesHidden) ? st.notesHidden.filter((x) => typeof x === 'string') : []; return typeof id === 'string' && id && !had.includes(id) ? { notesHidden: [...had, id].slice(-50) } : {}; }),
       recentEmoji: [],
       addRecentEmoji: (e) => set((st) => (isSingleEmoji(e) ? { recentEmoji: [e, ...st.recentEmoji.filter((x) => x !== e && isSingleEmoji(x))].slice(0, 8) } : {})),
     }),
     {
       name: 'nel.prefs.v1',
       storage: appStorage,
-      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir, streakSeen: s.streakSeen, recentEmoji: s.recentEmoji }),
+      partialize: (s) => ({ locale: s.locale, largeText: s.largeText, lite: s.lite, dataSaver: s.dataSaver, notif: s.notif, tips: s.tips, seenBadges: s.seenBadges, sound: s.sound, updateDismissed: s.updateDismissed, certs: s.certs, certDir: s.certDir, streakSeen: s.streakSeen, recentEmoji: s.recentEmoji, alertsClosed: s.alertsClosed, notesHidden: s.notesHidden }),
     },
   ),
 );

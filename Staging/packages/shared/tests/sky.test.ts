@@ -112,7 +112,7 @@ test('weather words and WMO codes read tolerantly', () => {
 
 test('a sky reading is trusted only when whole and recent', () => {
   const now = new Date('2027-01-02T01:00:00Z');
-  assert.deepEqual(parseSkyNow({ city: 'Bengaluru', weather: 'rain', updatedAt: '2027-01-02T00:30:00Z', sample: true }, now), { city: 'Bengaluru', weather: 'rain', updatedAt: '2027-01-02T00:30:00.000Z', sample: true });
+  assert.deepEqual(parseSkyNow({ city: 'Bengaluru', weather: 'rain', updatedAt: '2027-01-02T00:30:00Z', sample: true }, now), { city: 'Bengaluru', weather: 'rain', updatedAt: '2027-01-02T00:30:00.000Z', sample: true, tempC: null });
   assert.equal(parseSkyNow(null, now), null);
   assert.equal(parseSkyNow({ city: '', weather: 'rain', updatedAt: '2027-01-02T00:30:00Z' }, now), null);
   assert.equal(parseSkyNow({ city: 'Bengaluru', weather: 'rain', updatedAt: 'soon' }, now), null);

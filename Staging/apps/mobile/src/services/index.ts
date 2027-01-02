@@ -1474,6 +1474,12 @@ export function devSteps(mode: 'all' | 'new' | number, qc: ReturnType<typeof use
   qc.invalidateQueries();
 }
 
+/** Preview only: the temperature over your city (null goes back to the sample reading). */
+export function devSkyTemp(c: number | null, qc: ReturnType<typeof useQueryClient>) {
+  service.devSkyTemp(c);
+  qc.invalidateQueries({ queryKey: ['sky'] });
+}
+
 /** Preview only: a regional weather pause over your city (PRD 16.5). */
 export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClient>) {
   service.devWeatherPause(on);

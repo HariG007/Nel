@@ -3181,6 +3181,16 @@ export const en = {
   'step.opened.spend': 'You can spend your credits now',
   'step.opened.play': 'Splash is open now',
   'step.opened.board': 'You are on the board now',
+  'care.heavy': 'Heavy rain now · keep your trays under cover',
+  'care.storm': 'Storm now · bring your trays inside',
+  'care.heat': 'Hot today, {temp}° · keep trays out of direct sun',
+  'care.hide': 'Hide for today',
+  'normal.note': 'White fuzz on roots? Usually normal',
+  'normal.hide': 'Hide this tip',
+  'normal.title': 'Root hairs. All good.',
+  'normal.body': 'Fine white fuzz on roots helps them drink. Gone by Day 5.',
+  'normal.back': 'Back to my plant',
+  'normal.mould': 'Grey web or musty smell? Check it',
 } as const;
 
 export type MessageKey = keyof typeof en;

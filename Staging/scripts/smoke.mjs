@@ -4174,6 +4174,64 @@ try {
     await tap('Garden', 'tab');
     await page.waitForTimeout(600);
   }
+  // Care nudges (founder, 2 Jan 2027): a subtle weather line only when the sky asks for something, closed for the
+  // day with its ×; and "Is this normal?" on a plant's card on Days 2 to 4, which opens the answer sheet.
+  {
+    const chips = async (...labels) => {
+      await openDev();
+      for (const c of labels) {
+        const chip = page.getByRole('button', { name: c, exact: true }).first();
+        await chip.scrollIntoViewIfNeeded().catch(() => undefined);
+        await chip.click({ timeout: 8000 }).catch(() => errors.push(`could not press the preview chip ${c}`));
+        await page.waitForTimeout(200);
+      }
+      await page.goBack();
+      await page.waitForTimeout(300);
+      await tap('Garden', 'tab');
+      await page.waitForTimeout(1200);
+      await scrollTop();
+    };
+    await chips('Care: show tips again', 'Sky: clear');
+    if (await page.locator('[data-testid^="care-alert-"]').count()) errors.push('a clear sky should show no weather line');
+    await chips('Sky: rain');
+    if (await page.locator('[data-testid^="care-alert-"]').count()) errors.push('ordinary rain should show no weather line');
+    await chips('Sky: heavy');
+    const heavy = page.locator('[data-testid="care-alert-heavy"]').first();
+    if (!(await heavy.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('heavy rain should show the weather line');
+    else {
+      if (!(await page.getByText('Heavy rain now · keep your trays under cover', { exact: true }).count())) errors.push('the heavy-rain line should say what to do');
+      await heavy.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-care-alert-heavy.png` }).catch(() => undefined);
+      await shot('garden-care-alert');
+      await page.locator('[data-testid="care-alert-heavy-close"]').first().click({ timeout: 4000 }).catch(() => errors.push('could not close the weather line'));
+      await page.waitForTimeout(500);
+      if (await page.locator('[data-testid="care-alert-heavy"]').count()) errors.push('the weather line should go when closed');
+    }
+    await chips('Sky: storm');
+    if (!(await page.locator('[data-testid="care-alert-storm"]').count())) errors.push('a storm should still show its line after heavy rain was closed');
+    await page.locator('[data-testid="care-alert-storm-close"]').first().click({ timeout: 4000 }).catch(() => undefined);
+    await chips('Sky: clear', 'Care: heat 38°');
+    if (!(await page.getByText('Hot today, 38° · keep trays out of direct sun', { exact: true }).count())) errors.push('38° should show the heat line');
+    await chips('Care: sample heat', 'Sky: sample', 'Care: a plant on Day 3');
+    const note = page.locator('[data-testid^="garden-card-"][data-testid$="-note"]:visible').first();
+    if (!(await note.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('a plant on Day 3 should carry the Is this normal line');
+    else {
+      if (!(await page.getByText('White fuzz on roots? Usually normal', { exact: true }).count())) errors.push('the card line should ask about the white fuzz');
+      await shot('garden-root-hairs-note');
+      await note.click({ timeout: 4000 }).catch(() => errors.push('could not open the Is this normal line'));
+      const sh = page.locator('[data-testid="root-hairs-sheet"]').first();
+      if (!(await sh.waitFor({ timeout: 5000 }).then(() => true, () => false))) errors.push('the card line should open the root hairs answer');
+      else {
+        await page.waitForTimeout(500);
+        if (!(await page.getByText('Root hairs. All good.', { exact: true }).count())) errors.push('the answer should say Root hairs. All good.');
+        if (!(await page.getByRole('button', { name: 'Grey web or musty smell? Check it', exact: true }).count())) errors.push('the answer should offer the mould check');
+        await shot('root-hairs-sheet');
+        await page.locator('[data-testid="sheet-close"]').last().click({ timeout: 4000 }).catch(() => errors.push('the answer sheet should close with its ×'));
+        await page.waitForTimeout(700);
+        if (await page.locator('[data-testid="root-hairs-sheet"]').count()) errors.push('the answer sheet should close');
+      }
+      if (await page.locator('[data-testid^="garden-card-"][data-testid$="-note"]:visible').count()) errors.push('once read, the card line should not come back');
+    }
+  }
   // The night theme (founder, 2 Jan 2027, variant B): picked as the app starts, before any screen builds its styles.
   // Forced here through the preview hint, then the app reloads; every page, card and text follows.
   {

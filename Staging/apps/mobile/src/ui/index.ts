@@ -8,7 +8,7 @@ export { Segmented } from './Segmented';
 export { StatTile, StatStrip, type StripStat, ProgressBar, StreakBars, DayScrubber, DayStrip, type DayDot } from './Data';
 export { Sheet, SheetFooter, SheetScrollView } from './Overlay';
 export { ToastHost } from './Toast';
-export { LoadingState, EmptyState, ErrorState, OfflineBanner, MaintenanceBanner, PermissionState, Banner } from './States';
+export { LoadingState, EmptyState, ErrorState, OfflineBanner, MaintenanceBanner, PermissionState, Banner, NoteStrip } from './States';
 export { Screen, Section, Row } from './Screen';
 export { TabBar, type TabBarProps } from './TabBar';
 export { PlantPhoto, PartnerCard, PlantPickTile } from './Plant';
@@ -64,7 +64,7 @@ export { HeroStats, PlantHeading, PlantStage, StageThumbs, TodayCard, CheckRow, 
 export { Confetti, StreakSplash, CONFETTI_TONES, type SplashDay, type SplashTheme } from './Celebrate';
 export { Accordion, LinkCard } from './Accordion';
 export { DotGrid } from './DotGrid';
-export { GardenRow, GardenAddRow, GardenRowSkeleton, type GardenAction, type GardenTone } from './GardenRow';
+export { GardenRow, GardenAddRow, GardenRowSkeleton, type GardenAction, type GardenNote, type GardenTone } from './GardenRow';
 export { GrassFooter, HEART } from './GrassFooter';
 export { SmoothFill, SmoothView, smoothBox, type SmoothSpec } from './Smooth';
 export { LockedStage, LockBadge } from './LockedStage';
