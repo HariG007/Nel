@@ -3,7 +3,7 @@ import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'rea
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePathname } from 'expo-router';
-import { color as colors, radius, space } from '@nel/shared';
+import { color as colors, radius, space, themeMode } from '@nel/shared';
 import { usePrefs, useToast } from '../state/prefs';
 import { useChrome } from '../state/chrome';
 import { useDrawer } from '../state/drawer';
@@ -83,7 +83,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
     useCallback(() => {
       if (!withSky || !skyDark) return undefined;
       setStatusBarStyle('light', true);
-      return () => setStatusBarStyle('dark', true);
+      return () => setStatusBarStyle(themeMode() === 'dark' ? 'light' : 'dark', true);
     }, [withSky, skyDark]),
   );
   // Pages with a top bar start inside the frame below it; the rest clear the status bar themselves.

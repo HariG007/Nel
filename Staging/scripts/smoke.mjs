@@ -434,6 +434,10 @@ async function scenario(label) {
 }
 
 try {
+  // The run starts in the day theme whatever the hour in Bengaluru (the night theme has its own check at the end).
+  await page.addInitScript(() => {
+    try { if (!localStorage.getItem('nel.themeHint.v1')) localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'light' })); } catch { /* private mode */ }
+  });
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   // The opening moment ("Rise"): the letters rise into the pill, the leaf opens, the tagline settles, a glint runs up
   // the l and flares at its tip; then it lifts away by itself. Watched from the moment it mounts: mid-rise, the leaf
@@ -1614,7 +1618,7 @@ try {
     await skyState(['Sky: storm', 'Sky time: night'], 'sky-night-storm', 'garden-sky-night-storm');
     {
       // Light title over the dark sky; the sky sits behind the bar (it never takes a tap).
-      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => getComputedStyle(n.querySelector('div,span') ?? n).color).catch(() => '');
+      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => { const leaf = [...n.querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim().length > 0) ?? n; return getComputedStyle(leaf).color; }).catch(() => '');
       if (!/rgb\(255, 255, 255\)/.test(tone)) errors.push(`the Garden title should turn light over a night sky (${tone})`);
       const pe = await page.locator('[data-testid="sky-night-storm"]').first().evaluate((n) => getComputedStyle(n).pointerEvents).catch(() => '');
       if (pe && pe !== 'none') errors.push(`the sky should never take a tap (${pe})`);
@@ -1627,7 +1631,7 @@ try {
     await skyState(['Sky: fog', 'Sky time: evening'], 'sky-evening-fog', 'garden-sky-evening-fog');
     await skyState(['Sky: clear', 'Sky time: afternoon'], 'sky-afternoon-clear', 'garden-sky-afternoon-clear');
     {
-      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => getComputedStyle(n.querySelector('div,span') ?? n).color).catch(() => '');
+      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => { const leaf = [...n.querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim().length > 0) ?? n; return getComputedStyle(leaf).color; }).catch(() => '');
       if (/rgb\(255, 255, 255\)/.test(tone)) errors.push('the Garden title should be dark over a day sky');
     }
     // Back to the sample reading and the real sun.
@@ -4044,6 +4048,34 @@ try {
   await page.waitForTimeout(2600);
   await shot('leaderboards-tamil-large');
   await scrollShot('leaderboards-tamil-large', 2);
+  // The night theme (founder, 2 Jan 2027, variant B): picked as the app starts, before any screen builds its styles.
+  // Forced here through the preview hint, then the app reloads; every page, card and text follows.
+  {
+    await page.evaluate(() => localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'dark' })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'தோட்டம்' }).first().waitFor({ timeout: 30000 }).catch(() => errors.push('the app should come back after the theme reload'));
+    await page.waitForTimeout(2500);
+    const frame = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
+    if (frame !== 'rgb(18, 21, 27)') errors.push(`at night the page should be dark (${frame})`);
+    const ink = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => { const leaf = [...n.querySelectorAll('*')].find((e) => e.children.length === 0 && (e.textContent ?? '').trim().length > 0) ?? n; return getComputedStyle(leaf).color; }).catch(() => '');
+    if (ink !== 'rgb(242, 239, 232)' && ink !== 'rgb(255, 255, 255)') errors.push(`at night the title should be light (${ink})`);
+    await shot('night-garden');
+    await scrollShot('night-garden', 2);
+    await tap('பார்க்க', 'tab');
+    await page.waitForTimeout(1500);
+    await shot('night-watch');
+    await openMenu();
+    await shot('night-drawer');
+    await page.keyboard.press('Escape').catch(() => undefined);
+    await page.waitForTimeout(600);
+    // Back to the day theme for whatever runs after.
+    await page.evaluate(() => localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'light' })));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'தோட்டம்' }).first().waitFor({ timeout: 30000 }).catch(() => undefined);
+    await page.waitForTimeout(1500);
+    const day = await page.locator('[data-testid="page-frame"]:visible').first().evaluate((n) => getComputedStyle(n.parentElement ?? n).backgroundColor).catch(() => '');
+    if (day !== 'rgb(241, 239, 234)') errors.push(`by day the page should be beige again (${day})`);
+  }
 } catch (e) {
   errors.push(`smoke run stopped: ${e.message}`);
 }

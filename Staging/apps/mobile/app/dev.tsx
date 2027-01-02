@@ -3,6 +3,8 @@ import { DAY_PHASES, LOCALES, LOCALE_LABEL, SKY_WEATHERS, getPlant, type Scenari
 import { router } from 'expo-router';
 import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devSky, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
 import { useSkyPreview } from '../src/state/skyPreview';
+import { saveThemeHint } from '../src/theme/hint';
+import { reloadApp } from '../src/theme/ThemeSync';
 import { useSession } from '../src/state/session';
 import { useSplashPreview } from '../src/state/splashPreview';
 import { useQueue } from '../src/state/queue';
@@ -100,6 +102,9 @@ export default function DevPanel() {
           {SKY_WEATHERS.map((w) => (
             <Chip key={w} label={`Sky: ${w}`} icon="rainy-outline" selected={false} onPress={() => { devSky(w, qc); useToast.getState().show(`Sky over your city: ${w}`); }} />
           ))}
+          <Chip label="Theme: night now" icon="sunny-outline" selected={false} onPress={() => { saveThemeHint({ force: 'dark' }); reloadApp(); }} />
+          <Chip label="Theme: day now" icon="sunny-outline" selected={false} onPress={() => { saveThemeHint({ force: 'light' }); reloadApp(); }} />
+          <Chip label="Theme: follow the sun" icon="sunny-outline" selected={false} onPress={() => { saveThemeHint({ force: null }); reloadApp(); }} />
           <Chip label="Sky: sample" icon="rainy-outline" selected={false} onPress={() => { devSky(null, qc); useToast.getState().show('Sky follows the sample reading'); }} />
           {DAY_PHASES.map((ph) => (
             <Chip key={ph} label={`Sky time: ${ph}`} icon="sunny-outline" selected={skyPhase === ph} onPress={() => useSkyPreview.getState().set(ph)} />

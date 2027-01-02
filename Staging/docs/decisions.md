@@ -2549,3 +2549,15 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   plain gradient if anything throws.
 - Night and storms turn the title and the status bar light. The dark page at night (B) needs the app's colours to
   switch as a set; that is the next step.
+
+## The night theme (founder, 2 Jan 2027: "dark theme only in night", variant B)
+- Night at the grower's city (the same sun rules as the sky) turns the whole app dark; morning, afternoon and evening
+  stay light. Night values live in `theme/dark.ts` under the same semantic names; pictures (fire, ice, the wallet
+  card, the camera, brand art) keep their colours. Night text is checked at WCAG AA in tests/dark.test.ts.
+- How it switches without rewriting every screen: `index.ts` picks the theme first (`src/theme/boot.ts`), before
+  any screen builds its styles, from a tiny synchronous hint (the city hub name and a preview override; a file on
+  the phone, localStorage on the web). So styles cost nothing per render. My Garden's sky turns to night live; the
+  rest follows at the next start, or when the app comes back after 10 minutes or more into a different part of the
+  day (a quiet reload, back on My Garden). A preview override (Preview: Theme) wins.
+- At night the main button is light with dark text, and the water effect on it stays off (it is tuned for black).
+- The smoke run pins the day theme at its start and checks the night theme at its end.

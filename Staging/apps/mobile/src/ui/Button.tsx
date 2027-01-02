@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { tapFeedback } from '../lib/haptics';
-import { color as colors, radius, space, touchTarget, WATER_GL_READY_MS, WATER_GL_THEME, type SemanticColor } from '@nel/shared';
+import { color as colors, radius, space, touchTarget, WATER_GL_READY_MS, WATER_GL_THEME, type SemanticColor, themeMode } from '@nel/shared';
 import { Txt } from './Text';
 import { Icon, type IconName } from './Icon';
 import { useStill } from './Motion';
@@ -49,7 +49,8 @@ export function Button(props: ButtonProps) {
   const waterOn = useWaterButtons();
   const tone = WATER[props.variant ?? 'primary'];
   const plain = <PlainButton {...props} />;
-  if (!tone || still || !waterOn || props.disabled || props.loading) return plain;
+  // The water is tuned for the black day button; at night the main button is light, so it stays plain.
+  if (!tone || still || !waterOn || props.disabled || props.loading || themeMode() === 'dark') return plain;
   return <WaterBoundary fallback={plain}><WaterPressButton {...props} tone={tone} /></WaterBoundary>;
 }
 

@@ -14,7 +14,8 @@ import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-san
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { NotoSansTamil_400Regular } from '@expo-google-fonts/noto-sans-tamil/400Regular';
 import { NotoSansKannada_400Regular } from '@expo-google-fonts/noto-sans-kannada/400Regular';
-import { color as colors, font } from '@nel/shared';
+import { color as colors, font, themeMode } from '@nel/shared';
+import { ThemeSync } from '../src/theme/ThemeSync';
 import { Button, GlassHeader, LaunchSplash, ToastHost, Txt, type GlassHeaderProps } from '../src/ui';
 import { UnlockCelebration } from '../src/features/unlock/UnlockCelebration';
 import { AdHost } from '../src/features/ads/AdHost';
@@ -78,7 +79,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={client}>
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
-          <StatusBar style="dark" />
+          <StatusBar style={themeMode() === 'dark' ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
               // Every pushed screen gets the same glass header, floating so content can scroll under it.
@@ -157,6 +158,7 @@ export default function RootLayout() {
           <ToastHost />
           <UnlockCelebration />
           <AdHost />
+          <ThemeSync />
           <QueueSync />
           <FeedbackSync />
           <AppGate />
