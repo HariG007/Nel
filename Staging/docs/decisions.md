@@ -2528,3 +2528,24 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 
 ## No poll card in My Garden (founder, 2 Jan 2027)
 - The occasional marketplace poll card is gone from My Garden; polls live in Play only.
+
+## My Garden's sky (founder, 2 Jan 2027)
+- The header behind My Garden's top bar shows the time of day at the grower's city and the weather over it (the
+  founder's version 10, then B). No sun or moon objects: only the sky's colour and soft light, faint stars at night.
+- Time of day comes from the sun at the city (NOAA sunrise and sunset from the date and the hub's coordinates, city
+  level only): morning from 30 minutes before sunrise for 4 hours, afternoon until 90 minutes before sunset, evening
+  until 40 minutes after, then night. It is worked out from the instant, so it is right in any phone time zone, and
+  the app wakes exactly at the next change (at most an hour away) instead of polling.
+- Weather: a new `getSky()` reading per city (clear, cloudy, drizzle, rain, heavy, storm, fog), cached 30 minutes,
+  read tolerantly (unknown words mean clear; a broken or 6-hour-old reading shows the plain sky). Sample data now; the
+  live feed can map WMO codes (Open-Meteo, CC BY 4.0, credit line needed) with `skyFromWmo`.
+- Rain in real terms: drop sizes from Marshall–Palmer, falling speeds from Atlas 1973, slant from the wind (small
+  drops slant more), about half the near drops hit the header itself with a crown ring, a wet bead and spray on a
+  gravity arc (only drops over 0.8 mm). Lightning: a thin far bolt, three return strokes in a third of a second,
+  every 4 to 9 seconds.
+- Performance: one native-driver clock drives everything; each drop maps it through its own period, so no JS runs
+  per frame. Drops are laid out once per weather. The clock stops when the tab is away or the app is backgrounded.
+  Lite mode: a third of the drops, no spray or bolt. Reduce Motion: the still sky. A boundary falls back to the
+  plain gradient if anything throws.
+- Night and storms turn the title and the status bar light. The dark page at night (B) needs the app's colours to
+  switch as a set; that is the next step.

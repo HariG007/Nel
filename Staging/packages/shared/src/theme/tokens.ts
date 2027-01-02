@@ -311,6 +311,34 @@ export const color = {
   cheerGlass: 'rgba(17,17,17,0.34)',
   cheerGlassEdge: 'rgba(255,255,255,0.4)',
   cheerGlassOn: 'rgba(255,255,255,0.94)',
+  // My Garden's sky (founder, 2 Jan 2027): the header by time of day, and the weather over it. No sun or moon, only
+  // the colour of the sky and its light; night and storms turn the header dark with light text.
+  skyMorningTop: '#F4D6BE',
+  skyAfternoonTop: '#EEE9DE',
+  skyEveningTop: '#ECBA96',
+  skyEveningBottom: '#E6D6C8',
+  skyNightTop: '#161C2C',
+  skyNightBottom: '#262D40',
+  skyStormTop: '#606978',
+  skyStormBottom: '#707886',
+  skyStormNightTop: '#0E121C',
+  skyStormNightBottom: '#1A1F2C',
+  skyFogNightTop: '#2C3240',
+  skyOvercast: '#E4E2DD', // the grey a cloudy or rainy day lays over the time of day
+  skyOvercastHeavy: '#DCDBD7',
+  skyFog: '#EEEDE9',
+  skyLightMorning: '#FFC48C', // the soft light from the sun's side of the sky, never a disc
+  skyLightAfternoon: '#FFECBE',
+  skyLightEvening: '#FFA064',
+  skyCloud: '#FFFFFF',
+  skyCloudDark: '#464E5C',
+  skyFogPuff: '#FAF9F6',
+  skyFogPuffNight: '#969EAF',
+  skyStar: '#FFFFFF',
+  skyFlash: '#F0F3FF',
+  rainInk: '#687C94',
+  rainInkOnDark: '#D6DEEB',
+  rainHit: '#FFFFFF', // the bright point where a drop strikes, and the highlight on its wet bead
 } as const;
 
 export type SemanticColor = keyof typeof color;

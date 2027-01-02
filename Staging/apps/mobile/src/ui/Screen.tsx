@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePathname } from 'expo-router';
 import { color as colors, radius, space } from '@nel/shared';
@@ -52,10 +53,17 @@ export interface ScreenProps {
   after?: ReactNode;
   /** Keep the bottom in view as content grows (a chat): it opens at the newest line and follows new ones. */
   stickToEnd?: boolean;
+  /**
+   * A sky drawn behind the top bar and the panel's round corners (My Garden, founder 2 Jan 2027). It gets the
+   * screen width, the y of the panel's top edge (where rain lands) and the height to fill. Tab screens only.
+   */
+  sky?: (geo: { width: number; edgeY: number; height: number }) => ReactNode;
+  /** The sky is dark (night, a storm): the bar's title and the phone's status bar turn light while on screen. */
+  skyDark?: boolean;
 }
 
 /** Every screen uses this: beige page, safe areas, top bar or photo hero, offline banner, pull to refresh. */
-export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after, stickToEnd = false, grow = false }: ScreenProps) {
+export function Screen({ title, nav, actions, hero, children, withTabBar = true, onRefresh, refreshing = false, flush = false, underHeader = false, footer, footerSolid = false, sticky, after, stickToEnd = false, grow = false, sky, skyDark = false }: ScreenProps) {
   const t = useT();
   const offline = usePrefs((s) => s.scenario === 'offline');
   const maintenance = useAppStatusStore((s) => s.maintenance.on);
@@ -67,6 +75,17 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
   const report = useChrome((s) => s.report);
   const openDrawer = useDrawer((s) => s.show);
   const barred = underHeader || nav === 'menu';
+  const { width: winW } = useWindowDimensions();
+  const edgeY = insets.top + HEADER_BAR + PANEL_GAP;
+  const withSky = !!sky && nav === 'menu';
+  // Light status bar icons over a dark sky, only while this screen is the one showing.
+  useFocusEffect(
+    useCallback(() => {
+      if (!withSky || !skyDark) return undefined;
+      setStatusBarStyle('light', true);
+      return () => setStatusBarStyle('dark', true);
+    }, [withSky, skyDark]),
+  );
   // Pages with a top bar start inside the frame below it; the rest clear the status bar themselves.
   const top = barred ? 0 : hero ? 0 : insets.top;
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -127,6 +146,7 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
   );
   return (
     <View style={[styles.page, barred ? styles.shell : { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      {withSky ? sky({ width: winW, edgeY, height: edgeY + radius.panel + space.md }) : null}
       {barred ? (
         // The page panel (Claude-style shell): under the top bar the page sits on a panel with round top corners,
         // one subtle step lighter than the shell behind it, and scrolls inside it, so nothing ever slides under the
@@ -156,6 +176,8 @@ export function Screen({ title, nav, actions, hero, children, withTabBar = true,
             title={title}
             leading={<RoundButton icon="menu" label={t('nav.menu')} onPress={openDrawer} testID="menu-button" />}
             actions={actions}
+            clear={withSky}
+            onDark={withSky && skyDark}
           />
         </View>
       ) : underHeader ? null : <StatusGlass path={path} height={insets.top} />}

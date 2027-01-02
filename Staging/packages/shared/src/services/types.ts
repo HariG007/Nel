@@ -1,3 +1,4 @@
+import type { SkyNow } from '../domain/sky.ts';
 import type { StreakRun } from '../domain/streak.ts';
 import type { StreakLog } from '../domain/streakCalendar.ts';
 import type { CertRank } from '../domain/certificate.ts';
@@ -979,6 +980,11 @@ export interface NelService {
   changePlant(growId: string, plantId: PlantId, key: string): Promise<Result<GrowDetail>>;
   getGrow(id: string): Promise<Result<GrowDetail>>;
   /** Turn the plant's voice on or off, or write today's line yourself (null goes back to the automatic one). */
+  /**
+   * The sky over the grower's city now, for My Garden's header (founder, 2 Jan 2027). City level only; null for a
+   * browse-only account or a city without a reading. The server caches each city for 30 minutes.
+   */
+  getSky(): Promise<Result<SkyNow | null>>;
   /** Plant insights for one grow (PRD 4.5, S58), city level only. Cached 24 hours on the phone. */
   getPlantInsights(growId: string): Promise<Result<PlantInsights>>;
   startPlant(input: StartPlantInput, key: string): Promise<Result<Grow>>;

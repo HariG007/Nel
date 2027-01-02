@@ -5,6 +5,7 @@
  * gaps a real feed has: Mysuru has no mint reports (state average), Tamil Nadu has no mustard-leaf market
  * (card hidden), and cities outside the pilot have no forecast yet.
  */
+import type { SkyWeather } from '../../domain/sky.ts';
 import type { PlantId, FertiliserChoice } from '../../domain/plants.ts';
 import type { Problem } from '../../domain/doctor.ts';
 import { HUBS } from '../../domain/place.ts';
@@ -198,4 +199,24 @@ export function cityWeatherDays(city: string, days: readonly DayKey[]): Array<{ 
     const swing = Math.sin(Number(day.slice(8, 10)) / 4.5 + Number(day.slice(5, 7)));
     return { day, max: Math.round(max + swing * 2.5 + (w('max') - 0.5) * 2), humidity: Math.round(humidity - swing * 7 + (w('hum') - 0.5) * 8) };
   });
+}
+
+/**
+ * The sample sky over a city now: steady for three hours at a time, mostly what the month's normals suggest
+ * (December: dry inland, showers on the Tamil Nadu coast). The live feed will come from a weather service at the
+ * same city level.
+ */
+export function sampleSky(city: string, now: Date): { city: string; weather: SkyWeather; updatedAt: string; sample: true } | null {
+  const normal = CLIMATE[city];
+  if (!normal) return null;
+  const rainChance = normal[3] / 100;
+  const slot = Math.floor(now.getTime() / (3 * 3_600_000));
+  const h = hash(`${city}:sky:${slot}`);
+  let weather: SkyWeather;
+  if (h < rainChance * 0.5) weather = hash(`${city}:sky:${slot}:k`) < 0.25 ? 'storm' : 'rain';
+  else if (h < rainChance) weather = hash(`${city}:sky:${slot}:k`) < 0.5 ? 'drizzle' : 'heavy';
+  else if (h < rainChance + 0.25) weather = 'cloudy';
+  else if (h < rainChance + 0.3) weather = 'fog';
+  else weather = 'clear';
+  return { city, weather, updatedAt: new Date(slot * 3 * 3_600_000).toISOString(), sample: true };
 }

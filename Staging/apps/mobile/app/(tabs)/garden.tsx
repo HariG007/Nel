@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
-import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, type Grow, type Me } from '@nel/shared';
-import { useAppStatus, useGarden, useMe, usePastCrops, useStreakInfo, failureOf } from '../../src/services';
+import { router, useFocusEffect } from 'expo-router';
+import { activeWeatherPause, deviceOnIst, getPlant, harvestIn, harvestRest, istDayKey, type MessageKey, gardenSummary, istMidnightLocal, minutesLeftToday, nextSlot, plantSlots, space, ARCHIVE_DAYS, skyIsDark, type Grow, type Me } from '@nel/shared';
+import { useAppStatus, useGarden, useMe, usePastCrops, useSky, useStreakInfo, failureOf } from '../../src/services';
+import { useDayPhase } from '../../src/lib/sky';
+import { useAppActive } from '../../src/lib/live';
+import { useSystemFlag } from '../../src/lib/a11y';
 import { GardenStreak } from '../../src/features/garden/GardenStreak';
 import { useQueue } from '../../src/state/queue';
 import { usePrefs } from '../../src/state/prefs';
@@ -14,7 +17,7 @@ import { clockText, shortDay } from '../../src/lib/dates';
 import {
   Banner, Card, DotGrid,
   GrassFooter, HEART, EmptyState, ErrorState, GardenAddRow, GardenRow, GardenRowSkeleton, InfoPill, Inset, ListRow,
-  PromoCarousel, RoundButton, Screen, SectionHeader, StreakNudge, type GardenAction, type PromoSlide,
+  PromoCarousel, RoundButton, Screen, SectionHeader, Sky, StreakNudge, type GardenAction, type PromoSlide,
 } from '../../src/ui';
 import { useSponsorBanner } from '../../src/features/sponsors/useSponsorBanner';
 
@@ -32,7 +35,17 @@ export default function GardenScreen() {
   const me = useMe();
   const garden = useGarden();
   const queued = useQueue((s) => s.items.filter((i) => i.state !== 'expired').length);
-  const refresh = () => { me.refetch(); garden.refetch(); };
+  const sky = useSky();
+  const refresh = () => { me.refetch(); garden.refetch(); sky.refetch(); };
+  // The sky over the city (founder, 2 Jan 2027): its weather now and the time of day there. It moves only while
+  // this tab is showing and the app is open; a browse-only account or a missing reading gets the plain sky.
+  const phase = useDayPhase(me.data?.city);
+  const weather = sky.data?.weather ?? 'clear';
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  const appActive = useAppActive();
+  const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
   // The banners (founder, 24 Dec 2026): what the app can do. No subscription offer (founder, 29 Dec 2026).
   const slides: PromoSlide[] = [
     { key: 'snap', tone: 'ink', label: t('promo.snap.label'), title: t('promo.snap.title'), body: t('promo.snap.body'), cta: t('promo.snap.cta'), art: BANNER_ART.camera, onPress: () => router.navigate('/snap') },
@@ -58,6 +71,8 @@ export default function GardenScreen() {
       onRefresh={refresh}
       refreshing={garden.isRefetching}
       grow
+      sky={(g) => <Sky weather={weather} phase={phase} width={g.width} edgeY={g.edgeY} height={g.height} active={focused && appActive} lite={lite} still={reduceMotion} />}
+      skyDark={skyIsDark(phase, weather)}
     >
       <DotGrid />
       {/* Only when there is something queued: an empty row would still take a gap above the first banner. */}

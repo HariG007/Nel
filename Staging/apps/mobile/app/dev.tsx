@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { LOCALES, LOCALE_LABEL, getPlant, type Scenario } from '@nel/shared';
+import { DAY_PHASES, LOCALES, LOCALE_LABEL, SKY_WEATHERS, getPlant, type Scenario } from '@nel/shared';
 import { router } from 'expo-router';
-import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
+import { devAdjustCredits, devExport, devPollPrompt, devSetVersions, devSky, devStreakStory, devWeatherPause, service, useMe } from '../src/services';
+import { useSkyPreview } from '../src/state/skyPreview';
 import { useSession } from '../src/state/session';
 import { useSplashPreview } from '../src/state/splashPreview';
 import { useQueue } from '../src/state/queue';
@@ -27,6 +28,7 @@ const SCENARIOS: Array<{ key: Scenario; label: string }> = [
 export default function DevPanel() {
   const qc = useQueryClient();
   const water = useWaterButtons();
+  const skyPhase = useSkyPreview((s) => s.phase);
   const waterGL = useWaterGLOn();
   const p = usePrefs();
   const t = useT();
@@ -94,6 +96,15 @@ export default function DevPanel() {
           <Chip label="Water GL (reference engine)" icon="water" selected={waterGL} onPress={() => setWaterGL(!waterGL)} />
           <Chip label="Weather pause: on" icon="rainy-outline" selected={false} onPress={() => { devWeatherPause(true, qc); useToast.getState().show('A cyclone pause covers your city for 3 days'); }} />
           <Chip label="Weather pause: off" icon="sunny-outline" selected={false} onPress={() => { devWeatherPause(false, qc); useToast.getState().show('No weather pause'); }} />
+          {/* My Garden's sky (founder, 2 Jan 2027): force the weather and the time of day to check each state. */}
+          {SKY_WEATHERS.map((w) => (
+            <Chip key={w} label={`Sky: ${w}`} icon="rainy-outline" selected={false} onPress={() => { devSky(w, qc); useToast.getState().show(`Sky over your city: ${w}`); }} />
+          ))}
+          <Chip label="Sky: sample" icon="rainy-outline" selected={false} onPress={() => { devSky(null, qc); useToast.getState().show('Sky follows the sample reading'); }} />
+          {DAY_PHASES.map((ph) => (
+            <Chip key={ph} label={`Sky time: ${ph}`} icon="sunny-outline" selected={skyPhase === ph} onPress={() => useSkyPreview.getState().set(ph)} />
+          ))}
+          <Chip label="Sky time: the sun" icon="sunny-outline" selected={skyPhase === null} onPress={() => useSkyPreview.getState().set(null)} />
           <Chip label={t('pl.dev.prompt')} icon="checklist-outline" selected={false} onPress={() => { devPollPrompt(true, qc); useToast.getState().show('The poll card is due in My Garden'); }} />
           <Chip label={t('pv.dev.ready')} icon="download-outline" selected={false} onPress={() => { devExport('ready', qc); useToast.getState().show('Data export is ready'); }} />
           <Chip label={t('pv.dev.expired')} icon="hourglass-outline" selected={false} onPress={() => { devExport('expired', qc); useToast.getState().show('Data export link ran out'); }} />

@@ -77,7 +77,7 @@ export function BarPill({ icon, label, onPress, testID }: { icon: IconName; labe
 }
 
 /** The small title in the bar fades in when it appears; Lite mode and Reduce Motion show it at once. */
-function SmallTitle({ text, heading }: { text: string; heading: boolean }) {
+function SmallTitle({ text, heading, onDark = false }: { text: string; heading: boolean; onDark?: boolean }) {
   const lite = usePrefs((s) => s.lite);
   const reduceMotion = useSystemFlag('reduceMotion');
   const still = lite || reduceMotion;
@@ -94,7 +94,7 @@ function SmallTitle({ text, heading }: { text: string; heading: boolean }) {
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [6, 0] });
   return (
     <Animated.View testID="bar-title" style={{ opacity: v, transform: [{ translateY }] }}>
-      <Txt variant="h3" numberOfLines={1} accessibilityRole={heading ? 'header' : undefined}>{text}</Txt>
+      <Txt variant="h3" numberOfLines={1} tone={onDark ? 'textOnPrimary' : 'text'} accessibilityRole={heading ? 'header' : undefined}>{text}</Txt>
     </Animated.View>
   );
 }
@@ -103,7 +103,7 @@ function SmallTitle({ text, heading }: { text: string; heading: boolean }) {
  * The row inside a top bar: a round button on the left, the title next to it, round actions on the right.
  * `showTitle` is false only on Watch while its large title line is in view.
  */
-export function BarRow({ leading, title, titleNode, showTitle, titleIsHeading = false, actions }: {
+export function BarRow({ leading, title, titleNode, showTitle, titleIsHeading = false, actions, onDark = false }: {
   leading?: ReactNode;
   title?: string;
   /** A richer title in place of the words (a chat: who, their plant and day); the words stay the bar's name. */
@@ -112,12 +112,14 @@ export function BarRow({ leading, title, titleNode, showTitle, titleIsHeading = 
   /** True when the bar's title is the page's heading (everywhere except Watch, whose large title is). */
   titleIsHeading?: boolean;
   actions?: ReactNode;
+  /** The title in light text, over a dark sky (My Garden at night or in a storm). */
+  onDark?: boolean;
 }) {
   return (
     <View style={styles.row}>
       {leading}
       <View style={[styles.titleBox, !leading && styles.titleNoLead]}>
-        {titleNode ?? (showTitle && title ? <SmallTitle key={title} text={title} heading={titleIsHeading} /> : null)}
+        {titleNode ?? (showTitle && title ? <SmallTitle key={title} text={title} heading={titleIsHeading} onDark={onDark} /> : null)}
       </View>
       {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>
@@ -129,20 +131,24 @@ export function BarRow({ leading, title, titleNode, showTitle, titleIsHeading = 
  * button). The page title lives here from the start (no large title that collapses into it; only Watch keeps
  * one, in its own header). Content scrolls inside the page panel below (Screen), never under the bar.
  */
-export function TopBar({ testID, leading, title, titleNode, actions }: {  /** Test id of the bar: `${testID}-solid`. */
+export function TopBar({ testID, leading, title, titleNode, actions, clear = false, onDark = false }: {  /** Test id of the bar: `${testID}-solid`. */
   testID: string;
   leading?: ReactNode;
   title?: string;
   titleNode?: ReactNode;
   actions?: ReactNode;
+  /** No colour of its own: a sky behind it shows through (My Garden). */
+  clear?: boolean;
+  /** Light title text over a dark sky. */
+  onDark?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <View
       testID={`${testID}-solid`}
-      style={[styles.solid, { height: insets.top + HEADER_BAR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
+      style={[clear ? null : styles.solid, { height: insets.top + HEADER_BAR, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
     >
-      <BarRow leading={leading} title={title} titleNode={titleNode} showTitle titleIsHeading actions={actions} />
+      <BarRow leading={leading} title={title} titleNode={titleNode} showTitle titleIsHeading actions={actions} onDark={onDark} />
     </View>
   );
 }

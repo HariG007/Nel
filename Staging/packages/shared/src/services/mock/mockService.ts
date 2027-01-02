@@ -55,7 +55,8 @@ import { certificateEligible, certificateIssuedOn, certificateNumber, isCertific
 import { monthlyScore, rankBoard, type MonthStats } from '../../domain/progression.ts';
 import { checkFeedback, eraseOn, FEEDBACK_PER_DAY, keepScreenshot, type FeedbackContext, type FeedbackInput } from '../../domain/account.ts';
 import { badgeShelf, cheersInWeek, newlyEarned, sunriseCheers, type BadgeShelf, type BadgeStats } from '../../domain/badges.ts';
-import { sampleInsights } from './insights.ts';
+import { sampleInsights, sampleSky } from './insights.ts';
+import type { SkyNow, SkyWeather } from '../../domain/sky.ts';
 import { emptyReactions, ownInsights, sampleHealth, sampleMinute } from './myInsights.ts';
 import { meanHealth, readyWindow, weekOf, windowDays, type CareRecord, type FinishedGrow } from '../../domain/myInsights.ts';
 import { SOON_GAMES, splashBonusOpen, splashReward, splashSchedule, splashScore, splashTimingOk } from '../../domain/splash.ts';
@@ -150,7 +151,7 @@ function detailOf(g: Grow, today: string): GrowDetail {
   };
 }
 
-export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
+export function createMockService(initial: Partial<MockOptions> = {}): NelService & { options: MockOptions; reset(): void; devSetDay(growId: string, day: number): void; devFeedbackInbox(): Array<FeedbackInput & { id: string; at: string; context: FeedbackContext; status: 'new' }>; devAdjustCredits(amount: number, note: string): void; devExport(to: 'ready' | 'expired'): void; devSetVersions(min: string, latest: string): void; devPollPrompt(on: boolean): void; devWeatherPause(on: boolean): void; devSky(w: SkyWeather | null): void; devStreakStory(kind: 'continue' | 'freeze' | 'broken' | 'pause' | 'repair'): void; devAdRewarded(sessionId: string, txId: string): boolean } {
   const options: MockOptions = { scenario: 'normal', latencyMs: 250, now: () => new Date(), ...initial };
   const today = () => istDayKey(options.now());
   /** The feed share (founder, 29 Dec 2026): weekly shares used, milestones reached and posted, picture fingerprints. */
@@ -188,6 +189,7 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
   let versions = { min: '0.1.0', latest: '0.1.0' };
   /** Preview: a regional weather pause the console declared (PRD 16.5). */
   let weatherPause: WeatherPause | null = null;
+  let skyOverride: SkyWeather | null = null;
   /** When grower searches ran (rate limit, PRD 16.2). */
   let searchTimes: number[] = [];
   /** Grower chats (PRD 7.13): messages as stored (masked already) and how many chats I started today. */
@@ -1135,6 +1137,14 @@ export function createMockService(initial: Partial<MockOptions> = {}): NelServic
       r.reaction = reaction;
       return { ok: true, data: { ...r } };
     }),
+    getSky: () => run<SkyNow | null>(() => {
+      if (me.browseOnly || !me.city) return { ok: true, data: null };
+      const base = sampleSky(me.city, options.now());
+      if (!base) return { ok: true, data: null };
+      return { ok: true, data: skyOverride ? { ...base, weather: skyOverride, updatedAt: options.now().toISOString() } : base };
+    }),
+    /** Preview only: force the sky over your city (null goes back to the sample reading). */
+    devSky: (w: SkyWeather | null) => { skyOverride = w; },
     getAppStatus: () => run<AppStatus>(() => ({ ok: true, data: status() }), undefined, { whileSuspended: true, config: true }),
     /** Preview only: a cyclone pause over your city for today and the next 2 days (PRD 16.5), or none. */
     devWeatherPause: (on: boolean) => {

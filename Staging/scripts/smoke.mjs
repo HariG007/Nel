@@ -1598,6 +1598,45 @@ try {
     if (await page.getByText('What should Nel add for your city?').count()) errors.push('My Garden should not ask the marketplace poll');
     await scrollTop();
   }
+  // My Garden's sky (founder, 2 Jan 2027): the time of day at the city and the weather over it, behind the header.
+  {
+    const skyState = async (chips, want, name) => {
+      await openDev();
+      for (const c of chips) await tapTop(c);
+      await page.goBack();
+      await page.waitForTimeout(300);
+      await tap('Garden', 'tab');
+      const el = page.locator(`[data-testid="${want}"]`).first();
+      await el.waitFor({ state: 'attached', timeout: 8000 }).catch(() => errors.push(`My Garden's header should show the sky ${want}`));
+      await page.waitForTimeout(1600);
+      await shot(name);
+    };
+    await skyState(['Sky: storm', 'Sky time: night'], 'sky-night-storm', 'garden-sky-night-storm');
+    {
+      // Light title over the dark sky; the sky sits behind the bar (it never takes a tap).
+      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => getComputedStyle(n.querySelector('div,span') ?? n).color).catch(() => '');
+      if (!/rgb\(255, 255, 255\)/.test(tone)) errors.push(`the Garden title should turn light over a night sky (${tone})`);
+      const pe = await page.locator('[data-testid="sky-night-storm"]').first().evaluate((n) => getComputedStyle(n).pointerEvents).catch(() => '');
+      if (pe && pe !== 'none') errors.push(`the sky should never take a tap (${pe})`);
+      await page.locator('[data-testid="garden-search"]:visible').first().click({ timeout: 4000 }).catch(() => errors.push('the search button should still work over the sky'));
+      await page.waitForTimeout(500);
+      await page.goBack();
+      await page.waitForTimeout(400);
+    }
+    await skyState(['Sky: rain', 'Sky time: morning'], 'sky-morning-rain', 'garden-sky-morning-rain');
+    await skyState(['Sky: fog', 'Sky time: evening'], 'sky-evening-fog', 'garden-sky-evening-fog');
+    await skyState(['Sky: clear', 'Sky time: afternoon'], 'sky-afternoon-clear', 'garden-sky-afternoon-clear');
+    {
+      const tone = await page.locator('[data-testid="bar-title"]:visible').first().evaluate((n) => getComputedStyle(n.querySelector('div,span') ?? n).color).catch(() => '');
+      if (/rgb\(255, 255, 255\)/.test(tone)) errors.push('the Garden title should be dark over a day sky');
+    }
+    // Back to the sample reading and the real sun.
+    await openDev();
+    await tapTop('Sky: sample');
+    await tapTop('Sky time: the sun');
+    await page.goBack();
+    await page.waitForTimeout(300);
+  }
   await tap('Play', 'tab');
   // Part 30 (S34): polls (results only after voting), Notify me, a growers-only question, closed results, the ideas board.
   {

@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMockService, istDayKey, normalizeSearch, parseMyWeek, SEARCH_MIN_CHARS, type MyInsights, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type AskAnswered, type AskBoard, type AskInput, type AskQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
+import { createMockService, istDayKey, parseSkyNow, SKY_REFRESH_MS, type SkyWeather, normalizeSearch, parseMyWeek, SEARCH_MIN_CHARS, type MyInsights, type CheerReaction, type FailReason, type HarvestAmount, type MoveKind, type Scenario, type AreaInput, type CaptureContext, type CaptureMeta, type CheckInOutcome, type Stage, type CareTask, type FertiliserChoice, type GrowDetail, type OnboardingInput, type PrivacyMode, type Result, type Settings, type StartPlantInput, type ServiceErrorKind, type PlantId, type BoardScope, type StakePick, type WeatherStake, type ReportReason, type CheerState, type FeedbackContext, type FeedbackInput, type LeaveReason, type LedgerFilter, type InboxItem, type PrivacyCenter, type ConsentKey, type Consents, type SendSnapInput, type ReceivedSnap, type Poll, type Idea, type InsightRange, type GamesHub, type GrowerHit, type ChatSummary, type ChatThread, type LearnHub, type LearnItem, type ShareInput, type SponsorSlot, type QnaBoard, type QnaQuestion, type AskAnswered, type AskBoard, type AskInput, type AskQuestion, type ChatStart, type ChatSend, type ContactKind, type MascotId, type Me, type Certificate, type TalkPage, type TalkPost, type TalkPostInput, type TalkRooms, type TalkSort, type MythDeck, type Verdict } from '@nel/shared';
 import { useSeenPosts } from '../state/seenPosts';
 import { usePrefs } from '../state/prefs';
 import { useQueue, type QueuedSnap } from '../state/queue';
@@ -1442,6 +1442,31 @@ export function useRecordInterest() {
 }
 
 /** Preview only: treat the garden as past Day 5, so the My Garden poll card shows. */
+
+/**
+ * The sky over your city for My Garden's header (founder, 2 Jan 2027), asked again every 30 minutes while the app
+ * is open. Read tolerantly: a missing, broken or stale reading gives null, and the header shows the plain sky.
+ */
+export function useSky() {
+  const scenario = useScenario();
+  return useQuery({
+    queryKey: ['sky', scenario],
+    queryFn: async () => {
+      const raw = await call(scenario, () => service.getSky());
+      return raw ? parseSkyNow(raw, new Date()) : null;
+    },
+    staleTime: SKY_REFRESH_MS,
+    refetchInterval: SKY_REFRESH_MS,
+    refetchIntervalInBackground: false,
+    retry: 1,
+  });
+}
+
+/** Preview only: force the sky over your city (null goes back to the sample reading). */
+export function devSky(w: SkyWeather | null, qc: ReturnType<typeof useQueryClient>) {
+  service.devSky(w);
+  qc.invalidateQueries({ queryKey: ['sky'] });
+}
 
 /** Preview only: a regional weather pause over your city (PRD 16.5). */
 export function devWeatherPause(on: boolean, qc: ReturnType<typeof useQueryClient>) {
