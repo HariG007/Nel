@@ -433,11 +433,14 @@ async function scenario(label) {
   await page.waitForTimeout(300);
 }
 
+const RUN_THEME = process.env.SMOKE_THEME === 'dark' ? 'dark' : 'dark'; // TEMPORARY: one full run in the night theme
+
 try {
   // The run starts in the day theme whatever the hour in Bengaluru (the night theme has its own check at the end).
-  await page.addInitScript(() => {
-    try { if (!localStorage.getItem('nel.themeHint.v1')) localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: 'light' })); } catch { /* private mode */ }
-  });
+  // SMOKE_THEME=dark runs every screen in the night theme instead, for a full review of it.
+  await page.addInitScript((theme) => {
+    try { if (!localStorage.getItem('nel.themeHint.v1')) localStorage.setItem('nel.themeHint.v1', JSON.stringify({ city: 'Bengaluru', force: theme })); } catch { /* private mode */ }
+  }, RUN_THEME);
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   // The opening moment ("Rise"): the letters rise into the pill, the leaf opens, the tagline settles, a glint runs up
   // the l and flares at its tip; then it lifts away by itself. Watched from the moment it mounts: mid-rise, the leaf
