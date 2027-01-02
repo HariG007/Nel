@@ -3,6 +3,7 @@ import { AppState, DevSettings, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
 import { dayPhase, HUBS, themeForPhase, themeMode } from '@nel/shared';
 import { useMe } from '../services';
+import { useSession } from '../state/session';
 import { readThemeHint, saveThemeHint } from './hint';
 
 /** After this long away, coming back into a different part of the day reloads quietly into the right theme. */
@@ -24,9 +25,8 @@ export function reloadApp(): void {
  * or back), reloads so every screen builds its styles in the right theme. A preview override wins.
  */
 export function ThemeSync() {
-  const me = useMe();
-  const city = me.data?.city ?? null;
-  useEffect(() => { if (city) saveThemeHint({ city }); }, [city]);
+  // The account is asked for only once signed up: before that there is no city to remember.
+  const onboarded = useSession((s) => s.stage === 'onboarded');
   useEffect(() => {
     let away = 0;
     const sub = AppState.addEventListener('change', (s) => {
@@ -43,5 +43,13 @@ export function ThemeSync() {
     });
     return () => sub.remove();
   }, []);
+  return onboarded ? <RememberCity /> : null;
+}
+
+/** Remembers the grower's city hub for the next start (the city name only). */
+function RememberCity() {
+  const me = useMe();
+  const city = me.data?.city ?? null;
+  useEffect(() => { if (city) saveThemeHint({ city }); }, [city]);
   return null;
 }
