@@ -2520,3 +2520,8 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
 - On Android the window height leaves out the status bar, so a full-height sheet stopped one status bar short of the
   top. The Sheet now measures the modal's area (the whole screen) and uses the window height only until then; a
   keyboard that resizes the window never shrinks it.
+
+## A tap outside a half-open sheet closes it (founder, 2 Jan 2027)
+- Every bottom sheet closes on a tap on the dimmed area. On a sheet that can grow, the still scroller reaches up over
+  that area at the start height, so its room above the content now answers a tap the same way (a drag still grows
+  the sheet). Screen readers keep the dimmed area's own Close button.

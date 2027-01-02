@@ -42,6 +42,9 @@ type SheetScrollLink = {
   onDetach: () => void;
   /** Keeps a SheetFooter at the bottom you can see while the sheet sits at its start height. */
   footerShift: Animated.AnimatedInterpolation<number>;
+  /** A tap in the room above the content (the dimmed area over a sheet that has not grown yet) closes the sheet. */
+  outside: () => void;
+  outsideLabel: string;
 };
 const SheetScrollContext = createContext<SheetScrollLink | null>(null);
 
@@ -80,7 +83,7 @@ export function SheetScrollView({ children, onLayout, onContentSizeChange, onScr
         keyboardShouldPersistTaps="handled"
         {...rest}
         style={[style, { transform: [{ translateY: link.counter }] }]}
-        contentContainerStyle={link.top || link.bottom ? { paddingTop: link.top, paddingBottom: link.bottom } : undefined}
+        contentContainerStyle={link.bottom ? { paddingBottom: link.bottom } : undefined}
         bounces={false}
         overScrollMode="never"
         scrollEventThrottle={16}
@@ -92,6 +95,21 @@ export function SheetScrollView({ children, onLayout, onContentSizeChange, onScr
         onContentSizeChange={onContentSizeChange}
         onScroll={onScrollEvent}
       >
+        {/* The room above the content. The still scroller reaches up over the dimmed area while the sheet sits at its
+            start height, so this room answers taps there the way the dimmed area would: it closes the sheet (founder,
+            2 Jan 2027). A drag still scrolls, so it grows the sheet. Screen readers use the dimmed area's own Close. */}
+        {link.top > 0 ? (
+          <Pressable
+            onPress={link.outside}
+            style={{ height: link.top }}
+            accessibilityRole="none"
+            accessibilityLabel={link.outsideLabel}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+            testID="sheet-outside"
+          />
+        ) : null}
         {/* The content itself is measured here, without the room above it. */}
         <View style={contentContainerStyle} onLayout={(e) => link.onContent(e.nativeEvent.layout.height)}>{children}</View>
       </Animated.ScrollView>
@@ -383,8 +401,10 @@ export function Sheet({ visible, onClose, title, children, scroll = true, start 
     snap: delta > 0 ? [delta] : undefined,
     counter,
     footerShift: counter,
+    outside: () => live.current.onClose(),
+    outsideLabel: t('common.close'),
     ...reports,
-  }), [contentGesture, scrollY, delta, geo.pad, counter, reports]);
+  }), [contentGesture, scrollY, delta, geo.pad, counter, reports, t]);
 
   // Until the panel is measured it waits a full screen below, so it never flashes in place.
   const shown = geo.grows ? geo.full : panelH;

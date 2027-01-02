@@ -2682,7 +2682,23 @@ try {
   await page.getByText("Today's care").first().waitFor({ timeout: 8000 }).catch(() => errors.push('closing the sheet should return to the hub'));
   await tapRx('button', /^Market price:/);
   await page.getByText('Microgreens are not sold at mandis', { exact: false }).first().waitFor({ timeout: 8000 }).catch(() => errors.push('mustard price should say it is the mature leaf'));
-  await closeInsight();
+  {
+    // A tap on the dimmed area above a half-open sheet closes it (founder, 2 Jan 2027), also where the still
+    // scroller reaches up over it.
+    const vh = page.viewportSize()?.height ?? 844;
+    await page.waitForTimeout(600);
+    const box = await page.locator('[data-testid="sheet-panel"]:visible').last().boundingBox().catch(() => null);
+    if (!box || box.y < vh * 0.4) errors.push(`the price sheet should open at half the screen (top at ${box?.y})`);
+    const y = Math.round((box ? box.y : vh * 0.5) - 60);
+    const hit = await page.evaluate(([x, yy]) => { const el = document.elementFromPoint(x, yy); let a = el; while (a && !(a.getAttribute && a.getAttribute('data-testid'))) a = a.parentElement; return a ? a.getAttribute('data-testid') : (el ? el.tagName : 'nothing'); }, [195, y]);
+    await page.mouse.click(195, y);
+    await page.waitForTimeout(900);
+    if (await page.locator('[data-testid="sheet-panel"]:visible').count()) {
+      errors.push(`a tap above a half-open sheet should close it (hit ${hit} at y=${y})`);
+      await closeInsight();
+    }
+    await page.getByText("Today's care").first().waitFor({ timeout: 6000 }).catch(() => errors.push('tapping outside the price sheet should return to the hub'));
+  }
   // Plant SOS is descoped (founder, 29 Dec 2026): the plant page has no Ask for help.
   if (await page.getByRole('button', { name: /^Ask for help\./ }).count()) errors.push('the plant page should have no Plant SOS');
   // Part 36: the mustard hub lists growers of the same plant; a chat that exists opens (Karthik, Priya's request).
