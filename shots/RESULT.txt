@@ -1,0 +1,5 @@
+errors: 2
+My Garden should not ask the marketplace poll
+once read, the card line should not come back
+
+console errors (not failing): 0

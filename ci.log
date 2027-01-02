@@ -1,0 +1,3495 @@
+== npm install
+
+added 591 packages in 24s
+== expo install --fix
+The following packages should be updated for best compatibility with the installed expo version:
+  react-native-gesture-handler@3.5.2 - expected version: ~3.3.0
+  react-native-svg@15.16.2 - expected version: 15.16.0
+  react-native-view-shot@6.4.1 - expected version: 6.1.1
+  react-native-webview@17.2.0 - expected version: 14.0.1
+Your project may not work correctly until you install the expected versions of the packages.
+› Installing 4 SDK 58.0.0 compatible native modules using npm
+> npm install
+
+added 6 packages, removed 4 packages, and audited 596 packages in 3s
+
+56 packages are looking for funding
+  run `npm fund` for details
+
+7 vulnerabilities (5 moderate, 2 high)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+== versions
+{
+ "deps": {
+  "@expo-google-fonts/lora": "*",
+  "@expo-google-fonts/noto-sans-kannada": "*",
+  "@expo-google-fonts/noto-sans-tamil": "*",
+  "@expo-google-fonts/plus-jakarta-sans": "*",
+  "@expo/metro-runtime": "*",
+  "@expo/vector-icons": "*",
+  "@nel/shared": "*",
+  "@react-native-async-storage/async-storage": "2.2.0",
+  "@tanstack/react-query": "^5.0.0",
+  "expo": "latest",
+  "expo-asset": "*",
+  "expo-audio": "*",
+  "expo-blur": "*",
+  "expo-camera": "*",
+  "expo-constants": "*",
+  "expo-file-system": "*",
+  "expo-font": "*",
+  "expo-glass-effect": "*",
+  "expo-haptics": "*",
+  "expo-image-manipulator": "*",
+  "expo-image-picker": "*",
+  "expo-linear-gradient": "*",
+  "expo-linking": "*",
+  "expo-location": "*",
+  "expo-network": "*",
+  "expo-notifications": "*",
+  "expo-print": "*",
+  "expo-router": "*",
+  "expo-sharing": "*",
+  "expo-splash-screen": "*",
+  "expo-status-bar": "*",
+  "expo-updates": "*",
+  "jpeg-js": "^0.4.4",
+  "react": "19.3.0",
+  "react-dom": "19.3.0",
+  "react-native": "0.88.2",
+  "react-native-gesture-handler": "~3.3.0",
+  "react-native-safe-area-context": "*",
+  "react-native-screens": "*",
+  "react-native-svg": "15.16.0",
+  "react-native-view-shot": "6.1.1",
+  "react-native-web": "~0.21.4",
+  "react-native-webview": "14.0.1",
+  "zustand": "^5.0.0"
+ },
+ "dev": {
+  "@types/react": "*",
+  "typescript": "*"
+ }
+}
+== photos
+downloaded micro-1.jpg (176 KB)
+downloaded balcony-2.jpg (404 KB)
+downloaded hero-field.jpg (404 KB)
+downloaded herb.jpg (120 KB)
+downloaded coriander.jpg (72 KB)
+downloaded micro-2.jpg (92 KB)
+downloaded balcony-1.jpg (388 KB)
+== icon fonts
+166 icons present in both fonts as NelSymbols_2f1d4625 and NelSymbolsFill_2f1d4625
+== tests
+
+> nel@0.1.0 test
+> npm run test --workspace @nel/shared
+
+
+> @nel/shared@0.1.0 test
+> node --experimental-strip-types --no-warnings --test "tests/*.test.ts"
+
+TAP version 13
+# Subtest: every text tone reads on every page surface (4.5:1)
+ok 1 - every text tone reads on every page surface (4.5:1)
+  ---
+  duration_ms: 2.630451
+  type: 'test'
+  ...
+# Subtest: tinted pairs: pills, banners and buttons (4.5:1)
+ok 2 - tinted pairs: pills, banners and buttons (4.5:1)
+  ---
+  duration_ms: 0.419323
+  type: 'test'
+  ...
+# Subtest: streak splash backgrounds: white words read on every daily colour
+ok 3 - streak splash backgrounds: white words read on every daily colour
+  ---
+  duration_ms: 7.756311
+  type: 'test'
+  ...
+# Subtest: feedback needs a topic of its own kind; the comment is optional and capped at 1,000 characters
+ok 4 - feedback needs a topic of its own kind; the comment is optional and capped at 1,000 characters
+  ---
+  duration_ms: 8.535426
+  type: 'test'
+  ...
+# Subtest: delete: the confirm word in any case, a 7-day grace, and one gentle alternative per reason
+ok 5 - delete: the confirm word in any case, a 7-day grace, and one gentle alternative per reason
+  ---
+  duration_ms: 0.619196
+  type: 'test'
+  ...
+# Subtest: service: feedback reaches the admin inbox with its context, five a day at most
+ok 6 - service: feedback reaches the admin inbox with its context, five a day at most
+  ---
+  duration_ms: 83.200381
+  type: 'test'
+  ...
+# Subtest: service: deleting pauses the account for 7 days; signing in again restores it
+ok 7 - service: deleting pauses the account for 7 days; signing in again restores it
+  ---
+  duration_ms: 17.225671
+  type: 'test'
+  ...
+# Subtest: service: a paused account can still send feedback, log out and delete itself
+ok 8 - service: a paused account can still send feedback, log out and delete itself
+  ---
+  duration_ms: 19.494065
+  type: 'test'
+  ...
+# Subtest: no raw colours in screens and components: tokens only
+ok 9 - no raw colours in screens and components: tokens only
+  ---
+  duration_ms: 5.084863
+  type: 'test'
+  ...
+# Subtest: every Pressable has a role, and a label unless its text is the label
+ok 10 - every Pressable has a role, and a label unless its text is the label
+  ---
+  duration_ms: 18.15725
+  type: 'test'
+  ...
+# Subtest: no English copy typed into screens: every label, title and body comes from t()
+ok 11 - no English copy typed into screens: every label, title and body comes from t()
+  ---
+  duration_ms: 23.523066
+  type: 'test'
+  ...
+# Subtest: every icon name written in a screen is in the icon map
+ok 12 - every icon name written in a screen is in the icon map
+  ---
+  duration_ms: 12.958834
+  type: 'test'
+  ...
+# Subtest: the launch splash draws the pill at the native launch image's width, so the hand-off is seamless
+ok 13 - the launch splash draws the pill at the native launch image's width, so the hand-off is seamless
+  ---
+  duration_ms: 0.648491
+  type: 'test'
+  ...
+# Subtest: a sheet scrolls only through SheetScrollView, so every sheet grows to full height and pulls down to close
+ok 14 - a sheet scrolls only through SheetScrollView, so every sheet grows to full height and pulls down to close
+  ---
+  duration_ms: 3.652179
+  type: 'test'
+  ...
+# Subtest: versions compare number by number
+ok 15 - versions compare number by number
+  ---
+  duration_ms: 3.745684
+  type: 'test'
+  ...
+# Subtest: update gate: force below the minimum, nudge once per newer version, never block without a status
+ok 16 - update gate: force below the minimum, nudge once per newer version, never block without a status
+  ---
+  duration_ms: 0.368058
+  type: 'test'
+  ...
+# Subtest: help search: every word must match, question matches first, all when empty
+ok 17 - help search: every word must match, question matches first, all when empty
+  ---
+  duration_ms: 2.330321
+  type: 'test'
+  ...
+# Subtest: screenshots go only with problem reports and must be a real picture
+ok 18 - screenshots go only with problem reports and must be a real picture
+  ---
+  duration_ms: 0.293187
+  type: 'test'
+  ...
+# Subtest: service: app status is served even in maintenance and while paused; other calls wait
+ok 19 - service: app status is served even in maintenance and while paused; other calls wait
+  ---
+  duration_ms: 45.310986
+  type: 'test'
+  ...
+# Subtest: limits from the server: nonsense keeps the default, min never above max
+ok 20 - limits from the server: nonsense keeps the default, min never above max
+  ---
+  duration_ms: 2.498886
+  type: 'test'
+  ...
+# Subtest: an unknown state reads as asked; the dots follow the state
+ok 21 - an unknown state reads as asked; the dots follow the state
+  ---
+  duration_ms: 0.335726
+  type: 'test'
+  ...
+# Subtest: a question: cleaned, masked, within length, one open at a time, not paused
+ok 22 - a question: cleaned, masked, within length, one open at a time, not paused
+  ---
+  duration_ms: 3.73887
+  type: 'test'
+  ...
+# Subtest: a near-copy of an answered question points to it, unless the person asks anyway
+ok 23 - a near-copy of an answered question points to it, unless the person asks anyway
+  ---
+  duration_ms: 0.661405
+  type: 'test'
+  ...
+# Subtest: edit and take back only on your own question, before a farmer starts
+ok 24 - edit and take back only on your own question, before a farmer starts
+  ---
+  duration_ms: 0.298778
+  type: 'test'
+  ...
+# Subtest: the answer-by day counts IST days
+ok 25 - the answer-by day counts IST days
+  ---
+  duration_ms: 0.612664
+  type: 'test'
+  ...
+# Subtest: answered order: your plants first, then most me too, then newest
+ok 26 - answered order: your plants first, then most me too, then newest
+  ---
+  duration_ms: 11.469504
+  type: 'test'
+  ...
+# Subtest: farmer names: first names without titles, then how many more
+ok 27 - farmer names: first names without titles, then how many more
+  ---
+  duration_ms: 0.488482
+  type: 'test'
+  ...
+# Subtest: sample service: answered first, then ask, edit, take back, one open at a time
+ok 28 - sample service: answered first, then ask, edit, take back, one open at a time
+  ---
+  duration_ms: 42.798335
+  type: 'test'
+  ...
+# Subtest: sample service: a farmer starting locks the question; me too counts once
+ok 29 - sample service: a farmer starting locks the question; me too counts once
+  ---
+  duration_ms: 20.20708
+  type: 'test'
+  ...
+# Subtest: every new Ask a farmer message reads in Tamil and Kannada
+ok 30 - every new Ask a farmer message reads in Tamil and Kannada
+  ---
+  duration_ms: 0.475187
+  type: 'test'
+  ...
+# Subtest: the PRD 6.4 watcher badges and the grower milestones, each with its goal
+ok 31 - the PRD 6.4 watcher badges and the grower milestones, each with its goal
+  ---
+  duration_ms: 2.391204
+  type: 'test'
+  ...
+# Subtest: shelf: earned first (newest first), then under way (closest first), then not started
+ok 32 - shelf: earned first (newest first), then under way (closest first), then not started
+  ---
+  duration_ms: 31.438626
+  type: 'test'
+  ...
+# Subtest: a reached goal counts as earned; a recorded badge stays earned after the streak breaks
+ok 33 - a reached goal counts as earned; a recorded badge stays earned after the streak breaks
+  ---
+  duration_ms: 0.42305
+  type: 'test'
+  ...
+# Subtest: bad numbers never break the shelf
+ok 34 - bad numbers never break the shelf
+  ---
+  duration_ms: 0.357417
+  type: 'test'
+  ...
+# Subtest: newly earned: goals reached but not recorded yet
+ok 35 - newly earned: goals reached but not recorded yet
+  ---
+  duration_ms: 5.481604
+  type: 'test'
+  ...
+# Subtest: Mist Captain counts the 7 IST days ending today; Sunrise Cheerer counts cheers before 10 am IST
+ok 36 - Mist Captain counts the 7 IST days ending today; Sunrise Cheerer counts cheers before 10 am IST
+  ---
+  duration_ms: 0.713962
+  type: 'test'
+  ...
+# Subtest: streak note: best yet, the best so far, or nothing; zero is never a best
+ok 37 - streak note: best yet, the best so far, or nothing; zero is never a best
+  ---
+  duration_ms: 0.440402
+  type: 'test'
+  ...
+# Subtest: service: the badge shelf follows the account, and a new account starts with none
+ok 38 - service: the badge shelf follows the account, and a new account starts with none
+  ---
+  duration_ms: 59.719575
+  type: 'test'
+  ...
+# Subtest: scrolling down past the top hides once; more down changes nothing
+ok 39 - scrolling down past the top hides once; more down changes nothing
+  ---
+  duration_ms: 4.971612
+  type: 'test'
+  ...
+# Subtest: jitter under the travel threshold never flips the bar
+ok 40 - jitter under the travel threshold never flips the bar
+  ---
+  duration_ms: 3.291866
+  type: 'test'
+  ...
+# Subtest: up arms the show once; the timer shows it
+ok 41 - up arms the show once; the timer shows it
+  ---
+  duration_ms: 0.288959
+  type: 'test'
+  ...
+# Subtest: turning down again before the half second cancels the show
+ok 42 - turning down again before the half second cancels the show
+  ---
+  duration_ms: 0.263051
+  type: 'test'
+  ...
+# Subtest: the top and the end always show; a pull to refresh too
+ok 43 - the top and the end always show; a pull to refresh too
+  ---
+  duration_ms: 1.541558
+  type: 'test'
+  ...
+# Subtest: bad input changes nothing
+ok 44 - bad input changes nothing
+  ---
+  duration_ms: 0.394687
+  type: 'test'
+  ...
+# Subtest: reset shows a hidden bar and cancels a waiting show
+ok 45 - reset shows a hidden bar and cancels a waiting show
+  ---
+  duration_ms: 4.311149
+  type: 'test'
+  ...
+# Subtest: 10k events stay O(1) each
+ok 46 - 10k events stay O(1) each
+  ---
+  duration_ms: 15.935106
+  type: 'test'
+  ...
+# Subtest: watcher score: streak days and distinct growers, with caps (no Freeze rescues, no SOS tips)
+ok 47 - watcher score: streak days and distinct growers, with caps (no Freeze rescues, no SOS tips)
+  ---
+  duration_ms: 1.522482
+  type: 'test'
+  ...
+# Subtest: watcher ranking: ties break on streak days, then growers, then the earlier last cheer; full ties share a rank
+ok 48 - watcher ranking: ties break on streak days, then growers, then the earlier last cheer; full ties share a rank
+  ---
+  duration_ms: 1.196584
+  type: 'test'
+  ...
+# Subtest: the month resets at 00:00 IST on the 1st
+ok 49 - the month resets at 00:00 IST on the 1st
+  ---
+  duration_ms: 0.929846
+  type: 'test'
+  ...
+# Subtest: rank movement, Rising Stars and reward eligibility
+ok 50 - rank movement, Rising Stars and reward eligibility
+  ---
+  duration_ms: 0.689056
+  type: 'test'
+  ...
+# Subtest: which boards show: opt-in groups need joining, area boards need an area; private mode keeps you off public boards
+ok 51 - which boards show: opt-in groups need joining, area boards need an area; private mode keeps you off public boards
+  ---
+  duration_ms: 0.376924
+  type: 'test'
+  ...
+# Subtest: layout: podium, list to 20, and the rows around you further down
+ok 52 - layout: podium, list to 20, and the rows around you further down
+  ---
+  duration_ms: 0.635456
+  type: 'test'
+  ...
+# Subtest: Sprout+ numbers: points to pass and top percent
+ok 53 - Sprout+ numbers: points to pass and top percent
+  ---
+  duration_ms: 0.26789
+  type: 'test'
+  ...
+# Subtest: service: city board is ranked with movement; private mode takes you off but keeps your score
+ok 54 - service: city board is ranked with movement; private mode takes you off but keeps your score
+  ---
+  duration_ms: 50.322664
+  type: 'test'
+  ...
+# Subtest: service: society needs joining; watchers board; hall of fame keeps the top 10 of closed months
+ok 55 - service: society needs joining; watchers board; hall of fame keeps the top 10 of closed months
+  ---
+  duration_ms: 26.869276
+  type: 'test'
+  ...
+# Subtest: rank reveal: tiers by rank, the roll start, and when it plays
+ok 56 - rank reveal: tiers by rank, the roll start, and when it plays
+  ---
+  duration_ms: 1.193739
+  type: 'test'
+  ...
+# Subtest: colour maths: hsv of pure colours
+ok 57 - colour maths: hsv of pure colours
+  ---
+  duration_ms: 5.393369
+  type: 'test'
+  ...
+# Subtest: each plant has its own colour profile (PRD 16.3)
+ok 58 - each plant has its own colour profile (PRD 16.3)
+  ---
+  duration_ms: 9.858285
+  type: 'test'
+  ...
+# Subtest: frame stats: dark, sharp, blank, backlit, glare
+ok 59 - frame stats: dark, sharp, blank, backlit, glare
+  ---
+  duration_ms: 36.307537
+  type: 'test'
+  ...
+# Subtest: motion and outline match
+ok 60 - motion and outline match
+  ---
+  duration_ms: 11.966709
+  type: 'test'
+  ...
+# Subtest: a good snap passes with no issues
+ok 61 - a good snap passes with no issues
+  ---
+  duration_ms: 5.479841
+  type: 'test'
+  ...
+# Subtest: retake hints come first; advice never blocks
+ok 62 - retake hints come first; advice never blocks
+  ---
+  duration_ms: 5.722694
+  type: 'test'
+  ...
+# Subtest: Days 1 and 2: bare soil is fine (seeds not up yet)
+ok 63 - Days 1 and 2: bare soil is fine (seeds not up yet)
+  ---
+  duration_ms: 2.59788
+  type: 'test'
+  ...
+# Subtest: no readable frames: nothing blocks and the server decides
+ok 64 - no readable frames: nothing blocks and the server decides
+  ---
+  duration_ms: 0.265776
+  type: 'test'
+  ...
+# Subtest: stage suggestion and when the stage tap is allowed
+ok 65 - stage suggestion and when the stage tap is allowed
+  ---
+  duration_ms: 0.562229
+  type: 'test'
+  ...
+# Subtest: base64 to bytes, with and without a data URL
+ok 66 - base64 to bytes, with and without a data URL
+  ---
+  duration_ms: 1.303914
+  type: 'test'
+  ...
+# Subtest: only weather that asks for something gets a banner
+ok 67 - only weather that asks for something gets a banner
+  ---
+  duration_ms: 3.921883
+  type: 'test'
+  ...
+# Subtest: a closed banner stays closed for that kind, that day only
+ok 68 - a closed banner stays closed for that kind, that day only
+  ---
+  duration_ms: 6.079311
+  type: 'test'
+  ...
+# Subtest: the root-hair line shows on Days 2 to 4, once per plant
+ok 69 - the root-hair line shows on Days 2 to 4, once per plant
+  ---
+  duration_ms: 0.361615
+  type: 'test'
+  ...
+# Subtest: the sky reading carries a temperature, read tolerantly
+ok 70 - the sky reading carries a temperature, read tolerantly
+  ---
+  duration_ms: 0.800364
+  type: 'test'
+  ...
+# Subtest: the sample sky has a sensible temperature, and the preview can force heat
+ok 71 - the sample sky has a sensible temperature, and the preview can force heat
+  ---
+  duration_ms: 564.336039
+  type: 'test'
+  ...
+# Subtest: the splash shows once a day
+ok 72 - the splash shows once a day
+  ---
+  duration_ms: 1.577986
+  type: 'test'
+  ...
+# Subtest: the week marks the streak days, today last
+ok 73 - the week marks the streak days, today last
+  ---
+  duration_ms: 1.843211
+  type: 'test'
+  ...
+# Subtest: seeded randomness repeats for the same snap
+ok 74 - seeded randomness repeats for the same snap
+  ---
+  duration_ms: 0.382985
+  type: 'test'
+  ...
+# Subtest: confetti flies like paper: up first, then down, slowing, inside the timeline
+ok 75 - confetti flies like paper: up first, then down, slowing, inside the timeline
+  ---
+  duration_ms: 8.476787
+  type: 'test'
+  ...
+# Subtest: the streak story covers every way a snap can move the streak
+ok 76 - the streak story covers every way a snap can move the streak
+  ---
+  duration_ms: 3.854837
+  type: 'test'
+  ...
+# Subtest: the week tells done, frozen, paused and missed days apart
+ok 77 - the week tells done, frozen, paused and missed days apart
+  ---
+  duration_ms: 0.543214
+  type: 'test'
+  ...
+# Subtest: a different background each day, never twice in a row
+ok 78 - a different background each day, never twice in a row
+  ---
+  duration_ms: 6.147368
+  type: 'test'
+  ...
+# Subtest: streak milestones
+ok 79 - streak milestones
+  ---
+  duration_ms: 0.506196
+  type: 'test'
+  ...
+# Subtest: service: every story through real snaps (continue, freeze, broken, pause, a second plant)
+ok 80 - service: every story through real snaps (continue, freeze, broken, pause, a second plant)
+  ---
+  duration_ms: 417.406738
+  type: 'test'
+  ...
+# Subtest: only the top 3 get a certificate
+ok 81 - only the top 3 get a certificate
+  ---
+  duration_ms: 2.745285
+  type: 'test'
+  ...
+# Subtest: the number names the month, board and place, and is the same every time
+ok 82 - the number names the month, board and place, and is the same every time
+  ---
+  duration_ms: 1.739908
+  type: 'test'
+  ...
+# Subtest: a number from a link is checked before anything is looked up
+ok 83 - a number from a link is checked before anything is looked up
+  ---
+  duration_ms: 0.294119
+  type: 'test'
+  ...
+# Subtest: issued on the 1st of the next month, across the year end
+ok 84 - issued on the 1st of the next month, across the year end
+  ---
+  duration_ms: 0.311412
+  type: 'test'
+  ...
+# Subtest: the file name is plain ASCII
+ok 85 - the file name is plain ASCII
+  ---
+  duration_ms: 0.393886
+  type: 'test'
+  ...
+# Subtest: long nicknames step down so the name stays on one line
+ok 86 - long nicknames step down so the name stays on one line
+  ---
+  duration_ms: 0.246179
+  type: 'test'
+  ...
+# Subtest: the page says everything and escapes what people typed
+ok 87 - the page says everything and escapes what people typed
+  ---
+  duration_ms: 2.250001
+  type: 'test'
+  ...
+# Subtest: each place has its own metal
+ok 88 - each place has its own metal
+  ---
+  duration_ms: 1.732775
+  type: 'test'
+  ...
+# Subtest: the medal and the sunburst are closed shapes
+ok 89 - the medal and the sunburst are closed shapes
+  ---
+  duration_ms: 1.087561
+  type: 'test'
+  ...
+# Subtest: the sample service gives you your top-3 places, and only yours
+ok 90 - the sample service gives you your top-3 places, and only yours
+  ---
+  duration_ms: 68.247389
+  type: 'test'
+  ...
+# Subtest: a paused account cannot open certificates; an empty one has none
+ok 91 - a paused account cannot open certificates; an empty one has none
+  ---
+  duration_ms: 6.649355
+  type: 'test'
+  ...
+# Subtest: escapeHtml covers the five characters
+ok 92 - escapeHtml covers the five characters
+  ---
+  duration_ms: 0.245829
+  type: 'test'
+  ...
+# Subtest: Tamil and Kannada pages keep their letters joined (no spaced capitals)
+ok 93 - Tamil and Kannada pages keep their letters joined (no spaced capitals)
+  ---
+  duration_ms: 1.411505
+  type: 'test'
+  ...
+# Subtest: who can start: growers of the same plant, followed both ways or in the same city; always as a request
+ok 94 - who can start: growers of the same plant, followed both ways or in the same city; always as a request
+  ---
+  duration_ms: 1.781476
+  type: 'test'
+  ...
+# Subtest: same plant now, or harvested in the last 30 days
+ok 95 - same plant now, or harvested in the last 30 days
+  ---
+  duration_ms: 0.244055
+  type: 'test'
+  ...
+# Subtest: phone numbers, links, emails and UPI IDs are masked
+ok 96 - phone numbers, links, emails and UPI IDs are masked
+  ---
+  duration_ms: 0.834127
+  type: 'test'
+  ...
+# Subtest: a message: trimmed, 200 characters, 20 a day, only in an open chat
+ok 97 - a message: trimmed, 200 characters, 20 a day, only in an open chat
+  ---
+  duration_ms: 0.370622
+  type: 'test'
+  ...
+# Subtest: chats close after 7 quiet days and are deleted after 30
+ok 98 - chats close after 7 quiet days and are deleted after 30
+  ---
+  duration_ms: 0.475989
+  type: 'test'
+  ...
+# Subtest: reply notifications: 3 a day, never in quiet hours (also across midnight)
+ok 99 - reply notifications: 3 a day, never in quiet hours (also across midnight)
+  ---
+  duration_ms: 0.239427
+  type: 'test'
+  ...
+# Subtest: suggestions: closest day first, then mutual follows, then the same city; at most 5
+ok 100 - suggestions: closest day first, then mutual follows, then the same city; at most 5
+  ---
+  duration_ms: 0.281826
+  type: 'test'
+  ...
+# Subtest: messages sent today count by the IST day
+ok 101 - messages sent today count by the IST day
+  ---
+  duration_ms: 0.245468
+  type: 'test'
+  ...
+# Subtest: service: list, open (marks read), candidates, start as a request, send rules, answer, helped, mute
+ok 102 - service: list, open (marks read), candidates, start as a request, send rules, answer, helped, mute
+  ---
+  duration_ms: 74.971623
+  type: 'test'
+  ...
+# Subtest: doctor symptoms map to struggle tags; days group by IST; snap only with today's check-in
+ok 103 - doctor symptoms map to struggle tags; days group by IST; snap only with today's check-in
+  ---
+  duration_ms: 1.122065
+  type: 'test'
+  ...
+# Subtest: trust: one weak layer still counts; several go to review (PRD 13.3)
+ok 104 - trust: one weak layer still counts; several go to review (PRD 13.3)
+  ---
+  duration_ms: 2.508673
+  type: 'test'
+  ...
+# Subtest: milestones: biggest first, first sprout only once (PRD 5.3)
+ok 105 - milestones: biggest first, first sprout only once (PRD 5.3)
+  ---
+  duration_ms: 0.346407
+  type: 'test'
+  ...
+# Subtest: offline queue: 12 hours to send, a size cap with a warning
+ok 106 - offline queue: 12 hours to send, a size cap with a warning
+  ---
+  duration_ms: 0.24084
+  type: 'test'
+  ...
+# Subtest: daily voice: same day same caption, next day a different one, every language complete
+ok 107 - daily voice: same day same caption, next day a different one, every language complete
+  ---
+  duration_ms: 0.599449
+  type: 'test'
+  ...
+# Subtest: reminder time: IST clock to the phone clock
+ok 108 - reminder time: IST clock to the phone clock
+  ---
+  duration_ms: 0.826894
+  type: 'test'
+  ...
+# Subtest: cheer changes: new, change, remove, restore, same
+ok 109 - cheer changes: new, change, remove, restore, same
+  ---
+  duration_ms: 2.95674
+  type: 'test'
+  ...
+# Subtest: service: a cheer can be changed, taken back and given again, counted once
+ok 110 - service: a cheer can be changed, taken back and given again, counted once
+  ---
+  duration_ms: 103.255219
+  type: 'test'
+  ...
+# Subtest: five presets, the green heart first and the plain tap
+ok 111 - five presets, the green heart first and the plain tap
+  ---
+  duration_ms: 2.367791
+  type: 'test'
+  ...
+# Subtest: one emoji is one, whatever it is made of
+ok 112 - one emoji is one, whatever it is made of
+  ---
+  duration_ms: 0.483813
+  type: 'test'
+  ...
+# Subtest: text, two emojis, spaces, lone joiners and lone skin tones are refused
+ok 113 - text, two emojis, spaces, lone joiners and lone skin tones are refused
+  ---
+  duration_ms: 0.400848
+  type: 'test'
+  ...
+# Subtest: a cheer is a preset or "e:" with exactly one emoji
+ok 114 - a cheer is a preset or "e:" with exactly one emoji
+  ---
+  duration_ms: 0.370713
+  type: 'test'
+  ...
+# Subtest: the first emoji in what the keyboard typed
+ok 115 - the first emoji in what the keyboard typed
+  ---
+  duration_ms: 0.429051
+  type: 'test'
+  ...
+# Subtest: the total counts presets and custom emojis, and ignores nonsense
+ok 116 - the total counts presets and custom emojis, and ignores nonsense
+  ---
+  duration_ms: 0.286255
+  type: 'test'
+  ...
+# Subtest: ready sets: first and latest, highlights, every day; oldest first
+ok 117 - ready sets: first and latest, highlights, every day; oldest first
+  ---
+  duration_ms: 2.793606
+  type: 'test'
+  ...
+# Subtest: only sets that differ are offered; none with one snap
+ok 118 - only sets that differ are offered; none with one snap
+  ---
+  duration_ms: 0.62122
+  type: 'test'
+  ...
+# Subtest: the pick names its set, whatever order it is in, or none for your own
+ok 119 - the pick names its set, whatever order it is in, or none for your own
+  ---
+  duration_ms: 0.394576
+  type: 'test'
+  ...
+# Subtest: ticking: oldest first, 1 to 7, stale ids dropped, no doubles
+ok 120 - ticking: oldest first, 1 to 7, stale ids dropped, no doubles
+  ---
+  duration_ms: 0.936809
+  type: 'test'
+  ...
+# Subtest: a post line: up to 200 characters on 4 lines, no links, contacts or markup
+ok 121 - a post line: up to 200 characters on 4 lines, no links, contacts or markup
+  ---
+  duration_ms: 2.001327
+  type: 'test'
+  ...
+# Subtest: the night theme switches every listed colour and goes back exactly
+ok 122 - the night theme switches every listed colour and goes back exactly
+  ---
+  duration_ms: 3.046027
+  type: 'test'
+  ...
+# Subtest: every night name exists in the day theme
+ok 123 - every night name exists in the day theme
+  ---
+  duration_ms: 0.314327
+  type: 'test'
+  ...
+# Subtest: night text stays readable (WCAG AA, 4.5:1) on the night page, shell and cards
+ok 124 - night text stays readable (WCAG AA, 4.5:1) on the night page, shell and cards
+  ---
+  duration_ms: 0.911412
+  type: 'test'
+  ...
+# Subtest: only night is dark
+ok 125 - only night is dark
+  ---
+  duration_ms: 0.24104
+  type: 'test'
+  ...
+# Subtest: bands: under 1 km, 1 to 5 km, over 5 km, and none outside your city
+ok 126 - bands: under 1 km, 1 to 5 km, over 5 km, and none outside your city
+  ---
+  duration_ms: 1.641996
+  type: 'test'
+  ...
+# Subtest: Following: newest check-in first
+ok 127 - Following: newest check-in first
+  ---
+  duration_ms: 1.129549
+  type: 'test'
+  ...
+# Subtest: Nearby: only your city, nearest band first, then newest; a band chip narrows it; browse-only gets none
+ok 128 - Nearby: only your city, nearest band first, then newest; a band chip narrows it; browse-only gets none
+  ---
+  duration_ms: 0.83588
+  type: 'test'
+  ...
+# Subtest: Discover: filter by plant, stage and language; choices only lead to posts
+ok 129 - Discover: filter by plant, stage and language; choices only lead to posts
+  ---
+  duration_ms: 27.892425
+  type: 'test'
+  ...
+# Subtest: follow requests: shown newest first on a followers-only account, never on a public one
+ok 130 - follow requests: shown newest first on a followers-only account, never on a public one
+  ---
+  duration_ms: 1.805992
+  type: 'test'
+  ...
+# Subtest: service: Nearby lists your city only, ranked; Following newest first
+ok 131 - service: Nearby lists your city only, ranked; Following newest first
+  ---
+  duration_ms: 82.755709
+  type: 'test'
+  ...
+# Subtest: service: follow requests appear while the account is followers-only; approve adds a follower, decline is silent
+ok 132 - service: follow requests appear while the account is followers-only; approve adds a follower, decline is silent
+  ---
+  duration_ms: 27.197899
+  type: 'test'
+  ...
+# Subtest: service: suggest lists each grower I do not follow once, never me
+ok 133 - service: suggest lists each grower I do not follow once, never me
+  ---
+  duration_ms: 14.923632
+  type: 'test'
+  ...
+# Subtest: symptoms fit the plant and its day (PRD 4.2)
+ok 134 - symptoms fit the plant and its day (PRD 4.2)
+  ---
+  duration_ms: 5.83805
+  type: 'test'
+  ...
+# Subtest: every symptom of every launch plant ends in advice, with steps and a source
+ok 135 - every symptom of every launch plant ends in advice, with steps and a source
+  ---
+  duration_ms: 2.136057
+  type: 'test'
+  ...
+# Subtest: the fuzz check tells root hairs from mold, and never fails the crop by itself (PRD 16.5)
+ok 136 - the fuzz check tells root hairs from mold, and never fails the crop by itself (PRD 16.5)
+  ---
+  duration_ms: 0.24598
+  type: 'test'
+  ...
+# Subtest: food safety: sour sprouts are always thrown away
+ok 137 - food safety: sour sprouts are always thrown away
+  ---
+  duration_ms: 3.264214
+  type: 'test'
+  ...
+# Subtest: not sprouting: too early, dried out, or a bad batch
+ok 138 - not sprouting: too early, dried out, or a bad batch
+  ---
+  duration_ms: 0.446123
+  type: 'test'
+  ...
+# Subtest: no chemical sprays in any advice for home greens
+ok 139 - no chemical sprays in any advice for home greens
+  ---
+  duration_ms: 0.636158
+  type: 'test'
+  ...
+# Subtest: doctor reports are kept once per key and can say whether it helped
+ok 140 - doctor reports are kept once per key and can say whether it helped
+  ---
+  duration_ms: 60.947389
+  type: 'test'
+  ...
+# Subtest: each plant only reaches advice that fits how it is grown
+ok 141 - each plant only reaches advice that fits how it is grown
+  ---
+  duration_ms: 10.069632
+  type: 'test'
+  ...
+# Subtest: sprouting windows follow the sources: coriander takes up to 15 days (TNAU), a mint cutting 2 to 4 weeks
+ok 142 - sprouting windows follow the sources: coriander takes up to 15 days (TNAU), a mint cutting 2 to 4 weeks
+  ---
+  duration_ms: 0.783863
+  type: 'test'
+  ...
+# Subtest: plant wording: microgreens are not told to feed, palak gets its own season line
+ok 143 - plant wording: microgreens are not told to feed, palak gets its own season line
+  ---
+  duration_ms: 3.618676
+  type: 'test'
+  ...
+# Subtest: food safety lines stay in: raw sprouts and mined leaves
+ok 144 - food safety lines stay in: raw sprouts and mined leaves
+  ---
+  duration_ms: 0.405177
+  type: 'test'
+  ...
+# Subtest: how much it helped: three choices, kept only when it helped, updated on the same report
+ok 145 - how much it helped: three choices, kept only when it helped, updated on the same report
+  ---
+  duration_ms: 27.442215
+  type: 'test'
+  ...
+# Subtest: 16.8 tiny groups: a society or college board opens at 5 people; city boards never wait
+ok 146 - 16.8 tiny groups: a society or college board opens at 5 people; city boards never wait
+  ---
+  duration_ms: 1.55293
+  type: 'test'
+  ...
+# Subtest: 16.8 month boundary: last month settles for 6 hours after IST midnight on the 1st
+ok 147 - 16.8 month boundary: last month settles for 6 hours after IST midnight on the 1st
+  ---
+  duration_ms: 1.076861
+  type: 'test'
+  ...
+# Subtest: 16.4 rest after harvest: 3 protected days while no plant grows; starting a plant ends it
+ok 148 - 16.4 rest after harvest: 3 protected days while no plant grows; starting a plant ends it
+  ---
+  duration_ms: 1.201133
+  type: 'test'
+  ...
+# Subtest: 16.5 wrong plant: swap once within 48 hours of starting, never after it ends
+ok 149 - 16.5 wrong plant: swap once within 48 hours of starting, never after it ends
+  ---
+  duration_ms: 0.390239
+  type: 'test'
+  ...
+# Subtest: 16.5 regional weather pause: the named cities, inclusive IST days; none for browse-only
+ok 150 - 16.5 regional weather pause: the named cities, inclusive IST days; none for browse-only
+  ---
+  duration_ms: 0.507167
+  type: 'test'
+  ...
+# Subtest: 16.5 out of season: a note, never a block; rain months follow each state
+ok 151 - 16.5 out of season: a note, never a block; rain months follow each state
+  ---
+  duration_ms: 0.267589
+  type: 'test'
+  ...
+# Subtest: 16.4 travelling: the phone clock is on IST only at +5:30
+ok 152 - 16.4 travelling: the phone clock is on IST only at +5:30
+  ---
+  duration_ms: 0.300441
+  type: 'test'
+  ...
+# Subtest: service: swap a wrong pick once within 48 hours; streak stays, day restarts
+ok 153 - service: swap a wrong pick once within 48 hours; streak stays, day restarts
+  ---
+  duration_ms: 68.10879
+  type: 'test'
+  ...
+# Subtest: service: a weather pause over your city reaches the app status and keeps plants off "at risk"
+ok 154 - service: a weather pause over your city reaches the app status and keeps plants off "at risk"
+  ---
+  duration_ms: 13.942832
+  type: 'test'
+  ...
+# Subtest: service: a society board under 5 people stays hidden
+ok 155 - service: a society board under 5 people stays hidden
+  ---
+  duration_ms: 17.786107
+  type: 'test'
+  ...
+# Subtest: 16.7 a digest time changed today starts tomorrow
+ok 156 - 16.7 a digest time changed today starts tomorrow
+  ---
+  duration_ms: 3.585334
+  type: 'test'
+  ...
+# Subtest: restart window: 48 hours from the moment the crop was logged as failed
+ok 157 - restart window: 48 hours from the moment the crop was logged as failed
+  ---
+  duration_ms: 1.541949
+  type: 'test'
+  ...
+# Subtest: learning log: every reason has what happened and what to try, from the Plant Doctor advice
+ok 158 - learning log: every reason has what happened and what to try, from the Plant Doctor advice
+  ---
+  duration_ms: 0.735122
+  type: 'test'
+  ...
+# Subtest: easier restart: a different, quicker launch plant
+ok 159 - easier restart: a different, quicker launch plant
+  ---
+  duration_ms: 0.266478
+  type: 'test'
+  ...
+# Subtest: move my plant: 2 moves per crop, 7 days apart, never after the crop ends
+ok 160 - move my plant: 2 moves per crop, 7 days apart, never after the crop ends
+  ---
+  duration_ms: 1.329533
+  type: 'test'
+  ...
+# Subtest: crop failed service: kind log, Brave Sower once, credits, saved, idempotent, slot freed, restart
+ok 161 - crop failed service: kind log, Brave Sower once, credits, saved, idempotent, slot freed, restart
+  ---
+  duration_ms: 56.58603
+  type: 'test'
+  ...
+# Subtest: move service: counts moves, cooldown, and the next snap is a fresh anchor with no location penalty
+ok 162 - move service: counts moves, cooldown, and the next snap is a fresh anchor with no location penalty
+  ---
+  duration_ms: 21.264737
+  type: 'test'
+  ...
+# Subtest: fact library: a line for each day of the year, every one in all three languages, short enough for one card
+ok 163 - fact library: a line for each day of the year, every one in all three languages, short enough for one card
+  ---
+  duration_ms: 3.260598
+  type: 'test'
+  ...
+# Subtest: fact of the day: drafts only in the preview, stable for a day, changes the next day
+ok 164 - fact of the day: drafts only in the preview, stable for a day, changes the next day
+  ---
+  duration_ms: 1.400355
+  type: 'test'
+  ...
+# Subtest: fact of the day: a scheduled fact wins its day; plants you grow come up on alternate days
+ok 165 - fact of the day: a scheduled fact wins its day; plants you grow come up on alternate days
+  ---
+  duration_ms: 3.461222
+  type: 'test'
+  ...
+# Subtest: weather extremes: heat above 38 °C, heavy rain from 64.5 mm, a humid spell of 2 days
+ok 166 - weather extremes: heat above 38 °C, heavy rain from 64.5 mm, a humid spell of 2 days
+  ---
+  duration_ms: 0.335457
+  type: 'test'
+  ...
+# Subtest: stake eligibility: growers can opt out; no stake on harvest day or after
+ok 167 - stake eligibility: growers can opt out; no stake on harvest day or after
+  ---
+  duration_ms: 0.269072
+  type: 'test'
+  ...
+# Subtest: stake picks: once, never on your own plant, closed when the resolve window starts
+ok 168 - stake picks: once, never on your own plant, closed when the resolve window starts
+  ---
+  duration_ms: 1.131903
+  type: 'test'
+  ...
+# Subtest: stake outcome: from the next check-ins 24 to 48 hours later
+ok 169 - stake outcome: from the next check-ins 24 to 48 hours later
+  ---
+  duration_ms: 0.62098
+  type: 'test'
+  ...
+# Subtest: stake points: 2 for taking part, 12 when right, nothing before it resolves
+ok 170 - stake points: 2 for taking part, 12 when right, nothing before it resolves
+  ---
+  duration_ms: 0.210192
+  type: 'test'
+  ...
+# Subtest: impact: distinct plants cheered this month that reached Day 7 or harvest this month
+ok 171 - impact: distinct plants cheered this month that reached Day 7 or harvest this month
+  ---
+  duration_ms: 0.693487
+  type: 'test'
+  ...
+# Subtest: service: fact of the day, stakes in order, a pick counts once
+ok 172 - service: fact of the day, stakes in order, a pick counts once
+  ---
+  duration_ms: 59.04033
+  type: 'test'
+  ...
+# Subtest: service: impact counts sample cheers and new ones
+ok 173 - service: impact counts sample cheers and new ones
+  ---
+  duration_ms: 11.133025
+  type: 'test'
+  ...
+# Subtest: limits: the server may tune them, within sane bounds
+ok 174 - limits: the server may tune them, within sane bounds
+  ---
+  duration_ms: 2.626354
+  type: 'test'
+  ...
+# Subtest: score: newer beats older, cheers help with diminishing returns, seen posts sink, bad input scores 0
+ok 175 - score: newer beats older, cheers help with diminishing returns, seen posts sink, bad input scores 0
+  ---
+  duration_ms: 1.586331
+  type: 'test'
+  ...
+# Subtest: closeness: follow, city and band, your plant, your language, people you cheer
+ok 176 - closeness: follow, city and band, your plant, your language, people you cheer
+  ---
+  duration_ms: 0.47097
+  type: 'test'
+  ...
+# Subtest: diversity: two a grower at most, never the same grower twice in a row while others remain
+ok 177 - diversity: two a grower at most, never the same grower twice in a row while others remain
+  ---
+  duration_ms: 1.029993
+  type: 'test'
+  ...
+# Subtest: blend: suggested at most the share, never two in a row; it fills when the network is empty
+ok 178 - blend: suggested at most the share, never two in a row; it fills when the network is empty
+  ---
+  duration_ms: 0.662477
+  type: 'test'
+  ...
+# Subtest: today: your fresh post first, people you follow, their snap days only, suggestions to fill, capped at 20
+ok 179 - today: your fresh post first, people you follow, their snap days only, suggestions to fill, capped at 20
+  ---
+  duration_ms: 1.770135
+  type: 'test'
+  ...
+# Subtest: nearby: your city only (snap days too), not you; browse-only gets none
+ok 180 - nearby: your city only (snap days too), not you; browse-only gets none
+  ---
+  duration_ms: 0.522806
+  type: 'test'
+  ...
+# Subtest: discover: people you do not follow yet; the most cheered of the day sits near the top
+ok 181 - discover: people you do not follow yet; the most cheered of the day sits near the top
+  ---
+  duration_ms: 0.528918
+  type: 'test'
+  ...
+# Subtest: old, future, broken and repeated posts are dropped; a refresh with seen posts brings new ones up
+ok 182 - old, future, broken and repeated posts are dropped; a refresh with seen posts brings new ones up
+  ---
+  duration_ms: 0.824359
+  type: 'test'
+  ...
+# Subtest: the work stays bounded: 50,000 candidates rank fast and give 20
+ok 183 - the work stays bounded: 50,000 candidates rank fast and give 20
+  ---
+  duration_ms: 332.955785
+  type: 'test'
+  ...
+# Subtest: growers to watch for an empty feed, and a clean seen list
+ok 184 - growers to watch for an empty feed, and a clean seen list
+  ---
+  duration_ms: 1.368643
+  type: 'test'
+  ...
+# Subtest: text colour pairs meet WCAG AA
+ok 185 - text colour pairs meet WCAG AA
+  ---
+  duration_ms: 2.925302
+  type: 'test'
+  ...
+# Subtest: glass bars: text and icons on glass pass AA over any photo, even pure black
+ok 186 - glass bars: text and icons on glass pass AA over any photo, even pure black
+  ---
+  duration_ms: 0.638352
+  type: 'test'
+  ...
+# Subtest: white text is never placed on Magic Green (it fails AA)
+ok 187 - white text is never placed on Magic Green (it fails AA)
+  ---
+  duration_ms: 0.186998
+  type: 'test'
+  ...
+# Subtest: fonts: serif only for English, Indic scripts get taller lines
+ok 188 - fonts: serif only for English, Indic scripts get taller lines
+  ---
+  duration_ms: 0.224028
+  type: 'test'
+  ...
+# Subtest: every language has exactly the English keys, with the same placeholders, and no empty strings
+ok 189 - every language has exactly the English keys, with the same placeholders, and no empty strings
+  ---
+  duration_ms: 79.903695
+  type: 'test'
+  ...
+# Subtest: t() fills placeholders and keeps unknown ones visible
+ok 190 - t() fills placeholders and keeps unknown ones visible
+  ---
+  duration_ms: 0.50942
+  type: 'test'
+  ...
+# Subtest: catalogue: 10 launch plants, 8 locked, unique ids, sane cycles
+ok 191 - catalogue: 10 launch plants, 8 locked, unique ids, sane cycles
+  ---
+  duration_ms: 0.776438
+  type: 'test'
+  ...
+# Subtest: fertiliser rules follow PRD 4.4 exactly
+ok 192 - fertiliser rules follow PRD 4.4 exactly
+  ---
+  duration_ms: 0.448767
+  type: 'test'
+  ...
+# Subtest: slow crops are those over 21 days
+ok 193 - slow crops are those over 21 days
+  ---
+  duration_ms: 0.489203
+  type: 'test'
+  ...
+# Subtest: page-colour veils are the page colour, only less opaque
+ok 194 - page-colour veils are the page colour, only less opaque
+  ---
+  duration_ms: 0.683135
+  type: 'test'
+  ...
+# Subtest: clock helpers on IST
+ok 195 - clock helpers on IST
+  ---
+  duration_ms: 5.770856
+  type: 'test'
+  ...
+# Subtest: a plant is due, done, or at risk late in the evening (PRD 5.2, 7.3)
+ok 196 - a plant is due, done, or at risk late in the evening (PRD 5.2, 7.3)
+  ---
+  duration_ms: 3.608272
+  type: 'test'
+  ...
+# Subtest: slow crops: snapped yesterday means today is optional and never at risk
+ok 197 - slow crops: snapped yesterday means today is optional and never at risk
+  ---
+  duration_ms: 0.555577
+  type: 'test'
+  ...
+# Subtest: missed days skip paused days; 3 unchecked days ask for help (PRD 16.4)
+ok 198 - missed days skip paused days; 3 unchecked days ask for help (PRD 16.4)
+  ---
+  duration_ms: 0.602895
+  type: 'test'
+  ...
+# Subtest: paused today shows until when; harvest window from the earliest day
+ok 199 - paused today shows until when; harvest window from the earliest day
+  ---
+  duration_ms: 0.512216
+  type: 'test'
+  ...
+# Subtest: summary, order and the next slot
+ok 200 - summary, order and the next slot
+  ---
+  duration_ms: 3.958055
+  type: 'test'
+  ...
+# Subtest: the sample garden stays anchored to today and moves with check-ins
+ok 201 - the sample garden stays anchored to today and moves with check-ins
+  ---
+  duration_ms: 68.214093
+  type: 'test'
+  ...
+# Subtest: harvest gate: opens on the earliest harvest day, needs today's snap, never while paused or ended
+ok 202 - harvest gate: opens on the earliest harvest day, needs today's snap, never while paused or ended
+  ---
+  duration_ms: 1.702937
+  type: 'test'
+  ...
+# Subtest: harvest tips: every launch plant gets cut, store and eat lines; the guide's own line comes first
+ok 203 - harvest tips: every launch plant gets cut, store and eat lines; the guide's own line comes first
+  ---
+  duration_ms: 1.619953
+  type: 'test'
+  ...
+# Subtest: glow-up frames: evenly spaced, always the first and last day, never more than 12
+ok 204 - glow-up frames: evenly spaced, always the first and last day, never more than 12
+  ---
+  duration_ms: 0.59497
+  type: 'test'
+  ...
+# Subtest: How I used it caption: one short line, no phone numbers, links or handles
+ok 205 - How I used it caption: one short line, no phone numbers, links or handles
+  ---
+  duration_ms: 0.500464
+  type: 'test'
+  ...
+# Subtest: next plant and share text: a different launch plant; the name only when chosen; never a place
+ok 206 - next plant and share text: a different launch plant; the name only when chosen; never a place
+  ---
+  duration_ms: 0.507437
+  type: 'test'
+  ...
+# Subtest: harvest service: gate, rewards, slot unlock, saved result, idempotent, and the dish
+ok 207 - harvest service: gate, rewards, slot unlock, saved result, idempotent, and the dish
+  ---
+  duration_ms: 85.480036
+  type: 'test'
+  ...
+# Subtest: care steps follow the PRD 4.1 guide by day
+ok 208 - care steps follow the PRD 4.1 guide by day
+  ---
+  duration_ms: 2.641618
+  type: 'test'
+  ...
+# Subtest: timeline: snapped, missed, paused, not tracked before joining, today and upcoming
+ok 209 - timeline: snapped, missed, paused, not tracked before joining, today and upcoming
+  ---
+  duration_ms: 1.187155
+  type: 'test'
+  ...
+# Subtest: feeding card: not needed, in water, choose, plan, expert (PRD 4.4)
+ok 210 - feeding card: not needed, in water, choose, plan, expert (PRD 4.4)
+  ---
+  duration_ms: 0.247702
+  type: 'test'
+  ...
+# Subtest: hub data: history, care ticks, feeding, potting
+ok 211 - hub data: history, care ticks, feeding, potting
+  ---
+  duration_ms: 61.266434
+  type: 'test'
+  ...
+# Subtest: a new mid-cycle plant: earlier days are not tracked; onion opens feeding once potted
+ok 212 - a new mid-cycle plant: earlier days are not tracked; onion opens feeding once potted
+  ---
+  duration_ms: 37.543312
+  type: 'test'
+  ...
+# Subtest: every message the service sends has a Tamil and a Kannada version
+ok 213 - every message the service sends has a Tamil and a Kannada version
+  ---
+  duration_ms: 6.724235
+  type: 'test'
+  ...
+# Subtest: templates keep their numbers; English and unknown text pass through
+ok 214 - templates keep their numbers; English and unknown text pass through
+  ---
+  duration_ms: 0.611661
+  type: 'test'
+  ...
+# Subtest: the service answers in the language it is asked in
+ok 215 - the service answers in the language it is asked in
+  ---
+  duration_ms: 74.673755
+  type: 'test'
+  ...
+# Subtest: mascots: a stable default for each account, spread over the three
+ok 216 - mascots: a stable default for each account, spread over the three
+  ---
+  duration_ms: 2.456193
+  type: 'test'
+  ...
+# Subtest: the green tick needs both the phone and the email confirmed
+ok 217 - the green tick needs both the phone and the email confirmed
+  ---
+  duration_ms: 0.294159
+  type: 'test'
+  ...
+# Subtest: emails: trimmed, lower case, sensible shape only
+ok 218 - emails: trimmed, lower case, sensible shape only
+  ---
+  duration_ms: 0.575965
+  type: 'test'
+  ...
+# Subtest: contacts are masked for their owner
+ok 219 - contacts are masked for their owner
+  ---
+  duration_ms: 0.346467
+  type: 'test'
+  ...
+# Subtest: service: mascot and contact codes follow the rules
+ok 220 - service: mascot and contact codes follow the rules
+  ---
+  duration_ms: 432.508122
+  type: 'test'
+  ...
+# Subtest: public profiles carry the tick and the mascot, never contact details
+ok 221 - public profiles carry the tick and the mascot, never contact details
+  ---
+  duration_ms: 0.819519
+  type: 'test'
+  ...
+# Subtest: a missing contact record never shows a tick
+ok 222 - a missing contact record never shows a tick
+  ---
+  duration_ms: 0.404294
+  type: 'test'
+  ...
+# Subtest: Edit profile: a valid nickname and a pilot city are saved; anything else is refused and nothing changes
+ok 223 - Edit profile: a valid nickname and a pilot city are saved; anything else is refused and nothing changes
+  ---
+  duration_ms: 28.372173
+  type: 'test'
+  ...
+# Subtest: market price: per kg is the quintal price / 100; microgreens compare to the mature crop; sunflower and moong are hidden
+ok 224 - market price: per kg is the quintal price / 100; microgreens compare to the mature crop; sunflower and moong are hidden
+  ---
+  duration_ms: 1.396305
+  type: 'test'
+  ...
+# Subtest: market price: this week against last week, within ±5% is steady, four weekly points oldest first
+ok 225 - market price: this week against last week, within ±5% is steady, four weekly points oldest first
+  ---
+  duration_ms: 2.888699
+  type: 'test'
+  ...
+# Subtest: market price: a week without a city report falls back to the state average, then hides
+ok 226 - market price: a week without a city report falls back to the state average, then hides
+  ---
+  duration_ms: 2.016963
+  type: 'test'
+  ...
+# Subtest: weather: city-level rules by plant group, heat before humidity before cold, pudina ignores cold
+ok 227 - weather: city-level rules by plant group, heat before humidity before cold, pudina ignores cold
+  ---
+  duration_ms: 0.531071
+  type: 'test'
+  ...
+# Subtest: pests: every launch plant but pudina has entries with a fix and a source; no chemicals anywhere
+ok 228 - pests: every launch plant but pudina has entries with a fix and a source; no chemicals anywhere
+  ---
+  duration_ms: 0.559383
+  type: 'test'
+  ...
+# Subtest: recipes: only for plants that take feeding, balcony Panchagavya is one tenth of TNAU, sprayed at 3%
+ok 229 - recipes: only for plants that take feeding, balcony Panchagavya is one tenth of TNAU, sprayed at 3%
+  ---
+  duration_ms: 0.412871
+  type: 'test'
+  ...
+# Subtest: struggles near you: city level, only with at least 5 growers of that plant
+ok 230 - struggles near you: city level, only with at least 5 growers of that plant
+  ---
+  duration_ms: 0.278489
+  type: 'test'
+  ...
+# Subtest: sponsored card: flag, setting, matching product, paperwork, hide, not interested, one a session, three days a week
+ok 231 - sponsored card: flag, setting, matching product, paperwork, hide, not interested, one a session, three days a week
+  ---
+  duration_ms: 0.78304
+  type: 'test'
+  ...
+# Subtest: market price: the change matches the weekly prices as shown, and names read cleanly
+ok 232 - market price: the change matches the weekly prices as shown, and names read cleanly
+  ---
+  duration_ms: 0.966544
+  type: 'test'
+  ...
+# Subtest: score parts always add up to the score, with no floating-point drift
+ok 233 - score parts always add up to the score, with no floating-point drift
+  ---
+  duration_ms: 21.978014
+  type: 'test'
+  ...
+# Subtest: bad numbers never become NaN: clamp100 and the score treat them as 0
+ok 234 - bad numbers never become NaN: clamp100 and the score treat them as 0
+  ---
+  duration_ms: 0.22553
+  type: 'test'
+  ...
+# Subtest: the week runs Monday to Sunday in IST, across the new year
+ok 235 - the week runs Monday to Sunday in IST, across the new year
+  ---
+  duration_ms: 0.888007
+  type: 'test'
+  ...
+# Subtest: care this week: past days judge the status, today shows what is left, duplicates count once
+ok 236 - care this week: past days judge the status, today shows what is left, duplicates count once
+  ---
+  duration_ms: 1.208695
+  type: 'test'
+  ...
+# Subtest: status edges are exact: 80% is on track, just under is slipping, a fresh week is starting
+ok 237 - status edges are exact: 80% is on track, just under is slipping, a fresh week is starting
+  ---
+  duration_ms: 1.43085
+  type: 'test'
+  ...
+# Subtest: ties for the best day go to the latest; paused days are not due; frozen days are due and not done
+ok 238 - ties for the best day go to the latest; paused days are not due; frozen days are due and not done
+  ---
+  duration_ms: 0.334204
+  type: 'test'
+  ...
+# Subtest: server limits are used only when they make sense
+ok 239 - server limits are used only when they make sense
+  ---
+  duration_ms: 0.293327
+  type: 'test'
+  ...
+# Subtest: the week from a server is read without trusting it
+ok 240 - the week from a server is read without trusting it
+  ---
+  duration_ms: 0.978997
+  type: 'test'
+  ...
+# Subtest: ready window: a range of dates from the guide cycle, never in the past
+ok 241 - ready window: a range of dates from the guide cycle, never in the past
+  ---
+  duration_ms: 0.697161
+  type: 'test'
+  ...
+# Subtest: the preview service fills the week and the plants
+ok 242 - the preview service fills the week and the plants
+  ---
+  duration_ms: 49.903713
+  type: 'test'
+  ...
+# Subtest: score words: edges belong to the higher band
+ok 243 - score words: edges belong to the higher band
+  ---
+  duration_ms: 0.393955
+  type: 'test'
+  ...
+# Subtest: an answer is cleaned: invisible characters out, spaces folded, at most 4 lines
+ok 244 - an answer is cleaned: invisible characters out, spaces folded, at most 4 lines
+  ---
+  duration_ms: 1.842538
+  type: 'test'
+  ...
+# Subtest: links of every shape are refused
+ok 245 - links of every shape are refused
+  ---
+  duration_ms: 1.676999
+  type: 'test'
+  ...
+# Subtest: contacts and markup are refused; plain words, Tamil and Kannada pass
+ok 246 - contacts and markup are refused; plain words, Tamil and Kannada pass
+  ---
+  duration_ms: 1.44177
+  type: 'test'
+  ...
+# Subtest: length is counted in characters, and the story check uses the same rules
+ok 247 - length is counted in characters, and the story check uses the same rules
+  ---
+  duration_ms: 1.577853
+  type: 'test'
+  ...
+# Subtest: sample service: save, refuse a link, clear
+ok 248 - sample service: save, refuse a link, clear
+  ---
+  duration_ms: 41.086784
+  type: 'test'
+  ...
+# Subtest: people search: every word in name or city, names that start with it first, empty returns all
+ok 249 - people search: every word in name or city, names that start with it first, empty returns all
+  ---
+  duration_ms: 1.272524
+  type: 'test'
+  ...
+# Subtest: sample service: followers and following, with who follows back
+ok 250 - sample service: followers and following, with who follows back
+  ---
+  duration_ms: 10.69892
+  type: 'test'
+  ...
+# Subtest: file names can never leave the journal folder
+ok 251 - file names can never leave the journal folder
+  ---
+  duration_ms: 2.266178
+  type: 'test'
+  ...
+# Subtest: a broken or tampered index reads as a clean journal, never a crash
+ok 252 - a broken or tampered index reads as a clean journal, never a crash
+  ---
+  duration_ms: 1.934569
+  type: 'test'
+  ...
+# Subtest: one photo a plant a day: a retake replaces it and its files are returned for deleting
+ok 253 - one photo a plant a day: a retake replaces it and its files are returned for deleting
+  ---
+  duration_ms: 1.262045
+  type: 'test'
+  ...
+# Subtest: use and backup: thumbnails and the index are backed up; a warning well before 25 MB
+ok 254 - use and backup: thumbnails and the index are backed up; a warning well before 25 MB
+  ---
+  duration_ms: 1.435578
+  type: 'test'
+  ...
+# Subtest: collage: first and latest kept, the rest spread, turned-down snaps left out; swaps keep day order
+ok 255 - collage: first and latest kept, the rest spread, turned-down snaps left out; swaps keep day order
+  ---
+  duration_ms: 0.957827
+  type: 'test'
+  ...
+# Subtest: picture fingerprint: the same image matches, a different one does not
+ok 256 - picture fingerprint: the same image matches, a different one does not
+  ---
+  duration_ms: 2.289532
+  type: 'test'
+  ...
+# Subtest: milestones at 7, 14, 30, 50 and 100 days; one weekly share; milestones wait 3 days
+ok 257 - milestones at 7, 14, 30, 50 and 100 days; one weekly share; milestones wait 3 days
+  ---
+  duration_ms: 0.84695
+  type: 'test'
+  ...
+# Subtest: a post holds 1 to 7 small photos from different days, under 200 KB, for my own plant
+ok 258 - a post holds 1 to 7 small photos from different days, under 200 KB, for my own plant
+  ---
+  duration_ms: 3.215789
+  type: 'test'
+  ...
+# Subtest: service: post this week's share once (a retry posts once), then the next waits for Monday
+ok 259 - service: post this week's share once (a retry posts once), then the next waits for Monday
+  ---
+  duration_ms: 59.257704
+  type: 'test'
+  ...
+# Subtest: service: the very same picture on a later day goes to review; turned off for the web preview only
+ok 260 - service: the very same picture on a later day goes to review; turned off for the web preview only
+  ---
+  duration_ms: 55.062729
+  type: 'test'
+  ...
+# Subtest: My snaps calendar: Monday-first weeks, days carry their snaps, today and the future marked
+ok 261 - My snaps calendar: Monday-first weeks, days carry their snaps, today and the future marked
+  ---
+  duration_ms: 1.313159
+  type: 'test'
+  ...
+# Subtest: My snaps months: from the oldest snap to this month, clamped, shifted across years
+ok 262 - My snaps months: from the oldest snap to this month, clamped, shifted across years
+  ---
+  duration_ms: 0.404344
+  type: 'test'
+  ...
+# Subtest: My snaps reel: oldest first, one plant or all
+ok 263 - My snaps reel: oldest first, one plant or all
+  ---
+  duration_ms: 0.275073
+  type: 'test'
+  ...
+# Subtest: the table: 30 levels, close together to Level 4, then each step 12% bigger, in six chapters
+ok 264 - the table: 30 levels, close together to Level 4, then each step 12% bigger, in six chapters
+  ---
+  duration_ms: 2.897987
+  type: 'test'
+  ...
+# Subtest: gates: XP alone cannot climb past Level 4; the level never drops
+ok 265 - gates: XP alone cannot climb past Level 4; the level never drops
+  ---
+  duration_ms: 2.353631
+  type: 'test'
+  ...
+# Subtest: the top, and bad input
+ok 266 - the top, and bad input
+  ---
+  duration_ms: 0.347197
+  type: 'test'
+  ...
+# Subtest: levels reached between two moments (each pays once)
+ok 267 - levels reached between two moments (each pays once)
+  ---
+  duration_ms: 0.376522
+  type: 'test'
+  ...
+# Subtest: the climbing path: a bounded window with states
+ok 268 - the climbing path: a bounded window with states
+  ---
+  duration_ms: 0.59458
+  type: 'test'
+  ...
+# Subtest: earning: snaps, streak days, harvests, credits, cheers
+ok 269 - earning: snaps, streak days, harvests, credits, cheers
+  ---
+  duration_ms: 0.5252
+  type: 'test'
+  ...
+# Subtest: slots and tiers sit on the ladder
+ok 270 - slots and tiers sit on the ladder
+  ---
+  duration_ms: 0.684888
+  type: 'test'
+  ...
+# Subtest: a server config: any shape is safe, valid parts are kept, gates only rise
+ok 271 - a server config: any shape is safe, valid parts are kept, gates only rise
+  ---
+  duration_ms: 2.402322
+  type: 'test'
+  ...
+# Subtest: pacing: Level 4 within two weeks for a regular grower; Level 5 is a real step; the top takes years
+ok 272 - pacing: Level 4 within two weeks for a regular grower; Level 5 is a real step; the top takes years
+  ---
+  duration_ms: 138.697238
+  type: 'test'
+  ...
+# Subtest: service: the ladder view, and a level reached pays its credits once
+ok 273 - service: the ladder view, and a level reached pays its credits once
+  ---
+  duration_ms: 387.402534
+  type: 'test'
+  ...
+# Subtest: climb steps: six levels, yours third from the left, pinned at both ends of the ladder
+ok 274 - climb steps: six levels, yours third from the left, pinned at both ends of the ladder
+  ---
+  duration_ms: 1.412375
+  type: 'test'
+  ...
+# Subtest: headline reward: plants, then a slot, then credits
+ok 275 - headline reward: plants, then a slot, then credits
+  ---
+  duration_ms: 0.343531
+  type: 'test'
+  ...
+# Subtest: climb window over a server list: sorted, deduplicated, states from n, tolerant of junk
+ok 276 - climb window over a server list: sorted, deduplicated, states from n, tolerant of junk
+  ---
+  duration_ms: 0.401599
+  type: 'test'
+  ...
+# Subtest: seasons on IST; regions for launch cities only
+ok 277 - seasons on IST; regions for launch cities only
+  ---
+  duration_ms: 1.735598
+  type: 'test'
+  ...
+# Subtest: only real YouTube links become videos
+ok 278 - only real YouTube links become videos
+  ---
+  duration_ms: 0.974358
+  type: 'test'
+  ...
+# Subtest: filters: crop, season, region, language (spoken or subtitled), saved
+ok 279 - filters: crop, season, region, language (spoken or subtitled), saved
+  ---
+  duration_ms: 1.466947
+  type: 'test'
+  ...
+# Subtest: order: pinned, my plants, this season, my language, newest
+ok 280 - order: pinned, my plants, this season, my language, newest
+  ---
+  duration_ms: 16.731151
+  type: 'test'
+  ...
+# Subtest: saving stops at the cap; unsaving never blocked
+ok 281 - saving stops at the cap; unsaving never blocked
+  ---
+  duration_ms: 1.104591
+  type: 'test'
+  ...
+# Subtest: Ask a farmer: session clock, closing, question rules, duplicates point to an upvote
+ok 282 - Ask a farmer: session clock, closing, question rules, duplicates point to an upvote
+  ---
+  duration_ms: 1.826738
+  type: 'test'
+  ...
+# Subtest: votes: never your own, 10 a day, taking one back always works; board order
+ok 283 - votes: never your own, 10 a day, taking one back always works; board order
+  ---
+  duration_ms: 1.504467
+  type: 'test'
+  ...
+# Subtest: service: hub, item, save, board, ask (duplicate, masked), vote rules
+ok 284 - service: hub, item, save, board, ask (duplicate, masked), vote rules
+  ---
+  duration_ms: 365.475412
+  type: 'test'
+  ...
+# Subtest: the next level opens the tier its XP reaches and any new plant slot
+ok 285 - the next level opens the tier its XP reaches and any new plant slot
+  ---
+  duration_ms: 4.3683
+  type: 'test'
+  ...
+# Subtest: tiers already open by harvests or credits, and slots already given, are left out
+ok 286 - tiers already open by harvests or credits, and slots already given, are left out
+  ---
+  duration_ms: 0.265475
+  type: 'test'
+  ...
+# Subtest: the top level opens nothing more
+ok 287 - the top level opens nothing more
+  ---
+  duration_ms: 0.255146
+  type: 'test'
+  ...
+# Subtest: calendar: Monday-first weeks ending this week, future and unrecorded days marked
+ok 288 - calendar: Monday-first weeks ending this week, future and unrecorded days marked
+  ---
+  duration_ms: 3.317299
+  type: 'test'
+  ...
+# Subtest: longest run: freezes and pauses keep it, a miss ends it
+ok 289 - longest run: freezes and pauses keep it, a miss ends it
+  ---
+  duration_ms: 0.338441
+  type: 'test'
+  ...
+# Subtest: rhythm: weekday counts, best hour needs a week of check-ins, ties go earlier
+ok 290 - rhythm: weekday counts, best hour needs a week of check-ins, ties go earlier
+  ---
+  duration_ms: 0.620768
+  type: 'test'
+  ...
+# Subtest: harvest pace against the guide window, newest first; yields oldest first; failures have no pace
+ok 291 - harvest pace against the guide window, newest first; yields oldest first; failures have no pace
+  ---
+  duration_ms: 0.897965
+  type: 'test'
+  ...
+# Subtest: feeding comparison needs two ways with two grows each, and says how many more
+ok 292 - feeding comparison needs two ways with two grows each, and says how many more
+  ---
+  duration_ms: 0.790725
+  type: 'test'
+  ...
+# Subtest: weather pattern only with two hot and two mild harvests
+ok 293 - weather pattern only with two hot and two mild harvests
+  ---
+  duration_ms: 0.428449
+  type: 'test'
+  ...
+# Subtest: small sums: cheers per check-in and running totals
+ok 294 - small sums: cheers per check-in and running totals
+  ---
+  duration_ms: 0.420254
+  type: 'test'
+  ...
+# Subtest: service: every grower sees their own insights; there is no sample or Sprout+ card (29 Dec 2026)
+ok 295 - service: every grower sees their own insights; there is no sample or Sprout+ card (29 Dec 2026)
+  ---
+  duration_ms: 53.928202
+  type: 'test'
+  ...
+# Subtest: range windows, change against the last period, and series shortened for small charts
+ok 296 - range windows, change against the last period, and series shortened for small charts
+  ---
+  duration_ms: 0.949401
+  type: 'test'
+  ...
+# Subtest: garden score: half consistency, three tenths snap health, a fifth morning; clamped
+ok 297 - garden score: half consistency, three tenths snap health, a fifth morning; clamped
+  ---
+  duration_ms: 0.629184
+  type: 'test'
+  ...
+# Subtest: balance radar: six habits on one 0 to 100 scale
+ok 298 - balance radar: six habits on one 0 to 100 scale
+  ---
+  duration_ms: 0.343691
+  type: 'test'
+  ...
+# Subtest: needs attention: most urgent first, three at most
+ok 299 - needs attention: most urgent first, three at most
+  ---
+  duration_ms: 1.320173
+  type: 'test'
+  ...
+# Subtest: service: every range answers, wider ranges hold at least as much, the page lists your plants
+ok 300 - service: every range answers, wider ranges hold at least as much, the page lists your plants
+  ---
+  duration_ms: 28.308865
+  type: 'test'
+  ...
+# Subtest: categories: each kind of message answers to one switch; system notes and offers to none
+ok 301 - categories: each kind of message answers to one switch; system notes and offers to none
+  ---
+  duration_ms: 1.260221
+  type: 'test'
+  ...
+# Subtest: the digest: today, unread, in PRD order, without switched-off categories or a care line after check-in
+ok 302 - the digest: today, unread, in PRD order, without switched-off categories or a care line after check-in
+  ---
+  duration_ms: 0.872758
+  type: 'test'
+  ...
+# Subtest: times: the digest stays out of quiet hours, and the next one is today or tomorrow
+ok 303 - times: the digest stays out of quiet hours, and the next one is today or tomorrow
+  ---
+  duration_ms: 1.384302
+  type: 'test'
+  ...
+# Subtest: inbox view: newest first; unread only on request
+ok 304 - inbox view: newest first; unread only on request
+  ---
+  duration_ms: 0.432847
+  type: 'test'
+  ...
+# Subtest: service: inbox reads, marks one and all, and settings refuse a digest in quiet hours
+ok 305 - service: inbox reads, marks one and all, and settings refuse a digest in quiet hours
+  ---
+  duration_ms: 42.442303
+  type: 'test'
+  ...
+# Subtest: quiet hours move a swallowed reminder or digest to the next time outside them
+ok 306 - quiet hours move a swallowed reminder or digest to the next time outside them
+  ---
+  duration_ms: 1.237108
+  type: 'test'
+  ...
+# Subtest: Indian mobile numbers normalise to +91, anything else is refused
+ok 307 - Indian mobile numbers normalise to +91, anything else is refused
+  ---
+  duration_ms: 4.848135
+  type: 'test'
+  ...
+# Subtest: OTP codes are exactly 6 digits
+ok 308 - OTP codes are exactly 6 digits
+  ---
+  duration_ms: 0.272768
+  type: 'test'
+  ...
+# Subtest: 18+ age gate on IST days, including leap-day birthdays
+ok 309 - 18+ age gate on IST days, including leap-day birthdays
+  ---
+  duration_ms: 3.439447
+  type: 'test'
+  ...
+# Subtest: pincodes map to a city hub label only
+ok 310 - pincodes map to a city hub label only
+  ---
+  duration_ms: 0.593888
+  type: 'test'
+  ...
+# Subtest: nicknames: 3 to 20 characters, any script, never a phone number
+ok 311 - nicknames: 3 to 20 characters, any script, never a phone number
+  ---
+  duration_ms: 5.746411
+  type: 'test'
+  ...
+# Subtest: camera consent is needed only to grow
+ok 312 - camera consent is needed only to grow
+  ---
+  duration_ms: 0.228616
+  type: 'test'
+  ...
+# Subtest: mid-cycle joins start at the right Day N and never past the cycle
+ok 313 - mid-cycle joins start at the right Day N and never past the cycle
+  ---
+  duration_ms: 2.379329
+  type: 'test'
+  ...
+# Subtest: reminder time stays outside quiet hours
+ok 314 - reminder time stays outside quiet hours
+  ---
+  duration_ms: 0.488802
+  type: 'test'
+  ...
+# Subtest: date of birth typing mask and conversion
+ok 315 - date of birth typing mask and conversion
+  ---
+  duration_ms: 0.845347
+  type: 'test'
+  ...
+# Subtest: quiet hours cross midnight and gate the reminder time
+ok 316 - quiet hours cross midnight and gate the reminder time
+  ---
+  duration_ms: 1.004794
+  type: 'test'
+  ...
+# Subtest: the character and the intro story are saved with first launch
+ok 317 - the character and the intro story are saved with first launch
+  ---
+  duration_ms: 38.594444
+  type: 'test'
+  ...
+# Subtest: skipping Say hello leaves no story and keeps the given character
+ok 318 - skipping Say hello leaves no story and keeps the given character
+  ---
+  duration_ms: 10.767729
+  type: 'test'
+  ...
+# Subtest: a story with a phone number or a link, or a made-up character, is refused
+ok 319 - a story with a phone number or a link, or a made-up character, is refused
+  ---
+  duration_ms: 10.861824
+  type: 'test'
+  ...
+# Subtest: pause rules: whole garden, once per crop, from today or tomorrow, 1 to 3 days, can end early
+ok 320 - pause rules: whole garden, once per crop, from today or tomorrow, 1 to 3 days, can end early
+  ---
+  duration_ms: 2.617103
+  type: 'test'
+  ...
+# Subtest: freezes: one free a month, held at most one, never earned by streak days or bought (29 Dec 2026)
+ok 321 - freezes: one free a month, held at most one, never earned by streak days or bought (29 Dec 2026)
+  ---
+  duration_ms: 0.563541
+  type: 'test'
+  ...
+# Subtest: pause and freeze service: pause covers every growing plant, resume ends it, Freezes are free
+ok 322 - pause and freeze service: pause covers every growing plant, resume ends it, Freezes are free
+  ---
+  duration_ms: 50.732433
+  type: 'test'
+  ...
+# Subtest: distance is roughly right
+ok 323 - distance is roughly right
+  ---
+  duration_ms: 1.935351
+  type: 'test'
+  ...
+# Subtest: coordinates become a hub label only
+ok 324 - coordinates become a hub label only
+  ---
+  duration_ms: 1.483438
+  type: 'test'
+  ...
+# Subtest: pilot cities
+ok 325 - pilot cities
+  ---
+  duration_ms: 0.2088
+  type: 'test'
+  ...
+# Subtest: plant insights: coriander in Bengaluru has a city price, 4 forecast days, pests with the monthly note and struggles, and recipes
+ok 326 - plant insights: coriander in Bengaluru has a city price, 4 forecast days, pests with the monthly note and struggles, and recipes
+  ---
+  duration_ms: 41.575445
+  type: 'test'
+  ...
+# Subtest: plant insights: mustard microgreens compare to the mature leaf and need no feeding, so no recipes or partner
+ok 327 - plant insights: mustard microgreens compare to the mature leaf and need no feeding, so no recipes or partner
+  ---
+  duration_ms: 9.981732
+  type: 'test'
+  ...
+# Subtest: plant insights: errors and scenarios
+ok 328 - plant insights: errors and scenarios
+  ---
+  duration_ms: 10.33427
+  type: 'test'
+  ...
+# Subtest: sample data has the gaps a real feed has: state average, hidden cards, no area
+ok 329 - sample data has the gaps a real feed has: state average, hidden cards, no area
+  ---
+  duration_ms: 11.380953
+  type: 'test'
+  ...
+# Subtest: the run counts back from today, or from yesterday while today is open
+ok 330 - the run counts back from today, or from yesterday while today is open
+  ---
+  duration_ms: 16.807347
+  type: 'test'
+  ...
+# Subtest: harvest countdown stops at 0 and respects ready
+ok 331 - harvest countdown stops at 0 and respects ready
+  ---
+  duration_ms: 0.234217
+  type: 'test'
+  ...
+# Subtest: the week keeps today in the middle where it can, and never invents days
+ok 332 - the week keeps today in the middle where it can, and never invents days
+  ---
+  duration_ms: 2.845639
+  type: 'test'
+  ...
+# Subtest: recent snaps: counted only, newest first, capped
+ok 333 - recent snaps: counted only, newest first, capped
+  ---
+  duration_ms: 0.298147
+  type: 'test'
+  ...
+# Subtest: crop weeks: Monday first, one row per calendar week, blanks outside the crop
+ok 334 - crop weeks: Monday first, one row per calendar week, blanks outside the crop
+  ---
+  duration_ms: 1.433404
+  type: 'test'
+  ...
+# Subtest: voting: once, while open, grower questions for growers; results only after voting or closing
+ok 335 - voting: once, while open, grower questions for growers; results only after voting or closing
+  ---
+  duration_ms: 2.642671
+  type: 'test'
+  ...
+# Subtest: percentages add up to 100
+ok 336 - percentages add up to 100
+  ---
+  duration_ms: 0.547963
+  type: 'test'
+  ...
+# Subtest: the marketplace card: after Day 5 or a harvest, every 2 weeks, never after voting
+ok 337 - the marketplace card: after Day 5 or a harvest, every 2 weeks, never after voting
+  ---
+  duration_ms: 0.472321
+  type: 'test'
+  ...
+# Subtest: threshold: share of the city and Notify me taps, both needed
+ok 338 - threshold: share of the city and Notify me taps, both needed
+  ---
+  duration_ms: 0.396129
+  type: 'test'
+  ...
+# Subtest: ideas board order and upvotes
+ok 339 - ideas board order and upvotes
+  ---
+  duration_ms: 2.522967
+  type: 'test'
+  ...
+# Subtest: service: counts hidden until voting, grower question for growers, Notify me counts, prompt, ideas, interest
+ok 340 - service: counts hidden until voting, grower question for growers, Notify me counts, prompt, ideas, interest
+  ---
+  duration_ms: 103.905488
+  type: 'test'
+  ...
+# Subtest: privacy modes: who sees you, who must ask, who finds you
+ok 341 - privacy modes: who sees you, who must ask, who finds you
+  ---
+  duration_ms: 2.513759
+  type: 'test'
+  ...
+# Subtest: data export: preparing for 3 days, a link for 7, then it can be asked again
+ok 342 - data export: preparing for 3 days, a link for 7, then it can be asked again
+  ---
+  duration_ms: 0.967014
+  type: 'test'
+  ...
+# Subtest: service: privacy center, one export at a time, clearing history, blocked and muted lists
+ok 343 - service: privacy center, one export at a time, clearing history, blocked and muted lists
+  ---
+  duration_ms: 54.692945
+  type: 'test'
+  ...
+# Subtest: access: public is open, followers-only locks until approved, blocking hides both ways
+ok 344 - access: public is open, followers-only locks until approved, blocking hides both ways
+  ---
+  duration_ms: 1.421492
+  type: 'test'
+  ...
+# Subtest: follow button: Follow, Request, Requested, Following
+ok 345 - follow button: Follow, Request, Requested, Following
+  ---
+  duration_ms: 0.470168
+  type: 'test'
+  ...
+# Subtest: intro story: cards in order, empty ones skipped; no contact details; video 30 to 60 seconds
+ok 346 - intro story: cards in order, empty ones skipped; no contact details; video 30 to 60 seconds
+  ---
+  duration_ms: 3.879167
+  type: 'test'
+  ...
+# Subtest: Wall of cheers: total and stickers, most first; top cheerers only when opted in
+ok 347 - Wall of cheers: total and stickers, most first; top cheerers only when opted in
+  ---
+  duration_ms: 1.20552
+  type: 'test'
+  ...
+# Subtest: reports: hidden for review after 3 distinct reporters
+ok 348 - reports: hidden for review after 3 distinct reporters
+  ---
+  duration_ms: 0.344873
+  type: 'test'
+  ...
+# Subtest: profile: intro, wall, opted-in top cheerers and hidden photos come from the service
+ok 349 - profile: intro, wall, opted-in top cheerers and hidden photos come from the service
+  ---
+  duration_ms: 83.738516
+  type: 'test'
+  ...
+# Subtest: follow requests: followers-only growers get a request, which can be cancelled; capped per day
+ok 350 - follow requests: followers-only growers get a request, which can be cancelled; capped per day
+  ---
+  duration_ms: 76.218549
+  type: 'test'
+  ...
+# Subtest: mute: still followed, gone from feeds; block: unfollows, gone everywhere, cannot follow until unblocked
+ok 351 - mute: still followed, gone from feeds; block: unfollows, gone everywhere, cannot follow until unblocked
+  ---
+  duration_ms: 30.208759
+  type: 'test'
+  ...
+# Subtest: report: one per target, a retry keeps the first; a bad reason is refused
+ok 352 - report: one per target, a retry keeps the first; a bad reason is refused
+  ---
+  duration_ms: 15.466436
+  type: 'test'
+  ...
+# Subtest: followers get the reveal; never the grower or someone blocked
+ok 353 - followers get the reveal; never the grower or someone blocked
+  ---
+  duration_ms: 0.999324
+  type: 'test'
+  ...
+# Subtest: reveals stay in Watch for a week after the plant ends
+ok 354 - reveals stay in Watch for a week after the plant ends
+  ---
+  duration_ms: 0.174015
+  type: 'test'
+  ...
+# Subtest: service: reveals for followed plants, newest first; none for a plant you do not follow
+ok 355 - service: reveals for followed plants, newest first; none for a plant you do not follow
+  ---
+  duration_ms: 35.59069
+  type: 'test'
+  ...
+# Subtest: service: a harvest reveal has the amount and the reel; a learning reveal says what happened
+ok 356 - service: a harvest reveal has the amount and the reel; a learning reveal says what happened
+  ---
+  duration_ms: 10.210899
+  type: 'test'
+  ...
+# Subtest: service: a blocked grower or a missing plant gets the neutral message
+ok 357 - service: a blocked grower or a missing plant gets the neutral message
+  ---
+  duration_ms: 10.085076
+  type: 'test'
+  ...
+# Subtest: XP: 50 per check-in, double in the Morning Window (the ladder)
+ok 358 - XP: 50 per check-in, double in the Morning Window (the ladder)
+  ---
+  duration_ms: 1.632506
+  type: 'test'
+  ...
+# Subtest: levels and plant slots
+ok 359 - levels and plant slots
+  ---
+  duration_ms: 2.912213
+  type: 'test'
+  ...
+# Subtest: monthly score: check-in days capped at 30, only launch plants count for the type bonus
+ok 360 - monthly score: check-in days capped at 30, only launch plants count for the type bonus
+  ---
+  duration_ms: 0.326168
+  type: 'test'
+  ...
+# Subtest: ranking tie-breakers and shared ranks
+ok 361 - ranking tie-breakers and shared ranks
+  ---
+  duration_ms: 1.262255
+  type: 'test'
+  ...
+# Subtest: plant unlocks: launch plants, the free path, earned for good; no subscription opens anything
+ok 362 - plant unlocks: launch plants, the free path, earned for good; no subscription opens anything
+  ---
+  duration_ms: 23.457043
+  type: 'test'
+  ...
+# Subtest: credits: grants are idempotent, spends check balance, reversals need a note
+ok 363 - credits: grants are idempotent, spends check balance, reversals need a note
+  ---
+  duration_ms: 1.041814
+  type: 'test'
+  ...
+# Subtest: cheers: 30 a day, one per plant a day, first 3 distinct growers count for the watcher streak
+ok 364 - cheers: 30 a day, one per plant a day, first 3 distinct growers count for the watcher streak
+  ---
+  duration_ms: 2.265938
+  type: 'test'
+  ...
+# Subtest: follows
+ok 365 - follows
+  ---
+  duration_ms: 0.18727
+  type: 'test'
+  ...
+# Subtest: sample service: every scenario returns the right shape
+ok 366 - sample service: every scenario returns the right shape
+  ---
+  duration_ms: 36.439061
+  type: 'test'
+  ...
+# Subtest: sample service: fertiliser refused for a plant that needs none; returned data cannot mutate the store
+ok 367 - sample service: fertiliser refused for a plant that needs none; returned data cannot mutate the store
+  ---
+  duration_ms: 10.777092
+  type: 'test'
+  ...
+# Subtest: sample feed never exposes anything finer than a city and a distance band
+ok 368 - sample feed never exposes anything finer than a city and a distance band
+  ---
+  duration_ms: 8.185722
+  type: 'test'
+  ...
+# Subtest: what you need and feeding notes follow the plant type
+ok 369 - what you need and feeding notes follow the plant type
+  ---
+  duration_ms: 0.709103
+  type: 'test'
+  ...
+# Subtest: normalising: case, spaces, accents and punctuation; Tamil and Kannada untouched
+ok 370 - normalising: case, spaces, accents and punctuation; Tamil and Kannada untouched
+  ---
+  duration_ms: 1.746969
+  type: 'test'
+  ...
+# Subtest: plants match in English, Tamil, Kannada and typed-in-English kitchen names
+ok 371 - plants match in English, Tamil, Kannada and typed-in-English kitchen names
+  ---
+  duration_ms: 4.183094
+  type: 'test'
+  ...
+# Subtest: a name beats a kitchen alias; ties keep catalogue order
+ok 372 - a name beats a kitchen alias; ties keep catalogue order
+  ---
+  duration_ms: 1.139717
+  type: 'test'
+  ...
+# Subtest: growers: 2 letters or more, nickname only, never private or blocked, at most 10
+ok 373 - growers: 2 letters or more, nickname only, never private or blocked, at most 10
+  ---
+  duration_ms: 12.158163
+  type: 'test'
+  ...
+# Subtest: rate limit: 30 grower searches a minute
+ok 374 - rate limit: 30 grower searches a minute
+  ---
+  duration_ms: 0.491978
+  type: 'test'
+  ...
+# Subtest: recent searches: newest first, no repeats, at most 6, not single letters
+ok 375 - recent searches: newest first, no repeats, at most 6, not single letters
+  ---
+  duration_ms: 0.510923
+  type: 'test'
+  ...
+# Subtest: problems match their labels in the app language
+ok 376 - problems match their labels in the app language
+  ---
+  duration_ms: 0.488582
+  type: 'test'
+  ...
+# Subtest: service: grower search keeps to the rules and the rate limit
+ok 377 - service: grower search keeps to the rules and the rate limit
+  ---
+  duration_ms: 81.541642
+  type: 'test'
+  ...
+# Subtest: sign-in: resend waits 30 s, wrong codes count down, 123456 signs in
+ok 378 - sign-in: resend waits 30 s, wrong codes count down, 123456 signs in
+  ---
+  duration_ms: 44.995536
+  type: 'test'
+  ...
+# Subtest: onboarding blocks under-18 and growing without the camera
+ok 379 - onboarding blocks under-18 and growing without the camera
+  ---
+  duration_ms: 20.92518
+  type: 'test'
+  ...
+# Subtest: starting plants respects slots, locks and fertiliser rules, and is idempotent
+ok 380 - starting plants respects slots, locks and fertiliser rules, and is idempotent
+  ---
+  duration_ms: 31.365688
+  type: 'test'
+  ...
+# Subtest: check-in: one per plant per day, morning XP, retries never double-count
+ok 381 - check-in: one per plant per day, morning XP, retries never double-count
+  ---
+  duration_ms: 18.966585
+  type: 'test'
+  ...
+# Subtest: check-in results: weak match soft-passes, several weak layers go to review, no tray is a retake
+ok 382 - check-in results: weak match soft-passes, several weak layers go to review, no tray is a retake
+  ---
+  duration_ms: 25.479316
+  type: 'test'
+  ...
+# Subtest: offline queue: dated by session time plus elapsed, counts within 12 hours, refused after
+ok 383 - offline queue: dated by session time plus elapsed, counts within 12 hours, refused after
+  ---
+  duration_ms: 16.320632
+  type: 'test'
+  ...
+# Subtest: milestones: first sprout once with its badge and XP; first leaves from the stage tap
+ok 384 - milestones: first sprout once with its badge and XP; first leaves from the stage tap
+  ---
+  duration_ms: 10.965325
+  type: 'test'
+  ...
+# Subtest: camera session: lists plants due today, expires, and a failed clip still counts with a soft flag
+ok 385 - camera session: lists plants due today, expires, and a failed clip still counts with a soft flag
+  ---
+  duration_ms: 11.831837
+  type: 'test'
+  ...
+# Subtest: a new plant needs its Day-1 anchor; seeds not up yet are not a retake
+ok 386 - a new plant needs its Day-1 anchor; seeds not up yet are not a retake
+  ---
+  duration_ms: 15.691762
+  type: 'test'
+  ...
+# Subtest: stage tap: only after today's snap, can be changed the same day
+ok 387 - stage tap: only after today's snap, can be changed the same day
+  ---
+  duration_ms: 17.66229
+  type: 'test'
+  ...
+# Subtest: cheers: one per plant per day, idempotent by key
+ok 388 - cheers: one per plant per day, idempotent by key
+  ---
+  duration_ms: 17.187318
+  type: 'test'
+  ...
+# Subtest: cheers: three growers make the watcher-streak day, once; Wall of cheers grows
+ok 389 - cheers: three growers make the watcher-streak day, once; Wall of cheers grows
+  ---
+  duration_ms: 19.625424
+  type: 'test'
+  ...
+# Subtest: polls: vote once, results after voting
+ok 390 - polls: vote once, results after voting
+  ---
+  duration_ms: 8.866812
+  type: 'test'
+  ...
+# Subtest: follow: followers-only growers get a request; blocking hides them from the feed
+ok 391 - follow: followers-only growers get a request; blocking hides them from the feed
+  ---
+  duration_ms: 13.183867
+  type: 'test'
+  ...
+# Subtest: pause: 1 to 3 days, once per crop; deletion has a 7-day grace
+ok 392 - pause: 1 to 3 days, once per crop; deletion has a 7-day grace
+  ---
+  duration_ms: 16.100298
+  type: 'test'
+  ...
+# Subtest: scenarios: empty, error, offline and suspended reach every screen
+ok 393 - scenarios: empty, error, offline and suspended reach every screen
+  ---
+  duration_ms: 9.83579
+  type: 'test'
+  ...
+# Subtest: first launch: a new account starts empty, picks start on Day 1, and a retried finish keeps them
+ok 394 - first launch: a new account starts empty, picks start on Day 1, and a retried finish keeps them
+  ---
+  duration_ms: 22.73726
+  type: 'test'
+  ...
+# Subtest: preview service: a call keeps the clock and scenario it started with, even if another call changes them
+ok 395 - preview service: a call keeps the clock and scenario it started with, even if another call changes them
+  ---
+  duration_ms: 58.138917
+  type: 'test'
+  ...
+# Subtest: only https links to Amazon India hosts may leave the app
+ok 396 - only https links to Amazon India hosts may leave the app
+  ---
+  duration_ms: 1.981917
+  type: 'test'
+  ...
+# Subtest: links carry the tag; bad ASINs, search words or tags give no link
+ok 397 - links carry the tag; bad ASINs, search words or tags give no link
+  ---
+  duration_ms: 0.558482
+  type: 'test'
+  ...
+# Subtest: a bad row is dropped, never breaking the shop
+ok 398 - a bad row is dropped, never breaking the shop
+  ---
+  duration_ms: 1.223914
+  type: 'test'
+  ...
+# Subtest: the sample catalogue is whole: every row valid, every category stocked, names in three languages
+ok 399 - the sample catalogue is whole: every row valid, every category stocked, names in three languages
+  ---
+  duration_ms: 0.785235
+  type: 'test'
+  ...
+# Subtest: search finds by name, category word and any plant name; the category narrows it
+ok 400 - search finds by name, category word and any plant name; the category narrows it
+  ---
+  duration_ms: 18.643857
+  type: 'test'
+  ...
+# Subtest: picks for a plant: its kit, its seeds, then something to grow it in; one per category, at most 3
+ok 401 - picks for a plant: its kit, its seeds, then something to grow it in; one per category, at most 3
+  ---
+  duration_ms: 1.207633
+  type: 'test'
+  ...
+# Subtest: the service gives the city (never finer) and an empty shop in the empty state
+ok 402 - the service gives the city (never finer) and an empty shop in the empty state
+  ---
+  duration_ms: 59.547681
+  type: 'test'
+  ...
+# Subtest: tabs split kits from single products; the plant filter keeps its own and any-plant products, its own first
+ok 403 - tabs split kits from single products; the plant filter keeps its own and any-plant products, its own first
+  ---
+  duration_ms: 0.925998
+  type: 'test'
+  ...
+# Subtest: product photos only from Amazon's image host; a bad photo leaves the product with its placeholder
+ok 404 - product photos only from Amazon's image host; a bad photo leaves the product with its placeholder
+  ---
+  duration_ms: 0.916921
+  type: 'test'
+  ...
+# Subtest: Bengaluru sunrise and sunset match the almanac within a few minutes
+ok 405 - Bengaluru sunrise and sunset match the almanac within a few minutes
+  ---
+  duration_ms: 5.684586
+  type: 'test'
+  ...
+# Subtest: the part of the day follows the sun at the city, whatever the phone clock
+ok 406 - the part of the day follows the sun at the city, whatever the phone clock
+  ---
+  duration_ms: 2.171611
+  type: 'test'
+  ...
+# Subtest: the next change is the next cut, never more than an hour away
+ok 407 - the next change is the next cut, never more than an hour away
+  ---
+  duration_ms: 0.516994
+  type: 'test'
+  ...
+# Subtest: drop sizes follow Marshall–Palmer, always in range, bigger in harder rain
+ok 408 - drop sizes follow Marshall–Palmer, always in range, bigger in harder rain
+  ---
+  duration_ms: 10.671059
+  type: 'test'
+  ...
+# Subtest: falling speeds match Atlas 1973
+ok 409 - falling speeds match Atlas 1973
+  ---
+  duration_ms: 0.315299
+  type: 'test'
+  ...
+# Subtest: rain plan: seeded, bounded, near drops land on the header or the page edge
+ok 410 - rain plan: seeded, bounded, near drops land on the header or the page edge
+  ---
+  duration_ms: 10.140528
+  type: 'test'
+  ...
+# Subtest: spray: only drops over 0.8 mm, a real gravity arc back to the ground
+ok 411 - spray: only drops over 0.8 mm, a real gravity arc back to the ground
+  ---
+  duration_ms: 1.144114
+  type: 'test'
+  ...
+# Subtest: weather words and WMO codes read tolerantly
+ok 412 - weather words and WMO codes read tolerantly
+  ---
+  duration_ms: 1.571061
+  type: 'test'
+  ...
+# Subtest: a sky reading is trusted only when whole and recent
+ok 413 - a sky reading is trusted only when whole and recent
+  ---
+  duration_ms: 1.895236
+  type: 'test'
+  ...
+# Subtest: dark header for night and storms; bolts are seeded and bounded
+ok 414 - dark header for night and storms; bolts are seeded and bounded
+  ---
+  duration_ms: 1.472046
+  type: 'test'
+  ...
+# Subtest: the mock sky: city level, steady for three hours, a preview override, nothing for an unknown city
+ok 415 - the mock sky: city level, steady for three hours, a preview override, nothing for an unknown city
+  ---
+  duration_ms: 308.541596
+  type: 'test'
+  ...
+# Subtest: notes: phones, links, emails and UPI IDs are masked; length counts characters
+ok 416 - notes: phones, links, emails and UPI IDs are masked; length counts characters
+  ---
+  duration_ms: 2.707341
+  type: 'test'
+  ...
+# Subtest: the 7-day window and the 30-day expiry
+ok 417 - the 7-day window and the 30-day expiry
+  ---
+  duration_ms: 0.717098
+  type: 'test'
+  ...
+# Subtest: who a send reaches: followers only; blocked, yourself and repeats skipped; caps hold the whole send
+ok 418 - who a send reaches: followers only; blocked, yourself and repeats skipped; caps hold the whole send
+  ---
+  duration_ms: 1.449685
+  type: 'test'
+  ...
+# Subtest: picker order: recent first (max 6), then A to Z; search matches nickname and city
+ok 419 - picker order: recent first (max 6), then A to Z; search matches nickname and city
+  ---
+  duration_ms: 12.202005
+  type: 'test'
+  ...
+# Subtest: service: targets, an idempotent send, repeats skipped, received snaps and cheers back
+ok 420 - service: targets, an idempotent send, repeats skipped, received snaps and cheers back
+  ---
+  duration_ms: 57.373483
+  type: 'test'
+  ...
+# Subtest: tips: approved templates only, matched to what the grower sees
+ok 421 - tips: approved templates only, matched to what the grower sees
+  ---
+  duration_ms: 2.230071
+  type: 'test'
+  ...
+# Subtest: the app suggests asking on mold, a vitality drop or two missed days; never when one is open or the crop ended
+ok 422 - the app suggests asking on mold, a vitality drop or two missed days; never when one is open or the crop ended
+  ---
+  duration_ms: 0.394837
+  type: 'test'
+  ...
+# Subtest: one open SOS per plant, then a quiet day; never for an ended or paused crop
+ok 423 - one open SOS per plant, then a quiet day; never for an ended or paused crop
+  ---
+  duration_ms: 0.779043
+  type: 'test'
+  ...
+# Subtest: a helper sends one approved tip, never on their own plant or across a block
+ok 424 - a helper sends one approved tip, never on their own plant or across a block
+  ---
+  duration_ms: 0.534798
+  type: 'test'
+  ...
+# Subtest: board order: unanswered first, then fewest tips, then newest
+ok 425 - board order: unanswered first, then fewest tips, then newest
+  ---
+  duration_ms: 15.425338
+  type: 'test'
+  ...
+# Subtest: schedule: the same seed gives the same drops; drops land in time, get quicker, never stack
+ok 426 - schedule: the same seed gives the same drops; drops land in time, get quicker, never stack
+  ---
+  duration_ms: 3.253029
+  type: 'test'
+  ...
+# Subtest: score: golden drops count 3, each drop once, unknown ids void the round
+ok 427 - score: golden drops count 3, each drop once, unknown ids void the round
+  ---
+  duration_ms: 0.559043
+  type: 'test'
+  ...
+# Subtest: bonus: 1 XP a point up to 25, credits at 5, 15 and 30; once a day; rounds must run 30 s
+ok 428 - bonus: 1 XP a point up to 25, credits at 5, 15 and 30; once a day; rounds must run 30 s
+  ---
+  duration_ms: 0.955643
+  type: 'test'
+  ...
+# Subtest: service: a round scores on the server, the bonus is paid once a day, the best is kept
+ok 429 - service: a round scores on the server, the bonus is paid once a day, the best is kept
+  ---
+  duration_ms: 64.571117
+  type: 'test'
+  ...
+# Subtest: a brand shows only with a fitting certificate, no harmful chemicals and a check within a year
+ok 430 - a brand shows only with a fitting certificate, no harmful chemicals and a check within a year
+  ---
+  duration_ms: 2.241241
+  type: 'test'
+  ...
+# Subtest: targeting: city, plants growing now, role, dates, slot, the setting and hidden brands
+ok 431 - targeting: city, plants growing now, role, dates, slot, the setting and hidden brands
+  ---
+  duration_ms: 0.700236
+  type: 'test'
+  ...
+# Subtest: one banner a slot: the most specific wins, the pick is stable for the day, none when nothing fits
+ok 432 - one banner a slot: the most specific wins, the pick is stable for the day, none when nothing fits
+  ---
+  duration_ms: 4.033806
+  type: 'test'
+  ...
+# Subtest: the website link is built from a safe slug, and only once the site is live
+ok 433 - the website link is built from a safe slug, and only once the site is live
+  ---
+  duration_ms: 0.355744
+  type: 'test'
+  ...
+# Subtest: the service picks for the grower and remembers a hidden brand
+ok 434 - the service picks for the grower and remembers a hidden brand
+  ---
+  duration_ms: 62.511224
+  type: 'test'
+  ...
+# Subtest: about 30 seconds: 3-second loops, at most 10 sprouts
+ok 435 - about 30 seconds: 3-second loops, at most 10 sprouts
+  ---
+  duration_ms: 1.290948
+  type: 'test'
+  ...
+# Subtest: reason: followed, then your city, then plants like yours, then the rest
+ok 436 - reason: followed, then your city, then plants like yours, then the rest
+  ---
+  duration_ms: 0.312914
+  type: 'test'
+  ...
+# Subtest: queue: order by reason, nearest band, then newest; own posts out; one per grower
+ok 437 - queue: order by reason, nearest band, then newest; own posts out; one per grower
+  ---
+  duration_ms: 1.225095
+  type: 'test'
+  ...
+# Subtest: queue: capped at 10, and the sample feed plays all nine growers
+ok 438 - queue: capped at 10, and the sample feed plays all nine growers
+  ---
+  duration_ms: 12.101928
+  type: 'test'
+  ...
+# Subtest: playback: data saver means stills and wifi-only autoplay; Lite keeps the timed advance
+ok 439 - playback: data saver means stills and wifi-only autoplay; Lite keeps the timed advance
+  ---
+  duration_ms: 0.520822
+  type: 'test'
+  ...
+# Subtest: loop frames: newest six days oldest first; a still is the newest day
+ok 440 - loop frames: newest six days oldest first; a still is the newest day
+  ---
+  duration_ms: 0.339684
+  type: 'test'
+  ...
+# Subtest: vitality: a word for the score, clamped to 0..100
+ok 441 - vitality: a word for the score, clamped to 0..100
+  ---
+  duration_ms: 0.476078
+  type: 'test'
+  ...
+# Subtest: sprouts come from people you follow; others fill in only while fewer than three of them have one
+ok 442 - sprouts come from people you follow; others fill in only while fewer than three of them have one
+  ---
+  duration_ms: 0.410035
+  type: 'test'
+  ...
+# Subtest: a smooth card path closes where it starts and stays inside its box
+ok 443 - a smooth card path closes where it starts and stays inside its box
+  ---
+  duration_ms: 5.786083
+  type: 'test'
+  ...
+# Subtest: the curve reaches (1 + smoothing) × radius along each edge, less when the box is small
+ok 444 - the curve reaches (1 + smoothing) × radius along each edge, less when the box is small
+  ---
+  duration_ms: 0.285433
+  type: 'test'
+  ...
+# Subtest: an inset path (for a border) is the same shape moved in, and a box too small draws nothing
+ok 445 - an inset path (for a border) is the same shape moved in, and a box too small draws nothing
+  ---
+  duration_ms: 0.647188
+  type: 'test'
+  ...
+# Subtest: the smooth corner lies inside the plain rounded corner of the same radius
+ok 446 - the smooth corner lies inside the plain rounded corner of the same radius
+  ---
+  duration_ms: 0.396981
+  type: 'test'
+  ...
+# Subtest: talk: points near the edges speak sideways, along the top upwards
+ok 447 - talk: points near the edges speak sideways, along the top upwards
+  ---
+  duration_ms: 0.998543
+  type: 'test'
+  ...
+# Subtest: talk place, sideways: a bent callout from the leaf to the bubble beside the plant, all on the stage
+ok 448 - talk place, sideways: a bent callout from the leaf to the bubble beside the plant, all on the stage
+  ---
+  duration_ms: 1.19526
+  type: 'test'
+  ...
+# Subtest: talk place, upwards: a short line up to the bubble, which stays on the stage
+ok 449 - talk place, upwards: a short line up to the bubble, which stays on the stage
+  ---
+  duration_ms: 0.514881
+  type: 'test'
+  ...
+# Subtest: sand spill: grains hop out, fall, land below where they start, settle and fade; same seed, same fall
+ok 450 - sand spill: grains hop out, fall, land below where they start, settle and fade; same seed, same fall
+  ---
+  duration_ms: 8.057533
+  type: 'test'
+  ...
+# Subtest: talk order: a seeded shuffle of every line, once each
+ok 451 - talk order: a seeded shuffle of every line, once each
+  ---
+  duration_ms: 0.434441
+  type: 'test'
+  ...
+# Subtest: talk units: letters in English, whole words in Tamil and Kannada
+ok 452 - talk units: letters in English, whole words in Tamil and Kannada
+  ---
+  duration_ms: 0.285493
+  type: 'test'
+  ...
+# Subtest: talk words: wrap between words only, with the typing order kept
+ok 453 - talk words: wrap between words only, with the typing order kept
+  ---
+  duration_ms: 0.432298
+  type: 'test'
+  ...
+# Subtest: a new grower: every step is closed, and each says why
+ok 454 - a new grower: every step is closed, and each says why
+  ---
+  duration_ms: 4.617234
+  type: 'test'
+  ...
+# Subtest: steps open at their counts, and never before
+ok 455 - steps open at their counts, and never before
+  ---
+  duration_ms: 0.389968
+  type: 'test'
+  ...
+# Subtest: the badge never asks for zero or fewer snaps
+ok 456 - the badge never asks for zero or fewer snaps
+  ---
+  duration_ms: 0.352798
+  type: 'test'
+  ...
+# Subtest: reading the account: watchers, older servers and broken readings leave everything open
+ok 457 - reading the account: watchers, older servers and broken readings leave everything open
+  ---
+  duration_ms: 0.399966
+  type: 'test'
+  ...
+# Subtest: what opened between two readings
+ok 458 - what opened between two readings
+  ---
+  duration_ms: 0.522495
+  type: 'test'
+  ...
+# Subtest: the sample server refuses a locked step and allows it once open
+ok 459 - the sample server refuses a locked step and allows it once open
+  ---
+  duration_ms: 1317.014403
+  type: 'test'
+  ...
+# Subtest: consecutive days build the streak; longest is kept
+ok 460 - consecutive days build the streak; longest is kept
+  ---
+  duration_ms: 3.00685
+  type: 'test'
+  ...
+# Subtest: a second check-in on the same day counts once
+ok 461 - a second check-in on the same day counts once
+  ---
+  duration_ms: 0.302204
+  type: 'test'
+  ...
+# Subtest: missed day with no freeze resets to 0, longest survives
+ok 462 - missed day with no freeze resets to 0, longest survives
+  ---
+  duration_ms: 1.989963
+  type: 'test'
+  ...
+# Subtest: missed day uses a freeze automatically and keeps the streak
+ok 463 - missed day uses a freeze automatically and keeps the streak
+  ---
+  duration_ms: 4.426077
+  type: 'test'
+  ...
+# Subtest: two missed days with one freeze: freeze is used, then the streak resets
+ok 464 - two missed days with one freeze: freeze is used, then the streak resets
+  ---
+  duration_ms: 0.526873
+  type: 'test'
+  ...
+# Subtest: freezes are not wasted when the streak is already 0
+ok 465 - freezes are not wasted when the streak is already 0
+  ---
+  duration_ms: 0.470337
+  type: 'test'
+  ...
+# Subtest: the nightly job and a just-after-midnight check-in give the same result in either order
+ok 466 - the nightly job and a just-after-midnight check-in give the same result in either order
+  ---
+  duration_ms: 0.420595
+  type: 'test'
+  ...
+# Subtest: running the nightly job twice is harmless
+ok 467 - running the nightly job twice is harmless
+  ---
+  duration_ms: 0.50391
+  type: 'test'
+  ...
+# Subtest: comeback bonus within 24 hours of a reset, only once
+ok 468 - comeback bonus within 24 hours of a reset, only once
+  ---
+  duration_ms: 3.679454
+  type: 'test'
+  ...
+# Subtest: no comeback bonus after 24 hours
+ok 469 - no comeback bonus after 24 hours
+  ---
+  duration_ms: 4.756815
+  type: 'test'
+  ...
+# Subtest: slow crops: a check-in every 2 days keeps the streak, 2 empty days do not
+ok 470 - slow crops: a check-in every 2 days keeps the streak, 2 empty days do not
+  ---
+  duration_ms: 0.507256
+  type: 'test'
+  ...
+# Subtest: one fast plant among slow ones means daily check-ins are needed
+ok 471 - one fast plant among slow ones means daily check-ins are needed
+  ---
+  duration_ms: 0.166871
+  type: 'test'
+  ...
+# Subtest: paused, rest and failure-grace days neither count nor break the streak
+ok 472 - paused, rest and failure-grace days neither count nor break the streak
+  ---
+  duration_ms: 0.552722
+  type: 'test'
+  ...
+# Subtest: pause rules: max 3 days, once per crop, not in the past
+ok 473 - pause rules: max 3 days, once per crop, not in the past
+  ---
+  duration_ms: 0.196607
+  type: 'test'
+  ...
+# Subtest: streak at risk only when today would break it
+ok 474 - streak at risk only when today would break it
+  ---
+  duration_ms: 0.409825
+  type: 'test'
+  ...
+# Subtest: offline snaps count for the capture day within 12 hours
+ok 475 - offline snaps count for the capture day within 12 hours
+  ---
+  duration_ms: 0.316932
+  type: 'test'
+  ...
+# Subtest: back-dated check-ins are refused
+ok 476 - back-dated check-ins are refused
+  ---
+  duration_ms: 0.390138
+  type: 'test'
+  ...
+# Subtest: a long run across a month and a year boundary
+ok 477 - a long run across a month and a year boundary
+  ---
+  duration_ms: 1.579857
+  type: 'test'
+  ...
+# Subtest: a new account gets this month's Freeze even when the app asked for the streak before sign-up ended
+ok 478 - a new account gets this month's Freeze even when the app asked for the streak before sign-up ended
+  ---
+  duration_ms: 398.714595
+  type: 'test'
+  ...
+# Subtest: a month starts on its weekday, Monday first, with empty slots around it
+ok 479 - a month starts on its weekday, Monday first, with empty slots around it
+  ---
+  duration_ms: 2.279432
+  type: 'test'
+  ...
+# Subtest: each day says how it went: snap first, then Freeze, then pause; today and the days to come apart
+ok 480 - each day says how it went: snap first, then Freeze, then pause; today and the days to come apart
+  ---
+  duration_ms: 0.942819
+  type: 'test'
+  ...
+# Subtest: today snapped is done, and a Freeze or pause on today protects it
+ok 481 - today snapped is done, and a Freeze or pause on today protects it
+  ---
+  duration_ms: 0.247853
+  type: 'test'
+  ...
+# Subtest: days that kept the streak join into bands within a week; a lone day stays a circle
+ok 482 - days that kept the streak join into bands within a week; a lone day stays a circle
+  ---
+  duration_ms: 0.371222
+  type: 'test'
+  ...
+# Subtest: the calendar goes back to the first snap month and forward to this month, no further
+ok 483 - the calendar goes back to the first snap month and forward to this month, no further
+  ---
+  duration_ms: 0.479695
+  type: 'test'
+  ...
+# Subtest: a month out of range or malformed is clamped, never empty or in the future
+ok 484 - a month out of range or malformed is clamped, never empty or in the future
+  ---
+  duration_ms: 0.858241
+  type: 'test'
+  ...
+# Subtest: months add across years
+ok 485 - months add across years
+  ---
+  duration_ms: 0.297886
+  type: 'test'
+  ...
+# Subtest: this week runs Monday to Sunday with today in it
+ok 486 - this week runs Monday to Sunday with today in it
+  ---
+  duration_ms: 0.606531
+  type: 'test'
+  ...
+# Subtest: the Garden pill lights once today is safe, rests on a protected day, waits otherwise
+ok 487 - the Garden pill lights once today is safe, rests on a protected day, waits otherwise
+  ---
+  duration_ms: 0.61607
+  type: 'test'
+  ...
+# Subtest: rules: repair numbers
+ok 488 - rules: repair numbers
+  ---
+  duration_ms: 3.148364
+  type: 'test'
+  ...
+# Subtest: repairCheck: open for 48 hours after the break, for one missed day, once a week
+ok 489 - repairCheck: open for 48 hours after the break, for one missed day, once a week
+  ---
+  duration_ms: 4.514482
+  type: 'test'
+  ...
+# Subtest: applyRepair: the missed day keeps the streak, so the run joins up again with any snaps since
+ok 490 - applyRepair: the missed day keeps the streak, so the run joins up again with any snaps since
+  ---
+  duration_ms: 1.464112
+  type: 'test'
+  ...
+# Subtest: calendar: a repaired day keeps the streak and is counted on its own
+ok 491 - calendar: a repaired day keeps the streak and is counted on its own
+  ---
+  duration_ms: 2.440801
+  type: 'test'
+  ...
+# Subtest: service: a repairable break, two verified videos, then the streak is whole again
+ok 492 - service: a repairable break, two verified videos, then the streak is whole again
+  ---
+  duration_ms: 68.992777
+  type: 'test'
+  ...
+# Subtest: service: two missed days cannot be repaired; the splash still tells the break on the next snap
+ok 493 - service: two missed days cannot be repaired; the splash still tells the break on the next snap
+  ---
+  duration_ms: 7.507877
+  type: 'test'
+  ...
+# Subtest: service: one free Freeze a month, never more than one
+ok 494 - service: one free Freeze a month, never more than one
+  ---
+  duration_ms: 6.298641
+  type: 'test'
+  ...
+# Subtest: days to beat the best streak
+ok 495 - days to beat the best streak
+  ---
+  duration_ms: 1.198967
+  type: 'test'
+  ...
+# Subtest: an ended run is kept newest first, ending the day before the miss
+ok 496 - an ended run is kept newest first, ending the day before the miss
+  ---
+  duration_ms: 1.432863
+  type: 'test'
+  ...
+# Subtest: runs of no days are not kept, and only the newest few stay
+ok 497 - runs of no days are not kept, and only the newest few stay
+  ---
+  duration_ms: 0.559394
+  type: 'test'
+  ...
+# Subtest: the podium holds the three longest runs, the current one marked
+ok 498 - the podium holds the three longest runs, the current one marked
+  ---
+  duration_ms: 0.486398
+  type: 'test'
+  ...
+# Subtest: on a tie the current run goes higher, then the newer run
+ok 499 - on a tie the current run goes higher, then the newer run
+  ---
+  duration_ms: 11.722401
+  type: 'test'
+  ...
+# Subtest: the podium leaves out a streak of 0 and empty runs, and may be short
+ok 500 - the podium leaves out a streak of 0 and empty runs, and may be short
+  ---
+  duration_ms: 0.394506
+  type: 'test'
+  ...
+# Subtest: service: the sample grower has past runs, and a streak that ends is kept for the podium
+ok 501 - service: the sample grower has past runs, and a streak that ends is kept for the podium
+  ---
+  duration_ms: 234.86941
+  type: 'test'
+  ...
+# Subtest: now vs best: behind the best, Now short on the left, Best tall on the right, days to beat
+ok 502 - now vs best: behind the best, Now short on the left, Best tall on the right, days to beat
+  ---
+  duration_ms: 0.588558
+  type: 'test'
+  ...
+# Subtest: now vs best: a record puts Now on the tall block and the best before it beside
+ok 503 - now vs best: a record puts Now on the tall block and the best before it beside
+  ---
+  duration_ms: 0.658117
+  type: 'test'
+  ...
+# Subtest: now vs best: no streak, an all-time best older than the runs kept, and bad numbers
+ok 504 - now vs best: no streak, an all-time best older than the runs kept, and bad numbers
+  ---
+  duration_ms: 0.728018
+  type: 'test'
+  ...
+# Subtest: five picks, crew first, then language and city, never me, followed or skipped
+ok 505 - five picks, crew first, then language and city, never me, followed or skipped
+  ---
+  duration_ms: 2.576457
+  type: 'test'
+  ...
+# Subtest: a session: first open, coming back after 30 minutes, or a clock that went back
+ok 506 - a session: first open, coming back after 30 minutes, or a clock that went back
+  ---
+  duration_ms: 0.317112
+  type: 'test'
+  ...
+# Subtest: skips are kept once, newest last, and capped
+ok 507 - skips are kept once, newest last, and capped
+  ---
+  duration_ms: 0.598407
+  type: 'test'
+  ...
+# Subtest: server limits are clamped: nonsense keeps the default, min never above max
+ok 508 - server limits are clamped: nonsense keeps the default, min never above max
+  ---
+  duration_ms: 2.479005
+  type: 'test'
+  ...
+# Subtest: the catalog parser keeps what it understands and drops the rest
+ok 509 - the catalog parser keeps what it understands and drops the rest
+  ---
+  duration_ms: 14.967795
+  type: 'test'
+  ...
+# Subtest: the sample catalog gives every plant exactly ten rooms, in the same category order
+ok 510 - the sample catalog gives every plant exactly ten rooms, in the same category order
+  ---
+  duration_ms: 3.735519
+  type: 'test'
+  ...
+# Subtest: post text is cleaned: hidden, control and direction characters go, lines are capped
+ok 511 - post text is cleaned: hidden, control and direction characters go, lines are capped
+  ---
+  duration_ms: 0.51461
+  type: 'test'
+  ...
+# Subtest: a post is checked: gate, kind, length, pace, near-copies and symptom chips
+ok 512 - a post is checked: gate, kind, length, pace, near-copies and symptom chips
+  ---
+  duration_ms: 2.269064
+  type: 'test'
+  ...
+# Subtest: who may post: paused never, then a counted snap or a week on Nel
+ok 513 - who may post: paused never, then a counted snap or a week on Nel
+  ---
+  duration_ms: 0.356034
+  type: 'test'
+  ...
+# Subtest: badges, helped taps and the order of posts
+ok 514 - badges, helped taps and the order of posts
+  ---
+  duration_ms: 0.966412
+  type: 'test'
+  ...
+# Subtest: small helpers: month on IST, new since, myth guesses and order, cursors
+ok 515 - small helpers: month on IST, new since, myth guesses and order, cursors
+  ---
+  duration_ms: 0.63805
+  type: 'test'
+  ...
+# Subtest: Grow Talk end to end on the sample service
+ok 516 - Grow Talk end to end on the sample service
+  ---
+  duration_ms: 65.597471
+  type: 'test'
+  ...
+# Subtest: Grow Talk pages through a busy room and reads while paused
+ok 517 - Grow Talk pages through a busy room and reads while paused
+  ---
+  duration_ms: 86.271628
+  type: 'test'
+  ...
+# Subtest: IST day boundary is 18:30 UTC
+ok 518 - IST day boundary is 18:30 UTC
+  ---
+  duration_ms: 1.72027
+  type: 'test'
+  ...
+# Subtest: someone abroad still uses IST (no device time zone)
+ok 519 - someone abroad still uses IST (no device time zone)
+  ---
+  duration_ms: 0.198581
+  type: 'test'
+  ...
+# Subtest: day arithmetic across months, years and leap days
+ok 520 - day arithmetic across months, years and leap days
+  ---
+  duration_ms: 1.287913
+  type: 'test'
+  ...
+# Subtest: invalid input is rejected
+ok 521 - invalid input is rejected
+  ---
+  duration_ms: 0.542973
+  type: 'test'
+  ...
+# Subtest: Morning Window is 7:00 to 9:59 IST
+ok 522 - Morning Window is 7:00 to 9:59 IST
+  ---
+  duration_ms: 0.368818
+  type: 'test'
+  ...
+# Subtest: quiet hours cross midnight
+ok 523 - quiet hours cross midnight
+  ---
+  duration_ms: 0.33769
+  type: 'test'
+  ...
+# Subtest: tier progress: the closer of XP and harvests, capped at the goal
+ok 524 - tier progress: the closer of XP and harvests, capped at the goal
+  ---
+  duration_ms: 1.641803
+  type: 'test'
+  ...
+# Subtest: tier plants: two per tier, launch plants never listed
+ok 525 - tier plants: two per tier, launch plants never listed
+  ---
+  duration_ms: 0.17695
+  type: 'test'
+  ...
+# Subtest: credit unlock: launch and open plants are refused, the price is the tier price
+ok 526 - credit unlock: launch and open plants are refused, the price is the tier price
+  ---
+  duration_ms: 14.105286
+  type: 'test'
+  ...
+# Subtest: catalog: slots, credits, progress and why each plant is open
+ok 527 - catalog: slots, credits, progress and why each plant is open
+  ---
+  duration_ms: 22.412591
+  type: 'test'
+  ...
+# Subtest: unlock with credits: spends once, opens only that plant for good, survives a lapse
+ok 528 - unlock with credits: spends once, opens only that plant for good, survives a lapse
+  ---
+  duration_ms: 19.683159
+  type: 'test'
+  ...
+# Subtest: unlock with credits: refused without enough credits, and for launch plants
+ok 529 - unlock with credits: refused without enough credits, and for launch plants
+  ---
+  duration_ms: 8.678464
+  type: 'test'
+  ...
+# Subtest: start a plant: locked plants and full slots are refused by the server
+ok 530 - start a plant: locked plants and full slots are refused by the server
+  ---
+  duration_ms: 6.990705
+  type: 'test'
+  ...
+# Subtest: the sample wallet adds up: its ledger sums to the balance on the profile
+ok 531 - the sample wallet adds up: its ledger sums to the balance on the profile
+  ---
+  duration_ms: 0.901141
+  type: 'test'
+  ...
+# Subtest: entry kinds and filters: refunds count as earned, corrections as spent
+ok 532 - entry kinds and filters: refunds count as earned, corrections as spent
+  ---
+  duration_ms: 0.243405
+  type: 'test'
+  ...
+# Subtest: history pages: newest first, stable order, no repeats when an entry arrives mid-scroll
+ok 533 - history pages: newest first, stable order, no repeats when an entry arrives mid-scroll
+  ---
+  duration_ms: 1.374775
+  type: 'test'
+  ...
+# Subtest: summary: balance, this month in and out, and 8 IST weeks ending this week
+ok 534 - summary: balance, this month in and out, and 8 IST weeks ending this week
+  ---
+  duration_ms: 1.048246
+  type: 'test'
+  ...
+# Subtest: history groups by IST day: today, yesterday, then dates
+ok 535 - history groups by IST day: today, yesterday, then dates
+  ---
+  duration_ms: 0.313575
+  type: 'test'
+  ...
+# Subtest: spending: a negative balance blocks everything; otherwise what is left after
+ok 536 - spending: a negative balance blocks everything; otherwise what is left after
+  ---
+  duration_ms: 0.280294
+  type: 'test'
+  ...
+# Subtest: service: wallet, history pages, Freezes held (never bought or gifted), and a correction that pauses spending
+ok 537 - service: wallet, history pages, Freezes held (never bought or gifted), and a correction that pauses spending
+  ---
+  duration_ms: 34.357208
+  type: 'test'
+  ...
+# Subtest: Live badge clock is IST, 12-hour
+ok 538 - Live badge clock is IST, 12-hour
+  ---
+  duration_ms: 1.357122
+  type: 'test'
+  ...
+# Subtest: watcher progress counts distinct growers on the IST day, capped at the target
+ok 539 - watcher progress counts distinct growers on the IST day, capped at the target
+  ---
+  duration_ms: 1.642845
+  type: 'test'
+  ...
+# Subtest: own posts and reactions
+ok 540 - own posts and reactions
+  ---
+  duration_ms: 0.247972
+  type: 'test'
+  ...
+# Subtest: the snapped-today card needs more than three people I follow; else they stay as rows, in order
+ok 541 - the snapped-today card needs more than three people I follow; else they stay as rows, in order
+  ---
+  duration_ms: 0.781819
+  type: 'test'
+  ...
+# Subtest: water springs: a firm press, a soft wobbling release that settles in about a second
+ok 542 - water springs: a firm press, a soft wobbling release that settles in about a second
+  ---
+  duration_ms: 1.391657
+  type: 'test'
+  ...
+# Subtest: water turns off when animations come back late, and stays on when they are on time
+ok 543 - water turns off when animations come back late, and stays on when they are on time
+  ---
+  duration_ms: 0.297254
+  type: 'test'
+  ...
+1..543
+# tests 543
+# suites 0
+# pass 543
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12622.509207
+== typecheck shared
+
+> @nel/shared@0.1.0 typecheck
+> tsc -p tsconfig.json
+
+== typecheck mobile
+
+> @nel/mobile@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+== expo export android
+Expo Autolinking module resolution enabled
+Starting Metro Bundler
+
+Android Bundled 20502ms apps/mobile/index.ts (2234 modules)
+DOM Bundled 5840ms apps/mobile/src/ui/water/WaterGL.tsx (255 modules)
+
+› Assets (443):
+
+› android bundles (1):
+_expo/static/js/android/index-e206980bc43f7cac29743bf2c256aa69.hbc (6.9MB)
+
+› Files (3):
+/www.bundle/9fdd3e3d4d5d47ece8a26e67def1ea13.js (442KB)
+metadata.json (28KB)
+www.bundle/a7480be215cfc6782aa6900ce0c3e3a2.html (2.8KB)
+
+Exported: dist
+== expo export web
+Expo Autolinking module resolution enabled
+Starting Metro Bundler
+
+Web Bundled 34994ms apps/mobile/index.ts (1797 modules)
+
+› Assets (443):
+
+› web bundles (81):
+_expo/static/js/web/__common-7d6c39494c8dff24a93d8f20fa2463bf.js (1.4MB)
+_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js (3.8KB)
+_expo/static/js/web/_layout-153133830ec4200a60ae9f28301617ac.js (23KB)
+_expo/static/js/web/_layout-b164e57449e7bcba866e676652627f80.js (6.2KB)
+_expo/static/js/web/_layout-dee49996b5bc4e15d51ee424e255dbc3.js (534B)
+_expo/static/js/web/[doc]-d7a0ea459ffa0eeac126c7d746b43373.js (3.1KB)
+_expo/static/js/web/[growId]-a05cc61922793d62002e6cf770b0e0a3.js (9.2KB)
+_expo/static/js/web/[growId]-a6ec85b4c2a047f84b129511ff34849d.js (6.3KB)
+_expo/static/js/web/[id]-0e33b01dbeea1c5adc41a973a6ab82df.js (3.1KB)
+_expo/static/js/web/[id]-13783e23c67954c6a128a20a525eb831.js (11KB)
+_expo/static/js/web/[id]-1f607fa88c6765edf925a59e4849ece6.js (6.9KB)
+_expo/static/js/web/[id]-63eee8d0465b15d2ebb5faa2754c7c39.js (4.7KB)
+_expo/static/js/web/[id]-6bad6e261d0144bb344b2279d4331724.js (15KB)
+_expo/static/js/web/[id]-8eb638b8a8992d48c5d7a6baea92f652.js (4.7KB)
+_expo/static/js/web/[id]-98c347d0f2686e5e317731a83376c3fd.js (8.3KB)
+_expo/static/js/web/[id]-9963f8f733a21aaea24678e845d8c084.js (3.2KB)
+_expo/static/js/web/[id]-a2c6771f69488c435b586557861328f2.js (4.4KB)
+_expo/static/js/web/[id]-aeac008ebdd232235472c5c2fc4a8e57.js (10KB)
+_expo/static/js/web/[id]-b1d2fd4d857cfa45defb8aa1a28f777f.js (5.7KB)
+_expo/static/js/web/[id]-c139e8351706043f62b9edb7be5491c2.js (16KB)
+_expo/static/js/web/[id]-dbb330e08d1be8866f48cbfeeb2fa84b.js (15KB)
+_expo/static/js/web/[id]-f4cc6f6213bd2047d30679b179fe9240.js (2.8KB)
+_expo/static/js/web/[id]-f7c2f2161cbd3da7cdd9f810f73700d8.js (4.3KB)
+_expo/static/js/web/[id]-f7eab493abb4051823c0072d2c3297fc.js (2.8KB)
+_expo/static/js/web/[kind]-a5798aa825a05469880478ce3fb38318.js (6KB)
+_expo/static/js/web/[plant]-1d180fbffbe8015500ee24c664763593.js (10KB)
+_expo/static/js/web/[roomId]-f1c69672d39a2c4397ae6b0d853594fd.js (8.1KB)
+_expo/static/js/web/about-76a6d3c6890598e855462b84db040c41.js (5.6KB)
+_expo/static/js/web/area-8e60da5d1ff2459621899cf9b7aa013d.js (4.5KB)
+_expo/static/js/web/ask-farmer-b65f92b18ce46c916b5a13ea88a40eed.js (558B)
+_expo/static/js/web/camera-9de4cd123fea73c7c6b104250b29ae22.js (37KB)
+_expo/static/js/web/care-7ce1a17e184d330f229c4f4817aec97e.js (380B)
+_expo/static/js/web/check-in-a07dd6e95e9db38ae9918b1cd6750972.js (15KB)
+_expo/static/js/web/climb-8cd8a5ee6aeafe6b572aff227c063aa6.js (25KB)
+_expo/static/js/web/delete-account-f7377ab2b4defa884e912839f97247a5.js (7KB)
+_expo/static/js/web/dev-b16aa82b01254b570a03c437494e81aa.js (12KB)
+_expo/static/js/web/feedback-f75fd2a6991e4e90f8f04ef318bdf698.js (5.8KB)
+_expo/static/js/web/finish-6094a9cdae1facb060fd5dcea9655e55.js (2.3KB)
+_expo/static/js/web/first-snap-8a02376ea3115a24cd678b58d73424eb.js (2.9KB)
+_expo/static/js/web/following-c248a207dd17a13aef6af822a8ef1c4b.js (6.7KB)
+_expo/static/js/web/gallery-7fd7cf86e677465f8551f0c648fba41c.js (13KB)
+_expo/static/js/web/garden-eccf0f64e9d64d1030a0a2b2936799fc.js (12KB)
+_expo/static/js/web/grow-next-bf3c0974815827988eb81bdaa5f0c48d.js (4.6KB)
+_expo/static/js/web/guide-b3281d8b08fed3ed36f96c868445abd6.js (2.5KB)
+_expo/static/js/web/hall-of-fame-3238ced5b349f6267cb64bc68a648cf8.js (3.3KB)
+_expo/static/js/web/help-cfa4ad76ab8fd01b41ccb9e6e52190d1.js (2.5KB)
+_expo/static/js/web/inbox-70d9e7c2a4423385af0512d51f65d66c.js (6.1KB)
+_expo/static/js/web/index-0e2e50fcd92a9730b9a8ae9cb62a9e3d.js (53KB)
+_expo/static/js/web/index-60876630e490d5c92b25223d7948d723.js (3.4MB)
+_expo/static/js/web/index-6b6369c1c76e0cd0c728f3e19cce2fdd.js (2.7KB)
+_expo/static/js/web/index-8bddb29f7ee3575aa10da979f7baa39f.js (526B)
+_expo/static/js/web/index-8cb85dac9d7951bba6dbbd91dd676e45.js (827B)
+_expo/static/js/web/index-989d1b869cd1c942493ea90a7186ea53.js (722B)
+_expo/static/js/web/index-bafb7e7e309bf2f1fbd8013d38a8148d.js (991B)
+_expo/static/js/web/index-d67719ec501b2de194be7283eba02cca.js (2.4KB)
+_expo/static/js/web/journal-28869f11b5d0197fe639e63452158172.js (15KB)
+_expo/static/js/web/leaderboards-3ca1297787258fd89e99e43c277e2100.js (13KB)
+_expo/static/js/web/my-insights-890645eacadb001f66b4ec3760d16b99.js (11KB)
+_expo/static/js/web/myths-26339294dccefce7302579b4c7ea0004.js (4KB)
+_expo/static/js/web/notifications-67b547c8d16f6a34bd96b0c669ec6547.js (6.1KB)
+_expo/static/js/web/otp-a54a5ed645c8706d75020e66afaf5552.js (275B)
+_expo/static/js/web/permissions-80ee9516d738c94f5144d562e7e7e6e8.js (1.6KB)
+_expo/static/js/web/phone-624434451e8227a4b01775ddd8fb181e.js (6.8KB)
+_expo/static/js/web/plants-18eeafc9252cd07fd5724756d9924d70.js (3.4KB)
+_expo/static/js/web/play-93f62f6f0954bd847a302226fc3b7f88.js (9.7KB)
+_expo/static/js/web/privacy-83225f08ce747de3bcd97c7bb473b474.js (8.9KB)
+_expo/static/js/web/profile-9520470cc7e48ef86850aa31c2078a49.js (13KB)
+_expo/static/js/web/queue-43d6ba0723f41d99f5ba7b3165a49bf2.js (3.6KB)
+_expo/static/js/web/reminders-6c517ed7102ad1796e2a8635247c3cf1.js (3KB)
+_expo/static/js/web/search-f175778c218495fb62fc767e7a2c126a.js (6.1KB)
+_expo/static/js/web/settings-09fe998cd1961f561f6ff3dd9412d09c.js (6.5KB)
+_expo/static/js/web/shop-ef1b3caac5881d78a32b0a6ae8458074.js (4.3KB)
+_expo/static/js/web/snap-670fd519a068066aa69eb63638f4742f.js (265B)
+_expo/static/js/web/splash-72855cd52c5d60a25df4b6c6383ade91.js (16KB)
+_expo/static/js/web/sprouts-5214838acacb374e37d888f15895d5fe.js (11KB)
+_expo/static/js/web/story-37a680a0f5258192daa742d32cb52aed.js (2.7KB)
+_expo/static/js/web/streak-d6f3ae7de538784f2949cfd60be5523d.js (16KB)
+_expo/static/js/web/too-young-f571ba9b10c320656f91da73449964e3.js (924B)
+_expo/static/js/web/wallet-36566c91bc595dc8a2110ba0e1a65484.js (9.3KB)
+_expo/static/js/web/watch-c3f91264022d34ad6968b0b8f0984336.js (23KB)
+_expo/static/js/web/welcome-3a191cbd90420f4975b1744df6fbb36c.js (35KB)
+
+› Files (3):
+favicon.ico (15KB)
+index.html (1.4KB)
+metadata.json (49B)
+
+Exported: dist-web
+== smoke
+water press: {"gl":"on","moved":true,"rings":1}
+splash round: 45 points
+SMOKE FAILED
+My Garden should not ask the marketplace poll
+once read, the card line should not come back
