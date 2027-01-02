@@ -784,6 +784,22 @@ try {
     if (await page.locator('[data-testid="step-sheet-spend"]').count()) errors.push('the step sheet should close from its backdrop');
     await page.goBack();
     await page.waitForTimeout(300);
+    // The first snap opens cheer and follow: the "now open" card drops in at the top, opens, and tucks away.
+    await openDev();
+    await tapTop('Steps: 1 snaps');
+    await page.goBack();
+    const up = page.locator('[data-testid="step-up-social"]').first();
+    if (!(await up.waitFor({ timeout: 6000 }).then(() => true, () => false))) errors.push('opening cheer and follow should drop in the now-open card');
+    else {
+      await page.waitForTimeout(1300);
+      const label = (await up.getAttribute('aria-label')) ?? '';
+      if (label !== 'Cheer and Follow are open. Your first snap did it.') errors.push(`the now-open card should say what opened (${label})`);
+      const box = await up.boundingBox();
+      if (!box || box.y < 0 || box.y > 140) errors.push(`the now-open card should sit at the top (${JSON.stringify(box)})`);
+      await shot('step-up-card');
+      await page.waitForTimeout(4200);
+      if (await page.locator('[data-testid="step-up-social"]').count()) errors.push('the now-open card should tuck itself away');
+    }
     // Every step open for the rest of the run (it checks each feature in full).
     await openDev();
     await tapTop('Steps: all open');

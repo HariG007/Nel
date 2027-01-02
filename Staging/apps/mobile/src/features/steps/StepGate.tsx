@@ -5,17 +5,19 @@
  * refusal with code `step_locked:<action>` opens the same sheet, and a reading the app cannot parse leaves every
  * action open (the server still says no).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { create } from 'zustand';
 import { STEP_ACTIONS, STEP_LOCKED, newlyOpen, readSteps, space, stepLock, stepOpen, type MessageKey, type StepAction, type StepBadge, type StepProgress } from '@nel/shared';
 import { failureOf, useMe } from '../../services';
 import { useT } from '../../lib/i18n';
-import { selectFeedback } from '../../lib/haptics';
-import { usePrefs, useToast } from '../../state/prefs';
+import { selectFeedback, tapFeedback } from '../../lib/haptics';
+import { useSystemFlag } from '../../lib/a11y';
+import { usePrefs } from '../../state/prefs';
 import { useSession } from '../../state/session';
-import { Button, Pill, Sheet, Txt } from '../../ui';
+import { Button, Pill, Sheet, Txt, UnlockedCard } from '../../ui';
 
 interface StepSheetState { action: StepAction | null; open(a: StepAction): void; close(): void }
 
@@ -66,10 +68,10 @@ function badgeText(t: ReturnType<typeof useT>, b: StepBadge): string {
   }
 }
 
-/** The toast after a snap opens something (cheer and follow open together, so they share one line). */
-const OPENED: Record<StepAction, MessageKey> = {
-  cheer: 'step.opened.social', follow: 'step.opened.social', spend: 'step.opened.spend', play: 'step.opened.play', board: 'step.opened.board',
-};
+/** The "now open" card after a snap opens something (cheer and follow open together, so they share one card). */
+type Opened = 'social' | 'spend' | 'play' | 'board';
+const OPENED: Record<StepAction, Opened> = { cheer: 'social', follow: 'social', spend: 'spend', play: 'play', board: 'board' };
+const GO: Record<Opened, '/watch' | '/wallet' | '/splash' | '/leaderboards'> = { social: '/watch', spend: '/wallet', play: '/splash', board: '/leaderboards' };
 
 /** Mount once, in the root layout; only a signed-in, onboarded account has steps. */
 export function StepSheetHost() {
@@ -86,6 +88,12 @@ function StepSheet() {
   const steps = readSteps(me.data);
   // What opened since the last reading, for this account only (a different account starts over, quietly).
   const last = useRef<{ id: string; steps: StepProgress } | null>(null);
+  const [up, setUp] = useState<{ kind: Opened; n: number } | null>(null);
+  const upSeq = useRef(0);
+  const lite = usePrefs((s) => s.lite);
+  const reduceMotion = useSystemFlag('reduceMotion');
+  const screenReader = useSystemFlag('screenReader');
+  const insets = useSafeAreaInsets();
   const id = me.data?.id ?? null;
   useEffect(() => {
     if (!id) { last.current = null; return; }
@@ -94,9 +102,9 @@ function StepSheet() {
     if (!before || before.id !== id || before.steps.all) return;
     const opened = newlyOpen(before.steps, steps);
     if (opened.length === 0 || steps.all) return;
-    const key = OPENED[opened[opened.length - 1]!];
-    useToast.getState().show(t(key), 'done');
-  }, [id, steps.all, steps.snaps, steps.harvests, steps.longestStreak, t]);
+    // The newest step that opened; a card already showing gives way to it.
+    setUp({ kind: OPENED[opened[opened.length - 1]!], n: (upSeq.current += 1) });
+  }, [id, steps.all, steps.snaps, steps.harvests, steps.longestStreak]);
   // If the step opens while its sheet is up (the reading refreshed), the sheet has nothing left to say.
   const lock = action ? stepLock(action, steps) : null;
   useEffect(() => { if (action && !lock) close(); }, [action, lock, close]);
@@ -107,6 +115,23 @@ function StepSheet() {
   const shown = kept.current;
   const snap = () => { close(); router.navigate('/snap'); };
   return (
+    <>
+    {up ? (
+      <UnlockedCard
+        key={up.n}
+        title={t(`step.up.${up.kind}.title` as MessageKey)}
+        line={t(`step.up.${up.kind}.line` as MessageKey)}
+        actionLabel={t(`step.up.${up.kind}.go` as MessageKey)}
+        onAction={() => router.navigate(GO[up.kind])}
+        onDone={() => setUp(null)}
+        onOpen={() => tapFeedback('light', lite)}
+        top={insets.top}
+        lite={lite}
+        still={reduceMotion}
+        holdMs={screenReader ? 8000 : 3600}
+        testID={`step-up-${up.kind}`}
+      />
+    ) : null}
     <Sheet
       visible={!!open}
       onClose={close}
@@ -123,6 +148,7 @@ function StepSheet() {
         </View>
       ) : null}
     </Sheet>
+    </>
   );
 }
 

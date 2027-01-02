@@ -90,6 +90,7 @@ export const darkColor: Readonly<Partial<Record<ColorKey, string>>> = {
   cloud: '#3A4252',
   winnerRow: '#33290F',
   winnerInk: '#F6DE8D',
+  unlockCard: '#2A2F39', // lifted off the night background so the card still reads as a card
 };
 
 /** The day values, kept so the theme can go back without a restart (the tests, and the preview). */

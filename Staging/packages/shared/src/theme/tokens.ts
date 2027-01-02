@@ -343,6 +343,21 @@ export const color = {
   rainInkOnDark: '#D6DEEB',
   rainHit: '#FFFFFF', // the bright point where a drop strikes, and the highlight on its wet bead
   textOnSky: '#FFFFFF', // the bar's title over a dark sky, in both themes
+  // The gold padlock of the "now open" card (founder's pick 12, 2 Jan 2027): one material in both themes.
+  lockHi: '#FFF1B8', // the body's lit top and the shackle's shine
+  lockGold: '#F3CF6A',
+  lockMid: '#D9A53A',
+  lockLo: '#A8741C', // the body's shaded foot
+  lockRim: '#7A5410', // the holes the shackle sits in, and the latch notch
+  lockShade: '#8A5E12', // the shackle's edges
+  lockKey: '#3B2A08', // the keyhole
+  lockKeyLo: '#6B4C12',
+  lockShine: '#FFFFFF',
+  glitterGold: '#F6DE8D',
+  glitterWhite: '#FFFFFF',
+  unlockCard: '#111111', // the card the lock opens on, dark in both themes so the gold reads
+  onUnlockCard: '#FFFFFF',
+  onUnlockCardMuted: '#B9B6AE',
 } as const;
 
 export type SemanticColor = keyof typeof color;

@@ -2607,3 +2607,12 @@ Inspired by the founder's three references (photo-led field app, AquaCrop, monoc
   never comes back for that plant. The sheet reassures; it never diagnoses.
 - Dismissals live in prefs (today's weather keys only; at most 50 plant ids). Preview chips: Care: a plant on Day 3,
   heat 38°, sample heat, show tips again.
+
+## 2 Jan 2027: The "now open" card (founder's pick 12 of the unlock celebrations)
+- When a snap opens a step, a small dark card drops in under the status bar (spring), a gold padlock on it tries once
+  and clicks open (the long leg stays in, the short leg lifts and swings 9°), a dozen gold, white and green stars
+  burst and drift down, and after 3.6 s (8 s with a screen reader) it tucks back up. One light haptic as it opens.
+  Tapping goes to what opened: Watch, Sprout Credits, Splash or Ranks. It replaces the earlier toast.
+- The padlock is `Padlock` in src/ui/Unlocked.tsx: body and shackle are two SVGs so the shackle moves on the native
+  driver; gradients only from lock* tokens (one gold material in both themes; the card lifts to #2A2F39 at night).
+- Lite mode and Reduce Motion: the card fades in with the lock already open and no glitter.

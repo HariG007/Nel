@@ -94,3 +94,4 @@ export { QuietTabs } from './QuietTabs';
 export { WeekStrip, CareRing, PlantInsightRow, type StripDay, type RingPart } from './Week';
 export { PrintFan, ShareComposer, type PrintCard } from './Polaroid';
 export { Sky, type SkyProps } from './Sky';
+export { Padlock, UnlockedCard } from './Unlocked';
